@@ -12,6 +12,8 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     public BossAoERingVFX effects;
     public Texture2D crackEmissionMap;
     public Light phaseLight;
+    public GameObject slamEffect, auraEffect, swingEffect, hitEffect;
+    private GameObject activeAura;
 
     public Mode State { get; private set; }
     public Move CurrentMove { get; private set; }
@@ -264,10 +266,28 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     private void Impact()
     {
+        if (slamEffect && (CurrentMove == Move.Eruption || CurrentMove == Move.Slam))
+        {
+            effects.Clear();
+            var impact = Instantiate(slamEffect, transform.position + Vector3.up * .08f, Quaternion.identity);
+            float radius = CurrentMove == Move.Eruption ? config.eruptionRadius : 2.8f;
+            impact.transform.localScale *= radius / 2.7f;
+            Destroy(impact, 2.65f);
+        }
+        if (swingEffect && (CurrentMove == Move.Slam || CurrentMove == Move.Sweep || CurrentMove == Move.Mixup))
+        {
+            var bone = animator.GetBoneTransform(Hit.low ? HumanBodyBones.RightFoot : HumanBodyBones.RightHand);
+            if (bone)
+            {
+                var arc = Instantiate(swingEffect, bone.position, transform.rotation);
+                arc.transform.SetParent(bone, true);
+                Destroy(arc, .55f);
+            }
+        }
         warning.UpdateVisual(false, 0, false, null);
         if (CurrentMove == Move.Eruption)
         {
-            effects.Burst(config.eruptionRadius, 70);
+            if (!slamEffect) effects.Burst(config.eruptionRadius, 70);
             if (cam) cam.AddImpactShake(0.35f, 0.26f);
             sounds.OnAoEExplode.Invoke();
             if (Offset.magnitude <= config.eruptionRadius)
@@ -280,7 +300,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             bool slam = CurrentMove == Move.Slam;
             if (slam)
             {
-                effects.Burst(2.8f, 38);
+                if (!slamEffect) effects.Burst(2.8f, 38);
                 if (cam) cam.AddImpactShake(0.22f, 0.16f);
                 sounds.OnSlamImpact.Invoke();
             }
@@ -314,11 +334,17 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         float bonus = isAvoidCounter ? 1.25f : 1f;
         HP = Mathf.Max(0, HP - Mathf.Max(0, hpDamage) * bonus * (State == Mode.Staggered ? config.vulnerability : 1f));
         TriggerHitFlash(new Color(1.6f, 0.24f, 0.10f), 0.16f);
-        effects.EmitBurst(isHeavy ? 18 : 8, 0.45f);
+        if (hitEffect)
+        {
+            var rotation = direction.sqrMagnitude > .001f ? Quaternion.LookRotation(direction) : transform.rotation;
+            Destroy(Instantiate(hitEffect, transform.position + Vector3.up * 1.35f - rotation * Vector3.forward * .32f, rotation), .9f);
+        }
+        else effects.EmitBurst(isHeavy ? 18 : 8, 0.45f);
 
         if (HP <= 0)
         {
             State = Mode.Dead;
+            if (activeAura) Destroy(activeAura);
             ClearWarnings();
             if (embers) embers.Stop();
             if (phaseLight) phaseLight.enabled = false;
@@ -336,6 +362,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         if (!PhaseTwo && HP <= config.maxHP * .5f)
         {
             PhaseTwo = true;
+            if (auraEffect) activeAura = Instantiate(auraEffect, transform);
             State = Mode.Awakening;
             ClearWarnings();
             sequence = 0;
@@ -395,8 +422,13 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         if (State != Mode.Staggered)
         {
             Recover(.95f);
-            TriggerHitFlash(new Color(2.2f, 1.5f, 0.3f), 0.24f);
-            effects.EmitBurst(20, 0.5f);
+            if (player && player.parryEffect)
+                TriggerHitFlash(new Color(.32f, .12f, .018f), .12f);
+            else
+            {
+                TriggerHitFlash(new Color(2.2f, 1.5f, .3f), .24f);
+                effects.EmitBurst(20, .5f);
+            }
             Play("Hit_F", true);
         }
     }

@@ -84,6 +84,7 @@ public static class LavaBossArenaSetup
         }
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        InkEmberVfxSetup.Build();
         MakePrefab();
 
         // Create the arena copy before editing any training objects.
@@ -97,6 +98,8 @@ public static class LavaBossArenaSetup
 
         var player = Object.FindAnyObjectByType<PlayerController>();
         var health = player.GetComponent<PlayerHealth>() ?? player.gameObject.AddComponent<PlayerHealth>();
+        player.parryEffect = InkEmberVfxSetup.Effect("Combat_ParryBurst");
+        player.hitEffect = InkEmberVfxSetup.Effect("Combat_HitImpact");
         var boss = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(Prefab));
         Vector3 approach = Quaternion.AngleAxis(26, Vector3.up) * player.transform.forward;
         var p = player.transform.position + approach * 8f;
@@ -315,6 +318,10 @@ public static class LavaBossArenaSetup
         c.embers = CreateEmberAura(root.transform, emberMat);
         c.effects.burstEmbers = CreateImpactBurst(root.transform, emberMat);
 
+        c.slamEffect = InkEmberVfxSetup.Effect("Boss_LavaSlam");
+        c.auraEffect = InkEmberVfxSetup.Effect("Boss_Phase2Aura");
+        c.swingEffect = InkEmberVfxSetup.Effect("Boss_HeavySwingTrail");
+        c.hitEffect = InkEmberVfxSetup.Effect("Combat_HitImpact");
         PrefabUtility.SaveAsPrefabAsset(root, Prefab);
         Object.DestroyImmediate(root);
     }
@@ -430,6 +437,7 @@ public static class LavaBossArenaSetup
     static void SetupPostProcessing()
     {
         var camData = Camera.main.GetUniversalAdditionalCameraData();
+        camData.requiresColorOption = CameraOverrideOption.On;
         camData.renderPostProcessing = true;
 
         // Recreate cleanly and persist each VolumeComponent as a proper sub-asset (prevents fileID: 0 on reload!)

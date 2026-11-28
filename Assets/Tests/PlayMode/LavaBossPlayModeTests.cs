@@ -3,6 +3,8 @@ using System.Collections;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object=UnityEngine.Object;
@@ -112,16 +114,60 @@ public sealed class LavaBossPlayModeTests
         Assert.AreEqual(LocalizationService.Get("bossLoss"),outcome.title.text);
         yield return Capture("Defeat");
     }
-    IEnumerator Capture(string name)
+    [UnityTest]
+    public IEnumerator StylizedEffectsFollowCombatEvents()
     {
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-bossCaptures")<0) yield break;
+        // Keep synchronous PNG readback from consuming an entire short-lived impact on the next frame.
+        float previousStep = Time.captureDeltaTime;
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-vfxCaptures") >= 0)
+            Time.captureDeltaTime = 1f / 60f;
+        try { yield return ObserveCombatEffects(); }
+        finally { Time.captureDeltaTime = previousStep; }
+    }
+
+    IEnumerator ObserveCombatEffects()
+    {
+        foreach (var prefab in new[]{boss.slamEffect,boss.swingEffect,boss.auraEffect,boss.hitEffect,player.parryEffect})
+        {
+            Assert.IsNotNull(prefab);
+            foreach(var renderer in prefab.GetComponentsInChildren<ParticleSystemRenderer>())
+            {
+                Assert.IsTrue(renderer.sharedMaterial.shader.isSupported, renderer.name);
+                Assert.IsTrue(renderer.sharedMaterial.shader.name.StartsWith("Zenith/VFX/"), renderer.name);
+            }
+        }
+        Assert.AreSame(player.hitEffect,boss.hitEffect);
+        BringBossClose();
+        yield return Until(()=>boss.State==LavaBossController.Mode.Windup);
+        yield return Capture("Phase1_Combat",true);
+        player.SetTestInputs(Vector2.zero,false,true);
+        player.ReceiveEnemyAttack(boss.transform,5,boss,AttackHeight.HighMid,16);
+        var parry = GameObject.Find("VFX_Combat_ParryBurst(Clone)");
+        Assert.IsNotNull(parry);
+        var flare = parry.transform.Find("Cross flare").GetComponent<ParticleSystem>();
+        yield return Until(() => flare && flare.particleCount > 0);
+        yield return Capture("Parry_Or_Hit_Burst",true);
+        boss.TakeCombatHit(Vector3.forward,0,500,0,true,false);
+        Assert.IsNotNull(boss.transform.Find("VFX_Boss_Phase2Aura(Clone)"));
+        Assert.IsNotNull(GameObject.Find("VFX_Combat_HitImpact(Clone)"));
+        yield return Until(() => boss.State == LavaBossController.Mode.Recovery, 20);
+        yield return new WaitForSeconds(.55f);
+        yield return Capture("Phase2_Aura",true);
+        yield return Until(()=>GameObject.Find("VFX_Boss_LavaSlam(Clone)")!=null,7);
+        yield return new WaitForSeconds(.24f);
+        yield return Capture("Boss_LavaSlam_Impact",true);
+    }
+
+    IEnumerator Capture(string name,bool vfx=false)
+    {
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),vfx?"-vfxCaptures":"-bossCaptures")<0) yield break;
         if(outcome && outcome.Visible)
         {
             float deadline=Time.realtimeSinceStartup+2.0f;
             while((!outcome.panel.gameObject.activeInHierarchy || outcome.panel.alpha<0.99f) && Time.realtimeSinceStartup<deadline)
                 yield return null;
         }
-        else yield return new WaitForSecondsRealtime(.37f);
+        else if(!vfx) yield return new WaitForSecondsRealtime(.37f);
         var canvas=hud.GetComponent<Canvas>();
         var camera=Camera.main;
         var target=RenderTexture.GetTemporary(1280,720,24);
@@ -133,13 +179,43 @@ public sealed class LavaBossPlayModeTests
             canvas.renderMode=RenderMode.ScreenSpaceCamera; canvas.worldCamera=camera; canvas.planeDistance=camera.nearClipPlane+.1f;
             Canvas.ForceUpdateCanvases(); camera.Render(); RenderTexture.active=target;
             pixels.ReadPixels(new Rect(0,0,1280,720),0,0); pixels.Apply();
-            Directory.CreateDirectory("Logs/Boss-Captures");
-            File.WriteAllBytes("Logs/Boss-Captures/"+name+".png",pixels.EncodeToPNG());
+            string folder=vfx?"Logs/VFX-Captures":"Logs/Boss-Captures";
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(Path.Combine(folder,name+".png"),pixels.EncodeToPNG());
+            if (vfx && name == "Boss_LavaSlam_Impact") CheckBloom(camera, target, pixels);
         }
         finally
         {
             canvas.renderMode=RenderMode.ScreenSpaceOverlay; camera.targetTexture=null; RenderTexture.active=old;
             RenderTexture.ReleaseTemporary(target); Object.Destroy(pixels);
         }
+    }
+
+    // Compare two renders of the same impact frame. Only the runtime volume instance changes.
+    static void CheckBloom(Camera camera, RenderTexture target, Texture2D pixels)
+    {
+        var arenaVolume = GameObject.Find("LavaArena PostProcess Volume");
+        Assert.IsNotNull(arenaVolume);
+        var volume = arenaVolume.GetComponent<Volume>();
+        Assert.IsTrue(volume.profile.TryGet(out Bloom bloom) && bloom.active && bloom.IsActive());
+        var withBloom = pixels.GetPixels32();
+        try
+        {
+            bloom.active = false;
+            camera.Render();
+            RenderTexture.active = target;
+            pixels.ReadPixels(new Rect(0, 0, pixels.width, pixels.height), 0, 0);
+            var withoutBloom = pixels.GetPixels32();
+            int brighterPixels = 0;
+            for (int i = 0; i < withBloom.Length; i++)
+            {
+                var a = withBloom[i];
+                var b = withoutBloom[i];
+                if (a.r + a.g + a.b > b.r + b.g + b.b + 6) brighterPixels++;
+            }
+            Debug.Log($"Slam capture: Bloom brightened {brighterPixels} pixels.");
+            Assert.Greater(brighterPixels, 32, "Bloom must contribute to the captured arena frame.");
+        }
+        finally { bloom.active = true; }
     }
 }

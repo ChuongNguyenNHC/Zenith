@@ -1257,7 +1257,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
-  m_RequiresOpaqueTextureOption: 2
+  m_RequiresOpaqueTextureOption: 1
   m_CameraType: 0
   m_Cameras: []
   m_RendererIndex: -1
@@ -1857,6 +1857,8 @@ MonoBehaviour:
   gravity: -19.62
   cameraTransform: {fileID: 0}
   animator: {fileID: 432371399}
+  parryEffect: {fileID: 6293817990562209650, guid: 7c73f8d8423315648817693c25e8dabd, type: 3}
+  hitEffect: {fileID: 8292234404629627894, guid: 2736366a5d142394480890c39e51d6f1, type: 3}
 --- !u!95 &432371399
 Animator:
   serializedVersion: 7

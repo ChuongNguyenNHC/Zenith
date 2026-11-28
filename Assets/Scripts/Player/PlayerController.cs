@@ -275,6 +275,9 @@ public class PlayerController : MonoBehaviour
     private static readonly int GuardHitHash = Animator.StringToHash("Guard_Hit");
     private static readonly int HitFrontHash = Animator.StringToHash("Hit_F");
 
+    [Header("Combat feedback")]
+    public GameObject parryEffect;
+    public GameObject hitEffect;
     private PlayerHealth playerHealth;
     private void Awake()
     {
@@ -1122,6 +1125,7 @@ public class PlayerController : MonoBehaviour
         if (IsParryWindowActive)
         {
             ParriesLanded++;
+            SpawnContactEffect(parryEffect, awayDir);
             TriggerDefenseBanner("PARRY!");
             PlayGuardImpactFeedback(attacker);
 
@@ -1183,7 +1187,15 @@ public class PlayerController : MonoBehaviour
         }
 
         // 5. Unblocked Hit
+        SpawnContactEffect(hitEffect, awayDir);
         ApplyUnblockedHit(awayDir, knockbackForce, hpDamage);
+    }
+
+    private void SpawnContactEffect(GameObject prefab, Vector3 direction)
+    {
+        if (!prefab) return;
+        var contact = transform.position + Vector3.up * .55f - direction * .62f;
+        Destroy(Instantiate(prefab, contact, Quaternion.LookRotation(direction)), 1f);
     }
 
     public void ReceiveUnblockableAoE(Vector3 origin, float hpDamage, float knockbackForce)

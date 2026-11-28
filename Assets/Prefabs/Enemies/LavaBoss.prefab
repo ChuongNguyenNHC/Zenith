@@ -4914,6 +4914,10 @@ MonoBehaviour:
   effects: {fileID: 9005780997076457963}
   crackEmissionMap: {fileID: 2800000, guid: 533e00d407b9a154585ca7e8532b2d2a, type: 3}
   phaseLight: {fileID: 5955512323036514859}
+  slamEffect: {fileID: 6833204685131707439, guid: 735fb82f418730345a32279ffa623fa0, type: 3}
+  auraEffect: {fileID: 4028668884331740282, guid: 3fcb1bf3e65395147aa2851e28a0f42b, type: 3}
+  swingEffect: {fileID: 5683688645063571490, guid: b9f95be1c9a982440ae3660a65090758, type: 3}
+  hitEffect: {fileID: 8292234404629627894, guid: 2736366a5d142394480890c39e51d6f1, type: 3}
 --- !u!114 &9005780997076457963
 MonoBehaviour:
   m_ObjectHideFlags: 0
