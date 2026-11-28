@@ -106,6 +106,7 @@ public class ShowcaseHUD : MonoBehaviour
 
     private void OnGUI()
     {
+        if (PauseMenuController.IsPaused) return;
         if (!showHUD) return;
         InitStyles();
 
