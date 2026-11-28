@@ -77,13 +77,20 @@ public static class MainMenuSceneSetup
     {
         string path = UI+"Fonts/"+name+" SDF.asset";
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-        if (font) return font;
-        font = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(UI+"Fonts/"+name+".ttf"),
-            64,7,GlyphRenderMode.SDFAA,1024,1024,AtlasPopulationMode.Dynamic,true);
-        font.name = name+" SDF";
-        AssetDatabase.CreateAsset(font,path);
-        AssetDatabase.AddObjectToAsset(font.material,font);
-        AssetDatabase.AddObjectToAsset(font.atlasTexture,font);
+        if (!font)
+        {
+            font = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(UI+"Fonts/"+name+".ttf"),
+                64,7,GlyphRenderMode.SDFAA,1024,1024,AtlasPopulationMode.Dynamic,true);
+            font.name = name+" SDF";
+            AssetDatabase.CreateAsset(font,path);
+            AssetDatabase.AddObjectToAsset(font.material,font);
+            AssetDatabase.AddObjectToAsset(font.atlasTexture,font);
+        }
+        var so = new SerializedObject(font);
+        var getFeatures = so.FindProperty("m_GetFontFeatures");
+        if (getFeatures != null) getFeatures.boolValue = false;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        font.ClearFontAssetData(true);
         EditorUtility.SetDirty(font);
         return font;
     }
