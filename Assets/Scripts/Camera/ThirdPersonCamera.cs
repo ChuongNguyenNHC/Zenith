@@ -75,8 +75,12 @@ public class ThirdPersonCamera : MonoBehaviour
 
     private void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        ReadSettings();
+        if (!PauseMenuController.Instance)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
 
         currentDistance = cameraDistance;
 
@@ -88,8 +92,27 @@ public class ThirdPersonCamera : MonoBehaviour
         }
     }
 
+    private bool invertY, shakeEnabled = true;
+    private void OnEnable() => GameSettingsService.OnSettingsChanged += ReadSettings;
+    private void OnDisable() => GameSettingsService.OnSettingsChanged -= ReadSettings;
+    private void ReadSettings()
+    {
+        var data = GameSettingsService.Data;
+        if (data == null) return;
+        ApplySettings(data.mouseSensitivityX, data.mouseSensitivityY, data.invertY, data.cameraShakeEnabled);
+    }
+    public void ApplySettings(float sensX, float sensY, bool inverted, bool shake)
+    {
+        mouseSensitivityX = sensX;
+        mouseSensitivityY = sensY;
+        invertY = inverted;
+        shakeEnabled = shake;
+        if (!shake) shakeTimer = 0;
+    }
+
     private void Update()
     {
+        if (PauseMenuController.Instance) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -105,7 +128,7 @@ public class ThirdPersonCamera : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (target == null) return;
+        if (target == null || PauseMenuController.IsPaused) return;
 
         if (lockOnTarget != null && !lockOnTarget.gameObject.activeInHierarchy)
         {
@@ -140,6 +163,7 @@ public class ThirdPersonCamera : MonoBehaviour
 
     public void AddImpactShake(float intensity, float duration)
     {
+        if (!shakeEnabled) return;
         shakeIntensity = Mathf.Max(shakeIntensity, intensity);
         shakeDuration = Mathf.Max(duration, 0.01f);
         shakeTimer = shakeDuration;
@@ -163,7 +187,7 @@ public class ThirdPersonCamera : MonoBehaviour
                         maxZoomDistance);
                 }
             }
-            currentPitch -= mouseDelta.y * mouseSensitivityY * 0.1f;
+            currentPitch -= mouseDelta.y * mouseSensitivityY * (invertY ? -0.1f : 0.1f);
             currentPitch = Mathf.Clamp(currentPitch, minPitch, maxPitch);
         }
     }
