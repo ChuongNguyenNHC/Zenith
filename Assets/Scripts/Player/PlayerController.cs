@@ -320,6 +320,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenuController.IsPaused) return;
         PollActionInputs();
         UpdateTimers();
         ValidateLockOnTarget();

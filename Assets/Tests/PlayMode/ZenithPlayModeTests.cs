@@ -14,7 +14,7 @@ public class ZenithPlayModeTests
 
     private IEnumerator LoadShowcaseScene()
     {
-        AsyncOperation op = SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+        AsyncOperation op = SceneManager.LoadSceneAsync("ZenithUnity", LoadSceneMode.Single);
         Assert.IsNotNull(op, "Failed to start loading primary scene (index 0: Assets/ZenithUnity.unity).");
         while (!op.isDone)
         {
