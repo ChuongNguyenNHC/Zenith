@@ -909,6 +909,7 @@ GameObject:
   - component: {fileID: 432371396}
   - component: {fileID: 432371398}
   - component: {fileID: 432371397}
+  - component: {fileID: 432371399}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1068,6 +1069,19 @@ MonoBehaviour:
   animator: {fileID: 1653800889}
   parryEffect: {fileID: 0}
   hitEffect: {fileID: 0}
+--- !u!114 &432371399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432371394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8da28926fb80b749981ce43c83322c2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Zenith.Runtime::CombatAudioController
+  bank: {fileID: 11400000, guid: fc1059c24bb3ca349b09e9a22266fd06, type: 2}
 --- !u!1 &617863816
 GameObject:
   m_ObjectHideFlags: 0
@@ -1191,6 +1205,7 @@ GameObject:
   - component: {fileID: 644060460}
   - component: {fileID: 644060462}
   - component: {fileID: 644060461}
+  - component: {fileID: 644060463}
   m_Layer: 0
   m_Name: Ninja_Sparring
   m_TagString: Enemy
@@ -1273,6 +1288,19 @@ CharacterController:
   m_SkinWidth: 0.04
   m_MinMoveDistance: 0
   m_Center: {x: 0, y: 0.95, z: 0}
+--- !u!114 &644060463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 644060459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8da28926fb80b749981ce43c83322c2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Zenith.Runtime::CombatAudioController
+  bank: {fileID: 11400000, guid: fc1059c24bb3ca349b09e9a22266fd06, type: 2}
 --- !u!114 &646238932
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2467,13 +2495,13 @@ PrefabInstance:
       value: 0.00045270767
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: dc7d2430339b2154ebc0c0c6295e32c2, type: 3}
+      propertyPath: m_Controller
+      value:
+      objectReference: {fileID: 9100000, guid: ec943dc9bc0fe0542bd5770c9e7d7731, type: 2}
+    - target: {fileID: 5866666021909216657, guid: dc7d2430339b2154ebc0c0c6295e32c2, type: 3}
       propertyPath: m_CullingMode
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 5866666021909216657, guid: dc7d2430339b2154ebc0c0c6295e32c2, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: ec943dc9bc0fe0542bd5770c9e7d7731, type: 2}
     - target: {fileID: 5866666021909216657, guid: dc7d2430339b2154ebc0c0c6295e32c2, type: 3}
       propertyPath: m_ApplyRootMotion
       value: 0

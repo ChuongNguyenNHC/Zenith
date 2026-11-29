@@ -81,8 +81,11 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
     private static readonly int HitBackHash = Animator.StringToHash("Hit_B");
     private static readonly int LocomotionHash = Animator.StringToHash("Locomotion");
 
+    private CombatAudioController combatAudio;
+
     private void Awake()
     {
+        combatAudio = GetComponent<CombatAudioController>();
         controller = GetComponent<CharacterController>();
         if (controller != null)
         {
@@ -279,6 +282,7 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
 
     private void BeginAttack()
     {
+        combatAudio?.PlaySwing();
         state = AIState.Attack;
         stateTimer = 0f;
         hasDealtAttackHit = false;
@@ -345,8 +349,12 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
         }
     }
 
-    public void TakeHit(Vector3 hitDirection, float knockbackForce)
+    public void TakeHit(Vector3 hitDirection, float knockbackForce) => TakeHit(hitDirection, knockbackForce, true);
+
+    // Player dispatch already chooses light/heavy/critical; external hits use the local default cue.
+    public void TakeHit(Vector3 hitDirection, float knockbackForce, bool playHitSound)
     {
+        if (playHitSound) combatAudio?.PlayLightHit();
         HitCount++;
         hitDirection.y = 0f;
         knockbackVelocity = hitDirection.normalized * knockbackForce;
@@ -376,6 +384,7 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
         {
             structureValue = 0f;
             StructureBreakCount++;
+            combatAudio?.PlayGuardBreak();
             if (staggerOnBreak)
             {
                 TakeParryStagger(pushDirection);

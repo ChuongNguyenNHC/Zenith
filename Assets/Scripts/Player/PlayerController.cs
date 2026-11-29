@@ -287,8 +287,11 @@ public class PlayerController : MonoBehaviour
     public GameObject parryEffect;
     public GameObject hitEffect;
     private PlayerHealth playerHealth;
+    private CombatAudioController combatAudio;
+
     private void Awake()
     {
+        combatAudio = GetComponent<CombatAudioController>();
         playerHealth = GetComponent<PlayerHealth>();
         characterController = GetComponent<CharacterController>();
         if (characterController != null)
@@ -1166,6 +1169,7 @@ public class PlayerController : MonoBehaviour
         if (IsParryWindowActive)
         {
             ParriesLanded++;
+            combatAudio?.PlayParry();
             GrantCritCounter();
             SpawnContactEffect(parryEffect, awayDir);
             TriggerDefenseBanner("PARRY!");
@@ -1204,6 +1208,7 @@ public class PlayerController : MonoBehaviour
                 hitReactionTimer = 0.55f;
                 externalKnockback = awayDir * (knockbackForce * 1.15f);
                 TriggerDefenseBanner("GUARD BROKEN!");
+                combatAudio?.PlayGuardBreak();
                 hitFlashController.TriggerFlash(PlayerHitFlashColor, 0.55f, pulseHz: 10f, baseBlend: 0.72f, emissionIntensity: 2.0f);
 
                 if (animator != null && animator.HasState(0, HitFrontHash))
@@ -1219,6 +1224,7 @@ public class PlayerController : MonoBehaviour
             }
 
             TriggerDefenseBanner("BLOCKED");
+            combatAudio?.PlayBlock();
             externalKnockback = awayDir * (knockbackForce * 0.45f);
             if (thirdPersonCamera != null)
             {
@@ -1261,6 +1267,7 @@ public class PlayerController : MonoBehaviour
 
     private void ApplyUnblockedHit(Vector3 awayDir, float knockbackForce, float hpDamage)
     {
+        combatAudio?.PlayHurt();
         if (hpDamage > 0) playerHealth?.TakeDamage(hpDamage);
         isAttacking = false;
         hasBufferedAttack = false;
@@ -1473,6 +1480,7 @@ public class PlayerController : MonoBehaviour
         }
 
         isDodging = true;
+        combatAudio?.PlayDodge();
         usingLockOnBlendState = false;
         dodgeTimer = 0f;
         invulnerableTimer = dodgeInvulnDuration;
@@ -1511,6 +1519,7 @@ public class PlayerController : MonoBehaviour
         comboResetTimer = comboWindowTime;
 
         isAvoiding = true;
+        combatAudio?.PlayDodge();
         usingLockOnBlendState = false;
         avoidTimer = 0f;
         currentAvoidDirection = direction;
@@ -1596,6 +1605,7 @@ public class PlayerController : MonoBehaviour
         attackTimer = 0f;
 
         currentAttackDuration = GetStateDuration(targetState) / attackSpeedMultiplier;
+        combatAudio?.PlaySwing();
     }
 
     private void GrantCritCounter()
@@ -1686,6 +1696,7 @@ public class PlayerController : MonoBehaviour
                         float posture = currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10);
                         boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow, critical);
                     }
+                    else if (damageable is SparringEnemy sparring) sparring.TakeHit(hitDir, knockbackForce, false);
                     else damageable.TakeHit(hitDir, knockbackForce);
 
                     if (thirdPersonCamera != null)
@@ -1694,7 +1705,13 @@ public class PlayerController : MonoBehaviour
                         thirdPersonCamera.AddImpactShake(shake, 0.10f);
                     }
 
-                    if (critical) ShowCritCounterImpact(targetEnemy.position + Vector3.up * 1.35f, hitDir);
+                    if (critical)
+                    {
+                        combatAudio?.PlayCritCounter();
+                        ShowCritCounterImpact(targetEnemy.position + Vector3.up * 1.35f, hitDir);
+                    }
+                    else if (currentAttackIsHeavy) combatAudio?.PlayHeavyHit();
+                    else combatAudio?.PlayLightHit();
                     float hitstop = critical ? .045f : currentAttackIsHeavy ? hitstopDuration * 1.25f : hitstopDuration;
                     if (hitstop > 0f)
                     {

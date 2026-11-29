@@ -5,11 +5,13 @@ public sealed class BossDestructiblePillar : MonoBehaviour
     public GameObject intactVisual, brokenRubble, shatterVfx;
     public Collider intactCollider;
     public bool IsBroken { get; private set; }
+    public static event System.Action<Vector3> Shattered;
 
     public bool TryShatter(Vector3 impactDir)
     {
         if (IsBroken) return false;
         IsBroken = true;
+        Shattered?.Invoke(transform.position);
         if (intactCollider) intactCollider.enabled = false;
         if (intactVisual) intactVisual.SetActive(false);
         if (brokenRubble) brokenRubble.SetActive(true);

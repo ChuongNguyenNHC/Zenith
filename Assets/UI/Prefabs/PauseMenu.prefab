@@ -546,7 +546,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -643,7 +643,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3da1027ed46d1bb40a7ff4d22b939a71, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Zenith.Runtime::UIAudioHooks
-  bank: {fileID: 0}
+  bank: {fileID: 11400000, guid: fffb54d0b4bd58f438b1b442a4264b95, type: 2}
   music: {fileID: 0}
 --- !u!114 &289336385654285218
 MonoBehaviour:

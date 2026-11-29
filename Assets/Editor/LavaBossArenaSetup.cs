@@ -86,6 +86,7 @@ public static class LavaBossArenaSetup
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         InkEmberVfxSetup.Build();
+        ZenithAudioSetup.EnsureBanks();
         MakePrefab();
 
         // Create the arena copy before editing any training objects.
@@ -98,6 +99,7 @@ public static class LavaBossArenaSetup
         if (oldHud) Object.DestroyImmediate(oldHud.gameObject);
 
         var player = Object.FindAnyObjectByType<PlayerController>();
+        ZenithAudioSetup.WirePlayer(player);
         var health = player.GetComponent<PlayerHealth>() ?? player.gameObject.AddComponent<PlayerHealth>();
         player.parryEffect = InkEmberVfxSetup.Effect("Combat_ParryBurst");
         player.hitEffect = InkEmberVfxSetup.Effect("Combat_HitImpact");
@@ -112,6 +114,7 @@ public static class LavaBossArenaSetup
         SetupPostProcessing();
         Hud(player, health, boss.GetComponent<LavaBossController>());
         SetupCinematics(boss.GetComponent<LavaBossController>(), player);
+        ZenithAudioSetup.WireArenaMusic(boss.GetComponent<LavaBossController>());
 
         EditorSceneManager.SaveScene(scene);
         var scenes = EditorBuildSettings.scenes.Where(s => s.path != Arena).ToList();
@@ -351,6 +354,7 @@ public static class LavaBossArenaSetup
         c.auraEffect = InkEmberVfxSetup.Effect("Boss_Phase2Aura");
         c.swingEffect = InkEmberVfxSetup.Effect("Boss_HeavySwingTrail");
         c.hitEffect = InkEmberVfxSetup.Effect("Combat_HitImpact");
+        ZenithAudioSetup.WireBoss(c);
         PrefabUtility.SaveAsPrefabAsset(root, Prefab);
         Object.DestroyImmediate(root);
     }
