@@ -23,6 +23,7 @@ public sealed class LavaBossPlayModeTests
         Time.timeScale=1;
         yield return SceneManager.LoadSceneAsync("LavaBossArena");
         yield return null;
+        Object.FindAnyObjectByType<BossCinematicDirector>()?.BypassForCombatTests();
         hud=Object.FindAnyObjectByType<BossHUDController>();
         boss=hud.boss; player=hud.player; health=hud.health;
         outcome=Object.FindAnyObjectByType<BossOutcomeOverlay>();

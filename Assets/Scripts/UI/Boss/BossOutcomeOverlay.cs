@@ -26,7 +26,8 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         menu.onClick.AddListener(() => Leave("MainMenu"));
     }
 
-    private void Win() => Show("bossWin", 0.65f);
+    public BossCinematicDirector cinematic;
+    private void Win() => Show("bossWin", cinematic && cinematic.FinisherPlaying ? 0f : .65f);
     private void Lose() => Show("bossLoss", 0.40f);
 
     private void Show(string key, float dramaticDelay)
@@ -42,13 +43,13 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         if (input) input.DeactivateInput();
         health.GetComponent<PlayerController>().enabled = false;
         var camera = FindAnyObjectByType<ThirdPersonCamera>();
-        if (camera) camera.enabled = false;
+        if (camera && !(cinematic && cinematic.FinisherPlaying)) camera.enabled = false;
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
         // Brief dramatic slow-motion beat so the Boss collapse & ember burst play out before freezing for Victory/Defeat
-        Time.timeScale = 0.30f;
+        if (!(cinematic && cinematic.FinisherPlaying)) Time.timeScale = .30f;
     }
 
     private void Update()
@@ -57,10 +58,13 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
         if (!modalShown)
         {
+            if (cinematic && cinematic.FinisherPlaying) return;
             revealDelay -= Time.unscaledDeltaTime;
             if (revealDelay > 0f) return;
 
             modalShown = true;
+            var follow = FindAnyObjectByType<ThirdPersonCamera>();
+            if (follow) follow.enabled = false;
             Time.timeScale = 0f;
             panel.gameObject.SetActive(true);
             panel.alpha = 0f;

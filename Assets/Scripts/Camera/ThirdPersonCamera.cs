@@ -46,6 +46,38 @@ public class ThirdPersonCamera : MonoBehaviour
     [SerializeField] private float collisionRadius = 0.22f;
     [SerializeField] private float minDistance = 0.90f;
 
+    public bool CinematicOverrideActive { get; private set; }
+    private Vector3 cinematicPosition, returnPosition;
+    private Quaternion cinematicRotation, returnRotation;
+    private float cinematicFov, returnFov, returnRemaining, punchRemaining, punchDuration, punchDelta;
+
+    public void SetCinematicOverride(bool active, Vector3 worldPos, Quaternion worldRot, float fov, float dutchRollDeg = 0f)
+    {
+        if (active)
+        {
+            cinematicPosition = worldPos;
+            cinematicRotation = worldRot * Quaternion.Euler(0, 0, dutchRollDeg);
+            cinematicFov = fov;
+            transform.SetPositionAndRotation(cinematicPosition, cinematicRotation);
+            if (cam) cam.fieldOfView = fov;
+            returnRemaining = 0;
+        }
+        else if (CinematicOverrideActive)
+        {
+            returnPosition = transform.position;
+            returnRotation = transform.rotation;
+            returnFov = CurrentFov;
+            returnRemaining = .35f;
+        }
+        CinematicOverrideActive = active;
+    }
+
+    public void AddFovPunch(float deltaFov, float duration)
+    {
+        punchDelta = deltaFov;
+        punchDuration = punchRemaining = Mathf.Max(.01f, duration);
+    }
+
     private Camera cam;
     private float currentYaw;
     private float currentPitch = 13.0f;
@@ -128,6 +160,12 @@ public class ThirdPersonCamera : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (CinematicOverrideActive)
+        {
+            transform.SetPositionAndRotation(cinematicPosition, cinematicRotation);
+            if (cam) cam.fieldOfView = cinematicFov;
+            return;
+        }
         if (target == null || PauseMenuController.IsPaused) return;
 
         if (lockOnTarget != null && !lockOnTarget.gameObject.activeInHierarchy)
@@ -139,6 +177,15 @@ public class ThirdPersonCamera : MonoBehaviour
         UpdateLockOnFraming(Time.deltaTime);
         ApplyCameraPose(Time.deltaTime);
         UpdateDynamicFov(Time.deltaTime);
+        if (returnRemaining > 0)
+        {
+            returnRemaining = Mathf.Max(0, returnRemaining - Time.unscaledDeltaTime);
+            float blend = Mathf.SmoothStep(0, 1, 1 - returnRemaining / .35f);
+            transform.position = Vector3.Lerp(returnPosition, transform.position, blend);
+            transform.rotation = Quaternion.Slerp(returnRotation, transform.rotation, blend);
+            cam.fieldOfView = Mathf.Lerp(returnFov, cam.fieldOfView, blend);
+        }
+
     }
 
     public void SetTarget(Transform newTarget)
@@ -272,6 +319,13 @@ public class ThirdPersonCamera : MonoBehaviour
     {
         if (cam == null) return;
         float targetFov = isSprinting ? baseFov + sprintFovBoost : baseFov;
+        if (punchRemaining > 0)
+        {
+            punchRemaining = Mathf.Max(0, punchRemaining - Time.unscaledDeltaTime);
+            float offset = punchDelta * Mathf.Sin(Mathf.PI * punchRemaining / punchDuration);
+            cam.fieldOfView = targetFov + offset;
+            return;
+        }
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, 1f - Mathf.Exp(-fovDamping * dt));
     }
 }

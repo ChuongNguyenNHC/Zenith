@@ -12,7 +12,16 @@ public sealed class BossHUDController : MonoBehaviour
     string message;
     void OnEnable() { boss.Banner+=Display; }
     void OnDisable() { boss.Banner-=Display; }
-    void Display(string key) { message=key; remaining=key=="bossPhase"?3.8f:2.6f; }
+    void Display(string key)
+    {
+        if (key == "bossPhase")
+        {
+            var cinematic = FindAnyObjectByType<BossCinematicDirector>();
+            if (cinematic && cinematic.HandlesPhaseBanner) return;
+        }
+        message = key;
+        remaining = key == "bossPhase" ? 3.8f : 2.6f;
+    }
     void Update()
     {
         float ratio=boss.HP/boss.config.maxHP;

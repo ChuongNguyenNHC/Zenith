@@ -64,6 +64,11 @@ public class PauseMenuController : MonoBehaviour
     }
     void Update()
     {
+        if (BossCinematicDirector.BlocksPause)
+        {
+            escapeRequested = false;
+            return;
+        }
         if (!escapeRequested) return;
         escapeRequested = false;
         if (KeybindRebindService.Listening || KeybindRebindService.EndFrame == Time.frameCount) return;
@@ -73,7 +78,7 @@ public class PauseMenuController : MonoBehaviour
     }
     public void Pause()
     {
-        if (paused) return;
+        if (paused || BossCinematicDirector.BlocksPause) return;
         priorScale = Time.timeScale;
         paused = true;
         previousMap = player ? player.currentActionMap : null;

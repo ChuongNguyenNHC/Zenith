@@ -110,6 +110,7 @@ public static class LavaBossArenaSetup
         Terrain();
         SetupPostProcessing();
         Hud(player, health, boss.GetComponent<LavaBossController>());
+        SetupCinematics(boss.GetComponent<LavaBossController>(), player);
 
         EditorSceneManager.SaveScene(scene);
         var scenes = EditorBuildSettings.scenes.Where(s => s.path != Arena).ToList();
@@ -117,6 +118,33 @@ public static class LavaBossArenaSetup
         EditorBuildSettings.scenes = scenes.ToArray();
         AssetDatabase.SaveAssets();
         Debug.Log("Zenith lava arena ready");
+    }
+
+    static void SetupCinematics(LavaBossController boss, PlayerController player)
+    {
+        var director = new GameObject("Boss Cinematic Director").AddComponent<BossCinematicDirector>();
+        director.boss = boss;
+        director.player = player;
+        director.followCamera = Camera.main.GetComponent<ThirdPersonCamera>();
+        director.outcome = Object.FindAnyObjectByType<BossOutcomeOverlay>();
+        director.outcome.cinematic = director;
+        var hud = Object.FindAnyObjectByType<BossHUDController>();
+        director.combatHUD = hud.gameObject.AddComponent<CanvasGroup>();
+        director.displayFont = Load<TMP_FontAsset>("Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset");
+        director.emblem = Load<Sprite>(Art + "UI_Boss_Emblem.png");
+        director.seal = Load<Sprite>("Assets/UI/Art/UI_Seal_Vermilion.png");
+        string path = "Assets/VFX/Materials/Sumi impact.mat";
+        director.impactTemplate = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!director.impactTemplate)
+        {
+            director.impactTemplate = new Material(Shader.Find("Zenith/VFX/SumiImpact"));
+            AssetDatabase.CreateAsset(director.impactTemplate, path);
+        }
+        if (ShaderUtil.ShaderHasError(director.impactTemplate.shader))
+            throw new InvalidOperationException("Sumi impact shader failed.");
+        director.wipeTemplate = Load<Material>("Assets/UI/Materials/InkWipe.mat");
+        director.trailTemplate = Load<Material>("Assets/VFX/Materials/Sheared sparks.mat");
+        director.magmaFloor = new[] {GameObject.Find("Ground").GetComponent<Renderer>()};
     }
 
     static Material Mat(string name, string shader)

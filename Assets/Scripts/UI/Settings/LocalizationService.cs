@@ -12,6 +12,10 @@ public static class LocalizationService
     }
     static readonly Dictionary<string, (string vi, string en)> Words = new()
     {
+        ["cinematicBossName"] = ("NHAM MA", "MAGMA FIEND"),
+        ["cinematicBossTitle"] = ("Hộ Vệ Hỏa Ngục", "Warden of the Crucible"),
+        ["cinematicSeal"] = ("HẠ GỤC", "VANQUISHED"),
+        ["cinematicBreak"] = ("PHÁ GIÁP!", "GUARD BREAK!"),
         ["play"] = ("BẮT ĐẦU", "PLAY"),
         ["bossName"] = ("NHAM MA", "MAGMA TITAN"),
         ["bossTitle"] = ("Hộ Vệ Hỏa Ngục", "Warden of the Cinder Gate"),

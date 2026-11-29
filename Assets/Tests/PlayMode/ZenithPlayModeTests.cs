@@ -37,6 +37,101 @@ public class ZenithPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator EarlyGuardDuringAttackBuffersIntoPerfectParry()
+    {
+        yield return LoadShowcaseScene();
+        sparringEnemy.enabled = false;
+        float captureStep = Time.captureDeltaTime;
+        Time.captureDeltaTime = 1f / 60f;
+        try
+        {
+            // Use the same guard transition as keyboard polling, with deterministic frame timing.
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.TriggerLightAttack();
+            Assert.IsTrue(player.IsAttacking);
+            yield return UntilCombat(() => player.AttackProgress >= .10f);
+            Assert.Less(player.AttackProgress, .15f, "Input arrives inside the uncancelable attack gate.");
+            player.SetTestInputs(Vector2.zero, false, true);
+            Assert.IsFalse(player.IsGuarding, "The early gate must reject the first attempt.");
+            yield return UntilCombat(() => player.IsGuarding);
+            Assert.IsFalse(player.IsAttacking);
+            Assert.IsTrue(player.IsParryWindowActive);
+            int before = player.ParriesLanded;
+            player.ReceiveEnemyAttack(sparringEnemy.transform, 0, sparringEnemy, AttackHeight.HighMid);
+            Assert.AreEqual(before + 1, player.ParriesLanded);
+        }
+        finally
+        {
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.ClearTestInputOverride();
+            Time.captureDeltaTime = captureStep;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HeldGuardThroughDodgeRaisesGuardWithoutRenewingParry()
+    {
+        yield return LoadShowcaseScene();
+        sparringEnemy.enabled = false;
+        float captureStep = Time.captureDeltaTime;
+        Time.captureDeltaTime = 1f / 60f;
+        try
+        {
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.TriggerDodge();
+            player.SetTestInputs(Vector2.zero, false, true);
+            Assert.IsFalse(player.IsGuarding);
+            yield return UntilCombat(() => player.IsGuarding);
+            Assert.IsFalse(player.IsDodging);
+            Assert.IsFalse(player.IsParryWindowActive, "A hold beyond the .20s buffer grants Guard.");
+            int before = player.BlocksLanded;
+            player.ReceiveEnemyAttack(sparringEnemy.transform, 0, sparringEnemy, AttackHeight.HighMid);
+            Assert.AreEqual(before + 1, player.BlocksLanded);
+        }
+        finally
+        {
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.ClearTestInputOverride();
+            Time.captureDeltaTime = captureStep;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HeldGuardThroughHitReactionRaisesGuardAsSoonAsRecoveryEnds()
+    {
+        yield return LoadShowcaseScene();
+        sparringEnemy.enabled = false;
+        float captureStep = Time.captureDeltaTime;
+        Time.captureDeltaTime = 1f / 60f;
+        try
+        {
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.ReceiveEnemyAttack(sparringEnemy.transform, 0, sparringEnemy, AttackHeight.HighMid);
+            player.SetTestInputs(Vector2.zero, false, true);
+            yield return null;
+            Assert.IsFalse(player.IsGuarding);
+            yield return UntilCombat(() => player.IsGuarding);
+            Assert.IsFalse(player.IsParryWindowActive);
+            int before = player.BlocksLanded;
+            player.ReceiveEnemyAttack(sparringEnemy.transform, 0, sparringEnemy, AttackHeight.HighMid);
+            Assert.AreEqual(before + 1, player.BlocksLanded);
+        }
+        finally
+        {
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.ClearTestInputOverride();
+            Time.captureDeltaTime = captureStep;
+        }
+    }
+
+    IEnumerator UntilCombat(System.Func<bool> condition, float timeout = 8)
+    {
+        float deadline = Time.realtimeSinceStartup + timeout;
+        while (!condition() && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(condition(), $"Guard timeout: attacking={player.IsAttacking} progress={player.AttackProgress:F2} dodge={player.IsDodging} guard={player.IsGuarding} paused={PauseMenuController.IsPaused} scale={Time.timeScale} locked={player.IsCinematicLocked}");
+    }
+
+    [UnityTest]
     public IEnumerator MainCharacterKeepsGuardWhileStrafing()
     {
         yield return LoadShowcaseScene();
