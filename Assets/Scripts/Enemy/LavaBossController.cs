@@ -3,7 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController), typeof(BossAudioHooks))]
 public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyAttackSource
 {
-    public enum Mode { Approach, Windup, Recovery, Awakening, Staggered, Dead }
+    public enum Mode { Approach, Windup, Recovery, Awakening, Staggered, Dead, Charging }
     public enum Move { Haymaker, Sweep, Slam, Rush, Mixup, Eruption }
 
     public LavaBossConfig config = new();
@@ -52,8 +52,13 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     private BossAudioHooks sounds;
     private float timer, duration, sinceDamage;
     private int swing, sequence;
-    private bool rushing;
     private bool lastRushAllowed = true;
+    private BossDestructiblePillar[] pillars;
+    private Vector3 chargeDirection;
+    private bool chargeLocked, chargeHitPlayer;
+    private float staggerVulnerability;
+    public Vector3 ChargeDirection => chargeDirection;
+    public bool CanReceiveCombatHit => !CinematicPaused && State != Mode.Dead && State != Mode.Awakening && !(health && health.IsDead);
     private string clip;
     private Material[] bossMaterials;
     private float hitFlashTimer;
@@ -79,14 +84,14 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         new[] { new Strike("Atk_P_1", .48f, 16, 5.5f), new Strike("back fist", .34f, 18, 5.5f) },
         new[] { new Strike("front sweep", .58f, 20, 6.5f, true) },
         new[] { new Strike("charge fist", .72f, 26, 8.5f) },
-        new[] { new Strike("jumping uppercut", .52f, 22, 7.5f) },
+        new[] { new Strike("jumping uppercut", .65f, 22, 7.5f) },
         new[] { new Strike("Atk_P_1", .42f, 16, 5.5f), new Strike("spinning elbow", .32f, 18, 5.5f), new Strike("front sweep", .48f, 22, 6.5f, true) },
         new[] { new Strike("super blast", 1.15f, 34, 10) }
     };
 
     private Strike Hit => Patterns[(int)CurrentMove][swing];
-    private static readonly Move[] First = { Move.Haymaker, Move.Sweep, Move.Slam };
-    private static readonly Move[] Second = { Move.Eruption, Move.Mixup, Move.Slam, Move.Sweep, Move.Haymaker };
+    private static readonly Move[] First = { Move.Haymaker, Move.Sweep, Move.Slam, Move.Rush };
+    private static readonly Move[] Second = { Move.Eruption, Move.Mixup, Move.Slam, Move.Sweep, Move.Haymaker, Move.Rush };
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
     private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
 
@@ -120,6 +125,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         player = FindAnyObjectByType<PlayerController>();
         if (player) health = player.GetComponent<PlayerHealth>();
         cam = FindAnyObjectByType<ThirdPersonCamera>();
+        pillars = FindObjectsByType<BossDestructiblePillar>();
         if (!CinematicPaused) Play("Fight_Idle");
     }
 
@@ -155,19 +161,22 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
                 {
                     transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(delta), 420f * dt);
                 }
-                if (delta.magnitude > 6.5f && lastRushAllowed) rushing = true;
+                if (delta.magnitude >= 4.5f && lastRushAllowed)
+                {
+                    ForceMove(Move.Rush);
+                    break;
+                }
                 if (delta.magnitude > config.reach - .25f)
                 {
-                    animator.speed = rushing ? 1.0f : 0.92f;
-                    Play(rushing ? "Run_F" : "Walk_F");
-                    body.SimpleMove(delta.normalized * (rushing ? config.rushSpeed : config.walkSpeed));
+                    animator.speed = 0.92f;
+                    Play("Walk_F");
+                    body.SimpleMove(delta.normalized * config.walkSpeed);
                 }
                 else
                 {
                     var cycle = PhaseTwo ? Second : First;
-                    CurrentMove = rushing ? Move.Rush : cycle[sequence++ % cycle.Length];
+                    CurrentMove = cycle[sequence++ % cycle.Length];
                     lastRushAllowed = CurrentMove != Move.Rush;
-                    rushing = false;
                     swing = 0;
                     Windup();
                 }
@@ -181,7 +190,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
                     trailStarted = true;
                     StartSwingTrail();
                 }
-                if (progress < 0.62f && CurrentMove != Move.Eruption)
+                if (progress < (CurrentMove == Move.Rush ? .55f : .62f) && CurrentMove != Move.Eruption)
                 {
                     var face = Offset;
                     if (face.sqrMagnitude > 0.001f)
@@ -191,7 +200,21 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
                 }
                 if (CurrentMove == Move.Eruption) effects.Telegraph(config.eruptionRadius, progress);
                 else warning.UpdateVisual(true, progress, Hit.low, Camera.main);
-                if (timer <= 0) Impact();
+                if (CurrentMove == Move.Rush && !chargeLocked && progress >= .55f)
+                {
+                    chargeDirection = Offset.sqrMagnitude > .001f ? Offset.normalized : transform.forward;
+                    chargeLocked = true;
+                    transform.rotation = Quaternion.LookRotation(chargeDirection);
+                }
+                if (timer <= 0)
+                {
+                    if (CurrentMove == Move.Rush) BeginCharge();
+                    else Impact();
+                }
+                break;
+
+            case Mode.Charging:
+                Charge(dt);
                 break;
 
             case Mode.Awakening:
@@ -288,10 +311,13 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     private void Windup()
     {
         trailStarted = false;
+        chargeLocked = false;
+        chargeDirection = Vector3.zero;
         State = Mode.Windup;
-        duration = timer = Hit.delay / (PhaseTwo && CurrentMove != Move.Eruption ? config.phaseTwoSpeed : 1f);
+        duration = timer = CurrentMove == Move.Rush ? .65f : Hit.delay / (PhaseTwo && CurrentMove != Move.Eruption ? config.phaseTwoSpeed : 1f);
         animator.speed = PhaseTwo ? config.phaseTwoSpeed : 1f;
         Play(Hit.clip, true);
+        if (CurrentMove == Move.Rush) TriggerHitFlash(new Color(2.4f, .5f, .04f), .35f);
         if (CurrentMove == Move.Eruption)
         {
             effects.Telegraph(config.eruptionRadius, 0);
@@ -301,6 +327,62 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         {
             warning.UpdateVisual(true, 0, Hit.low, Camera.main);
         }
+    }
+
+    public void ForceMove(Move move)
+    {
+        if (State == Mode.Dead || State == Mode.Awakening || CinematicPaused) return;
+        CurrentMove = move;
+        swing = 0;
+        lastRushAllowed = move != Move.Rush;
+        Windup();
+    }
+
+    private void BeginCharge()
+    {
+        if (!chargeLocked) chargeDirection = Offset.sqrMagnitude > .001f ? Offset.normalized : transform.forward;
+        State = Mode.Charging;
+        timer = .68f;
+        chargeHitPlayer = false;
+        ClearWarnings();
+        transform.rotation = Quaternion.LookRotation(chargeDirection);
+        animator.speed = 1.35f;
+        Play("Run_F", true);
+        sounds.OnSwing.Invoke();
+    }
+
+    private void Charge(float dt)
+    {
+        // Sweep in short steps so a low frame rate cannot tunnel through the pillar/player lane.
+        float travel = 14.5f * Mathf.Min(dt, Mathf.Max(0, timer + dt));
+        int steps = Mathf.Max(1, Mathf.CeilToInt(travel / .35f));
+        for (int step = 0; step < steps; step++)
+        {
+            foreach (var pillar in pillars)
+            {
+                if (!pillar || pillar.IsBroken || !pillar.isActiveAndEnabled) continue;
+                if (Vector3.ProjectOnPlane(pillar.transform.position - transform.position, Vector3.up).sqrMagnitude > 1.35f * 1.35f) continue;
+                if (pillar.TryShatter(chargeDirection))
+                {
+                    EnterStagger(2.5f, 1.5f);
+                    cam?.AddImpactShake(.28f, .24f);
+                }
+                return;
+            }
+            if (!chargeHitPlayer && Offset.sqrMagnitude <= 1.45f * 1.45f)
+            {
+                chargeHitPlayer = true;
+                player.ReceiveEnemyAttack(transform, Hit.force, this, AttackHeight.HighMid, Hit.damage);
+                if (State != Mode.Charging || (health && health.IsDead)) return;
+            }
+            if (Mathf.Abs(transform.position.x) > 11.5f || Mathf.Abs(transform.position.z) > 11.5f || timer <= 0)
+            {
+                Recover(.95f);
+                return;
+            }
+            body.Move(chargeDirection * (travel / steps) + Vector3.down * (9.81f * dt / steps));
+        }
+        if (embers) embers.Emit(2);
     }
 
     private void Impact()
@@ -356,12 +438,12 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public void TakeHit(Vector3 direction, float force) => TakeCombatHit(direction, force, 28, 10, false, false);
 
-    public void TakeCombatHit(Vector3 direction, float force, float hpDamage, float structureDamage, bool isHeavy, bool isAvoidCounter)
+    public void TakeCombatHit(Vector3 direction, float force, float hpDamage, float structureDamage, bool isHeavy, bool isAvoidCounter, bool isCritCounter = false)
     {
-        if (CinematicPaused || State == Mode.Dead || State == Mode.Awakening || (health && health.IsDead)) return;
+        if (!CanReceiveCombatHit) return;
 
-        float bonus = isAvoidCounter ? 1.25f : 1f;
-        HP = Mathf.Max(0, HP - Mathf.Max(0, hpDamage) * bonus * (State == Mode.Staggered ? config.vulnerability : 1f));
+        float bonus = isCritCounter ? 1.6f : isAvoidCounter ? 1.25f : 1f;
+        HP = Mathf.Max(0, HP - Mathf.Max(0, hpDamage) * bonus * (State == Mode.Staggered ? staggerVulnerability : 1f));
         TriggerHitFlash(new Color(1.6f, 0.24f, 0.10f), 0.16f);
         if (hitEffect)
         {
@@ -396,6 +478,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             State = Mode.Awakening;
             ClearWarnings();
             sequence = 0;
+            lastRushAllowed = true;
             timer = .95f;
             Structure = 0;
             animator.speed = 1f;
@@ -412,7 +495,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         }
 
         if (State == Mode.Staggered) return;
-        AddStructure(structureDamage * bonus);
+        AddStructure(structureDamage * (isAvoidCounter ? 1.25f : 1f));
         if (State == Mode.Staggered) return;
 
         if (State == Mode.Windup && !PhaseTwo && CurrentMove == Move.Haymaker && swing == 0)
@@ -434,9 +517,17 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         Structure = Mathf.Clamp(Structure + damage, 0, config.maxStructure);
         if (Structure < config.maxStructure) return;
 
+        EnterStagger(config.breakDuration, config.vulnerability);
+    }
+
+    private void EnterStagger(float seconds, float vulnerability)
+    {
         State = Mode.Staggered;
+        Structure = config.maxStructure;
+        sinceDamage = 0;
+        staggerVulnerability = vulnerability;
         ClearWarnings();
-        timer = config.breakDuration;
+        timer = seconds;
         animator.speed = 0.45f;
         TriggerHitFlash(new Color(2.4f, 1.6f, 0.35f), 0.35f);
         effects.EmitBurst(32, 0.6f);
@@ -449,7 +540,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public void TakeParryStagger(Vector3 direction)
     {
-        if (CinematicPaused || State != Mode.Windup) return;
+        if (CinematicPaused || (State != Mode.Windup && State != Mode.Charging)) return;
         AddStructure(CurrentMove == Move.Slam ? 38 : 28);
         if (State != Mode.Staggered)
         {
@@ -467,7 +558,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public void OpenCounterPunishWindow(float seconds)
     {
-        if (State == Mode.Windup) Recover(Mathf.Max(.9f, seconds));
+        if (State == Mode.Windup || State == Mode.Charging) Recover(Mathf.Max(.9f, seconds));
     }
 
     private void OnDestroy() => warning?.Dispose();

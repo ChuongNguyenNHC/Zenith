@@ -156,6 +156,12 @@ public class PlayerController : MonoBehaviour
     private bool isGuarding;
     private bool wasGuardingLastFrame;
     private float parryWindowTimer;
+    private float critCounterTimer;
+    private const float CritCounterDuration = 1.6f;
+    private GameObject critCounterGlow;
+    private Material critCounterGlowMaterial;
+    public bool HasCritCounterBuff => critCounterTimer > 0f;
+    public event System.Action CritCounterLanded;
     private float guardBufferTimer;
     private const float GuardBufferDuration = .20f;
     private bool useTestInputOverride;
@@ -342,7 +348,13 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (IsCinematicLocked || PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
+        if (playerHealth && playerHealth.IsDead)
+        {
+            critCounterTimer = 0;
+            if (critCounterGlow) critCounterGlow.SetActive(false);
+            return;
+        }
+        if (IsCinematicLocked || PauseMenuController.IsPaused) return;
         PollActionInputs();
         UpdateTimers();
         ValidateLockOnTarget();
@@ -488,6 +500,8 @@ public class PlayerController : MonoBehaviour
     private void UpdateTimers()
     {
         float dt = Time.deltaTime;
+        critCounterTimer = Mathf.Max(0, critCounterTimer - dt);
+        if (critCounterGlow) critCounterGlow.SetActive(HasCritCounterBuff);
         if (dodgeCooldownTimer > 0f) dodgeCooldownTimer -= dt;
         if (avoidCooldownTimer > 0f) avoidCooldownTimer -= dt;
         if (avoidCounterTimer > 0f) avoidCounterTimer -= dt;
@@ -1112,6 +1126,7 @@ public class PlayerController : MonoBehaviour
             if (DoesAvoidMatchAttackHeight(currentAvoidDirection, attackHeight))
             {
                 AvoidsLanded++;
+                GrantCritCounter();
                 lastAvoidDirectionUsed = currentAvoidDirection;
                 avoidCounterTimer = avoidCounterWindow;
                 playerStructure = Mathf.Max(0f, playerStructure - avoidStructureRestore);
@@ -1151,6 +1166,7 @@ public class PlayerController : MonoBehaviour
         if (IsParryWindowActive)
         {
             ParriesLanded++;
+            GrantCritCounter();
             SpawnContactEffect(parryEffect, awayDir);
             TriggerDefenseBanner("PARRY!");
             PlayGuardImpactFeedback(attacker);
@@ -1582,6 +1598,64 @@ public class PlayerController : MonoBehaviour
         currentAttackDuration = GetStateDuration(targetState) / attackSpeedMultiplier;
     }
 
+    private void GrantCritCounter()
+    {
+        critCounterTimer = CritCounterDuration;
+        if (!critCounterGlow && animator && animator.isHuman)
+        {
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hand)
+            {
+                critCounterGlow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                critCounterGlow.name = "Critical counter hand ember";
+                var collider = critCounterGlow.GetComponent<Collider>();
+                collider.enabled = false;
+                Destroy(collider);
+                critCounterGlow.transform.SetParent(hand, false);
+                critCounterGlow.transform.localPosition = new Vector3(0, .04f, 0);
+                var scale = hand.lossyScale;
+                critCounterGlow.transform.localScale = new Vector3(.065f / Mathf.Max(.0001f, Mathf.Abs(scale.x)),
+                    .065f / Mathf.Max(.0001f, Mathf.Abs(scale.y)), .065f / Mathf.Max(.0001f, Mathf.Abs(scale.z)));
+                critCounterGlowMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                var gold = new Color(229f / 255, 169f / 255, 60f / 255);
+                critCounterGlowMaterial.color = gold;
+                critCounterGlowMaterial.EnableKeyword("_EMISSION");
+                critCounterGlowMaterial.SetColor("_EmissionColor", gold * 3);
+                var renderer = critCounterGlow.GetComponent<Renderer>();
+                renderer.sharedMaterial = critCounterGlowMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+        }
+        if (critCounterGlow) critCounterGlow.SetActive(true);
+    }
+
+    public bool ConsumeCritCounter()
+    {
+        if (!HasCritCounterBuff) return false;
+        critCounterTimer = 0;
+        if (critCounterGlow) critCounterGlow.SetActive(false);
+        return true;
+    }
+
+    private void ShowCritCounterImpact(Vector3 position, Vector3 direction)
+    {
+        if (parryEffect)
+        {
+            var burst = Instantiate(parryEffect, position, Quaternion.LookRotation(direction));
+            burst.transform.localScale *= .85f;
+            Destroy(burst, 1.2f);
+        }
+        thirdPersonCamera?.AddFovPunch(-4, .16f);
+        TriggerDefenseBanner(LocalizationService.Get("critCounter"));
+        CritCounterLanded?.Invoke();
+    }
+
+    private void OnDestroy()
+    {
+        if (critCounterGlowMaterial) Destroy(critCounterGlowMaterial);
+    }
+
     private void CheckAndApplyHit()
     {
         hasDealtDamage = true;
@@ -1604,11 +1678,13 @@ public class PlayerController : MonoBehaviour
                         : (isFinisher ? 14.0f : 7.0f);
 
                     Vector3 hitDir = distToTarget > 0.001f ? toTarget / distToTarget : transform.forward;
+                    if (damageable is LavaBossController lava && !lava.CanReceiveCombatHit) return;
+                    bool critical = ConsumeCritCounter();
                     if (damageable is IBossDamageable boss)
                     {
                         float hp = currentAttackIsHeavy ? (isFinisher ? 68 : 46) : (isFinisher ? 52 : 28);
                         float posture = currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10);
-                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow);
+                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow, critical);
                     }
                     else damageable.TakeHit(hitDir, knockbackForce);
 
@@ -1618,7 +1694,8 @@ public class PlayerController : MonoBehaviour
                         thirdPersonCamera.AddImpactShake(shake, 0.10f);
                     }
 
-                    float hitstop = currentAttackIsHeavy ? hitstopDuration * 1.25f : hitstopDuration;
+                    if (critical) ShowCritCounterImpact(targetEnemy.position + Vector3.up * 1.35f, hitDir);
+                    float hitstop = critical ? .045f : currentAttackIsHeavy ? hitstopDuration * 1.25f : hitstopDuration;
                     if (hitstop > 0f)
                     {
                         hitstopTimer = hitstop;

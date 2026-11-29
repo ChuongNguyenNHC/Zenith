@@ -53,6 +53,7 @@ public static class LavaBossArenaSetup
         Directory.CreateDirectory(Mats);
         Directory.CreateDirectory(Path.GetDirectoryName(Prefab));
         AssetDatabase.Refresh();
+        ConfigureKayKitImports();
 
         foreach (string path in Directory.GetFiles(Art, "*.png").Concat(Directory.GetFiles(FX, "*.png")))
         {
@@ -371,6 +372,7 @@ public static class LavaBossArenaSetup
         crust.color = new Color(.22f, .19f, .20f);
         crust.SetFloat("_Smoothness", 0.26f);
         crust.EnableKeyword("_EMISSION");
+        crust.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         crust.SetTexture("_EmissionMap", floorGlowTex);
         crust.SetTextureScale("_EmissionMap", new Vector2(5, 5));
         crust.SetColor("_EmissionColor", new Color(3.0f, 0.42f, 0.04f));
@@ -453,6 +455,14 @@ public static class LavaBossArenaSetup
         var anoise = aps.noise; anoise.enabled = true; anoise.strength = 0.4f; anoise.frequency = 0.6f;
         aps.GetComponent<ParticleSystemRenderer>().sharedMaterial = ConfigureEmberParticleMaterial();
 
+        DressKayKitArena();
+        // Broad, shadow-free bounce fill keeps charcoal props readable below the torch highlights.
+        var bounce = new GameObject("Sanctuary bounce fill").AddComponent<Light>();
+        bounce.transform.rotation = Quaternion.Euler(58, -35, 0);
+        bounce.type = LightType.Directional;
+        bounce.color = new Color(.85f, .82f, .76f);
+        bounce.intensity = .85f;
+        bounce.shadows = LightShadows.None;
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(.20f, .15f, .15f);
         RenderSettings.fog = true;
@@ -460,6 +470,141 @@ public static class LavaBossArenaSetup
         RenderSettings.fogDensity = .024f;
         Camera.main.clearFlags = CameraClearFlags.SolidColor;
         Camera.main.backgroundColor = RenderSettings.fogColor;
+    }
+
+    const string KayKit = "Assets/Boss/Environment/KayKit/";
+
+    static void ConfigureKayKitImports()
+    {
+        foreach (var path in Directory.GetFiles(KayKit, "*.fbx"))
+        {
+            var importer = (ModelImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
+            importer.importAnimation = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.addCollider = false;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.SaveAndReimport();
+        }
+        var texture = (TextureImporter)AssetImporter.GetAtPath(KayKit + "dungeon_texture.png");
+        texture.textureType = TextureImporterType.Default;
+        texture.sRGBTexture = true;
+        texture.mipmapEnabled = true;
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.maxTextureSize = 1024;
+        texture.SaveAndReimport();
+    }
+
+    static Material KayKitMaterial(string name, Color color, float smoothness, float metallic = 0)
+    {
+        var mat = Mat(name, "Universal Render Pipeline/Lit");
+        mat.SetTexture("_BaseMap", Load<Texture2D>(KayKit + "dungeon_texture.png"));
+        mat.SetTextureScale("_BaseMap", Vector2.one);
+        mat.color = color;
+        mat.SetFloat("_Smoothness", smoothness);
+        mat.SetFloat("_Metallic", metallic);
+        return mat;
+    }
+
+    static GameObject KayKitProp(Transform parent, string name, string model, Material mat, Vector3 position, float height, float yaw = 0)
+    {
+        var root = new GameObject(name);
+        root.transform.SetParent(parent, true);
+        root.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+        var visual = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(KayKit + model + ".fbx"), root.transform);
+        var renderers = visual.GetComponentsInChildren<Renderer>();
+        var bounds = renderers[0].bounds;
+        foreach (var renderer in renderers)
+        {
+            bounds.Encapsulate(renderer.bounds);
+            renderer.sharedMaterials = Enumerable.Repeat(mat, renderer.sharedMaterials.Length).ToArray();
+        }
+        visual.transform.localScale *= height / Mathf.Max(.001f, bounds.size.y);
+        bounds = renderers[0].bounds;
+        foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+        visual.transform.position += new Vector3(position.x - bounds.center.x, position.y - bounds.min.y, position.z - bounds.center.z);
+        return root;
+    }
+
+    static void DressKayKitArena()
+    {
+        var stone = KayKitMaterial("KayKit_VolcanicStone", new Color(.30f, .27f, .29f), .18f);
+        var banner = KayKitMaterial("KayKit_CrimsonBanner", new Color(.58f, .22f, .20f), .14f);
+        var iron = KayKitMaterial("KayKit_TorchIron", new Color(.26f, .24f, .27f), .35f, .45f);
+        var dressing = new GameObject("KayKit Volcanic Sanctuary").transform;
+        foreach (var renderer in Object.FindObjectsByType<MeshRenderer>())
+            if (renderer.name.StartsWith("Pillar_")) Object.DestroyImmediate(renderer.gameObject);
+
+        int index = 0;
+        foreach (float x in new[] { -6.2f, 6.2f })
+        foreach (float z in new[] { -6.2f, 6.2f })
+        {
+            var root = new GameObject("BossPillar_" + ++index);
+            root.transform.SetParent(dressing);
+            root.transform.position = new Vector3(x, 0, z);
+            var intact = KayKitProp(root.transform, "Intact", "column", stone, root.transform.position, 3.8f);
+            var collider = root.AddComponent<CapsuleCollider>();
+            collider.center = Vector3.up * 1.9f;
+            collider.radius = .62f;
+            collider.height = 3.8f;
+            var rubble = new GameObject("Rubble");
+            rubble.transform.SetParent(root.transform, false);
+            KayKitProp(rubble.transform, "Large rubble", "rubble_large", stone, root.transform.position, .62f, 22);
+            KayKitProp(rubble.transform, "Half rubble", "rubble_half", stone, root.transform.position + new Vector3(.65f, 0, .35f), .36f, 117);
+            rubble.SetActive(false);
+            var pillar = root.AddComponent<BossDestructiblePillar>();
+            pillar.intactVisual = intact;
+            pillar.intactCollider = collider;
+            pillar.brokenRubble = rubble;
+            pillar.shatterVfx = InkEmberVfxSetup.Effect("Boss_LavaSlam");
+        }
+        index = 0;
+        foreach (float x in new[] { -10.5f, 10.5f })
+        foreach (float z in new[] { -10.5f, 10.5f })
+        {
+            KayKitProp(dressing, "Pillar_" + ++index, "pillar_decorated", stone, new Vector3(x, 0, z), 5.2f);
+            KayKitProp(dressing, "Wall rubble " + index, "rubble_half", stone, new Vector3(x * .9f, 0, z * 1.1f), .48f, index * 71);
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            KayKitProp(dressing, "Sanctuary decorated pillar " + side, "pillar_decorated", stone, new Vector3(side * 3.5f, 0, 11.6f), 5.8f);
+            KayKitProp(dressing, "Crimson sanctuary banner " + side, "banner_red", banner, new Vector3(side * 1.65f, 1.9f, 12.0f), 2.5f, 180);
+            KayKitProp(dressing, "Sanctuary rubble " + side, "rubble_large", stone, new Vector3(side * 7.8f, 0, 11.6f), .65f, side * 39);
+        }
+        var torchPositions = new[] {
+            new Vector3(-12.4f, 1.8f, -8), new Vector3(-12.4f, 1.8f, 0), new Vector3(-12.4f, 1.8f, 8),
+            new Vector3(12.4f, 1.8f, -8), new Vector3(12.4f, 1.8f, 0), new Vector3(12.4f, 1.8f, 8),
+            new Vector3(-7, 1.8f, 12.3f), new Vector3(7, 1.8f, 12.3f) };
+        for (int i = 0; i < torchPositions.Length; i++)
+        {
+            var position = torchPositions[i];
+            var inward = -Vector3.ProjectOnPlane(position, Vector3.up).normalized;
+            float yaw = Quaternion.LookRotation(inward).eulerAngles.y;
+            var torch = KayKitProp(dressing, "Wall torch " + (i + 1), "torch_mounted", iron, position, 1.3f, yaw);
+            var light = new GameObject("Warm flickering flame").AddComponent<Light>();
+            light.transform.SetParent(torch.transform, true);
+            light.transform.position = position + Vector3.up * 1.05f + inward * .18f;
+            light.type = LightType.Point;
+            light.color = new Color(1, .42f, .12f);
+            light.range = 8.5f;
+            light.intensity = 4.2f;
+            light.shadows = LightShadows.None;
+            light.gameObject.AddComponent<BossArenaTorch>();
+            var flame = new GameObject("Small rising flame").AddComponent<ParticleSystem>();
+            flame.transform.SetParent(light.transform, false);
+            flame.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            var main = flame.main;
+            main.startLifetime = .7f; main.startSpeed = .6f;
+            main.startSize = new ParticleSystem.MinMaxCurve(.12f, .24f);
+            main.startColor = new Color(1, .58f, .18f, .8f); main.maxParticles = 20;
+            var emission = flame.emission; emission.rateOverTime = 12;
+            var shape = flame.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 12; shape.radius = .045f;
+            var overLife = flame.colorOverLifetime; overLife.enabled = true;
+            overLife.color = new Gradient { colorKeys = new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(new Color(.7f,.16f,.04f), 1) },
+                alphaKeys = new[] { new GradientAlphaKey(1,0), new GradientAlphaKey(0,1) } };
+            flame.GetComponent<ParticleSystemRenderer>().sharedMaterial = Load<Material>("Assets/VFX/Materials/Rising flame.mat");
+        }
     }
 
     static void SetupPostProcessing()

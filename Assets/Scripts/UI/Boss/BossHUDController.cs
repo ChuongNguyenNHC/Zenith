@@ -10,8 +10,11 @@ public sealed class BossHUDController : MonoBehaviour
     public TMP_Text banner;
     float remaining, trailStart, trailTime, previous=1;
     string message;
-    void OnEnable() { boss.Banner+=Display; }
-    void OnDisable() { boss.Banner-=Display; }
+    Color ordinaryBannerColor;
+    void Awake() { ordinaryBannerColor = banner.color; }
+    void ShowCritical() => Display("critCounter");
+    void OnEnable() { boss.Banner+=Display; player.CritCounterLanded+=ShowCritical; }
+    void OnDisable() { boss.Banner-=Display; player.CritCounterLanded-=ShowCritical; }
     void Display(string key)
     {
         if (key == "bossPhase")
@@ -19,8 +22,9 @@ public sealed class BossHUDController : MonoBehaviour
             var cinematic = FindAnyObjectByType<BossCinematicDirector>();
             if (cinematic && cinematic.HandlesPhaseBanner) return;
         }
+        banner.color = key == "critCounter" ? new Color(229f / 255, 169f / 255, 60f / 255) : ordinaryBannerColor;
         message = key;
-        remaining = key == "bossPhase" ? 3.8f : 2.6f;
+        remaining = key == "critCounter" ? 1.0f : key == "bossPhase" ? 3.8f : 2.6f;
     }
     void Update()
     {

@@ -476,7 +476,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
             hotFloorMaterials[i].globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             magmaFloor[i].sharedMaterial = hotFloorMaterials[i];
             magmaFloor[i].GetPropertyBlock(floorBlock);
-            floorBlock.SetColor("_EmissionColor", floorEmission[i] * 2.1f + new Color(.16f, .018f, .005f));
+            floorBlock.SetColor("_EmissionColor", floorEmission[i] * 1.45f + new Color(.16f, .018f, .005f));
             magmaFloor[i].SetPropertyBlock(floorBlock);
         }
         var head = boss.animator.GetBoneTransform(HumanBodyBones.Head);
