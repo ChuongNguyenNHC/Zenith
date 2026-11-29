@@ -141,10 +141,31 @@ public sealed class BossCinematicsPlayModeTests
         boss.TakeCombatHit(Vector3.forward, 0, 0, 100, true, false);
         Assert.AreEqual(BossCinematicDirector.Moment.StructureBreak, director.ActiveMoment);
         Assert.AreEqual(0, Time.timeScale);
+        Assert.IsFalse(player.IsCinematicLocked);
+        Assert.IsFalse(boss.CinematicPaused);
+        Assert.IsFalse(cameraRig.CinematicOverrideActive);
         yield return Until(() => director.ImpactAlpha > .9f);
         Assert.AreEqual(1, Time.timeScale);
         Assert.AreEqual(BossCinematicDirector.Moment.StructureBreak, director.ActiveMoment);
         Capture("StructureBreak_Impact");
+        player.TriggerLightAttack();
+        Assert.IsTrue(player.IsAttacking, "The stagger punish must be available while the caption fades.");
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            InputSystem.Update();
+            yield return null;
+            Assert.AreEqual(BossCinematicDirector.Moment.StructureBreak, director.ActiveMoment);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            InputSystem.Update();
+            yield return null;
+            Assert.AreEqual(BossCinematicDirector.Moment.StructureBreak, director.ActiveMoment);
+            if (PauseMenuController.IsPaused) PauseMenuController.Instance.Resume();
+        }
+        finally { InputSystem.RemoveDevice(keyboard); }
         yield return Until(() => director.ActiveMoment == BossCinematicDirector.Moment.None);
         Restored();
     }
@@ -161,22 +182,17 @@ public sealed class BossCinematicsPlayModeTests
         Assert.IsTrue(cameraRig.CinematicOverrideActive);
         Assert.Greater(director.ImpactAlpha, .9f);
         Assert.IsFalse(director.outcome.panel.gameObject.activeSelf);
-        yield return Until(() => director.Elapsed >= .72f);
-        float lowestPoint = float.PositiveInfinity;
-        var posedMesh = new Mesh();
-        try
+        var contactProbe = director.gameObject.AddComponent<BossContactFrameProbe>();
+        contactProbe.boss = boss;
+        foreach (float beat in new[] { .2f, .5f, .72f, 1.05f })
         {
-            foreach (var renderer in boss.animator.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                renderer.BakeMesh(posedMesh);
-                foreach (var vertex in posedMesh.vertices)
-                    lowestPoint = Mathf.Min(lowestPoint, renderer.transform.TransformPoint(vertex).y);
-            }
+            yield return Until(() => director.Elapsed >= beat);
+            contactProbe.Request();
+            yield return Until(() => contactProbe.HasSample);
+            Assert.AreEqual(boss.transform.position.y + .01f, contactProbe.LowestPoint, .025f,
+                $"The rendered skinned geometry must contact the floor at {beat:F2}s.");
+            if (beat == .72f) Capture("Finisher_Seal");
         }
-        finally { Object.Destroy(posedMesh); }
-        Assert.AreEqual(boss.transform.position.y + .01f, lowestPoint, .025f,
-            "The actual skinned geometry must contact the floor during collapse.");
-        Capture("Finisher_Seal");
         yield return Until(() => director.outcome.panel.gameObject.activeSelf && director.outcome.panel.alpha >= .99f);
         Assert.IsFalse(director.FinisherPlaying);
         Assert.IsFalse(cameraRig.CinematicOverrideActive);
@@ -207,6 +223,84 @@ public sealed class BossCinematicsPlayModeTests
         yield return null;
         Assert.AreEqual(1, Time.timeScale);
         Assert.IsFalse(BossCinematicDirector.BlocksPause);
+    }
+
+    [UnityTest]
+    public IEnumerator EarlySpaceIsIgnoredUntilEntranceAndAwakeningSkipGraceExpires()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            director.PlayEntrance();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            InputSystem.Update();
+            yield return null;
+            Assert.AreEqual(BossCinematicDirector.Moment.Entrance, director.ActiveMoment);
+            yield return Until(() => director.Elapsed >= .4f);
+            Assert.AreEqual(BossCinematicDirector.Moment.Entrance, director.ActiveMoment, "Holding early Space must not become a delayed skip.");
+            director.SkipActiveCinematic();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            InputSystem.Update();
+            yield return null;
+            Assert.AreEqual(BossCinematicDirector.Moment.Awakening, director.ActiveMoment);
+            yield return Until(() => director.Elapsed >= .4f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            InputSystem.Update();
+            yield return null;
+            Restored();
+        }
+        finally { InputSystem.RemoveDevice(keyboard); }
+    }
+
+    [UnityTest]
+    public IEnumerator PhaseBannerIsCinematicOnlyAndHudFallbackStillWorks()
+    {
+        var hud = Object.FindAnyObjectByType<BossHUDController>();
+        Assert.IsTrue(director.HandlesPhaseBanner);
+        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        while (director.ActiveMoment != BossCinematicDirector.Moment.None)
+        {
+            Assert.AreNotEqual(LocalizationService.Get("bossPhase"), hud.banner.text);
+            yield return null;
+        }
+        yield return null;
+        Assert.AreNotEqual(LocalizationService.Get("bossPhase"), hud.banner.text, "No stale Phase II alert after camera handback.");
+
+        yield return Load();
+        director.BypassForCombatTests();
+        Assert.IsFalse(director.HandlesPhaseBanner);
+        hud = Object.FindAnyObjectByType<BossHUDController>();
+        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        yield return null;
+        Assert.AreEqual(LocalizationService.Get("bossPhase"), hud.banner.text);
+    }
+
+    [UnityTest]
+    public IEnumerator AwakeningPullbackStartsFromFinalCloseupOrbit()
+    {
+        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.animator.speed = 0;
+        yield return Until(() => director.Elapsed >= 1.40f);
+        var head = boss.animator.GetBoneTransform(HumanBodyBones.Head).position - Vector3.up * .50f;
+        var expected = head + Quaternion.AngleAxis(12.5f, Vector3.up) * boss.transform.forward * 2.45f - Vector3.up * .35f;
+        Assert.Less(Vector3.Distance(Camera.main.transform.position, expected), .15f);
+        yield return Until(() => director.Escalated);
+        float renderedTime = director.Elapsed - Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+        float blend = 1 - Mathf.Pow(1 - Mathf.Clamp01((renderedTime - 1.45f) / .9f), 3);
+        var center = boss.transform.position;
+        var playerBase = player.transform.position;
+        playerBase.y = center.y;
+        var middle = (center + playerBase) * .5f;
+        var side = Vector3.Cross(Vector3.up, boss.transform.forward);
+        var wide = middle + boss.transform.forward * 2 + side * 7.4f + Vector3.up * 1.15f;
+        Assert.Less(Vector3.Distance(Camera.main.transform.position, Vector3.Lerp(expected, wide, blend)), .08f,
+            "The first wide frame must continue from Shot B's final +12.5 degree orbit.");
+        Assert.AreEqual(BossCinematicDirector.Moment.Awakening, director.ActiveMoment);
     }
 
     [TearDown]
@@ -263,4 +357,37 @@ public sealed class BossCinematicsPlayModeTests
             Object.Destroy(image);
         }
     }
+}
+
+
+// Sample only requested verification frames after the cinematic and Animator have applied their poses.
+[DefaultExecutionOrder(1000)]
+public sealed class BossContactFrameProbe : MonoBehaviour
+{
+    public LavaBossController boss;
+    public bool HasSample { get; private set; }
+    public float LowestPoint { get; private set; }
+    bool requested;
+    Mesh posedMesh;
+    readonly List<Vector3> vertices = new();
+
+    public void Request() { requested = true; HasSample = false; }
+
+    void LateUpdate()
+    {
+        if (!requested) return;
+        requested = false;
+        if (!posedMesh) posedMesh = new Mesh();
+        LowestPoint = float.PositiveInfinity;
+        foreach (var renderer in boss.animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            renderer.BakeMesh(posedMesh, true);
+            posedMesh.GetVertices(vertices);
+            foreach (var vertex in vertices)
+                LowestPoint = Mathf.Min(LowestPoint, renderer.transform.TransformPoint(vertex).y);
+        }
+        HasSample = true;
+    }
+
+    void OnDestroy() { if (posedMesh) Destroy(posedMesh); }
 }

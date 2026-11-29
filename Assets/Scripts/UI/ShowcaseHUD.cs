@@ -23,7 +23,7 @@ public class ShowcaseHUD : MonoBehaviour
         {
             player = FindAnyObjectByType<PlayerController>();
         }
-        sparringEnemies = FindObjectsByType<SparringEnemy>(FindObjectsSortMode.None);
+        sparringEnemies = FindObjectsByType<SparringEnemy>();
     }
 
     private void OnDestroy()

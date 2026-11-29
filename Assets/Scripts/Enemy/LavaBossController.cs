@@ -120,7 +120,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         player = FindAnyObjectByType<PlayerController>();
         if (player) health = player.GetComponent<PlayerHealth>();
         cam = FindAnyObjectByType<ThirdPersonCamera>();
-        Play("Fight_Idle");
+        if (!CinematicPaused) Play("Fight_Idle");
     }
 
     private void Play(string name, bool restart = false)

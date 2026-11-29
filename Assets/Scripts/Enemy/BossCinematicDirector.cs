@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 
 /// <summary>Owns unscaled cinematic timing and restores everything it temporarily controls.</summary>
-[DefaultExecutionOrder(100)]
+[DefaultExecutionOrder(-50)]
 public sealed class BossCinematicDirector : MonoBehaviour
 {
     public enum Moment { None, Entrance, Awakening, StructureBreak, Finisher }
@@ -25,11 +25,12 @@ public sealed class BossCinematicDirector : MonoBehaviour
     public float Elapsed { get; private set; }
     public float LetterboxAmount { get; private set; }
     public float ImpactAlpha => impact ? impact.color.a : 0;
+    public bool HandlesPhaseBanner => isActiveAndEnabled && Allowed;
     public bool FinisherPlaying => ActiveMoment == Moment.Finisher;
     public bool Escalated { get; private set; }
     public bool RunInTests { get; set; }
     public TrailRenderer[] EyeTrails { get; private set; }
-    public static bool BlocksPause => active && active.ActiveMoment != Moment.None;
+    public static bool BlocksPause => active && active.ActiveMoment != Moment.None && active.ActiveMoment != Moment.StructureBreak;
     static BossCinematicDirector active;
 
     bool suppressForCombatTests;
@@ -57,9 +58,65 @@ public sealed class BossCinematicDirector : MonoBehaviour
     Vector3 shotForward;
     GameObject awakeningAura;
     Vector3 collapseLocalPosition;
-    SkinnedMeshRenderer[] collapseRenderers;
-    Mesh collapseMesh;
-    readonly List<Vector3> collapseVertices = new();
+    readonly List<FootContact> footContacts = new();
+    readonly List<ContactSkin> contactSkins = new();
+
+    sealed class ContactSkin
+    {
+        readonly Transform[] bones;
+        readonly Matrix4x4[] bindposes;
+        readonly Matrix4x4[] matrices;
+
+        public ContactSkin(SkinnedMeshRenderer renderer)
+        {
+            bones = renderer.bones;
+            bindposes = renderer.sharedMesh.bindposes;
+            matrices = new Matrix4x4[bones.Length];
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            for (int i = 0; i < matrices.Length; i++)
+                matrices[i] = bones[i].localToWorldMatrix * bindposes[i];
+        }
+
+        public Vector3 BindPoint(Vector3 world, BoneWeight weight)
+        {
+            var blended = new Matrix4x4();
+            for (int i = 0; i < 16; i++)
+                blended[i] = matrices[weight.boneIndex0][i] * weight.weight0 +
+                    matrices[weight.boneIndex1][i] * weight.weight1 +
+                    matrices[weight.boneIndex2][i] * weight.weight2 +
+                    matrices[weight.boneIndex3][i] * weight.weight3;
+            return blended.inverse.MultiplyPoint3x4(world);
+        }
+
+        public Vector3 WorldPoint(Vector3 point, BoneWeight weight)
+        {
+            return matrices[weight.boneIndex0].MultiplyPoint3x4(point) * weight.weight0 +
+                matrices[weight.boneIndex1].MultiplyPoint3x4(point) * weight.weight1 +
+                matrices[weight.boneIndex2].MultiplyPoint3x4(point) * weight.weight2 +
+                matrices[weight.boneIndex3].MultiplyPoint3x4(point) * weight.weight3;
+        }
+    }
+
+    readonly struct FootContact
+    {
+        public readonly ContactSkin skin;
+        public readonly BoneWeight weight;
+        public readonly Vector3 bindPoint;
+        public FootContact(ContactSkin skin, BoneWeight weight, Vector3 bindPoint)
+        {
+            this.skin = skin;
+            this.weight = weight;
+            this.bindPoint = bindPoint;
+        }
+    }
+
+    bool CanSkipSpace => ActiveMoment != Moment.None && ActiveMoment != Moment.StructureBreak &&
+        (ActiveMoment == Moment.Finisher || Elapsed >= .35f);
+    bool CanSkipEscape => ActiveMoment != Moment.None && ActiveMoment != Moment.StructureBreak;
     bool subscribed, skipRequested;
 
     void OnEnable()
@@ -78,8 +135,8 @@ public sealed class BossCinematicDirector : MonoBehaviour
     {
         if (ActiveMoment == Moment.None || device is not Keyboard keyboard) return;
         if (!input.IsA<StateEvent>() && !input.IsA<DeltaStateEvent>()) return;
-        if (keyboard.spaceKey.ReadValueFromEvent(input, out float space) && space >= .5f ||
-            keyboard.escapeKey.ReadValueFromEvent(input, out float escape) && escape >= .5f)
+        if (CanSkipSpace && !keyboard.spaceKey.isPressed && keyboard.spaceKey.ReadValueFromEvent(input, out float space) && space >= .5f ||
+            CanSkipEscape && !keyboard.escapeKey.isPressed && keyboard.escapeKey.ReadValueFromEvent(input, out float escape) && escape >= .5f)
             skipRequested = true;
     }
 
@@ -208,8 +265,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
         if (!Allowed) return;
         Begin(Moment.Finisher);
         collapseLocalPosition = boss.animator.transform.localPosition;
-        collapseRenderers = boss.animator.GetComponentsInChildren<SkinnedMeshRenderer>();
-        collapseMesh = new Mesh { name = "Cinematic contact sample" };
+        SampleFootContacts();
         Time.timeScale = .22f;
         boss.effects.Clear();
         if (boss.effects.burstEmbers)
@@ -218,6 +274,50 @@ public sealed class BossCinematicDirector : MonoBehaviour
             boss.effects.burstEmbers.Emit(16);
         }
         followCamera.AddImpactShake(.15f, .18f);
+    }
+
+    void SampleFootContacts()
+    {
+        footContacts.Clear();
+        contactSkins.Clear();
+        var left = boss.animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+        var right = boss.animator.GetBoneTransform(HumanBodyBones.RightFoot);
+        if (!left || !right) return;
+
+        var vertices = new List<Vector3>();
+        var sample = new Mesh();
+        try
+        {
+            float ankleHeight = Mathf.Max(left.position.y, right.position.y);
+            foreach (var renderer in boss.animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                // One bake recovers the boot points even when the imported mesh is not CPU-readable.
+                // Preserve their real skin weights so ankle and calf bending remain accurate.
+                renderer.BakeMesh(sample, true);
+                sample.GetVertices(vertices);
+                var weights = renderer.sharedMesh.boneWeights;
+                int influenceCount = renderer.quality == SkinQuality.Auto ? (int)QualitySettings.skinWeights : (int)renderer.quality;
+                var skin = new ContactSkin(renderer);
+                contactSkins.Add(skin);
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    var world = renderer.transform.TransformPoint(vertices[i]);
+                    if (world.y > ankleHeight + .25f) continue;
+                    float distance = Mathf.Min((world - left.position).sqrMagnitude, (world - right.position).sqrMagnitude);
+                    if (distance > .45f * .45f) continue;
+                    var weight = weights[i];
+                    if (influenceCount < 4) { weight.weight2 = 0; weight.weight3 = 0; }
+                    if (influenceCount < 2) weight.weight1 = 0;
+                    float sum = weight.weight0 + weight.weight1 + weight.weight2 + weight.weight3;
+                    if (sum <= .00001f) continue;
+                    weight.weight0 /= sum; weight.weight1 /= sum; weight.weight2 /= sum; weight.weight3 /= sum;
+                    var bindPoint = skin.BindPoint(world, weight);
+                    if (Vector3.Distance(skin.WorldPoint(bindPoint, weight), world) > .002f) continue;
+                    footContacts.Add(new FootContact(skin, weight, bindPoint));
+                }
+            }
+        }
+        finally { Destroy(sample); }
     }
 
     void Begin(Moment moment)
@@ -231,8 +331,11 @@ public sealed class BossCinematicDirector : MonoBehaviour
         Elapsed = 0;
         ActiveMoment = moment;
         shotForward = boss.transform.forward;
-        boss.SetCinematicPause(true);
-        player.SetCinematicLock(true);
+        if (moment != Moment.StructureBreak)
+        {
+            boss.SetCinematicPause(true);
+            player.SetCinematicLock(true);
+        }
         HidePresentation();
     }
 
@@ -245,9 +348,10 @@ public sealed class BossCinematicDirector : MonoBehaviour
 
     void Update()
     {
-        if (ActiveMoment == Moment.None) return;
+        if (ActiveMoment == Moment.None || ActiveMoment == Moment.StructureBreak && PauseMenuController.IsPaused) return;
         if (skipRequested || Keyboard.current != null &&
-            (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame))
+            (CanSkipSpace && Keyboard.current.spaceKey.wasPressedThisFrame ||
+             CanSkipEscape && Keyboard.current.escapeKey.wasPressedThisFrame))
         {
             SkipActiveCinematic();
             return;
@@ -258,6 +362,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
 
     void LateUpdate()
     {
+        if (ActiveMoment == Moment.StructureBreak && PauseMenuController.IsPaused) return;
         float t = Elapsed;
         switch (ActiveMoment)
         {
@@ -331,9 +436,10 @@ public sealed class BossCinematicDirector : MonoBehaviour
             var playerBase = player.transform.position;
             playerBase.y = center.y;
             var middle = (center + playerBase) * .5f;
-            Frame(Vector3.Lerp(head + shotForward * 2.45f - Vector3.up * .35f,
+            var orbitEnd = Quaternion.AngleAxis(12.5f, Vector3.up) * shotForward;
+            Frame(Vector3.Lerp(head + orbitEnd * 2.45f - Vector3.up * .35f,
                 middle + shotForward * 2 + side * 7.4f + Vector3.up * 1.15f, u),
-                Vector3.Lerp(head, middle + Vector3.up * 1.05f, u), Mathf.Lerp(34, 64, u));
+                Vector3.Lerp(head + Vector3.up * .12f, middle + Vector3.up * 1.05f, u), Mathf.Lerp(34, 64, u));
             heading.rectTransform.anchoredPosition = new Vector2(0, 225);
             heading.fontSize = 32;
             heading.text = LocalizationService.Get("bossPhase");
@@ -399,12 +505,12 @@ public sealed class BossCinematicDirector : MonoBehaviour
 
     void Break(float t)
     {
-        Time.timeScale = t < .07f ? 0 : oldScale;
-        Impact(t >= .07f && t < .13f ? 1 : 0, t);
+        Time.timeScale = t < .06f ? 0 : oldScale;
+        Impact(t >= .06f && t < .12f ? 1 : 0, t);
         heading.rectTransform.anchoredPosition = new Vector2(0, 205);
         heading.fontSize = 38;
         heading.text = LocalizationService.Get("cinematicBreak");
-        heading.alpha = Mathf.Clamp01((.48f - t) / .2f);
+        heading.alpha = Mathf.Clamp01((.48f - t) / .42f);
         breakBacking.color = new Color(11f / 255, 11f / 255, 14f / 255, heading.alpha * .94f);
         if (t >= .48f) Finish(true);
     }
@@ -415,15 +521,10 @@ public sealed class BossCinematicDirector : MonoBehaviour
         var model = boss.animator.transform;
         model.localPosition = collapseLocalPosition;
         model.localRotation = Quaternion.Euler(Mathf.Lerp(-22, -65, Mathf.Clamp01(t / 1.2f)), 0, 0);
-        // Rotation changes which part of a boot is lowest. Sample the posed mesh for floor contact.
         float lowestPoint = float.PositiveInfinity;
-        foreach (var renderer in collapseRenderers)
-        {
-            renderer.BakeMesh(collapseMesh);
-            collapseMesh.GetVertices(collapseVertices);
-            foreach (var vertex in collapseVertices)
-                lowestPoint = Mathf.Min(lowestPoint, renderer.transform.TransformPoint(vertex).y);
-        }
+        foreach (var skin in contactSkins) skin.Refresh();
+        foreach (var contact in footContacts)
+            lowestPoint = Mathf.Min(lowestPoint, contact.skin.WorldPoint(contact.bindPoint, contact.weight).y);
         if (!float.IsPositiveInfinity(lowestPoint))
             model.position += Vector3.up * (boss.transform.position.y + .01f - lowestPoint);
         Time.timeScale = t < .85f ? .22f : 1;
@@ -465,13 +566,16 @@ public sealed class BossCinematicDirector : MonoBehaviour
         ownsState = false;
         skipRequested = false;
         Time.timeScale = oldScale;
-        if (player) player.SetCinematicLock(false);
-        if (boss)
+        if (ActiveMoment != Moment.StructureBreak)
         {
-            boss.SetCinematicPause(false);
-            boss.CinematicEmissionMultiplier = 1;
+            if (player) player.SetCinematicLock(false);
+            if (boss)
+            {
+                boss.SetCinematicPause(false);
+                boss.CinematicEmissionMultiplier = 1;
+            }
+            if (followCamera) followCamera.SetCinematicOverride(false, Vector3.zero, Quaternion.identity, 60);
         }
-        if (followCamera) followCamera.SetCinematicOverride(false, Vector3.zero, Quaternion.identity, 60);
         if (combatHUD) combatHUD.alpha = oldHud;
         if (magmaLight) magmaLight.enabled = false;
         HidePresentation();
@@ -528,7 +632,6 @@ public sealed class BossCinematicDirector : MonoBehaviour
 
     void OnDestroy()
     {
-        if (collapseMesh) Destroy(collapseMesh);
         if (canvas) Destroy(canvas.gameObject);
         if (magmaLight) Destroy(magmaLight.gameObject);
         if (impactMaterial) Destroy(impactMaterial);

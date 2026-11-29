@@ -156,6 +156,8 @@ public class PlayerController : MonoBehaviour
     private bool isGuarding;
     private bool wasGuardingLastFrame;
     private float parryWindowTimer;
+    private float guardBufferTimer;
+    private const float GuardBufferDuration = .20f;
     private bool useTestInputOverride;
 
     private Vector3 planarVelocity;
@@ -394,7 +396,11 @@ public class PlayerController : MonoBehaviour
 
     private void PollActionInputs()
     {
-        if (useTestInputOverride) return;
+        if (useTestInputOverride)
+        {
+            UpdateGuardInput(testGuardHeld);
+            return;
+        }
 
         if (sprintAction != null)
         {
@@ -437,15 +443,7 @@ public class PlayerController : MonoBehaviour
         bool guardHeld = Keyboard.current != null &&
                          (Keyboard.current.qKey.isPressed || Keyboard.current.leftCtrlKey.isPressed);
 
-        if (guardHeld && !wasGuardingLastFrame)
-        {
-            BeginGuard();
-        }
-        else if (!guardHeld && wasGuardingLastFrame)
-        {
-            EndGuard();
-        }
-        wasGuardingLastFrame = guardHeld;
+        UpdateGuardInput(guardHeld);
 
         if (IsGuarding && !isAvoiding && avoidCooldownTimer <= 0f)
         {
@@ -460,6 +458,21 @@ public class PlayerController : MonoBehaviour
         {
             HandleAttackRequest(true);
         }
+    }
+
+    private void UpdateGuardInput(bool guardHeld)
+    {
+        if (guardHeld && !wasGuardingLastFrame) guardBufferTimer = GuardBufferDuration;
+        if (guardHeld && !isGuarding)
+        {
+            if (BeginGuard(grantParryWindow: guardBufferTimer > 0f)) guardBufferTimer = 0f;
+        }
+        else if (!guardHeld)
+        {
+            guardBufferTimer = 0f;
+            EndGuard();
+        }
+        wasGuardingLastFrame = guardHeld;
     }
 
     private AvoidDirection PollAvoidFlickDirection()
@@ -480,6 +493,7 @@ public class PlayerController : MonoBehaviour
         if (avoidCounterTimer > 0f) avoidCounterTimer -= dt;
         if (invulnerableTimer > 0f) invulnerableTimer -= dt;
         if (parryWindowTimer > 0f) parryWindowTimer -= dt;
+        if (guardBufferTimer > 0f) guardBufferTimer -= dt;
         if (defenseEventTimer > 0f) defenseEventTimer -= dt;
         if (guardBreakStunTimer > 0f) guardBreakStunTimer -= dt;
         if (scrollSwitchCooldown > 0f) scrollSwitchCooldown -= dt;
@@ -511,12 +525,10 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void BeginGuard()
+    private bool BeginGuard(bool grantParryWindow = true)
     {
-        if (isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return;
-
-        // Allow guard-canceling recovery frames just like Sifu.
-        if (isAttacking && attackTimer < currentAttackDuration * 0.45f) return;
+        if (IsCinematicLocked || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
+        if (isAttacking && attackTimer < currentAttackDuration * .15f) return false;
 
         if (isAttacking)
         {
@@ -526,7 +538,7 @@ public class PlayerController : MonoBehaviour
 
         isGuarding = true;
         usingLockOnBlendState = false;
-        parryWindowTimer = parryWindowDuration;
+        parryWindowTimer = grantParryWindow ? parryWindowDuration : 0f;
         targetEnemy = IsLockedOn ? lockedTarget : FindBestTarget();
 
         if (animator != null && animator.HasState(0, GuardIdleHash))
@@ -534,6 +546,7 @@ public class PlayerController : MonoBehaviour
             animator.speed = 1.0f;
             animator.CrossFadeInFixedTime(GuardIdleHash, 0.08f);
         }
+        return true;
     }
 
     private void EndGuard()
@@ -750,12 +763,7 @@ public class PlayerController : MonoBehaviour
                                  (!useTestInputOverride && Keyboard.current != null && (Keyboard.current.qKey.isPressed || Keyboard.current.leftCtrlKey.isPressed));
             if (stillGuarding && guardBreakStunTimer <= 0f)
             {
-                isGuarding = true;
-                wasGuardingLastFrame = true;
-                if (animator != null && animator.HasState(0, GuardIdleHash))
-                {
-                    animator.CrossFadeInFixedTime(GuardIdleHash, 0.08f);
-                }
+                if (BeginGuard(grantParryWindow: guardBufferTimer > 0f)) guardBufferTimer = 0f;
             }
             else
             {
@@ -1176,7 +1184,6 @@ public class PlayerController : MonoBehaviour
             {
                 playerStructure = 0f;
                 isGuarding = false;
-                wasGuardingLastFrame = false;
                 guardBreakStunTimer = guardBreakDuration;
                 hitReactionTimer = 0.55f;
                 externalKnockback = awayDir * (knockbackForce * 1.15f);
@@ -1332,9 +1339,7 @@ public class PlayerController : MonoBehaviour
         isSprinting = sprint;
         testGuardHeld = guard;
 
-        if (guard && !wasGuardingLastFrame) BeginGuard();
-        else if (!guard && wasGuardingLastFrame) EndGuard();
-        wasGuardingLastFrame = guard;
+        UpdateGuardInput(guard);
     }
 
     public void ClearTestInputOverride()
@@ -1389,7 +1394,6 @@ public class PlayerController : MonoBehaviour
         isAvoiding = false;
         currentAvoidDirection = AvoidDirection.None;
         isGuarding = false;
-        wasGuardingLastFrame = false;
         parryWindowTimer = 0f;
         hitstopTimer = 0f;
         comboResetTimer = comboWindowTime;
