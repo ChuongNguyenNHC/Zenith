@@ -13,17 +13,16 @@ MonoBehaviour:
   m_Name: ZenithLavaBossAudioBank
   m_EditorClassIdentifier: Zenith.Runtime::LavaBossAudioBank
   swings:
-  - {fileID: 8300000, guid: 25f70bb6f874cf24cad1273b9b50fe9f, type: 3}
-  - {fileID: 8300000, guid: 52c1eb852739126439a5cb90400e44b8, type: 3}
+  - {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
   pillarShatter:
-  - {fileID: 8300000, guid: bfe86ff3ef8670e4db50a7942cec1f25, type: 3}
-  - {fileID: 8300000, guid: 1a8442117921fb84389d6c696d933af2, type: 3}
+  - {fileID: 8300000, guid: d5d622cfd2e462f478fda056764facef, type: 3}
   footsteps:
   - {fileID: 8300000, guid: 6a375443366d8ec4fbbcd89f0b7fd515, type: 3}
   - {fileID: 8300000, guid: 490d265bab83ed5429c4d8e7185cd588, type: 3}
-  slamImpact: {fileID: 8300000, guid: 70288b23fc0c2114080272e4f92e1e16, type: 3}
-  aoeCharge: {fileID: 8300000, guid: 8b6206a4111761e41af6ccc01201122f, type: 3}
-  aoeExplode: {fileID: 8300000, guid: 70288b23fc0c2114080272e4f92e1e16, type: 3}
-  phaseTwoAwaken: {fileID: 8300000, guid: 8b6206a4111761e41af6ccc01201122f, type: 3}
-  structureBreak: {fileID: 8300000, guid: 17cc0071e9e41fa4c90e0f0a01a3f948, type: 3}
-  defeat: {fileID: 8300000, guid: 8b6206a4111761e41af6ccc01201122f, type: 3}
+  slamImpact: {fileID: 8300000, guid: ad9c11e4eeb910f43bfb82cab516c9bb, type: 3}
+  aoeCharge: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  aoeExplode: {fileID: 8300000, guid: ad9c11e4eeb910f43bfb82cab516c9bb, type: 3}
+  phaseTwoAwaken: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  structureBreak: {fileID: 8300000, guid: f91682aaf7e75dd4abf3c97855bbcc2c, type: 3}
+  defeat: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  lavaAmbient: {fileID: 8300000, guid: 629ba2e7a9930614ca9dba9769997dbe, type: 3}

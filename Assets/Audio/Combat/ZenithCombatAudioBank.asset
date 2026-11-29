@@ -13,23 +13,18 @@ MonoBehaviour:
   m_Name: ZenithCombatAudioBank
   m_EditorClassIdentifier: Zenith.Runtime::CombatAudioBank
   lightHits:
-  - {fileID: 8300000, guid: e17b7cfb9fd35564385dfb898b9773c3, type: 3}
-  - {fileID: 8300000, guid: a0774e818a856044bb34ae6e7678cc7f, type: 3}
+  - {fileID: 8300000, guid: be744288af6de2541a0cc5ea0fd4f1f4, type: 3}
   heavyHits:
-  - {fileID: 8300000, guid: f7132547dbf24b14d91ce00de5e05ea3, type: 3}
+  - {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}
   critCounters:
-  - {fileID: 8300000, guid: 7700576f1946c5b4abd765a816a7e763, type: 3}
+  - {fileID: 8300000, guid: cce41f844df20804b96e623361fe00a1, type: 3}
   parryClangs:
-  - {fileID: 8300000, guid: fb6f08e3b01e2c44a8e106d5e7d3aa23, type: 3}
-  - {fileID: 8300000, guid: 44d3602d1a4708746b51296158d85a1d, type: 3}
+  - {fileID: 8300000, guid: c2d3c5dc23b7a214fabe37365dd0a603, type: 3}
   blocks:
-  - {fileID: 8300000, guid: e5a501f3be9782545a00b7503c49057f, type: 3}
-  - {fileID: 8300000, guid: f6a2432e8dcf4e94daa81611c068332e, type: 3}
+  - {fileID: 8300000, guid: d08a1f9e5a94d4e439c1b8f36acfecf9, type: 3}
   dodges:
-  - {fileID: 8300000, guid: 2f1aba597923215459f43f0732778df3, type: 3}
-  - {fileID: 8300000, guid: 7681a424bf03ed44fb7310d512f207ad, type: 3}
+  - {fileID: 8300000, guid: 21b1347ea9205a54391d3e8ff7df705b, type: 3}
   swings:
-  - {fileID: 8300000, guid: 25f70bb6f874cf24cad1273b9b50fe9f, type: 3}
-  - {fileID: 8300000, guid: 52c1eb852739126439a5cb90400e44b8, type: 3}
-  guardBreak: {fileID: 8300000, guid: 17cc0071e9e41fa4c90e0f0a01a3f948, type: 3}
-  playerHurt: {fileID: 8300000, guid: d24e2ffab31d7e444acb1aa0525dc369, type: 3}
+  - {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
+  guardBreak: {fileID: 8300000, guid: f91682aaf7e75dd4abf3c97855bbcc2c, type: 3}
+  playerHurt: {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}

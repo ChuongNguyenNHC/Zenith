@@ -109,6 +109,11 @@ public sealed class BossAudioController : MonoBehaviour
     {
         if (!isActiveAndEnabled || !clip) return;
         EnsureVoices();
+        // The curated roar has a sustained tail. A new warning/roar replaces that voice,
+        // rather than stacking the same long recording over itself during a fast phase change.
+        if (bank && (clip == bank.phaseTwoAwaken || clip == bank.aoeCharge || clip == bank.defeat))
+            foreach (var source in voices.Sources)
+                if (source && source.clip == clip && source.isPlaying) source.Stop();
         if (voices.Play(clip, Random.Range(minPitch, maxPitch), gain, priority, position)) LastCue = cue;
     }
 
@@ -127,32 +132,27 @@ public sealed class BossAudioController : MonoBehaviour
         PlayPillarShatter(position);
     }
 
-    public void PlaySwing() => Play("Swing", bank ? Choose(bank.swings) : null, .78f, .88f, .85f, 130);
-    public void PlaySlamImpact() => Play("SlamImpact", bank ? bank.slamImpact : null, .83f, .93f, 1, 72);
-    public void PlayAoECharge() => Play("AoECharge", bank ? bank.aoeCharge : null, .72f, .78f, .85f, 80);
-    public void PlayAoEExplode()
-    {
-        Play("AoEExplode", bank ? bank.aoeExplode : null, .84f, .90f, .8f, 64);
-        Play("AoEExplode", bank ? bank.slamImpact : null, .60f, .66f, .45f, 64);
-    }
+    public void PlaySwing() => Play("Swing", bank ? Choose(bank.swings) : null, .76f, .84f, .85f, 130);
+    public void PlaySlamImpact() => Play("SlamImpact", bank ? bank.slamImpact : null, .93f, 1, 1, 72);
+    public void PlayAoECharge() => Play("AoECharge", bank ? bank.aoeCharge : null, .90f, .95f, .65f, 80);
+    public void PlayAoEExplode() => Play("AoEExplode", bank ? bank.aoeExplode : null, .90f, .90f, 1, 64);
     public void PlayPillarShatter(Vector3 position)
     {
         if (!bank) return;
-        Play("PillarShatter", bank.slamImpact, .72f, .80f, .5f, 64, position);
-        Play("PillarShatter", Choose(bank.pillarShatter), .88f, 1, 1, 64, position);
+        Play("PillarShatter", Choose(bank.pillarShatter), 1, 1, 1, 64, position);
     }
     public void PlayPhaseTwoAwaken()
     {
         if (Time.unscaledTime - lastAwakening < .1f) return;
         lastAwakening = Time.unscaledTime;
-        Play("PhaseTwoAwaken", bank ? bank.phaseTwoAwaken : null, .78f, .84f, 1, 56);
+        Play("PhaseTwoAwaken", bank ? bank.phaseTwoAwaken : null, .95f, 1, 1, 56);
     }
     public void PlayRoar()
     {
         if (boss && boss.PhaseTwo) { PlayPhaseTwoAwaken(); return; }
-        Play("Roar", bank ? bank.phaseTwoAwaken : null, .72f, .76f, .8f, 80);
+        Play("Roar", bank ? bank.phaseTwoAwaken : null, .90f, .94f, .8f, 80);
     }
-    public void PlayStructureBreak() => Play("StructureBreak", bank ? bank.structureBreak : null, .82f, .90f, 1, 64);
-    public void PlayFootstep() => Play("Footstep", bank ? Choose(bank.footsteps) : null, .86f, 1, .55f, 190);
+    public void PlayStructureBreak() => Play("StructureBreak", bank ? bank.structureBreak : null, .95f, 1, 1, 64);
+    public void PlayFootstep() => Play("Footstep", bank ? Choose(bank.footsteps) : null, .86f, 1, .35f, 190);
     public void PlayDefeat() => Play("Defeat", bank ? bank.defeat : null, .72f, .72f, .9f, 56);
 }

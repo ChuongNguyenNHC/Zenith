@@ -22,6 +22,8 @@ public static class ZenithAudioSetup
             AssetDatabase.Refresh();
             ConfigureImporters();
             EnsureBanks();
+            AssetDatabase.SaveAssets();
+            RemoveLegacyClips();
             const string pausePath = "Assets/UI/Prefabs/PauseMenu.prefab";
             var pause = PrefabUtility.LoadPrefabContents(pausePath);
             try
@@ -75,23 +77,40 @@ public static class ZenithAudioSetup
             if (extension != ".mp3" && extension != ".ogg") continue;
             string assetPath = path.Replace('\\', '/');
             var importer = (AudioImporter)AssetImporter.GetAtPath(assetPath);
-            bool music = extension == ".mp3";
+            bool streaming = assetPath.StartsWith(Root + "BGM/", StringComparison.Ordinal) ||
+                assetPath.EndsWith("/Boss_LavaAmbient.mp3", StringComparison.Ordinal);
+            float quality = streaming ? .70f : extension == ".mp3" ? .78f : .75f;
             var settings = importer.defaultSampleSettings;
-            bool mono = !music && !assetPath.Contains("/UI/");
-            if (settings.loadType == (music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad) &&
+            bool mono = !streaming && !assetPath.Contains("/UI/");
+            if (settings.loadType == (streaming ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad) &&
                 settings.compressionFormat == AudioCompressionFormat.Vorbis &&
-                Mathf.Abs(settings.quality - (music ? .70f : .75f)) < .0001f &&
-                settings.preloadAudioData == !music && importer.forceToMono == mono && importer.loadInBackground == music)
+                Mathf.Abs(settings.quality - quality) < .0001f &&
+                settings.preloadAudioData == !streaming && importer.forceToMono == mono && importer.loadInBackground == streaming)
                 continue;
-            settings.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+            settings.loadType = streaming ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
             settings.compressionFormat = AudioCompressionFormat.Vorbis;
-            settings.quality = music ? .70f : .75f;
-            settings.preloadAudioData = !music;
+            settings.quality = quality;
+            settings.preloadAudioData = !streaming;
             importer.defaultSampleSettings = settings;
             importer.forceToMono = mono;
-            importer.loadInBackground = music;
+            importer.loadInBackground = streaming;
             importer.SaveAndReimport();
         }
+    }
+
+    static void RemoveLegacyClips()
+    {
+        // Rewire and save the banks first, then delete only the explicitly replaced assets through Unity.
+        string[] combat = { "Combat_Block_01", "Combat_Block_02", "Combat_CritCounter", "Combat_Dodge_01", "Combat_Dodge_02",
+            "Combat_GuardBreak", "Combat_HitHeavy", "Combat_HitLight_01", "Combat_HitLight_02", "Combat_Parry_01", "Combat_Parry_02", "Combat_Swing_01", "Combat_Swing_02" };
+        string[] boss = { "Boss_Slam", "Boss_PillarShatter_01", "Boss_PillarShatter_02", "Boss_PhaseAwaken_Clang", "Boss_PlayerHit" };
+        foreach (string name in combat) DeleteReplacedClip(Root + "Combat/" + name + ".ogg");
+        foreach (string name in boss) DeleteReplacedClip(Root + "Bosses/LavaBoss/" + name + ".ogg");
+    }
+
+    static void DeleteReplacedClip(string path)
+    {
+        if (File.Exists(path) && !AssetDatabase.DeleteAsset(path)) throw new IOException("Could not remove replaced clip: " + path);
     }
 
     static T Load<T>(string path) where T : Object =>
@@ -106,8 +125,8 @@ public static class ZenithAudioSetup
     }
 
     static AudioClip UI(string name) => Load<AudioClip>(Root + "UI/" + name + ".ogg");
-    static AudioClip Combat(string name) => Load<AudioClip>(Root + "Combat/" + name + ".ogg");
-    static AudioClip Boss(string name) => Load<AudioClip>(Root + "Bosses/LavaBoss/" + name + ".ogg");
+    static AudioClip Combat(string name) => Load<AudioClip>(Root + "Combat/" + name + ".mp3");
+    static AudioClip Boss(string name) => Load<AudioClip>(Root + "Bosses/LavaBoss/" + name + (name.StartsWith("Boss_Footstep_") ? ".ogg" : ".mp3"));
 
     public static void EnsureBanks()
     {
@@ -117,23 +136,24 @@ public static class ZenithAudioSetup
         ui.pauseOpen = UI("UI_PauseOpen"); ui.pauseClose = UI("UI_PauseClose"); ui.error = UI("UI_Error");
 
         var combat = Bank<CombatAudioBank>(CombatBankPath);
-        combat.lightHits = new[] { Combat("Combat_HitLight_01"), Combat("Combat_HitLight_02") };
+        combat.lightHits = new[] { Combat("Combat_HitLight") };
         combat.heavyHits = new[] { Combat("Combat_HitHeavy") };
         combat.critCounters = new[] { Combat("Combat_CritCounter") };
-        combat.parryClangs = new[] { Combat("Combat_Parry_01"), Combat("Combat_Parry_02") };
-        combat.blocks = new[] { Combat("Combat_Block_01"), Combat("Combat_Block_02") };
+        combat.parryClangs = new[] { Combat("Combat_Parry") };
+        combat.blocks = new[] { Combat("Combat_Block") };
         combat.guardBreak = Combat("Combat_GuardBreak");
-        combat.dodges = new[] { Combat("Combat_Dodge_01"), Combat("Combat_Dodge_02") };
-        combat.swings = new[] { Combat("Combat_Swing_01"), Combat("Combat_Swing_02") };
-        combat.playerHurt = Boss("Boss_PlayerHit");
+        combat.dodges = new[] { Combat("Combat_Dodge") };
+        combat.swings = new[] { Combat("Combat_Swing") };
+        combat.playerHurt = Combat("Combat_HitHeavy");
 
         var boss = Bank<LavaBossAudioBank>(BossBankPath);
         boss.swings = combat.swings;
-        boss.slamImpact = boss.aoeExplode = Boss("Boss_Slam");
-        boss.aoeCharge = boss.phaseTwoAwaken = boss.defeat = Boss("Boss_PhaseAwaken_Clang");
-        boss.pillarShatter = new[] { Boss("Boss_PillarShatter_01"), Boss("Boss_PillarShatter_02") };
+        boss.slamImpact = boss.aoeExplode = Boss("Boss_LavaSlam");
+        boss.aoeCharge = boss.phaseTwoAwaken = boss.defeat = Boss("Boss_Phase2Roar");
+        boss.pillarShatter = new[] { Boss("Boss_PillarShatter") };
         boss.footsteps = new[] { Boss("Boss_Footstep_01"), Boss("Boss_Footstep_02") };
         boss.structureBreak = combat.guardBreak;
+        boss.lavaAmbient = Boss("Boss_LavaAmbient");
     }
 
     static T Component<T>(GameObject root) where T : Component
@@ -192,15 +212,19 @@ public static class ZenithAudioSetup
         music.playerHealth = Object.FindAnyObjectByType<PlayerHealth>();
         music.phase1Source = MusicSource(music.transform, "Phase 1", "BGM_Boss_Phase1");
         music.phase2Source = MusicSource(music.transform, "Phase 2", "BGM_Boss_Phase2");
+        music.ambientSource = LoopSource(music.transform, "Volcanic ambience", Root + "Bosses/LavaBoss/Boss_LavaAmbient.mp3");
         EditorUtility.SetDirty(music);
     }
 
     static AudioSource MusicSource(Transform parent, string name, string clip)
+        => LoopSource(parent, name, Root + "BGM/" + clip + ".mp3");
+
+    static AudioSource LoopSource(Transform parent, string name, string clipPath)
     {
         var child = parent.Find(name);
         if (!child) { child = new GameObject(name).transform; child.SetParent(parent, false); }
         var source = Component<AudioSource>(child.gameObject);
-        source.clip = Load<AudioClip>(Root + "BGM/" + clip + ".mp3");
+        source.clip = Load<AudioClip>(clipPath);
         source.loop = true; source.playOnAwake = false; source.spatialBlend = 0; source.volume = 0;
         EditorUtility.SetDirty(source);
         return source;

@@ -28,11 +28,11 @@ public sealed class CombatAudioController : MonoBehaviour
     void SyncGain() => voices?.SyncGain(GameSettingsService.Data?.sfxVolume ?? 1);
     static AudioClip Choose(AudioClip[] clips) => clips != null && clips.Length > 0 ? clips[Random.Range(0, clips.Length)] : null;
 
-    void Play(string cue, AudioClip clip, float gain = 1, int priority = 100)
+    void Play(string cue, AudioClip clip, float gain = 1, int priority = 100, float? pitch = null)
     {
         if (!isActiveAndEnabled || !clip) return;
         EnsureVoices();
-        if (voices.Play(clip, Random.Range(.92f, 1.08f), gain, priority)) LastCue = cue;
+        if (voices.Play(clip, pitch ?? Random.Range(.93f, 1.08f), gain, priority)) LastCue = cue;
     }
 
     public void PlaySwing() => Play("Swing", bank ? Choose(bank.swings) : null, .7f, 140);
@@ -41,12 +41,11 @@ public sealed class CombatAudioController : MonoBehaviour
     public void PlayCritCounter()
     {
         if (!bank) return;
-        Play("CritCounter", Choose(bank.heavyHits), .55f, 64);
         Play("CritCounter", Choose(bank.critCounters), 1, 64);
     }
     public void PlayParry() => Play("Parry", bank ? Choose(bank.parryClangs) : null, 1, 64);
     public void PlayBlock() => Play("Block", bank ? Choose(bank.blocks) : null, .8f);
     public void PlayGuardBreak() => Play("GuardBreak", bank ? bank.guardBreak : null, 1, 64);
     public void PlayDodge() => Play("Dodge", bank ? Choose(bank.dodges) : null, .65f, 140);
-    public void PlayHurt() => Play("Hurt", bank ? bank.playerHurt : null, .9f, 80);
+    public void PlayHurt() => Play("Hurt", bank ? bank.playerHurt : null, .9f, 80, .85f);
 }

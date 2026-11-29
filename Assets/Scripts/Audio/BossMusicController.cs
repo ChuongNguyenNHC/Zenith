@@ -5,11 +5,13 @@ public sealed class BossMusicController : MonoBehaviour
 {
     public LavaBossController boss;
     public PlayerHealth playerHealth;
-    public AudioSource phase1Source, phase2Source;
+    public AudioSource phase1Source, phase2Source, ambientSource;
     [Min(.01f)] public float CrossfadeDuration = 1.2f;
     public bool PhaseTwoStarted { get; private set; }
     public float PhaseTwoBlend { get; private set; }
     public float DuckGain { get; private set; } = 1;
+    public float AmbientPhaseBlend { get; private set; }
+    public float AmbientDuckGain { get; private set; } = 1;
     float introGain;
     bool started;
 
@@ -19,6 +21,7 @@ public sealed class BossMusicController : MonoBehaviour
         if (!playerHealth) playerHealth = FindAnyObjectByType<PlayerHealth>();
         Configure(phase1Source);
         Configure(phase2Source);
+        Configure(ambientSource);
     }
     static void Configure(AudioSource source)
     {
@@ -48,6 +51,7 @@ public sealed class BossMusicController : MonoBehaviour
     {
         if (phase1Source && phase1Source.clip && PhaseTwoBlend < 1 && !phase1Source.isPlaying) phase1Source.Play();
         if (PhaseTwoStarted && phase2Source && phase2Source.clip && !phase2Source.isPlaying) phase2Source.Play();
+        if (ambientSource && ambientSource.clip && !ambientSource.isPlaying) ambientSource.Play();
         ApplyVolumes();
     }
     public void BeginPhaseTwo()
@@ -64,6 +68,8 @@ public sealed class BossMusicController : MonoBehaviour
             BeginPhaseTwo();
         float dt = Time.unscaledDeltaTime;
         introGain = Mathf.MoveTowards(introGain, 1, dt / .6f);
+        AmbientPhaseBlend = Mathf.MoveTowards(AmbientPhaseBlend, boss && boss.PhaseTwo ? 1 : 0, dt / 1.2f);
+        AmbientDuckGain = Mathf.MoveTowards(AmbientDuckGain, PauseMenuController.IsPaused ? .25f : 1, dt * .75f / .25f);
         if (PhaseTwoStarted) PhaseTwoBlend = Mathf.MoveTowards(PhaseTwoBlend, 1, dt / Mathf.Max(.01f, CrossfadeDuration));
         bool duck = PauseMenuController.IsPaused || boss && boss.State == LavaBossController.Mode.Dead || playerHealth && playerHealth.IsDead;
         DuckGain = Mathf.MoveTowards(DuckGain, duck ? .35f : 1, dt * .65f / .25f);
@@ -72,9 +78,12 @@ public sealed class BossMusicController : MonoBehaviour
     }
     void ApplyVolumes()
     {
-        float volume = Mathf.Clamp01(GameSettingsService.Data?.bgmVolume ?? .8f) * introGain * DuckGain;
+        float volume = .65f * Mathf.Clamp01(GameSettingsService.Data?.bgmVolume ?? .8f) * introGain * DuckGain;
         if (phase1Source) phase1Source.volume = volume * (1 - PhaseTwoBlend);
         if (phase2Source) phase2Source.volume = volume * PhaseTwoBlend;
+        if (ambientSource)
+            ambientSource.volume = Mathf.Lerp(.30f, .48f, AmbientPhaseBlend) *
+                Mathf.Clamp01(GameSettingsService.Data?.sfxVolume ?? 1) * AmbientDuckGain;
     }
     void OnDisable()
     {
@@ -82,5 +91,6 @@ public sealed class BossMusicController : MonoBehaviour
         GameSettingsService.OnSettingsChanged -= ApplyVolumes;
         if (phase1Source) phase1Source.Stop();
         if (phase2Source) phase2Source.Stop();
+        if (ambientSource) ambientSource.Stop();
     }
 }

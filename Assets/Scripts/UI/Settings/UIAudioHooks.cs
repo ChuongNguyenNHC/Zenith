@@ -48,7 +48,7 @@ public class UIAudioHooks : MonoBehaviour
     void Update() => UpdateMusic();
     void UpdateMusic()
     {
-        if (music) music.volume = Mathf.Clamp01(GameSettingsService.Data?.bgmVolume ?? .8f);
+        if (music) music.volume = .65f * Mathf.Clamp01(GameSettingsService.Data?.bgmVolume ?? .8f);
         voices?.SyncGain(Mathf.Clamp01(GameSettingsService.Data?.sfxVolume ?? 1));
     }
     void OnSound(UISound sound)
