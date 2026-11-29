@@ -343,6 +343,15 @@ public class PlayerController : MonoBehaviour
     private void Update()
     {
         if (IsCinematicLocked || PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
+        if (MasterNpcDialogueUI.IsOpen)
+        {
+            planarVelocity = Vector3.zero;
+            moveInput = Vector2.zero;
+            isSprinting = false;
+            ApplyGravity();
+            UpdateAnimator();
+            return;
+        }
         PollActionInputs();
         UpdateTimers();
         ValidateLockOnTarget();
