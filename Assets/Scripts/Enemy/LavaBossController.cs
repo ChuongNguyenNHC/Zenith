@@ -76,7 +76,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         body = GetComponent<CharacterController>();
         if (body) body.minMoveDistance = 0f;
         sounds = GetComponent<BossAudioHooks>();
-        warning = new AttackWarningSignal(transform);
+        warning = new AttackWarningSignal(transform, compact: true);
         if (phaseLight) phaseLight.enabled = false;
         CacheBossMaterials();
     }
@@ -156,6 +156,11 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             case Mode.Windup:
                 body.SimpleMove(Vector3.zero);
                 float progress = Mathf.Clamp01(1f - timer / Mathf.Max(0.01f, duration));
+                if (!trailStarted && timer <= .14f)
+                {
+                    trailStarted = true;
+                    StartSwingTrail();
+                }
                 if (progress < 0.62f && CurrentMove != Move.Eruption)
                 {
                     var face = Offset;
@@ -247,8 +252,25 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         hitFlashTimer = durationSeconds;
     }
 
+    private bool trailStarted;
+
+    private void StartSwingTrail()
+    {
+        if (swingEffect && (CurrentMove == Move.Slam || CurrentMove == Move.Sweep || CurrentMove == Move.Mixup))
+        {
+            var bone = animator.GetBoneTransform(Hit.low ? HumanBodyBones.RightFoot : HumanBodyBones.RightHand);
+            if (bone)
+            {
+                var arc = Instantiate(swingEffect, bone.position, transform.rotation);
+                arc.transform.SetParent(bone, true);
+                Destroy(arc, .55f);
+            }
+        }
+    }
+
     private void Windup()
     {
+        trailStarted = false;
         State = Mode.Windup;
         duration = timer = Hit.delay / (PhaseTwo && CurrentMove != Move.Eruption ? config.phaseTwoSpeed : 1f);
         animator.speed = PhaseTwo ? config.phaseTwoSpeed : 1f;
@@ -273,16 +295,6 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             float radius = CurrentMove == Move.Eruption ? config.eruptionRadius : 2.8f;
             impact.transform.localScale *= radius / 2.7f;
             Destroy(impact, 2.65f);
-        }
-        if (swingEffect && (CurrentMove == Move.Slam || CurrentMove == Move.Sweep || CurrentMove == Move.Mixup))
-        {
-            var bone = animator.GetBoneTransform(Hit.low ? HumanBodyBones.RightFoot : HumanBodyBones.RightHand);
-            if (bone)
-            {
-                var arc = Instantiate(swingEffect, bone.position, transform.rotation);
-                arc.transform.SetParent(bone, true);
-                Destroy(arc, .55f);
-            }
         }
         warning.UpdateVisual(false, 0, false, null);
         if (CurrentMove == Move.Eruption)

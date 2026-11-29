@@ -4715,7 +4715,7 @@ ParticleSystem:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7777878556699938348}
   serializedVersion: 8
-  lengthInSec: 0.46
+  lengthInSec: 0.34
   simulationSpeed: 1
   stopAction: 0
   cullingMode: 3
@@ -4730,7 +4730,7 @@ ParticleSystem:
   startDelay:
     serializedVersion: 3
     minMaxState: 0
-    scalar: 0.045
+    scalar: 0
     minScalar: 0
     maxCurve:
       serializedVersion: 2
@@ -4754,7 +4754,7 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0.46
+      scalar: 0.34
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -4771,7 +4771,7 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 4.8
+      scalar: 6.8
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -4853,7 +4853,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0.22
+      scalar: 0.12
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -4978,8 +4978,8 @@ ParticleSystem:
   ShapeModule:
     serializedVersion: 6
     enabled: 1
-    type: 4
-    angle: 82
+    type: 0
+    angle: 30
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
@@ -5029,7 +5029,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 0.04
+      value: 0.07
       mode: 0
       spread: 0
       speed:
@@ -5114,7 +5114,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 3
         minMaxState: 0
-        scalar: 16
+        scalar: 24
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -6969,8 +6969,8 @@ ParticleSystemRenderer:
   m_MinParticleSize: 0
   m_MaxParticleSize: 0.5
   m_CameraVelocityScale: 0
-  m_VelocityScale: 0.035
-  m_LengthScale: 1.7
+  m_VelocityScale: 0.08
+  m_LengthScale: 3.8
   m_SortingFudge: 0
   m_NormalDirection: 1
   m_ShadowBias: 0

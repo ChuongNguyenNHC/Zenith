@@ -40,11 +40,12 @@ Material:
     - _CrackWeight: 0
     - _DissolveOffset: 0.03
     - _Distortion: 0.008
+    - _DstBlend: 1
     - _EdgeSoftness: 0.045
-    - _EmissionIntensity: 3.6
+    - _EmissionIntensity: 3.2
     - _TintWeight: 1
     m_Colors:
     - _RimColor: {r: 0.88, g: 0.22999996, b: 0.13999996, a: 1}
-    - _Tint: {r: 1, g: 0.9647059, b: 0.8627451, a: 1}
+    - _Tint: {r: 0.8980392, g: 0.6627451, b: 0.23529412, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

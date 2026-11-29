@@ -146,6 +146,7 @@ public sealed class LavaBossPlayModeTests
         Assert.IsNotNull(parry);
         var flare = parry.transform.Find("Cross flare").GetComponent<ParticleSystem>();
         yield return Until(() => flare && flare.particleCount > 0);
+        yield return new WaitForSeconds(.065f);
         yield return Capture("Parry_Or_Hit_Burst",true);
         boss.TakeCombatHit(Vector3.forward,0,500,0,true,false);
         Assert.IsNotNull(boss.transform.Find("VFX_Boss_Phase2Aura(Clone)"));

@@ -40,6 +40,7 @@ Material:
     - _CrackWeight: 0
     - _DissolveOffset: 0.03
     - _Distortion: 0.008
+    - _DstBlend: 1
     - _EdgeSoftness: 0.045
     - _EmissionIntensity: 3.1
     - _TintWeight: 1

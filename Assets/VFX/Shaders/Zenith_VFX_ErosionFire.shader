@@ -2,6 +2,7 @@ Shader "Zenith/VFX/ErosionFire"
 {
     Properties
     {
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination blend", Float) = 10
         _MainTex ("Silhouette",2D)="white"{}
         _NoiseTex ("Flow noise",2D)="gray"{}
         _RampTex ("Ink and ember palette",2D)="white"{}
@@ -21,7 +22,7 @@ Shader "Zenith/VFX/ErosionFire"
         {
             Cull Off
             ZWrite Off
-            Blend SrcAlpha OneMinusSrcAlpha
+            Blend SrcAlpha [_DstBlend]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

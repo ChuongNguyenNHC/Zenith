@@ -10,7 +10,7 @@ public static class InkEmberVfxSetup
 {
     const string Root = "Assets/VFX/";
     static readonly Color Gold = new Color32(229,169,60,255);
-    static readonly Color Ivory = new Color32(255,246,220,255);
+
     static Material flash, sparks, ring, cracks, fire, smoke, slash, swirl, haze, ink, parryRing;
     static Mesh arc, spiral, sphere;
 
@@ -32,7 +32,7 @@ public static class InkEmberVfxSetup
             importer.textureCompression=TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
         }
-        flash=Surface("Gold flash","ErosionFire","Cross",Ivory,3.6f,true);
+        flash=Surface("Gold flash","ErosionFire","Cross",Gold,3.2f,true);
         sparks=Surface("Sheared sparks","ErosionFire","Spark",Gold,3.2f,true);
         parryRing=Surface("Deflect ring","ErosionFire","Scorch",Gold,3.1f,true);
         ring=Surface("Lava rim","ErosionFire","Scorch",Color.white,3f);
@@ -70,6 +70,7 @@ public static class InkEmberVfxSetup
         mat.SetTexture("_MainTex",Texture(mask)); mat.SetTexture("_NoiseTex",Texture("Tileable_PerlinNoise"));
         mat.SetTexture("_RampTex",Texture("Ramp_InkEmber")); mat.SetColor("_Tint",tint);
         mat.SetFloat("_EmissionIntensity",gain); mat.SetFloat("_TintWeight",solid?1:0);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)(solid || mask == "Scorch" ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
         EditorUtility.SetDirty(mat);
         return mat;
     }
@@ -86,7 +87,7 @@ public static class InkEmberVfxSetup
             float u=(float)i/segments, angle=(helical?320:145)*Mathf.Deg2Rad*u;
             float width=.04f+Mathf.Sin(u*Mathf.PI)*.19f;
             var radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-            var center=radial*(helical?.68f:.67f)+Vector3.up*(helical?u*.95f:(u-.5f)*.42f);
+            var center=radial*(helical?1.05f:.67f)+Vector3.up*(helical?u*1.55f:(u-.5f)*.42f);
             var cross=helical?Vector3.up:radial;
             vertices[2*i]=center-cross*width; vertices[2*i+1]=center+cross*width;
             uv[2*i]=new Vector2(u,0); uv[2*i+1]=new Vector2(u,1);
@@ -144,7 +145,7 @@ public static class InkEmberVfxSetup
         if(mat==sparks)
         {
             renderer.renderMode=ParticleSystemRenderMode.Stretch;
-            renderer.lengthScale=1.7f; renderer.velocityScale=.035f;
+            renderer.lengthScale=3.8f; renderer.velocityScale=.08f;
         }
         return ps;
     }
@@ -154,13 +155,19 @@ public static class InkEmberVfxSetup
         Layer(r,"Expanding rim",ring,.05f,.42f,5.4f,ground:true,expansion:8);
         Layer(r,"Thermal front",haze,.06f,.34f,3.4f,height:.45f,mesh:sphere,expansion:3);
         Layer(r,"Flame jets",fire,.05f,.43f,.86f,9,3.5f,cone:24);
-        Layer(r,"Ejected sparks",sparks,.05f,.48f,.26f,16,5.4f,cone:68);
+        Layer(r,"Ejected sparks",sparks,.05f,.48f,.11f,23,6.7f,cone:68);
         Layer(r,"Ink plume",smoke,.16f,.7f,.85f,5,1.9f,cone:34);
         Layer(r,"Cooling fissures",cracks,.20f,2.3f,4.7f,height:.015f,ground:true);
     }
     static void Aura(Transform r)
     {
-        Layer(r,"Spiral",slash,0,1.3f,1,height:.48f,rate:1.2f,mesh:spiral);
+        var ribbon = Layer(r,"Spiral",slash,0,1.55f,1,height:.30f,rate:1,mesh:spiral);
+        var spin = ribbon.rotationOverLifetime;
+        spin.enabled = true; spin.separateAxes = true;
+        spin.y = 2.6f; spin.z = 0f;
+        var spiralEmission = ribbon.emission;
+        spiralEmission.rateOverTime = 0;
+        spiralEmission.SetBursts(new[] {new ParticleSystem.Burst(0, (short)1)});
         Layer(r,"Circulating coals",swirl,.06f,1.1f,1.65f,height:.2f,ground:true,rate:1);
         Layer(r,"Rising embers",sparks,.12f,1.05f,.095f,speed:1.5f,height:.9f,rate:9);
         Layer(r,"Mantle haze",haze,.05f,1.25f,1.35f,height:1.4f,rate:1,mesh:sphere);
@@ -175,7 +182,10 @@ public static class InkEmberVfxSetup
     {
         Layer(r,"Cross flare",flash,0,.14f,1.65f);
         Layer(r,"Gold pressure ring",parryRing,.035f,.26f,1.8f,expansion:5);
-        Layer(r,"Deflected filings",sparks,.045f,.46f,.22f,16,4.8f,cone:82);
+        var filings = Layer(r,"Deflected filings",sparks,0,.34f,.12f,24,6.8f);
+        var spray = filings.shape;
+        spray.shapeType = ParticleSystemShapeType.Sphere;
+        spray.radius = .07f;
     }
     static void Hit(Transform r)
     {

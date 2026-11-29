@@ -7057,7 +7057,7 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 5.4
+      scalar: 6.7
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -7139,7 +7139,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0.26
+      scalar: 0.11
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -7400,7 +7400,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 3
         minMaxState: 0
-        scalar: 16
+        scalar: 23
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -9255,8 +9255,8 @@ ParticleSystemRenderer:
   m_MinParticleSize: 0
   m_MaxParticleSize: 0.5
   m_CameraVelocityScale: 0
-  m_VelocityScale: 0.035
-  m_LengthScale: 1.7
+  m_VelocityScale: 0.08
+  m_LengthScale: 3.8
   m_SortingFudge: 0
   m_NormalDirection: 1
   m_ShadowBias: 0
