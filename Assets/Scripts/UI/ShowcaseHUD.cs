@@ -1,9 +1,12 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class ShowcaseHUD : MonoBehaviour
 {
     [SerializeField] private PlayerController player;
     [SerializeField] private bool showHUD = true;
+    [SerializeField] private bool showShowcasePanels = true;
+    [SerializeField] private Key togglePanelsKey = Key.H;
 
     private GUIStyle panelStyle;
     private GUIStyle titleStyle;
@@ -24,6 +27,17 @@ public class ShowcaseHUD : MonoBehaviour
             player = FindAnyObjectByType<PlayerController>();
         }
         sparringEnemies = FindObjectsByType<SparringEnemy>();
+    }
+
+    private void Update()
+    {
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen) return;
+        if (Keyboard.current == null) return;
+
+        if (Keyboard.current[togglePanelsKey].wasPressedThisFrame || Keyboard.current.f1Key.wasPressedThisFrame)
+        {
+            showShowcasePanels = !showShowcasePanels;
+        }
     }
 
     private void OnDestroy()
@@ -106,82 +120,89 @@ public class ShowcaseHUD : MonoBehaviour
 
     private void OnGUI()
     {
-        if (PauseMenuController.IsPaused) return;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen) return;
         if (!showHUD) return;
         InitStyles();
 
-        // Top-Left: Controls Guide
-        GUILayout.BeginArea(new Rect(18, 18, 355, 255), panelStyle);
-        GUILayout.Label("ZENITH — SIFU COMBAT SHOWCASE", titleStyle);
-        GUILayout.Space(4);
-        GUILayout.Label(
-            "<b>WASD</b>         Move / Lock-On Strafe\n" +
-            "<b>Shift</b>        Sprint (Run Animation)\n" +
-            "<b>MMB / Tab</b>    Lock-On Toggle  (<b>1/2 / Scroll</b> Switch)\n" +
-            "<b>Hold Q + A/D/S</b> Sifu Avoid High/Mid (In-Place Slip/Duck)\n" +
-            "<b>Hold Q + W</b>   Sifu Hop Avoid (Clears Low Sweep)\n" +
-            "<b>Tap Q / Ctrl</b> Deflect Parry  |  <b>Hold Q</b> Guard\n" +
-            "<b>Space / C</b>    Directional Step-Dodge\n" +
-            "<b>LMB / RMB</b>    Light 5-Hit / Heavy 3-Hit Combo\n" +
-            "<b>Mouse / Esc</b>  Orbit Camera / Unlock Cursor",
-            bodyStyle);
-        GUILayout.EndArea();
+        if (showShowcasePanels)
+        {
+            // Top-Left: Controls Guide
+            GUILayout.BeginArea(new Rect(18, 18, 355, 272), panelStyle);
+            GUILayout.Label("ZENITH — SIFU COMBAT SHOWCASE", titleStyle);
+            GUILayout.Space(4);
+            GUILayout.Label(
+                "<b>WASD</b>         Move / Lock-On Strafe\n" +
+                "<b>Shift</b>        Sprint (Run Animation)\n" +
+                "<b>MMB / Tab</b>    Lock-On Toggle  (<b>1/2 / Scroll</b> Switch)\n" +
+                "<b>Hold Q + A/D/S</b> Sifu Avoid High/Mid (In-Place Slip/Duck)\n" +
+                "<b>Hold Q + W</b>   Sifu Hop Avoid (Clears Low Sweep)\n" +
+                "<b>Tap Q / Ctrl</b> Deflect Parry  |  <b>Hold Q</b> Guard\n" +
+                "<b>Space / C</b>    Directional Step-Dodge\n" +
+                "<b>LMB / RMB</b>    Light 5-Hit / Heavy 3-Hit Combo\n" +
+                "<b>Mouse / Esc</b>  Orbit Camera / Unlock Cursor\n" +
+                "<b>H / F1</b>       Hide / Show Showcase Panels",
+                bodyStyle);
+            GUILayout.EndArea();
+        }
 
         if (player == null) return;
 
-        // Top-Right: Live Combat State & Target Info
-        float rightWidth = 335f;
-        GUILayout.BeginArea(new Rect(Screen.width - rightWidth - 18, 18, rightWidth, 165), panelStyle);
+        if (showShowcasePanels)
+        {
+            // Top-Right: Live Combat State & Target Info
+            float rightWidth = 335f;
+            GUILayout.BeginArea(new Rect(Screen.width - rightWidth - 18, 18, rightWidth, 165), panelStyle);
 
-        string stateText;
-        if (player.IsStructureBroken)
-        {
-            stateText = "<color=#FF4D4D>GUARD BROKEN!</color>";
-        }
-        else if (player.IsAvoiding)
-        {
-            stateText = $"<color=#38BDF8>SIFU AVOID ({player.CurrentAvoidDirection.ToString().ToUpper()})</color>";
-        }
-        else if (player.IsDodging)
-        {
-            stateText = "<color=#56D4FF>STEP-DODGE</color>";
-        }
-        else if (player.IsParryWindowActive)
-        {
-            stateText = "<color=#FFD740>DEFLECT WINDOW</color>";
-        }
-        else if (player.IsGuarding)
-        {
-            stateText = "<color=#60A5FA>GUARD STANCE</color>";
-        }
-        else if (player.ComboStep > 0)
-        {
-            string kind = player.IsHeavyAttack ? "HEAVY" : "LIGHT";
-            string color = player.IsHeavyAttack ? "#FF7043" : "#FFC840";
-            stateText = $"<color={color}>{kind} {player.ComboStep}/{player.MaxComboSteps}</color> — {player.CurrentMoveName.ToUpper()}";
-        }
-        else if (player.IsSprinting)
-        {
-            stateText = "<color=#A3E635>RUNNING</color>";
-        }
-        else if (player.IsActivelyLockOnStrafing && player.CurrentPlanarSpeed > 0.25f)
-        {
-            stateText = "<color=#93C5FD>LOCK-ON FOOTWORK</color>";
-        }
-        else
-        {
-            stateText = "<color=#9AA5B1>IDLE</color>";
-        }
+            string stateText;
+            if (player.IsStructureBroken)
+            {
+                stateText = "<color=#FF4D4D>GUARD BROKEN!</color>";
+            }
+            else if (player.IsAvoiding)
+            {
+                stateText = $"<color=#38BDF8>SIFU AVOID ({player.CurrentAvoidDirection.ToString().ToUpper()})</color>";
+            }
+            else if (player.IsDodging)
+            {
+                stateText = "<color=#56D4FF>STEP-DODGE</color>";
+            }
+            else if (player.IsParryWindowActive)
+            {
+                stateText = "<color=#FFD740>DEFLECT WINDOW</color>";
+            }
+            else if (player.IsGuarding)
+            {
+                stateText = "<color=#60A5FA>GUARD STANCE</color>";
+            }
+            else if (player.ComboStep > 0)
+            {
+                string kind = player.IsHeavyAttack ? "HEAVY" : "LIGHT";
+                string color = player.IsHeavyAttack ? "#FF7043" : "#FFC840";
+                stateText = $"<color={color}>{kind} {player.ComboStep}/{player.MaxComboSteps}</color> — {player.CurrentMoveName.ToUpper()}";
+            }
+            else if (player.IsSprinting)
+            {
+                stateText = "<color=#A3E635>RUNNING</color>";
+            }
+            else if (player.IsActivelyLockOnStrafing && player.CurrentPlanarSpeed > 0.25f)
+            {
+                stateText = "<color=#93C5FD>LOCK-ON FOOTWORK</color>";
+            }
+            else
+            {
+                stateText = "<color=#9AA5B1>IDLE</color>";
+            }
 
-        GUILayout.Label(stateText, comboStyle);
-        GUILayout.Space(4);
+            GUILayout.Label(stateText, comboStyle);
+            GUILayout.Space(4);
 
-        string lockStatus = player.IsLockedOn
-            ? $"<color=#FFD740>LOCKED:</color> <color=#5CE67E>{player.LockedTarget.name}</color>"
-            : $"Soft-Lock: {(player.TargetEnemy != null ? $"<color=#5CE67E>{player.TargetEnemy.name}</color>" : "<color=#88929E>None</color>")}";
-        string counterTag = player.HasAvoidCounterWindow ? "<color=#38BDF8><b>AVOID COUNTER READY!</b></color>" : (player.HasBufferedAttack ? "<color=#FFC840>QUEUED</color>" : "-");
-        GUILayout.Label($"{lockStatus}\nPunish / Buffer: {counterTag}\nAvoids: {player.AvoidsLanded}  |  Parries: {player.ParriesLanded}", bodyStyle);
-        GUILayout.EndArea();
+            string lockStatus = player.IsLockedOn
+                ? $"<color=#FFD740>LOCKED:</color> <color=#5CE67E>{player.LockedTarget.name}</color>"
+                : $"Soft-Lock: {(player.TargetEnemy != null ? $"<color=#5CE67E>{player.TargetEnemy.name}</color>" : "<color=#88929E>None</color>")}";
+            string counterTag = player.HasAvoidCounterWindow ? "<color=#38BDF8><b>AVOID COUNTER READY!</b></color>" : (player.HasBufferedAttack ? "<color=#FFC840>QUEUED</color>" : "-");
+            GUILayout.Label($"{lockStatus}\nPunish / Buffer: {counterTag}\nAvoids: {player.AvoidsLanded}  |  Parries: {player.ParriesLanded}", bodyStyle);
+            GUILayout.EndArea();
+        }
 
         // Bottom-Center: Player Structure Meter (and Enemy Structure if SparringEnemy is locked/active)
         DrawStructureMeters();
