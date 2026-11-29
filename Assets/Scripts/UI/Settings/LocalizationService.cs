@@ -13,6 +13,13 @@ public static class LocalizationService
     static readonly Dictionary<string, (string vi, string en)> Words = new()
     {
         ["play"] = ("BẮT ĐẦU", "PLAY"),
+        ["bossName"] = ("NHAM MA", "MAGMA TITAN"),
+        ["bossTitle"] = ("Hộ Vệ Hỏa Ngục", "Warden of the Cinder Gate"),
+        ["bossPhase"] = ("PHASE II — HỎA NGỤC BÙNG CHÁY", "PHASE II — INFERNO UNLEASHED"),
+        ["bossBreak"] = ("VỠ TƯ THẾ", "STRUCTURE BROKEN"),
+        ["bossWin"] = ("CHIẾN THẮNG", "VICTORY"),
+        ["bossLoss"] = ("THẤT BẠI", "DEFEAT"),
+        ["bossRetry"] = ("THỬ LẠI", "RETRY"),
         ["settings"] = ("CÀI ĐẶT", "SETTINGS"),
         ["quit"] = ("THOÁT", "QUIT"),
         ["pause"] = ("TẠM DỪNG", "PAUSED"),

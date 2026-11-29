@@ -275,8 +275,13 @@ public class PlayerController : MonoBehaviour
     private static readonly int GuardHitHash = Animator.StringToHash("Guard_Hit");
     private static readonly int HitFrontHash = Animator.StringToHash("Hit_F");
 
+    [Header("Combat feedback")]
+    public GameObject parryEffect;
+    public GameObject hitEffect;
+    private PlayerHealth playerHealth;
     private void Awake()
     {
+        playerHealth = GetComponent<PlayerHealth>();
         characterController = GetComponent<CharacterController>();
         if (characterController != null)
         {
@@ -320,7 +325,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenuController.IsPaused) return;
+        if (PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
         PollActionInputs();
         UpdateTimers();
         ValidateLockOnTarget();
@@ -1032,7 +1037,9 @@ public class PlayerController : MonoBehaviour
             // Chỉ kích hoạt khi: Đang Lock-on + KHÔNG Sprint + Đang bước sang bên (A hoặc D)
             bool isLockOnSideWalking = IsActivelyLockOnStrafing 
                                        && !IsSprinting 
-                                       && Mathf.Abs(moveInput.x) > 0.2f;
+                                       && Mathf.Abs(moveInput.x) > 0.2f
+                                       && !isAttacking && !isDodging && !isAvoiding
+                                       && !IsGuarding && hitReactionTimer <= 0f;
 
             float targetWeight = isLockOnSideWalking ? 1.0f : 0.0f;
             float currentWeight = animator.GetLayerWeight(upperBodyLayerIndex);
@@ -1068,7 +1075,7 @@ public class PlayerController : MonoBehaviour
 
     #region Combat & Defense Resolution
 
-    public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, SparringEnemy sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid)
+    public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, IEnemyAttackSource sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid, float hpDamage = 0f)
     {
         Vector3 awayDir = attacker != null ? (transform.position - attacker.position) : -transform.forward;
         awayDir.y = 0f;
@@ -1120,6 +1127,7 @@ public class PlayerController : MonoBehaviour
         if (IsParryWindowActive)
         {
             ParriesLanded++;
+            SpawnContactEffect(parryEffect, awayDir);
             TriggerDefenseBanner("PARRY!");
             PlayGuardImpactFeedback(attacker);
 
@@ -1181,6 +1189,39 @@ public class PlayerController : MonoBehaviour
         }
 
         // 5. Unblocked Hit
+        SpawnContactEffect(hitEffect, awayDir);
+        ApplyUnblockedHit(awayDir, knockbackForce, hpDamage);
+    }
+
+    private void SpawnContactEffect(GameObject prefab, Vector3 direction)
+    {
+        if (!prefab) return;
+        var contact = transform.position + Vector3.up * .55f - direction * .62f;
+        Destroy(Instantiate(prefab, contact, Quaternion.LookRotation(direction)), 1f);
+    }
+
+    public void ReceiveUnblockableAoE(Vector3 origin, float hpDamage, float knockbackForce)
+    {
+        if (IsInvulnerable)
+        {
+            EvadesLanded++;
+            TriggerDefenseBanner("EVADE!");
+            return;
+        }
+        Vector3 away = Vector3.ProjectOnPlane(transform.position - origin, Vector3.up);
+        Vector3 direction = away.sqrMagnitude > .001f ? away.normalized : -transform.forward;
+        if (hpDamage <= 0)
+        {
+            externalKnockback = direction * knockbackForce;
+            if (thirdPersonCamera) thirdPersonCamera.AddImpactShake(.09f, .14f);
+            return;
+        }
+        ApplyUnblockedHit(direction, knockbackForce, hpDamage);
+    }
+
+    private void ApplyUnblockedHit(Vector3 awayDir, float knockbackForce, float hpDamage)
+    {
+        if (hpDamage > 0) playerHealth?.TakeDamage(hpDamage);
         isAttacking = false;
         hasBufferedAttack = false;
         hitReactionTimer = 0.42f;
@@ -1539,7 +1580,13 @@ public class PlayerController : MonoBehaviour
                         : (isFinisher ? 14.0f : 7.0f);
 
                     Vector3 hitDir = distToTarget > 0.001f ? toTarget / distToTarget : transform.forward;
-                    damageable.TakeHit(hitDir, knockbackForce);
+                    if (damageable is IBossDamageable boss)
+                    {
+                        float hp = currentAttackIsHeavy ? (isFinisher ? 68 : 46) : (isFinisher ? 52 : 28);
+                        float posture = currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10);
+                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow);
+                    }
+                    else damageable.TakeHit(hitDir, knockbackForce);
 
                     if (thirdPersonCamera != null)
                     {

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
-public class SparringEnemy : MonoBehaviour, IDamageable
+public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
 {
     public enum AIState
     {

@@ -1,0 +1,85 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public sealed class BossOutcomeOverlay : MonoBehaviour
+{
+    public PlayerHealth health;
+    public LavaBossController boss;
+    public CanvasGroup panel;
+    public Button retry, menu;
+    public TMP_Text title;
+
+    private bool finished;
+    private float revealDelay;
+    private bool modalShown;
+
+    public bool Visible => finished;
+
+    private void Start()
+    {
+        health.OnDied += Lose;
+        boss.Defeated += Win;
+        retry.onClick.AddListener(() => Leave(SceneManager.GetActiveScene().name));
+        menu.onClick.AddListener(() => Leave("MainMenu"));
+    }
+
+    private void Win() => Show("bossWin", 0.65f);
+    private void Lose() => Show("bossLoss", 0.40f);
+
+    private void Show(string key, float dramaticDelay)
+    {
+        if (finished) return;
+        finished = true;
+        modalShown = false;
+        revealDelay = dramaticDelay;
+        title.text = LocalizationService.Get(key);
+
+        if (PauseMenuController.Instance) PauseMenuController.Instance.enabled = false;
+        var input = health.GetComponent<PlayerInput>();
+        if (input) input.DeactivateInput();
+        health.GetComponent<PlayerController>().enabled = false;
+        var camera = FindAnyObjectByType<ThirdPersonCamera>();
+        if (camera) camera.enabled = false;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        // Brief dramatic slow-motion beat so the Boss collapse & ember burst play out before freezing for Victory/Defeat
+        Time.timeScale = 0.30f;
+    }
+
+    private void Update()
+    {
+        if (!finished) return;
+
+        if (!modalShown)
+        {
+            revealDelay -= Time.unscaledDeltaTime;
+            if (revealDelay > 0f) return;
+
+            modalShown = true;
+            Time.timeScale = 0f;
+            panel.gameObject.SetActive(true);
+            panel.alpha = 0f;
+            return;
+        }
+
+        panel.alpha = Mathf.MoveTowards(panel.alpha, 1f, Time.unscaledDeltaTime / 0.32f);
+    }
+
+    private void Leave(string scene)
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(scene);
+    }
+
+    private void OnDestroy()
+    {
+        if (health) health.OnDied -= Lose;
+        if (boss) boss.Defeated -= Win;
+        if (finished) Time.timeScale = 1f;
+    }
+}

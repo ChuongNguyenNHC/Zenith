@@ -37,6 +37,103 @@ public class ZenithPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator MainCharacterKeepsGuardWhileStrafing()
+    {
+        yield return LoadShowcaseScene();
+        AssertMainCharacter(playerAnimator);
+        int layer = playerAnimator.GetLayerIndex("UpperBody");
+        Assert.AreEqual(1, layer);
+#if UNITY_EDITOR
+        var controller = (UnityEditor.Animations.AnimatorController)playerAnimator.runtimeAnimatorController;
+        var overlay = controller.layers[layer];
+        Assert.AreEqual("Fight_Idle", overlay.stateMachine.defaultState.motion.name);
+        for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+        {
+            var part = (AvatarMaskBodyPart)i;
+            bool expected = part != AvatarMaskBodyPart.Root && part != AvatarMaskBodyPart.LeftLeg &&
+                part != AvatarMaskBodyPart.RightLeg && part != AvatarMaskBodyPart.LeftFootIK && part != AvatarMaskBodyPart.RightFootIK;
+            Assert.AreEqual(expected, overlay.avatarMask.GetHumanoidBodyPartActive(part), part.ToString());
+        }
+#endif
+        player.SetLockOnTarget(sparringEnemy.transform);
+        foreach (int direction in new[] { -1, 1 })
+        {
+            player.SetTestInputs(new Vector2(direction, 0), false, false);
+            yield return new WaitForSeconds(.35f);
+            Assert.Greater(playerAnimator.GetLayerWeight(layer), .5f);
+            var facing = player.transform.forward;
+            var center = player.transform.position;
+            CaptureMC(direction < 0 ? "MC_LockOn_StrafeLeft" : "MC_LockOn_StrafeRight",
+                center + facing * 3.2f + player.transform.right * 1.1f + Vector3.up * .32f, center);
+        }
+        player.SetTestInputs(Vector2.up, true, false);
+        yield return new WaitForSeconds(.25f);
+        Assert.Less(playerAnimator.GetLayerWeight(layer), .1f);
+        player.SetTestInputs(Vector2.right, false, false);
+        yield return new WaitForSeconds(.25f);
+        Assert.Greater(playerAnimator.GetLayerWeight(layer), .5f);
+        player.TriggerLightAttack();
+        yield return new WaitForSeconds(.14f);
+        Assert.Less(playerAnimator.GetLayerWeight(layer), .2f);
+        yield return SceneManager.LoadSceneAsync("LavaBossArena");
+        yield return null;
+        player = Object.FindAnyObjectByType<PlayerController>();
+        AssertMainCharacter(player.GetComponentInChildren<Animator>());
+        var boss = Object.FindAnyObjectByType<LavaBossController>();
+        player.SetLockOnTarget(boss.transform);
+        yield return new WaitForSeconds(.35f);
+        var toBoss = boss.transform.position - player.transform.position;
+        toBoss.y = 0;
+        var middle = player.transform.position + toBoss * .5f;
+        CaptureMC("MC_LavaBoss_Arena", middle + Vector3.Cross(Vector3.up, toBoss.normalized) * 6f + Vector3.up, middle);
+    }
+
+    static void AssertMainCharacter(Animator animator)
+    {
+        Assert.AreEqual("MC-rigged", animator.name);
+        Assert.IsTrue(animator.isHuman && animator.avatar.isValid);
+        Assert.IsFalse(animator.applyRootMotion);
+        var skins = animator.GetComponentsInChildren<SkinnedMeshRenderer>();
+        Assert.IsNotEmpty(skins);
+        foreach (var skin in skins)
+            foreach (var mat in skin.sharedMaterials)
+                Assert.IsTrue(mat && mat.shader.isSupported && mat.shader.name.StartsWith("Universal Render Pipeline/"), skin.name);
+    }
+
+    static void CaptureMC(string name, Vector3 position, Vector3 focus)
+    {
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-mcCaptures") < 0) return;
+        var camera = Camera.main;
+        var pose = camera.transform;
+        var previousPosition = pose.position;
+        var previousRotation = pose.rotation;
+        var previousTarget = camera.targetTexture;
+        var previousActive = RenderTexture.active;
+        var target = RenderTexture.GetTemporary(1280, 720, 24);
+        var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        try
+        {
+            pose.position = position;
+            pose.LookAt(focus);
+            camera.targetTexture = target;
+            camera.Render();
+            RenderTexture.active = target;
+            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            image.Apply();
+            System.IO.Directory.CreateDirectory("Logs/MC-Captures");
+            System.IO.File.WriteAllBytes("Logs/MC-Captures/" + name + ".png", image.EncodeToPNG());
+        }
+        finally
+        {
+            pose.SetPositionAndRotation(previousPosition, previousRotation);
+            camera.targetTexture = previousTarget;
+            RenderTexture.active = previousActive;
+            RenderTexture.ReleaseTemporary(target);
+            Object.Destroy(image);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator SceneSetup_AllObjectsAndSifuAnimationsPresent()
     {
         yield return LoadShowcaseScene();

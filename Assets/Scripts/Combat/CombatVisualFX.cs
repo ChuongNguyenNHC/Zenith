@@ -181,8 +181,11 @@ public sealed class AttackWarningSignal
     private readonly Mesh dotMesh;
     private readonly Mesh ringMesh;
 
-    public AttackWarningSignal(Transform owner)
+    private readonly bool compact;
+
+    public AttackWarningSignal(Transform owner, bool compact = false)
     {
+        this.compact = compact;
         root = new GameObject("AttackWarningSignal_VFX");
         root.transform.SetParent(owner, false);
         root.SetActive(false);
@@ -193,7 +196,7 @@ public sealed class AttackWarningSignal
         starMesh = BuildFourPointStarMesh(0.28f, 0.055f);
         barMesh = BuildQuadMesh(0.052f, 0.18f, new Vector3(0f, 0.05f, 0f));
         dotMesh = BuildQuadMesh(0.056f, 0.056f, new Vector3(0f, -0.095f, 0f));
-        ringMesh = BuildAnnulusMesh(0.32f, 0.42f, 28);
+        ringMesh = BuildAnnulusMesh(compact ? 0.40f : 0.32f, 0.42f, 28);
 
         overheadRoot = new GameObject("OverheadWarning").transform;
         overheadRoot.SetParent(root.transform, false);
@@ -247,10 +250,10 @@ public sealed class AttackWarningSignal
         Vector3 strikeAnchor = isLowSweep
             ? new Vector3(0f, 0.30f, 0.56f)
             : new Vector3(0f, 1.36f, 0.48f);
-        strikeRing.localPosition = strikeAnchor;
+        strikeRing.localPosition = strikeAnchor + (compact ? Vector3.right * .42f : Vector3.zero);
         strikeRing.rotation = billboard;
         float ringScale = Mathf.Lerp(1.65f, 0.48f, p);
-        strikeRing.localScale = Vector3.one * ringScale;
+        strikeRing.localScale = Vector3.one * ringScale * (compact ? .50f : 1f);
         strikeCore.localRotation = Quaternion.Euler(0f, 0f, p * 135f);
     }
 
