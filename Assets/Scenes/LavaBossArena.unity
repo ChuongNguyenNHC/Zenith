@@ -19921,6 +19921,7 @@ MonoBehaviour:
   trailTemplate: {fileID: 2100000, guid: 509fab24869e65d43bb6eef01a97dd50, type: 2}
   magmaFloor:
   - {fileID: 736058000}
+  fireballPrefab: {fileID: 1019338551570150359, guid: 9b36f5626ac37eb4eb48e0323e6ba7a2, type: 3}
 --- !u!4 &1147274486
 Transform:
   m_ObjectHideFlags: 0

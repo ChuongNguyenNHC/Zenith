@@ -243,6 +243,9 @@ public class PlayerController : MonoBehaviour
     public bool IsGuarding => isGuarding && !isAttacking && !isDodging && !isAvoiding && guardBreakStunTimer <= 0f && hitReactionTimer <= 0f;
     public bool IsParryWindowActive => IsGuarding && parryWindowTimer > 0f;
     public bool IsInvulnerable => invulnerableTimer > 0f;
+    public bool IsGrabbed { get; private set; }
+    public bool CanEvadeGrab => IsInvulnerable || (isAvoiding && avoidTimer <= avoidActiveWindow);
+    public Animator GrabAnimator => animator;
     public bool HasBufferedAttack => hasBufferedAttack;
     public Transform TargetEnemy => targetEnemy;
     public float CurrentPlanarSpeed => new Vector3(planarVelocity.x, 0f, planarVelocity.z).magnitude;
@@ -336,6 +339,80 @@ public class PlayerController : MonoBehaviour
 
     public bool IsCinematicLocked { get; private set; }
     float cinematicAnimatorSpeed;
+    private bool grabControllerWasEnabled, grabApplyRootMotion;
+    private float grabAnimatorSpeed, grabUpperBodyWeight;
+    private int grabUpperBodyLayer = -1;
+
+    // A grabbed victim must keep animating and taking damage. CinematicLock intentionally
+    // freezes/protects the player, so the paired grab uses its own reversible state.
+    public void SetGrabbedState(bool grabbed)
+    {
+        if (IsGrabbed == grabbed) return;
+        if (grabbed)
+        {
+            grabControllerWasEnabled = characterController && characterController.enabled;
+            if (animator)
+            {
+                grabAnimatorSpeed = animator.speed;
+                grabApplyRootMotion = animator.applyRootMotion;
+                grabUpperBodyLayer = animator.GetLayerIndex("UpperBody");
+                if (grabUpperBodyLayer >= 0)
+                {
+                    grabUpperBodyWeight = animator.GetLayerWeight(grabUpperBodyLayer);
+                    animator.SetLayerWeight(grabUpperBodyLayer, 0f);
+                }
+                animator.speed = 1f;
+                animator.applyRootMotion = false;
+            }
+            if (characterController) characterController.enabled = false;
+        }
+
+        IsGrabbed = grabbed;
+        moveInput = Vector2.zero;
+        planarVelocity = externalKnockback = Vector3.zero;
+        verticalVelocity = 0f;
+        currentForwardLean = currentBankLean = 0f;
+        isSprinting = isGuarding = isAttacking = isDodging = isAvoiding = false;
+        hasBufferedAttack = testGuardHeld = wasGuardingLastFrame = false;
+        currentAvoidDirection = AvoidDirection.None;
+        parryWindowTimer = guardBufferTimer = hitstopTimer = hitReactionTimer = invulnerableTimer = 0f;
+        attackTimer = comboResetTimer = avoidCounterTimer = 0f;
+        comboStep = 0;
+        usingLockOnBlendState = false;
+        if (thirdPersonCamera) thirdPersonCamera.SetSprinting(false);
+
+        if (!grabbed)
+        {
+            if (characterController) characterController.enabled = grabControllerWasEnabled;
+            if (animator)
+            {
+                animator.speed = grabAnimatorSpeed;
+                animator.applyRootMotion = grabApplyRootMotion;
+                if (grabUpperBodyLayer >= 0) animator.SetLayerWeight(grabUpperBodyLayer, grabUpperBodyWeight);
+                if (isActiveAndEnabled && !(playerHealth && playerHealth.IsDead) && animator.HasState(0, LocomotionStateHash))
+                    animator.CrossFadeInFixedTime(LocomotionStateHash, .08f, 0);
+            }
+        }
+    }
+
+    public void PlayGrabAnimation(string stateName)
+    {
+        if (!IsGrabbed || !animator || !animator.runtimeAnimatorController || string.IsNullOrEmpty(stateName)) return;
+        int state = Animator.StringToHash(stateName);
+        if (!animator.HasState(0, state)) return;
+        if (grabUpperBodyLayer >= 0) animator.SetLayerWeight(grabUpperBodyLayer, 0f);
+        animator.speed = 1f;
+        animator.CrossFadeInFixedTime(state, .06f, 0, 0f);
+    }
+
+    public void ReceiveGrabFireball(float damage)
+    {
+        if (!IsGrabbed || damage <= 0f || !playerHealth || playerHealth.IsDead) return;
+        combatAudio?.PlayHurt();
+        hitFlashController.TriggerFlash(PlayerHitFlashColor, .30f, pulseHz: 14f, baseBlend: .72f, emissionIntensity: 2f);
+        playerHealth.TakeDamage(damage);
+    }
+
     public void SetCinematicLock(bool locked)
     {
         if (IsCinematicLocked == locked) return;
@@ -351,6 +428,11 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (IsGrabbed)
+        {
+            hitFlashController.Update(Time.unscaledDeltaTime);
+            return;
+        }
         if (playerHealth && playerHealth.IsDead)
         {
             critCounterTimer = 0;
@@ -406,6 +488,7 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (IsGrabbed) return;
         ApplyProceduralSprintLean();
     }
 
@@ -544,7 +627,7 @@ public class PlayerController : MonoBehaviour
 
     private bool BeginGuard(bool grantParryWindow = true)
     {
-        if (IsCinematicLocked || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
+        if (IsGrabbed || IsCinematicLocked || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
         if (isAttacking && attackTimer < currentAttackDuration * .15f) return false;
 
         if (isAttacking)
@@ -1117,7 +1200,7 @@ public class PlayerController : MonoBehaviour
 
     public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, IEnemyAttackSource sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid, float hpDamage = 0f)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         Vector3 awayDir = attacker != null ? (transform.position - attacker.position) : -transform.forward;
         awayDir.y = 0f;
         if (awayDir.sqrMagnitude < 0.001f) awayDir = -transform.forward;
@@ -1247,7 +1330,7 @@ public class PlayerController : MonoBehaviour
 
     public void ReceiveUnblockableAoE(Vector3 origin, float hpDamage, float knockbackForce)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         if (IsInvulnerable)
         {
             EvadesLanded++;
@@ -1332,11 +1415,13 @@ public class PlayerController : MonoBehaviour
 
     public void OnMove(InputValue value)
     {
+        if (IsGrabbed) return;
         moveInput = value.Get<Vector2>();
     }
 
     public void OnSprint(InputValue value)
     {
+        if (IsGrabbed) return;
         isSprinting = value.isPressed;
     }
 
@@ -1357,6 +1442,7 @@ public class PlayerController : MonoBehaviour
 
     public void SetTestInputs(Vector2 move, bool sprint, bool guard)
     {
+        if (IsGrabbed) return;
         useTestInputOverride = true;
         moveInput = move;
         isSprinting = sprint;
@@ -1378,7 +1464,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleAttackRequest(bool isHeavy)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         if (isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         if (isAvoiding)
@@ -1409,7 +1495,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartDodge()
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         if (isDodging || dodgeCooldownTimer > 0f || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         isAttacking = false;
@@ -1502,7 +1588,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartAvoid(AvoidDirection direction)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         bool canChainAvoid = isAvoiding && avoidCounterTimer > 0f && avoidTimer >= 0.12f;
         if (direction == AvoidDirection.None || isDodging || (isAvoiding && !canChainAvoid) || (!canChainAvoid && avoidCooldownTimer > 0f) || hitReactionTimer > 0f || guardBreakStunTimer > 0f)
         {
@@ -1661,8 +1747,14 @@ public class PlayerController : MonoBehaviour
         CritCounterLanded?.Invoke();
     }
 
+    private void OnDisable()
+    {
+        SetGrabbedState(false);
+    }
+
     private void OnDestroy()
     {
+        SetGrabbedState(false);
         if (critCounterGlowMaterial) Destroy(critCounterGlowMaterial);
     }
 

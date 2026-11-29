@@ -43,6 +43,7 @@ public sealed class BossAudioController : MonoBehaviour
         {
             boss.OnEntranceBeat += PlayRoar;
             boss.OnPhaseTwoDetonate += PlayAoEExplode;
+            boss.OnGrabWindup += PlayGrabWarning;
         }
         BossDestructiblePillar.Shattered += OnPillarShattered;
         GameSettingsService.OnSettingsChanged += SyncGain;
@@ -68,6 +69,7 @@ public sealed class BossAudioController : MonoBehaviour
             {
                 boss.OnEntranceBeat -= PlayRoar;
                 boss.OnPhaseTwoDetonate -= PlayAoEExplode;
+                boss.OnGrabWindup -= PlayGrabWarning;
             }
             BossDestructiblePillar.Shattered -= OnPillarShattered;
             GameSettingsService.OnSettingsChanged -= SyncGain;
@@ -134,6 +136,8 @@ public sealed class BossAudioController : MonoBehaviour
 
     public void PlaySwing() => Play("Swing", bank ? Choose(bank.swings) : null, .76f, .84f, .85f, 130);
     public void PlaySlamImpact() => Play("SlamImpact", bank ? bank.slamImpact : null, .93f, 1, 1, 72);
+    public void PlayGrabWarning() => Play("GrabWarning", bank ? bank.phaseTwoAwaken : null, 1.15f, 1.15f, .8f, 64);
+    public void PlayGrabFireballImpact() => Play("GrabFireballImpact", bank ? bank.slamImpact : null, 1.1f, 1.1f, .8f, 64);
     public void PlayAoECharge() => Play("AoECharge", bank ? bank.aoeCharge : null, .90f, .95f, .65f, 80);
     public void PlayAoEExplode() => Play("AoEExplode", bank ? bank.aoeExplode : null, .90f, .90f, 1, 64);
     public void PlayPillarShatter(Vector3 position)

@@ -36,6 +36,9 @@ public static class LavaBossArenaSetup
         ["spinning elbow"]   = "Assets/Animators/AttackVariants/FreeFighterAnimations/Animations/spinning elbow.anim",
         ["jumping uppercut"] = "Assets/Animators/AttackVariants/FreeFighterAnimations/Animations/jumping uppercut.anim",
         ["super blast"]      = "Assets/Animators/AttackVariants/FreeFighterAnimations/Animations/super blast.anim",
+        ["Grab_Start"]       = "Assets/Animators/Brawler Animations Sample/Animations/Grab_Start.fbx",
+        ["Grab_Idle_A"]      = "Assets/Animators/Brawler Animations Sample/Animations/Grab_Idle_A.fbx",
+        ["Grab_Throw_A"]     = "Assets/Animators/Brawler Animations Sample/Animations/Grab_Throw_A.fbx",
     };
 
     [MenuItem("Zenith/Play Lava Boss Arena")]
@@ -99,6 +102,7 @@ public static class LavaBossArenaSetup
         if (oldHud) Object.DestroyImmediate(oldHud.gameObject);
 
         var player = Object.FindAnyObjectByType<PlayerController>();
+        EnsureVictimAnimations(player);
         ZenithAudioSetup.WirePlayer(player);
         var health = player.GetComponent<PlayerHealth>() ?? player.gameObject.AddComponent<PlayerHealth>();
         player.parryEffect = InkEmberVfxSetup.Effect("Combat_ParryBurst");
@@ -148,6 +152,7 @@ public static class LavaBossArenaSetup
             throw new InvalidOperationException("Sumi impact shader failed.");
         director.wipeTemplate = Load<Material>("Assets/UI/Materials/InkWipe.mat");
         director.trailTemplate = Load<Material>("Assets/VFX/Materials/Sheared sparks.mat");
+        director.fireballPrefab = InkEmberVfxSetup.Effect("Boss_Fireball");
         director.magmaFloor = new[] {GameObject.Find("Ground").GetComponent<Renderer>()};
     }
 
@@ -180,6 +185,46 @@ public static class LavaBossArenaSetup
         }
         EditorUtility.SetDirty(ac);
         return ac;
+    }
+
+    static void EnsureVictimAnimations(PlayerController player)
+    {
+        var animator = player.GetComponentInChildren<Animator>();
+        var controller = animator ? animator.runtimeAnimatorController as AnimatorController : null;
+        if (!controller) throw new InvalidOperationException("The arena player needs its existing AnimatorController.");
+        var states = controller.layers[0].stateMachine;
+        foreach (string name in new[] { "Grab_Idle_B", "Grab_Throw_B" })
+        {
+            string path = "Assets/Animators/Brawler Animations Sample/Animations/" + name + ".fbx";
+            var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                .First(c => !c.name.StartsWith("__"));
+            if (!clip.humanMotion) throw new InvalidOperationException(path + " must be Humanoid.");
+            var state = states.states.Select(s => s.state).FirstOrDefault(s => s.name == name) ?? states.AddState(name);
+            state.motion = clip;
+            state.iKOnFeet = false; // The victim is airborne; floor IK must not pin the paired pose.
+        }
+        EditorUtility.SetDirty(controller);
+    }
+
+    // Upgrade an existing arena without regenerating its dressing, object IDs or UI.
+    public static void RefreshGrabBindings()
+    {
+        var root = PrefabUtility.LoadPrefabContents(Prefab);
+        try
+        {
+            root.GetComponent<LavaBossController>().animator.runtimeAnimatorController = AnimatorAsset();
+            PrefabUtility.SaveAsPrefabAsset(root, Prefab);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        var scene = EditorSceneManager.OpenScene(Arena);
+        EnsureVictimAnimations(Object.FindAnyObjectByType<PlayerController>());
+        var director = Object.FindAnyObjectByType<BossCinematicDirector>();
+        if (!director) throw new InvalidOperationException("Arena cinematic director missing.");
+        director.fireballPrefab = Load<GameObject>("Assets/VFX/Prefabs/VFX_Boss_Fireball.prefab");
+        EditorUtility.SetDirty(director);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        Debug.Log("Zenith grab bindings ready");
     }
 
     static Renderer Disc(Transform parent, string name, Material mat)

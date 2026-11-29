@@ -10,7 +10,7 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(-50)]
 public sealed class BossCinematicDirector : MonoBehaviour
 {
-    public enum Moment { None, Entrance, Awakening, StructureBreak, Finisher }
+    public enum Moment { None, Entrance, Awakening, StructureBreak, Finisher, Grab }
     public LavaBossController boss;
     public PlayerController player;
     public ThirdPersonCamera followCamera;
@@ -20,6 +20,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
     public Sprite emblem, seal;
     public Material impactTemplate, wipeTemplate, trailTemplate;
     public Renderer[] magmaFloor;
+    public GameObject fireballPrefab;
 
     public Moment ActiveMoment { get; private set; }
     public float Elapsed { get; private set; }
@@ -27,6 +28,11 @@ public sealed class BossCinematicDirector : MonoBehaviour
     public float ImpactAlpha => impact ? impact.color.a : 0;
     public bool HandlesPhaseBanner => isActiveAndEnabled && Allowed;
     public bool FinisherPlaying => ActiveMoment == Moment.Finisher;
+    public bool GrabPlaying => ActiveMoment == Moment.Grab;
+    public float GrabElapsed => GrabPlaying ? Elapsed : 0;
+    internal float GrabFrameDelta => Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+    public int GrabShotsFired { get; private set; }
+    public int GrabHitsLanded { get; private set; }
     public bool Escalated { get; private set; }
     public bool RunInTests { get; set; }
     public TrailRenderer[] EyeTrails { get; private set; }
@@ -39,7 +45,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
     public void BypassForCombatTests()
     {
         suppressForCombatTests = true;
-        SkipActiveCinematic();
+        if (!GrabPlaying) SkipActiveCinematic();
     }
     Canvas canvas;
     RectTransform upperBar, lowerBar;
@@ -60,6 +66,17 @@ public sealed class BossCinematicDirector : MonoBehaviour
     Vector3 collapseLocalPosition;
     readonly List<FootContact> footContacts = new();
     readonly List<ContactSkin> contactSkins = new();
+    readonly List<BossGrabFireball> grabFireballs = new();
+    PlayerHealth grabHealth;
+    CharacterController grabBody;
+    Animator grabVictimAnimator;
+    AnimatorUpdateMode priorBossUpdateMode, priorVictimUpdateMode;
+    bool priorBossRootMotion, priorGrabBodyEnabled;
+    float priorBossAnimatorSpeed;
+    Vector3 grabStartPosition, grabHoldPosition, grabApex, grabLanding;
+    float grabFloorY, grabRootHeight;
+    float grabImpactUntil;
+    bool grabThrowStarted;
 
     sealed class ContactSkin
     {
@@ -114,9 +131,9 @@ public sealed class BossCinematicDirector : MonoBehaviour
         }
     }
 
-    bool CanSkipSpace => ActiveMoment != Moment.None && ActiveMoment != Moment.StructureBreak &&
+    bool CanSkipSpace => ActiveMoment != Moment.None && ActiveMoment != Moment.StructureBreak && ActiveMoment != Moment.Grab &&
         (ActiveMoment == Moment.Finisher || Elapsed >= .35f);
-    bool CanSkipEscape => ActiveMoment != Moment.None && ActiveMoment != Moment.StructureBreak;
+    bool CanSkipEscape => ActiveMoment != Moment.None && ActiveMoment != Moment.StructureBreak && ActiveMoment != Moment.Grab;
     bool subscribed, skipRequested;
 
     void OnEnable()
@@ -334,9 +351,229 @@ public sealed class BossCinematicDirector : MonoBehaviour
         if (moment != Moment.StructureBreak)
         {
             boss.SetCinematicPause(true);
-            player.SetCinematicLock(true);
+            if (moment != Moment.Grab) player.SetCinematicLock(true);
         }
         HidePresentation();
+    }
+
+    /// <summary>The grab owns real combat damage, so cinematic/test bypasses must not skip it.</summary>
+    public bool PlayGrabSequence()
+    {
+        if (!isActiveAndEnabled || !boss || !player || GrabPlaying || boss.State == LavaBossController.Mode.Dead) return false;
+        var health = player.GetComponent<PlayerHealth>();
+        if (health && health.IsDead) return false;
+
+        Begin(Moment.Grab);
+        GrabShotsFired = GrabHitsLanded = 0;
+        grabThrowStarted = false;
+        grabImpactUntil = 0;
+        grabHealth = health;
+        grabBody = player.GetComponent<CharacterController>();
+        priorGrabBodyEnabled = grabBody && grabBody.enabled;
+        grabStartPosition = player.transform.position;
+        grabFloorY = ArenaFloorY(grabStartPosition);
+        // The MC pivot is around the capsule centre, not at the soles. Keep that standing offset.
+        float capsuleOffset = grabBody ? (grabBody.height * .5f - grabBody.center.y) * Mathf.Abs(player.transform.lossyScale.y) : .95f;
+        grabRootHeight = Mathf.Max(.015f, capsuleOffset + .015f);
+        float currentOffset = grabStartPosition.y - grabFloorY;
+        if (Mathf.Abs(currentOffset - capsuleOffset) < .2f) grabRootHeight = Mathf.Max(.015f, currentOffset);
+
+        grabHoldPosition = boss.transform.position + shotForward * .88f + Vector3.up * (.35f + grabRootHeight);
+        grabHoldPosition.x = Mathf.Clamp(grabHoldPosition.x, -10.2f, 10.2f);
+        grabHoldPosition.z = Mathf.Clamp(grabHoldPosition.z, -10.2f, 10.2f);
+        grabLanding = boss.transform.position + shotForward * 4.2f;
+        grabLanding.x = Mathf.Clamp(grabLanding.x, -10.2f, 10.2f);
+        grabLanding.z = Mathf.Clamp(grabLanding.z, -10.2f, 10.2f);
+        grabLanding.y = ArenaFloorY(grabLanding) + grabRootHeight;
+        grabApex = Vector3.Lerp(grabHoldPosition, grabLanding, .65f);
+        grabApex.y = grabFloorY + grabRootHeight + 3.8f;
+
+        player.SetGrabbedState(true);
+        if (grabBody) grabBody.enabled = false;
+        grabVictimAnimator = player.GrabAnimator;
+        if (grabVictimAnimator)
+        {
+            priorVictimUpdateMode = grabVictimAnimator.updateMode;
+            grabVictimAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        }
+        if (boss.animator)
+        {
+            priorBossUpdateMode = boss.animator.updateMode;
+            priorBossAnimatorSpeed = boss.animator.speed;
+            priorBossRootMotion = boss.animator.applyRootMotion;
+            boss.animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+            boss.animator.speed = 1;
+            boss.animator.applyRootMotion = false;
+        }
+        PlayGrabBossPose("Grab_Idle_A");
+        player.PlayGrabAnimation("Grab_Idle_B");
+        if (grabHealth) grabHealth.OnDied += GrabVictimDied;
+        Time.timeScale = oldScale;
+        return true;
+    }
+
+    float ArenaFloorY(Vector3 point)
+    {
+        // Raycast hits on pillars must never become the landing floor.
+        var ground = GameObject.Find("Ground");
+        if (ground && ground.scene == gameObject.scene)
+        {
+            var collider = ground.GetComponent<Collider>();
+            if (collider) return collider.bounds.max.y;
+        }
+        foreach (var hit in Physics.RaycastAll(point + Vector3.up * 20, Vector3.down, 50, ~0, QueryTriggerInteraction.Ignore))
+            if (hit.collider.gameObject.scene == gameObject.scene && hit.collider.name == "Ground") return hit.point.y;
+        return boss ? boss.transform.position.y : grabFloorY;
+    }
+
+    void PlayGrabBossPose(string state)
+    {
+        if (!boss || !boss.animator) return;
+        int hash = Animator.StringToHash(state);
+        if (boss.animator.HasState(0, hash)) boss.animator.CrossFadeInFixedTime(hash, .045f, 0, 0);
+    }
+
+    void Grab(float t)
+    {
+        if (!boss || !player || boss.State == LavaBossController.Mode.Dead || !boss.isActiveAndEnabled ||
+            !player.isActiveAndEnabled || grabHealth && grabHealth.IsDead)
+        {
+            Finish(false);
+            return;
+        }
+        Bars(Mathf.Min(t / .15f, (2.45f - t) / .3f) * .8f);
+        player.transform.rotation = Quaternion.LookRotation(-shotForward, Vector3.up);
+        var side = Vector3.Cross(Vector3.up, shotForward);
+        if (t < .55f)
+        {
+            player.transform.position = Vector3.Lerp(grabStartPosition, grabHoldPosition, Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .22f)));
+        }
+        else
+        {
+            if (!grabThrowStarted)
+            {
+                grabThrowStarted = true;
+                PlayGrabBossPose("Grab_Throw_A");
+                player.PlayGrabAnimation("Grab_Throw_B");
+            }
+            if (t < 1.05f)
+            {
+                float u = Mathf.Clamp01((t - .55f) / .5f);
+                // Rising half of a parabola: fast release, slowing naturally at the apex.
+                var position = Vector3.Lerp(grabHoldPosition, grabApex, u);
+                position.y = Mathf.Lerp(grabHoldPosition.y, grabApex.y, 1 - (1 - u) * (1 - u));
+                player.transform.position = position;
+            }
+            else if (t < 2.10f)
+            {
+                player.transform.position = grabApex + Vector3.up * (.04f * Mathf.Sin((t - 1.05f) * 6));
+            }
+            else
+            {
+                float u = Mathf.Clamp01((t - 2.10f) / .35f);
+                player.transform.position = Vector3.Lerp(grabApex, grabLanding, u * u);
+            }
+        }
+        Time.timeScale = t >= 1.05f && t < 2.10f ? .45f : oldScale;
+        while (GrabShotsFired < 3 && t >= 1.10f + GrabShotsFired * .30f) LaunchGrabFireball();
+
+        if (followCamera)
+        {
+            float wide = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - .55f) / .50f));
+            var center = boss.transform.position;
+            var cameraPosition = center + shotForward * Mathf.Lerp(4.7f, 7.4f, wide) + side * Mathf.Lerp(3.4f, 4.8f, wide) +
+                Vector3.up * Mathf.Lerp(.70f, 2.0f, wide);
+            // ThirdPersonCamera deliberately bypasses its normal shake while overridden.
+            // Keep the three contact beats visible in this owned cinematic camera too.
+            float shake = Mathf.Clamp01((grabImpactUntil - Time.unscaledTime) / .12f) * .065f;
+            cameraPosition += (side * Mathf.Sin(Time.unscaledTime * 105) + Vector3.up * Mathf.Sin(Time.unscaledTime * 83)) * shake;
+            var focus = Vector3.Lerp(center + Vector3.up * 1.55f, (center + player.transform.position) * .5f + Vector3.up * .65f, wide);
+            Frame(cameraPosition, focus, Mathf.Lerp(49, 57, wide));
+        }
+        if (t >= 2.45f) Finish(false);
+    }
+
+    internal Vector3 GrabVictimChest
+    {
+        get
+        {
+            if (grabVictimAnimator && grabVictimAnimator.isHuman)
+            {
+                var chest = grabVictimAnimator.GetBoneTransform(HumanBodyBones.Chest);
+                if (chest) return chest.position;
+            }
+            return player ? player.transform.position + Vector3.up * .45f : grabApex;
+        }
+    }
+
+    void LaunchGrabFireball()
+    {
+        PlayGrabBossPose("super blast");
+        Vector3 origin = boss.transform.position + shotForward * .65f + Vector3.up * 1.6f;
+        if (boss.animator && boss.animator.isHuman)
+        {
+            var hand = boss.animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hand) origin = hand.position;
+        }
+        var instance = fireballPrefab ? Instantiate(fireballPrefab, origin, Quaternion.identity) : new GameObject("Grab magma fireball");
+        instance.transform.position = origin;
+        var projectile = instance.GetComponent<BossGrabFireball>();
+        if (!projectile) projectile = instance.AddComponent<BossGrabFireball>();
+        projectile.Launch(this, 18);
+        grabFireballs.Add(projectile);
+        GrabShotsFired++;
+    }
+
+    internal void GrabFireballImpact(BossGrabFireball projectile)
+    {
+        if (!GrabPlaying || !player || !grabFireballs.Remove(projectile)) return;
+        GrabHitsLanded++;
+        grabImpactUntil = Time.unscaledTime + .12f;
+        if (boss && boss.hitEffect)
+        {
+            var burst = Instantiate(boss.hitEffect, GrabVictimChest, Quaternion.identity);
+            burst.transform.localScale *= .65f;
+            Destroy(burst, .8f);
+        }
+        if (followCamera) followCamera.AddImpactShake(.11f, .13f);
+        if (boss) boss.GetComponent<BossAudioController>()?.PlayGrabFireballImpact();
+        player.ReceiveGrabFireball(12);
+        if (grabHealth && grabHealth.IsDead && GrabPlaying) Finish(false);
+    }
+
+    void GrabVictimDied() => Finish(false);
+
+    void ReleaseGrab()
+    {
+        if (grabHealth) grabHealth.OnDied -= GrabVictimDied;
+        foreach (var projectile in grabFireballs) if (projectile) projectile.Cancel();
+        grabFireballs.Clear();
+        if (player)
+        {
+            // Cancel, defeat and scene unload all put the capsule safely on the arena floor.
+            var landing = player.transform.position;
+            landing.x = Mathf.Clamp(landing.x, -10.2f, 10.2f);
+            landing.z = Mathf.Clamp(landing.z, -10.2f, 10.2f);
+            landing.y = ArenaFloorY(landing) + grabRootHeight;
+            if (grabBody) grabBody.enabled = false;
+            player.transform.position = landing;
+            if (grabVictimAnimator) grabVictimAnimator.updateMode = priorVictimUpdateMode;
+            player.SetGrabbedState(false);
+            if (grabBody) grabBody.enabled = priorGrabBodyEnabled;
+        }
+        if (boss)
+        {
+            if (boss.animator)
+            {
+                boss.animator.updateMode = priorBossUpdateMode;
+                boss.animator.speed = priorBossAnimatorSpeed;
+                boss.animator.applyRootMotion = priorBossRootMotion;
+            }
+            boss.EndGrab(.75f);
+        }
+        grabHealth = null;
+        grabBody = null;
+        grabVictimAnimator = null;
     }
 
     void EntranceBeat()
@@ -357,7 +594,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
             return;
         }
         // Preserve short beats across a loading or screenshot stall.
-        Elapsed += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+        Elapsed += GrabPlaying ? GrabFrameDelta : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
     }
 
     void LateUpdate()
@@ -370,6 +607,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
             case Moment.Awakening: Awakening(t); break;
             case Moment.StructureBreak: Break(t); break;
             case Moment.Finisher: Finisher(t); break;
+            case Moment.Grab: Grab(t); break;
         }
     }
 
@@ -387,7 +625,10 @@ public sealed class BossCinematicDirector : MonoBehaviour
     void Bars(float amount)
     {
         LetterboxAmount = Mathf.Clamp01(amount);
-        upperBar.sizeDelta = lowerBar.sizeDelta = new Vector2(0, 86.4f * LetterboxAmount);
+        // Scene unload can destroy the presentation before the director releases its state.
+        var size = new Vector2(0, 86.4f * LetterboxAmount);
+        if (upperBar) upperBar.sizeDelta = size;
+        if (lowerBar) lowerBar.sizeDelta = size;
         if (combatHUD) combatHUD.alpha = Mathf.Lerp(oldHud, 0, LetterboxAmount);
     }
 
@@ -566,9 +807,11 @@ public sealed class BossCinematicDirector : MonoBehaviour
         ownsState = false;
         skipRequested = false;
         Time.timeScale = oldScale;
+        bool wasGrab = GrabPlaying;
+        if (wasGrab) ReleaseGrab();
         if (ActiveMoment != Moment.StructureBreak)
         {
-            if (player) player.SetCinematicLock(false);
+            if (player && !wasGrab) player.SetCinematicLock(false);
             if (boss)
             {
                 boss.SetCinematicPause(false);

@@ -4910,6 +4910,11 @@ MonoBehaviour:
     phaseTwoSpeed: 1.12
     structureRegen: 5
     regenDelay: 4
+    grabCooldown: 15
+    grabWindup: 0.7
+    grabLungeDuration: 0.32
+    grabLungeSpeed: 11.5
+    grabRadius: 1.5
   animator: {fileID: 984529681427965152}
   embers: {fileID: 8390807601240813711}
   effects: {fileID: 9005780997076457963}

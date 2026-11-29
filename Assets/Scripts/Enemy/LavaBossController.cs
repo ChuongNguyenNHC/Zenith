@@ -3,8 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController), typeof(BossAudioHooks))]
 public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyAttackSource
 {
-    public enum Mode { Approach, Windup, Recovery, Awakening, Staggered, Dead, Charging }
-    public enum Move { Haymaker, Sweep, Slam, Rush, Mixup, Eruption }
+    public enum Mode { Approach, Windup, Recovery, Awakening, Staggered, Dead, Charging, GrabLunge, GrabCinematic }
+    public enum Move { Haymaker, Sweep, Slam, Rush, Mixup, Eruption, Grab }
 
     public LavaBossConfig config = new();
     public Animator animator;
@@ -24,6 +24,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     public event System.Action<string> Banner;
     public event System.Action Defeated;
     public event System.Action OnEntranceBeat, OnPhaseTwoAwakeningStart, OnPhaseTwoDetonate, OnStructureBreak, OnBossDefeatedImpact;
+    public event System.Action OnGrabWindup;
     public bool CinematicPaused { get; private set; }
     public float CinematicEmissionMultiplier { get; set; } = 1;
     public void SetCinematicPause(bool paused) => CinematicPaused = paused;
@@ -56,9 +57,14 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     private BossDestructiblePillar[] pillars;
     private Vector3 chargeDirection;
     private bool chargeLocked, chargeHitPlayer;
+    private Vector3 grabDirection;
+    private float grabCooldownRemaining;
+    private bool grabDirectionLocked;
+    public Vector3 GrabDirection => grabDirection;
+    public float GrabCooldownRemaining => grabCooldownRemaining;
     private float staggerVulnerability;
     public Vector3 ChargeDirection => chargeDirection;
-    public bool CanReceiveCombatHit => !CinematicPaused && State != Mode.Dead && State != Mode.Awakening && !(health && health.IsDead);
+    public bool CanReceiveCombatHit => !CinematicPaused && State != Mode.Dead && State != Mode.Awakening && State != Mode.GrabCinematic && !(health && health.IsDead);
     private string clip;
     private Material[] bossMaterials;
     private float hitFlashTimer;
@@ -91,7 +97,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     private Strike Hit => Patterns[(int)CurrentMove][swing];
     private static readonly Move[] First = { Move.Haymaker, Move.Sweep, Move.Slam, Move.Rush };
-    private static readonly Move[] Second = { Move.Eruption, Move.Mixup, Move.Slam, Move.Sweep, Move.Haymaker, Move.Rush };
+    private static readonly Move[] Second = { Move.Eruption, Move.Grab, Move.Mixup, Move.Slam, Move.Sweep, Move.Haymaker, Move.Rush };
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
     private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
 
@@ -146,6 +152,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         if (CinematicPaused || !player || State == Mode.Dead || (health && health.IsDead) || Time.deltaTime <= 0) return;
 
         float dt = Time.deltaTime;
+        grabCooldownRemaining = Mathf.Max(0f, grabCooldownRemaining - dt);
         sinceDamage += dt;
         if (sinceDamage > config.regenDelay && State != Mode.Staggered)
         {
@@ -176,6 +183,8 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
                 {
                     var cycle = PhaseTwo ? Second : First;
                     CurrentMove = cycle[sequence++ % cycle.Length];
+                    if (CurrentMove == Move.Grab && grabCooldownRemaining > 0f)
+                        CurrentMove = cycle[sequence++ % cycle.Length];
                     lastRushAllowed = CurrentMove != Move.Rush;
                     swing = 0;
                     Windup();
@@ -184,6 +193,11 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
             case Mode.Windup:
                 body.SimpleMove(Vector3.zero);
+                if (CurrentMove == Move.Grab)
+                {
+                    UpdateGrabWindup(dt);
+                    break;
+                }
                 float progress = Mathf.Clamp01(1f - timer / Mathf.Max(0.01f, duration));
                 if (!trailStarted && timer <= .14f)
                 {
@@ -215,6 +229,14 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
             case Mode.Charging:
                 Charge(dt);
+                break;
+
+            case Mode.GrabLunge:
+                GrabLunge(dt);
+                break;
+
+            case Mode.GrabCinematic:
+                // The director owns unscaled timing and the paired animations until EndGrab.
                 break;
 
             case Mode.Awakening:
@@ -314,6 +336,19 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         chargeLocked = false;
         chargeDirection = Vector3.zero;
         State = Mode.Windup;
+        if (CurrentMove == Move.Grab)
+        {
+            duration = timer = Mathf.Max(.01f, config.grabWindup);
+            grabCooldownRemaining = Mathf.Max(0f, config.grabCooldown);
+            grabDirectionLocked = false;
+            grabDirection = transform.forward;
+            if (animator) animator.speed = 1f;
+            Play("Fight_Idle", true);
+            TriggerHitFlash(new Color(2.6f, .14f, .08f), duration);
+            warning.UpdateVisual(true, 0f, false, Camera.main, unblockable: true);
+            OnGrabWindup?.Invoke();
+            return;
+        }
         duration = timer = CurrentMove == Move.Rush ? .65f : Hit.delay / (PhaseTwo && CurrentMove != Move.Eruption ? config.phaseTwoSpeed : 1f);
         animator.speed = PhaseTwo ? config.phaseTwoSpeed : 1f;
         Play(Hit.clip, true);
@@ -331,11 +366,76 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public void ForceMove(Move move)
     {
-        if (State == Mode.Dead || State == Mode.Awakening || CinematicPaused) return;
+        if (State == Mode.Dead || State == Mode.Awakening || State == Mode.GrabCinematic || CinematicPaused) return;
         CurrentMove = move;
         swing = 0;
         lastRushAllowed = move != Move.Rush;
         Windup();
+    }
+
+    private void UpdateGrabWindup(float dt)
+    {
+        float progress = Mathf.Clamp01(1f - timer / Mathf.Max(.01f, duration));
+        if (!grabDirectionLocked)
+        {
+            Vector3 direction = Offset;
+            if (direction.sqrMagnitude > .001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 420f * dt);
+            if (progress >= .60f)
+            {
+                grabDirection = direction.sqrMagnitude > .001f ? direction.normalized : transform.forward;
+                grabDirectionLocked = true;
+                transform.rotation = Quaternion.LookRotation(grabDirection);
+            }
+        }
+        warning.UpdateVisual(true, progress, false, Camera.main, unblockable: true);
+        if (timer > 0f) return;
+        State = Mode.GrabLunge;
+        timer = Mathf.Max(.01f, config.grabLungeDuration);
+        ClearWarnings();
+        if (animator) animator.speed = 1f;
+        Play("Grab_Start", true);
+    }
+
+    private void GrabLunge(float dt)
+    {
+        float travel = Mathf.Max(0f, config.grabLungeSpeed) * Mathf.Min(dt, Mathf.Max(0f, timer + dt));
+        int steps = Mathf.Max(1, Mathf.CeilToInt(travel / .25f));
+        for (int step = 0; step <= steps; step++)
+        {
+            if (Offset.sqrMagnitude <= config.grabRadius * config.grabRadius)
+            {
+                // A successful dodge/active weave commits this lunge to a whiff. Guard is
+                // deliberately absent: neither a held block nor a timed parry can stop it.
+                if (player.CanEvadeGrab)
+                {
+                    Recover(.95f);
+                    return;
+                }
+                State = Mode.GrabCinematic;
+                var director = GetComponent<BossCinematicDirector>();
+                if (!director) director = FindAnyObjectByType<BossCinematicDirector>();
+                if (!director || !director.PlayGrabSequence()) EndGrab(.95f);
+                return;
+            }
+            if (timer <= 0f || Mathf.Abs(transform.position.x) > 10.2f || Mathf.Abs(transform.position.z) > 10.2f)
+            {
+                Recover(.95f);
+                return;
+            }
+            if (step < steps)
+                body.Move(grabDirection * (travel / steps) + Vector3.down * (9.81f * dt / steps));
+        }
+        if (embers) embers.Emit(2);
+    }
+
+    public void EndGrab(float recovery = .75f)
+    {
+        CinematicPaused = false;
+        if (State == Mode.Dead) return;
+        Recover(Mathf.Max(0f, recovery));
+        // The director changes Animator states directly, bypassing this component's clip cache.
+        Play("Fight_Idle", true);
     }
 
     private void BeginCharge()
@@ -540,7 +640,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public void TakeParryStagger(Vector3 direction)
     {
-        if (CinematicPaused || (State != Mode.Windup && State != Mode.Charging)) return;
+        if (CinematicPaused || CurrentMove == Move.Grab || (State != Mode.Windup && State != Mode.Charging)) return;
         AddStructure(CurrentMove == Move.Slam ? 38 : 28);
         if (State != Mode.Staggered)
         {
