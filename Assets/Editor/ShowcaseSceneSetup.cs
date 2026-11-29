@@ -163,7 +163,7 @@ public static class ShowcaseSceneSetup
                 EditorUtility.SetDirty(playerCc);
             }
 
-            Animator anim = player.GetComponent<Animator>();
+            Animator anim = player.GetComponentInChildren<Animator>();
             if (anim != null)
             {
                 anim.applyRootMotion = false;
@@ -422,8 +422,8 @@ public static class ShowcaseSceneSetup
         AnimationClip walkClip = LoadFirstClipFromAsset(WalkForwardFbx);
         AnimationClip walkBackClip = LoadFirstClipFromAsset(WalkBackwardFbx);
         AnimationClip runClip = LoadFirstClipFromAsset(RunForwardFbx);
-        AnimationClip strafeLeftClip = LoadFirstClipFromAsset(StrafeLeftFbx);
-        AnimationClip strafeRightClip = LoadFirstClipFromAsset(StrafeRightFbx);
+        AnimationClip strafeLeftClip = LoadFirstClipFromAsset("Assets/Kevin Iglesias/Human Animations/Animations/Male/Movement/Walk/HumanM@Walk01_BackwardLeft.fbx");
+        AnimationClip strafeRightClip = LoadFirstClipFromAsset("Assets/Kevin Iglesias/Human Animations/Animations/Male/Movement/Walk/HumanM@Walk01_ForwardRight.fbx");
 
         // Upgrade Locomotion BlendTree to use real mocap Run_F clip at threshold 1.8 (1.0x cadence)
         if (locomotionState.motion is BlendTree blendTree && idleClip != null && walkClip != null)

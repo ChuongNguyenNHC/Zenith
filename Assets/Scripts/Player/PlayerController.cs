@@ -1037,7 +1037,9 @@ public class PlayerController : MonoBehaviour
             // Chỉ kích hoạt khi: Đang Lock-on + KHÔNG Sprint + Đang bước sang bên (A hoặc D)
             bool isLockOnSideWalking = IsActivelyLockOnStrafing 
                                        && !IsSprinting 
-                                       && Mathf.Abs(moveInput.x) > 0.2f;
+                                       && Mathf.Abs(moveInput.x) > 0.2f
+                                       && !isAttacking && !isDodging && !isAvoiding
+                                       && !IsGuarding && hitReactionTimer <= 0f;
 
             float targetWeight = isLockOnSideWalking ? 1.0f : 0.0f;
             float currentWeight = animator.GetLayerWeight(upperBodyLayerIndex);
