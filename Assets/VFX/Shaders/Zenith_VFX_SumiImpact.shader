@@ -28,11 +28,16 @@ Shader "Zenith/VFX/SumiImpact"
                 half3 ink=lerp(half3(.0033,.0033,.0044),half3(.863,.815,.723),paper);
                 float2 d=i.uv-.5;
                 float angle=atan2(d.y,d.x);
-                float streak=pow(abs(sin(angle*19+sin(angle*7)*2)),14);
                 float radius=length(d);
-                float brush=step(.30-streak*.12,radius);
+                float angularWave=angle*23 + sin(angle*7)*1.6 + sin(angle*13)*.7;
+                float tooth=1-abs(frac(angularWave/6.2831853)*2-1);
+                float lengthVariation=.65+.35*sin(angle*11+.4);
+                // A radius-dependent angular width makes each brush stroke end in a sharp tip.
+                float spike=saturate((tooth-.72)/.28)*lengthVariation;
+                float edge=.24+spike*.16;
+                float brush=step(edge,radius);
                 ink=lerp(ink,half3(.863,.815,.723),brush*.85);
-                float redEdge=step(.42,radius)*step(.62,streak);
+                float redEdge=step(.50-spike*.12,radius)*step(.80,tooth);
                 ink=lerp(ink,half3(.745,.042,.015),redEdge);
                 return half4(ink,i.color.a);
             }

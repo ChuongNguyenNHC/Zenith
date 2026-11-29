@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -41,7 +42,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
     }
     Canvas canvas;
     RectTransform upperBar, lowerBar;
-    Image impact, inkFade, emblemImage;
+    Image impact, inkFade, emblemImage, breakBacking;
     TMP_Text heading, subtitle, stamp;
     Material impactMaterial, wipeMaterial, trailMaterial;
     Light magmaLight;
@@ -55,6 +56,10 @@ public sealed class BossCinematicDirector : MonoBehaviour
     Material[] originalFloorMaterials, hotFloorMaterials;
     Vector3 shotForward;
     GameObject awakeningAura;
+    Vector3 collapseLocalPosition;
+    SkinnedMeshRenderer[] collapseRenderers;
+    Mesh collapseMesh;
+    readonly List<Vector3> collapseVertices = new();
     bool subscribed, skipRequested;
 
     void OnEnable()
@@ -124,6 +129,9 @@ public sealed class BossCinematicDirector : MonoBehaviour
         emblemImage.sprite = emblem;
         emblemImage.preserveAspect = true;
         emblemImage.color = new Color32(224, 58, 36, 255);
+        breakBacking = Box("Break caption backing", new Vector2(.5f, .5f), new Vector2(.5f, .5f));
+        breakBacking.rectTransform.sizeDelta = new Vector2(340, 64);
+        breakBacking.rectTransform.anchoredPosition = new Vector2(0, 205);
         heading = Text("Cinematic title", 48, new Vector2(0, -20), 950, 74);
         subtitle = Text("Cinematic subtitle", 23, new Vector2(0, -72), 1000, 45);
         stamp = Text("Vermilion seal", 48, Vector2.zero, 550, 150);
@@ -199,6 +207,9 @@ public sealed class BossCinematicDirector : MonoBehaviour
     {
         if (!Allowed) return;
         Begin(Moment.Finisher);
+        collapseLocalPosition = boss.animator.transform.localPosition;
+        collapseRenderers = boss.animator.GetComponentsInChildren<SkinnedMeshRenderer>();
+        collapseMesh = new Mesh { name = "Cinematic contact sample" };
         Time.timeScale = .22f;
         boss.effects.Clear();
         if (boss.effects.burstEmbers)
@@ -394,13 +405,27 @@ public sealed class BossCinematicDirector : MonoBehaviour
         heading.fontSize = 38;
         heading.text = LocalizationService.Get("cinematicBreak");
         heading.alpha = Mathf.Clamp01((.48f - t) / .2f);
+        breakBacking.color = new Color(11f / 255, 11f / 255, 14f / 255, heading.alpha * .94f);
         if (t >= .48f) Finish(true);
     }
 
     void Finisher(float t)
     {
         Bars(Mathf.Min(t / .1f, (1.2f - t) / .2f));
-        boss.animator.transform.localRotation = Quaternion.Euler(Mathf.Lerp(-22, -65, Mathf.Clamp01(t / 1.2f)), 0, 0);
+        var model = boss.animator.transform;
+        model.localPosition = collapseLocalPosition;
+        model.localRotation = Quaternion.Euler(Mathf.Lerp(-22, -65, Mathf.Clamp01(t / 1.2f)), 0, 0);
+        // Rotation changes which part of a boot is lowest. Sample the posed mesh for floor contact.
+        float lowestPoint = float.PositiveInfinity;
+        foreach (var renderer in collapseRenderers)
+        {
+            renderer.BakeMesh(collapseMesh);
+            collapseMesh.GetVertices(collapseVertices);
+            foreach (var vertex in collapseVertices)
+                lowestPoint = Mathf.Min(lowestPoint, renderer.transform.TransformPoint(vertex).y);
+        }
+        if (!float.IsPositiveInfinity(lowestPoint))
+            model.position += Vector3.up * (boss.transform.position.y + .01f - lowestPoint);
         Time.timeScale = t < .85f ? .22f : 1;
         Impact(t < .09f ? 1 : 0, t);
         var center = boss.transform.position + Vector3.up * 1.15f;
@@ -458,6 +483,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
     {
         Bars(0);
         if (impact) impact.color = Color.clear;
+        if (breakBacking) breakBacking.color = Color.clear;
         if (inkFade) inkFade.color = Color.clear;
         if (emblemImage) emblemImage.enabled = false;
         if (heading) { heading.text = ""; heading.alpha = 1; heading.fontSize = 48; }
@@ -502,6 +528,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
 
     void OnDestroy()
     {
+        if (collapseMesh) Destroy(collapseMesh);
         if (canvas) Destroy(canvas.gameObject);
         if (magmaLight) Destroy(magmaLight.gameObject);
         if (impactMaterial) Destroy(impactMaterial);

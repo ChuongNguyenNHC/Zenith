@@ -162,6 +162,20 @@ public sealed class BossCinematicsPlayModeTests
         Assert.Greater(director.ImpactAlpha, .9f);
         Assert.IsFalse(director.outcome.panel.gameObject.activeSelf);
         yield return Until(() => director.Elapsed >= .72f);
+        float lowestPoint = float.PositiveInfinity;
+        var posedMesh = new Mesh();
+        try
+        {
+            foreach (var renderer in boss.animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                renderer.BakeMesh(posedMesh);
+                foreach (var vertex in posedMesh.vertices)
+                    lowestPoint = Mathf.Min(lowestPoint, renderer.transform.TransformPoint(vertex).y);
+            }
+        }
+        finally { Object.Destroy(posedMesh); }
+        Assert.AreEqual(boss.transform.position.y + .01f, lowestPoint, .025f,
+            "The actual skinned geometry must contact the floor during collapse.");
         Capture("Finisher_Seal");
         yield return Until(() => director.outcome.panel.gameObject.activeSelf && director.outcome.panel.alpha >= .99f);
         Assert.IsFalse(director.FinisherPlaying);
