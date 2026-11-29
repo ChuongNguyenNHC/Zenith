@@ -23,6 +23,26 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public event System.Action<string> Banner;
     public event System.Action Defeated;
+    public event System.Action OnEntranceBeat, OnPhaseTwoAwakeningStart, OnPhaseTwoDetonate, OnStructureBreak, OnBossDefeatedImpact;
+    public bool CinematicPaused { get; private set; }
+    public float CinematicEmissionMultiplier { get; set; } = 1;
+    public void SetCinematicPause(bool paused) => CinematicPaused = paused;
+
+    public void PlayEntranceBeat()
+    {
+        Play("charge fist", true);
+        OnEntranceBeat?.Invoke();
+    }
+
+    public void CompletePhaseTwoAwakening()
+    {
+        if (State != Mode.Awakening) return;
+        effects.Burst(4.5f, 65);
+        if (cam) cam.AddImpactShake(.32f, .24f);
+        if (player && Offset.magnitude <= 4.5f) player.ReceiveUnblockableAoE(transform.position, 0, 4);
+        OnPhaseTwoDetonate?.Invoke();
+        Recover(.9f);
+    }
 
     private PlayerController player;
     private PlayerHealth health;
@@ -117,7 +137,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     {
         UpdateEmissionVisuals(Time.unscaledDeltaTime);
 
-        if (!player || State == Mode.Dead || (health && health.IsDead) || Time.deltaTime <= 0) return;
+        if (CinematicPaused || !player || State == Mode.Dead || (health && health.IsDead) || Time.deltaTime <= 0) return;
 
         float dt = Time.deltaTime;
         sinceDamage += dt;
@@ -178,10 +198,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
                 body.SimpleMove(Vector3.zero);
                 if (timer <= 0)
                 {
-                    effects.Burst(4.5f, 65);
-                    if (cam) cam.AddImpactShake(0.32f, 0.24f);
-                    if (Offset.magnitude <= 4.5f) player.ReceiveUnblockableAoE(transform.position, 0, 4);
-                    Recover(.9f);
+                    CompletePhaseTwoAwakening();
                 }
                 break;
 
@@ -205,7 +222,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         if (phaseLight && PhaseTwo && State != Mode.Dead)
         {
             phaseLight.enabled = true;
-            phaseLight.intensity = 3.8f + 1.1f * Mathf.Sin(Time.unscaledTime * 5.5f);
+            phaseLight.intensity = (3.8f + 1.1f * Mathf.Sin(Time.unscaledTime * 5.5f)) * CinematicEmissionMultiplier;
         }
 
         if (bossMaterials == null || bossMaterials.Length == 0) return;
@@ -236,7 +253,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             if (targetEmission.maxColorComponent > 0.01f)
             {
                 mat.EnableKeyword("_EMISSION");
-                mat.SetColor(EmissionColorId, targetEmission);
+                mat.SetColor(EmissionColorId, targetEmission * CinematicEmissionMultiplier);
             }
             else if (!useCrackMask)
             {
@@ -341,7 +358,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
     public void TakeCombatHit(Vector3 direction, float force, float hpDamage, float structureDamage, bool isHeavy, bool isAvoidCounter)
     {
-        if (State == Mode.Dead || State == Mode.Awakening || (health && health.IsDead)) return;
+        if (CinematicPaused || State == Mode.Dead || State == Mode.Awakening || (health && health.IsDead)) return;
 
         float bonus = isAvoidCounter ? 1.25f : 1f;
         HP = Mathf.Max(0, HP - Mathf.Max(0, hpDamage) * bonus * (State == Mode.Staggered ? config.vulnerability : 1f));
@@ -367,6 +384,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             // Slight fallen tilt so Boss visibly collapses rather than standing rigid behind Victory UI
             if (animator) animator.transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
             sounds.OnDefeat.Invoke();
+            OnBossDefeatedImpact?.Invoke();
             Defeated?.Invoke();
             return;
         }
@@ -389,6 +407,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             sounds.OnRoar.Invoke();
             sounds.OnPhase2.Invoke();
             Banner?.Invoke("bossPhase");
+            OnPhaseTwoAwakeningStart?.Invoke();
             return;
         }
 
@@ -425,11 +444,12 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         Play("Hit_B", true);
         sounds.OnStructureBreak.Invoke();
         Banner?.Invoke("bossBreak");
+        OnStructureBreak?.Invoke();
     }
 
     public void TakeParryStagger(Vector3 direction)
     {
-        if (State != Mode.Windup) return;
+        if (CinematicPaused || State != Mode.Windup) return;
         AddStructure(CurrentMove == Move.Slam ? 38 : 28);
         if (State != Mode.Staggered)
         {

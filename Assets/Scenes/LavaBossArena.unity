@@ -2576,6 +2576,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 1233899390}
   - component: {fileID: 659243612}
   - component: {fileID: 659243611}
   - component: {fileID: 659243610}
@@ -2607,6 +2608,7 @@ MonoBehaviour:
   retry: {fileID: 159682015}
   menu: {fileID: 1612674086}
   title: {fileID: 390922256}
+  cinematic: {fileID: 257625906}
 --- !u!114 &659243608
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7466,10 +7468,80 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: dc7d2430339b2154ebc0c0c6295e32c2, type: 3}
   m_PrefabInstance: {fileID: 1653800888}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &257625905
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 257625907}
+  - component: {fileID: 257625906}
+  m_Layer: 0
+  m_Name: Boss Cinematic Director
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &257625907
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 257625905}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &257625906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 257625905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b29a3751bad04664e9c21ef0c6c6a53e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zenith.Runtime::BossCinematicDirector
+  boss: {fileID: 1433672883}
+  player: {fileID: 432371398}
+  followCamera: {fileID: 330585548}
+  outcome: {fileID: 659243607}
+  combatHUD: {fileID: 1233899390}
+  displayFont: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  emblem: {fileID: 21300000, guid: 2b5237f00774a5d4c9bd22db29101e43, type: 3}
+  seal: {fileID: 21300000, guid: 1b3ce946ef8bd9a439fc95c2b79d584b, type: 3}
+  impactTemplate: {fileID: 2100000, guid: 040a12a6696930145aef5781f0dd2db5, type: 2}
+  wipeTemplate: {fileID: 2100000, guid: f939da0f2cc5b8442824f322b49849e1, type: 2}
+  trailTemplate: {fileID: 2100000, guid: 509fab24869e65d43bb6eef01a97dd50, type: 2}
+  magmaFloor:
+  - {fileID: 736058000}
+--- !u!225 &1233899390
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 659243606}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 257625907}
   - {fileID: 330585546}
   - {fileID: 410087041}
   - {fileID: 832575519}

@@ -323,9 +323,24 @@ public class PlayerController : MonoBehaviour
         lastYaw = transform.eulerAngles.y;
     }
 
+    public bool IsCinematicLocked { get; private set; }
+    float cinematicAnimatorSpeed;
+    public void SetCinematicLock(bool locked)
+    {
+        if (IsCinematicLocked == locked) return;
+        if (animator)
+        {
+            if (locked) cinematicAnimatorSpeed = animator.speed;
+            animator.speed = locked ? 0 : cinematicAnimatorSpeed;
+        }
+        IsCinematicLocked = locked;
+        if (playerHealth) playerHealth.CinematicInvulnerable = locked;
+        if (locked) planarVelocity = Vector3.zero;
+    }
+
     private void Update()
     {
-        if (PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
+        if (IsCinematicLocked || PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
         PollActionInputs();
         UpdateTimers();
         ValidateLockOnTarget();
@@ -1077,6 +1092,7 @@ public class PlayerController : MonoBehaviour
 
     public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, IEnemyAttackSource sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid, float hpDamage = 0f)
     {
+        if (IsCinematicLocked) return;
         Vector3 awayDir = attacker != null ? (transform.position - attacker.position) : -transform.forward;
         awayDir.y = 0f;
         if (awayDir.sqrMagnitude < 0.001f) awayDir = -transform.forward;
@@ -1202,6 +1218,7 @@ public class PlayerController : MonoBehaviour
 
     public void ReceiveUnblockableAoE(Vector3 origin, float hpDamage, float knockbackForce)
     {
+        if (IsCinematicLocked) return;
         if (IsInvulnerable)
         {
             EvadesLanded++;
@@ -1333,6 +1350,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleAttackRequest(bool isHeavy)
     {
+        if (IsCinematicLocked) return;
         if (isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         if (isAvoiding)
@@ -1363,6 +1381,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartDodge()
     {
+        if (IsCinematicLocked) return;
         if (isDodging || dodgeCooldownTimer > 0f || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         isAttacking = false;
@@ -1455,6 +1474,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartAvoid(AvoidDirection direction)
     {
+        if (IsCinematicLocked) return;
         bool canChainAvoid = isAvoiding && avoidCounterTimer > 0f && avoidTimer >= 0.12f;
         if (direction == AvoidDirection.None || isDodging || (isAvoiding && !canChainAvoid) || (!canChainAvoid && avoidCooldownTimer > 0f) || hitReactionTimer > 0f || guardBreakStunTimer > 0f)
         {
