@@ -145,6 +145,7 @@ public class ThirdPersonCamera : MonoBehaviour
     private void Update()
     {
         if (PauseMenuController.Instance) return;
+        if (PlayerController.IsInventoryOpenAny) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -166,7 +167,7 @@ public class ThirdPersonCamera : MonoBehaviour
             if (cam) cam.fieldOfView = cinematicFov;
             return;
         }
-        if (target == null || PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen) return;
+        if (target == null || PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
 
         if (lockOnTarget != null && !lockOnTarget.gameObject.activeInHierarchy)
         {

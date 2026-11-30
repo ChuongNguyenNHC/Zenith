@@ -124,6 +124,16 @@ public class ZenithUITests
             yield return new WaitForSecondsRealtime(.3f);
             Assert.AreEqual(false,accepted);
             Assert.AreEqual("<Keyboard>/i",b.action.bindings[b.index].effectivePath);
+
+            // Verify new combat actions expose localized names and accept rebinding cleanly
+            string[] expectedActions = { "Sprint", "SprintToggle", "Dodge", "ParryGuard", "Attack", "LockOn", "Interact", "Inventory", "Skill1", "Skill8", "Item1", "Item4" };
+            foreach (string actionName in expectedActions)
+            {
+                Assert.IsTrue(KeybindRebindService.Bindings().Any(row => row.action.name == actionName),
+                    $"Controls keybind list missing '{actionName}'.");
+                Assert.AreNotEqual(actionName, LocalizationService.Get(actionName),
+                    $"LocalizationService missing localized label for '{actionName}'.");
+            }
         }
         finally
         {

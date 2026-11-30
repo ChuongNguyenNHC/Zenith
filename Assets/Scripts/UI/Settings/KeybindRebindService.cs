@@ -48,11 +48,31 @@ public static class KeybindRebindService
         pending = action.PerformInteractiveRebinding(index)
             .WithControlsHavingToMatchPath("<Keyboard>/*")
             .WithControlsHavingToMatchPath("<Mouse>/*")
-            .WithControlsExcluding("<Mouse>/position").WithControlsExcluding("<Mouse>/delta")
+            .WithControlsExcluding("<Mouse>/position")
+            .WithControlsExcluding("<Mouse>/delta")
+            .WithControlsExcluding("<Mouse>/scroll")
+            .WithControlsExcluding("<Keyboard>/anyKey")
             .WithCancelingThrough("<Keyboard>/escape")
             .OnCancel(_ => Finish(false)).OnComplete(_ => Finish(true));
         pending.Start();
         UIAudioHooks.Play(UISound.RebindStart);
+    }
+
+    public static string GetDisplayLabel(string actionName, string fallback = "")
+    {
+        var action = Actions?.FindAction("Player/" + actionName, false);
+        if (action == null) return fallback;
+        for (int i = 0; i < action.bindings.Count; i++)
+        {
+            var b = action.bindings[i];
+            if (!b.isComposite && (b.path.StartsWith("<Keyboard>/") ||
+                (b.path.StartsWith("<Mouse>/") && b.path != "<Mouse>/delta" && b.path != "<Mouse>/position")))
+            {
+                string display = action.GetBindingDisplayString(i);
+                return string.IsNullOrEmpty(display) ? fallback : display;
+            }
+        }
+        return fallback;
     }
 
     public static void Cancel() => pending?.Cancel();

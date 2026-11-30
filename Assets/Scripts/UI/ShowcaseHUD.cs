@@ -6,7 +6,7 @@ public class ShowcaseHUD : MonoBehaviour
     [SerializeField] private PlayerController player;
     [SerializeField] private bool showHUD = true;
     [SerializeField] private bool showShowcasePanels = true;
-    [SerializeField] private Key togglePanelsKey = Key.H;
+    [SerializeField] private Key togglePanelsKey = Key.F1;
 
     private GUIStyle panelStyle;
     private GUIStyle titleStyle;
@@ -34,7 +34,7 @@ public class ShowcaseHUD : MonoBehaviour
         if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen) return;
         if (Keyboard.current == null) return;
 
-        if (Keyboard.current[togglePanelsKey].wasPressedThisFrame || Keyboard.current.f1Key.wasPressedThisFrame)
+        if (Keyboard.current[togglePanelsKey].wasPressedThisFrame)
         {
             showShowcasePanels = !showShowcasePanels;
         }
@@ -126,21 +126,29 @@ public class ShowcaseHUD : MonoBehaviour
 
         if (showShowcasePanels)
         {
-            // Top-Left: Controls Guide
-            GUILayout.BeginArea(new Rect(18, 18, 355, 272), panelStyle);
+            string sprintKey = player != null ? player.GetBindingDisplay("Sprint", "Shift") : "Shift";
+            string sprintToggleKey = player != null ? player.GetBindingDisplay("SprintToggle", "Ctrl") : "Ctrl";
+            string dodgeKey = player != null ? player.GetBindingDisplay("Dodge", "Shift") : "Shift";
+            string parryKey = player != null ? player.GetBindingDisplay("ParryGuard", "RMB") : "RMB";
+            string atkKey = player != null ? player.GetBindingDisplay("Attack", "LMB") : "LMB";
+            string lockKey = player != null ? player.GetBindingDisplay("LockOn", "MMB") : "MMB";
+            string invKey = player != null ? player.GetBindingDisplay("Inventory", "Tab") : "Tab";
+
+            // Top-Left: Controls Guide (always synced with Settings keybinds)
+            GUILayout.BeginArea(new Rect(18, 18, 395, 290), panelStyle);
             GUILayout.Label("ZENITH — SIFU COMBAT SHOWCASE", titleStyle);
             GUILayout.Space(4);
             GUILayout.Label(
-                "<b>WASD</b>         Move / Lock-On Strafe\n" +
-                "<b>Shift</b>        Sprint (Run Animation)\n" +
-                "<b>MMB / Tab</b>    Lock-On Toggle  (<b>1/2 / Scroll</b> Switch)\n" +
-                "<b>Hold Q + A/D/S</b> Sifu Avoid High/Mid (In-Place Slip/Duck)\n" +
-                "<b>Hold Q + W</b>   Sifu Hop Avoid (Clears Low Sweep)\n" +
-                "<b>Tap Q / Ctrl</b> Deflect Parry  |  <b>Hold Q</b> Guard\n" +
-                "<b>Space / C</b>    Directional Step-Dodge\n" +
-                "<b>LMB / RMB</b>    Light 5-Hit / Heavy 3-Hit Combo\n" +
-                "<b>Mouse / Esc</b>  Orbit Camera / Unlock Cursor\n" +
-                "<b>H / F1</b>       Hide / Show Showcase Panels",
+                $"<b>WASD</b>                 Move / Lock-On Strafe\n" +
+                $"<b>Hold {sprintKey}/{sprintToggleKey}</b>      Run  (<b>Tap {sprintToggleKey}</b> Toggle Run)\n" +
+                $"<b>{dodgeKey}</b> (Tap)           Directional Step-Dodge\n" +
+                $"<b>{parryKey}</b>                Parry (Tap) / Guard (Hold)\n" +
+                $"<b>Hold {parryKey}+WASD</b>     Sifu Avoid (Slip / Duck / Hop)\n" +
+                $"<b>{atkKey}</b>                Light 5-Hit Combo\n" +
+                $"<b>{FormatKeyRange(player, "Skill", 8)}</b>        Martial Arts Skills\n" +
+                $"<b>{FormatKeyRange(player, "Item", 4)}</b>          Quick Items\n" +
+                $"<b>{invKey}</b> Inventory | <b>{lockKey}</b> Lock-On (<b>Scroll</b> Switch)\n" +
+                $"<b>{togglePanelsKey} / Esc</b>             HUD / Pause (Rebind in Settings)",
                 bodyStyle);
             GUILayout.EndArea();
         }
@@ -204,8 +212,15 @@ public class ShowcaseHUD : MonoBehaviour
             GUILayout.EndArea();
         }
 
-        // Bottom-Center: Player Structure Meter (and Enemy Structure if SparringEnemy is locked/active)
+        // Bottom-Center: Player Structure Meter, Quick Skills & Items Bar
         DrawStructureMeters();
+        DrawQuickSkillsAndItemsBar();
+
+        // Inventory Modal ([Tab])
+        if (player.IsInventoryOpen)
+        {
+            DrawInventoryWindow();
+        }
 
         // World-Projected Lock-On Reticle & Unlocked Enemy Attack Telegraphs
         DrawLockOnReticle();
@@ -219,6 +234,18 @@ public class ShowcaseHUD : MonoBehaviour
         {
             GUI.Label(new Rect(Screen.width * 0.5f - 180f, 80f, 360f, 45f), player.LastDefenseEvent, bannerStyle);
         }
+    }
+
+    private static string FormatKeyRange(PlayerController p, string prefix, int count)
+    {
+        if (p == null) return prefix == "Skill" ? "Q F G H Z X C V" : "1 2 3 4";
+        var sb = new System.Text.StringBuilder();
+        for (int i = 1; i <= count; i++)
+        {
+            if (i > 1) sb.Append(' ');
+            sb.Append(p.GetBindingDisplay(prefix + i, i.ToString()));
+        }
+        return sb.ToString();
     }
 
     private void DrawStructureMeters()
@@ -240,6 +267,85 @@ public class ShowcaseHUD : MonoBehaviour
             Color enemyColor = Color.Lerp(new Color(0.95f, 0.55f, 0.2f), new Color(1.0f, 0.2f, 0.45f), activeEnemy.StructureNormalized);
             DrawBar(new Rect(x, 42f, barWidth, barHeight), activeEnemy.StructureNormalized, enemyColor, $"{activeEnemy.name.ToUpper()} STRUCTURE");
         }
+    }
+
+    private void DrawQuickSkillsAndItemsBar()
+    {
+        float panelW = 590f;
+        float panelH = 56f;
+        float x = Screen.width * 0.5f - panelW * 0.5f;
+        float y = Screen.height - 124f;
+
+        GUILayout.BeginArea(new Rect(x, y, panelW, panelH), panelStyle);
+        var sb = new System.Text.StringBuilder();
+        sb.Append("<b>SKILLS:</b> ");
+        for (int i = 0; i < player.SkillCount; i++)
+        {
+            var s = player.GetSkillSlot(i);
+            string key = player.GetBindingDisplay(s.ActionName, $"S{i + 1}");
+            if (s.CooldownRemaining > 0.05f)
+                sb.Append($"<color=#78828E>[{key}:{s.CooldownRemaining:F1}s]</color> ");
+            else
+                sb.Append($"<color=#FFD740>[{key}]</color> ");
+        }
+        sb.Append("\n<b>ITEMS:</b>  ");
+        for (int i = 0; i < player.ItemSlotCount; i++)
+        {
+            var it = player.GetItemSlot(i);
+            string key = player.GetBindingDisplay(it.ActionName, (i + 1).ToString());
+            string col = it.Count > 0 ? "#5CE67E" : "#78828E";
+            sb.Append($"<color={col}>[{key}] {it.DisplayName} x{it.Count}</color>  ");
+        }
+        GUILayout.Label(sb.ToString(), bodyStyle);
+        GUILayout.EndArea();
+    }
+
+    private void DrawInventoryWindow()
+    {
+        float w = 470f;
+        float h = 345f;
+        float x = Screen.width * 0.5f - w * 0.5f;
+        float y = Screen.height * 0.5f - h * 0.5f;
+        string invKey = player.GetBindingDisplay("Inventory", "Tab");
+
+        GUILayout.BeginArea(new Rect(x, y, w, h), panelStyle);
+        GUILayout.Label($"INVENTORY & SKILLS  [{invKey} / Esc to Close]", titleStyle);
+        GUILayout.Space(6);
+
+        GUILayout.Label("<b>Quick Items (Press Hotkey or Click Use):</b>", bodyStyle);
+        for (int i = 0; i < player.ItemSlotCount; i++)
+        {
+            var it = player.GetItemSlot(i);
+            string key = player.GetBindingDisplay(it.ActionName, (i + 1).ToString());
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"<b>[{key}] {it.DisplayName}</b> ({it.Count}/{it.MaxCount}) — <color=#9AA5B1>{it.Description}</color>", bodyStyle, GUILayout.Width(360f));
+            GUI.enabled = it.Count > 0;
+            if (GUILayout.Button("Use", GUILayout.Width(65f)))
+            {
+                player.UseItem(i);
+            }
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+        }
+
+        GUILayout.Space(6);
+        if (GUILayout.Button("Restock All Items", GUILayout.Width(150f)))
+        {
+            player.RestockItems();
+        }
+
+        GUILayout.Space(8);
+        GUILayout.Label("<b>Martial Arts Skills:</b>", bodyStyle);
+        var skillList = new System.Text.StringBuilder();
+        for (int i = 0; i < player.SkillCount; i++)
+        {
+            var s = player.GetSkillSlot(i);
+            string key = player.GetBindingDisplay(s.ActionName, $"S{i + 1}");
+            skillList.Append($"<color=#FFD740><b>[{key}]</b></color> {s.DisplayName}  ");
+            if (i == 3) skillList.Append("\n");
+        }
+        GUILayout.Label(skillList.ToString(), bodyStyle);
+        GUILayout.EndArea();
     }
 
     private void DrawBar(Rect rect, float normalized, Color fillColor, string label)
@@ -280,15 +386,16 @@ public class ShowcaseHUD : MonoBehaviour
         {
             if (enemy.CurrentState == SparringEnemy.AIState.Windup)
             {
+                string parryKey = player.GetBindingDisplay("ParryGuard", "RMB");
                 if (enemy.IsLowSweep)
                 {
                     glyph = "<color=#FF3377>◈</color>";
-                    hint = "<color=#FF4D88><b>LOW SWEEP [Q+W]</b></color>";
+                    hint = $"<color=#FF4D88><b>LOW SWEEP [{parryKey}+W]</b></color>";
                 }
                 else
                 {
                     glyph = "<color=#FF8C22>◈</color>";
-                    hint = "<color=#FFA640><b>HIGH [Q+A/D/S]</b></color>";
+                    hint = $"<color=#FFA640><b>HIGH [{parryKey}+A/D/S]</b></color>";
                 }
             }
             else if (enemy.CurrentState == SparringEnemy.AIState.Parried)
@@ -319,9 +426,11 @@ public class ShowcaseHUD : MonoBehaviour
             if (player.IsLockedOn && player.LockedTarget == enemy.transform) continue;
 
             Vector3 screenPos = cam.WorldToScreenPoint(enemy.transform.position + Vector3.up * 2.25f);
+            string parryKey = player.GetBindingDisplay("ParryGuard", "RMB");
+            string dodgeKey = player.GetBindingDisplay("Dodge", "Shift");
             string hint = enemy.IsLowSweep
-                ? "<color=#FF3366><b>! LOW SWEEP [Q+W]</b></color>"
-                : "<color=#FF4D2E><b>! INCOMING [Q / SPACE]</b></color>";
+                ? $"<color=#FF3366><b>! LOW SWEEP [{parryKey}+W]</b></color>"
+                : $"<color=#FF4D2E><b>! INCOMING [{parryKey} / {dodgeKey}]</b></color>";
 
             if (screenPos.z > 0.1f)
             {

@@ -104,6 +104,27 @@ public class MasterNpcInteractable : MonoBehaviour
             promptGroup.alpha = 0f;
         }
         promptBlend = 0f;
+        RefreshInteractKeyLabel();
+    }
+
+    private void OnEnable()
+    {
+        GameSettingsService.OnSettingsChanged += RefreshInteractKeyLabel;
+        RefreshInteractKeyLabel();
+    }
+
+    private void OnDisable()
+    {
+        GameSettingsService.OnSettingsChanged -= RefreshInteractKeyLabel;
+    }
+
+    private void RefreshInteractKeyLabel()
+    {
+        string display = KeybindRebindService.GetDisplayLabel("Interact", promptKeyText);
+        if (!string.IsNullOrEmpty(display) && promptKeyLabel != null)
+        {
+            promptKeyLabel.text = display;
+        }
     }
 
     private void Update()
@@ -221,9 +242,14 @@ public class MasterNpcInteractable : MonoBehaviour
     private void HandleInteractInput()
     {
         if (!IsPlayerInRange || interactionSuppressed || PauseMenuController.IsPaused) return;
-        if (Keyboard.current == null) return;
+        if (PlayerController.IsInventoryOpenAny) return;
 
-        if (Keyboard.current.eKey.wasPressedThisFrame)
+        var interactAction = KeybindRebindService.Actions?.FindAction("Player/Interact", false);
+        bool pressed = interactAction != null
+            ? interactAction.WasPressedThisFrame()
+            : (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
+
+        if (pressed)
         {
             UIAudioHooks.Play(UISound.Confirm);
             OnInteractRequested?.Invoke();

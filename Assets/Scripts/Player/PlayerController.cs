@@ -147,11 +147,21 @@ public class PlayerController : MonoBehaviour
 
     private CharacterController characterController;
     private PlayerInput playerInput;
+    private InputAction moveAction;
     private InputAction sprintAction;
+    private InputAction sprintToggleAction;
+    private InputAction dodgeAction;
+    private InputAction parryGuardAction;
+    private InputAction attackAction;
+    private InputAction lockOnAction;
+    private InputAction inventoryAction;
+    private InputAction[] skillActions;
+    private InputAction[] itemActions;
     private ThirdPersonCamera thirdPersonCamera;
     private Transform spineBone;
 
     private Vector2 moveInput;
+    private Vector2 previousMoveInput;
     private bool isSprinting;
     private bool isGuarding;
     private bool wasGuardingLastFrame;
@@ -159,6 +169,58 @@ public class PlayerController : MonoBehaviour
     private float guardBufferTimer;
     private const float GuardBufferDuration = .20f;
     private bool useTestInputOverride;
+
+    // Shift (Hold = Run, Tap = Dodge when bound together) & Ctrl (Tap = Toggle Run, Hold = Run) state
+    private const float TapThreshold = 0.22f;
+    private const float HoldSprintActivationTime = 0.18f;
+    private bool shiftHeld;
+    private float shiftHoldTimer;
+    private bool shiftTriggeredDodgeOnPress;
+    private bool ctrlHeld;
+    private float ctrlHoldTimer;
+    private bool ctrlSprintToggled;
+    private bool ctrlToggledOnThisPress;
+    private bool ctrlToggleHasMoved;
+    private float ctrlIdleStopTimer;
+
+    // Skills (Q, F, G, H, Z, X, C, V)
+    public struct SkillSlot
+    {
+        public string ActionName;
+        public string DisplayName;
+        public string AnimStateName;
+        public float Cooldown;
+        public float CooldownRemaining;
+    }
+
+    private SkillSlot[] skillSlots;
+    private string lastSkillUsed = "";
+    private float lastSkillBannerTimer;
+    private string activeSkillStateName = "";
+
+    // Items (1, 2, 3, 4) & Inventory (Tab)
+    public struct ItemSlot
+    {
+        public string ActionName;
+        public string DisplayName;
+        public string Description;
+        public int Count;
+        public int MaxCount;
+    }
+
+    private ItemSlot[] itemSlots;
+    private string lastItemUsed = "";
+    private float lastItemBannerTimer;
+    private bool isInventoryOpen;
+    private static PlayerController activeInventoryOwner;
+
+    public static bool IsInventoryOpenAny =>
+        activeInventoryOwner != null && activeInventoryOwner.gameObject.activeInHierarchy && activeInventoryOwner.isInventoryOpen;
+
+    public static void CloseActiveInventory()
+    {
+        if (activeInventoryOwner != null) activeInventoryOwner.SetInventoryOpen(false);
+    }
 
     private Vector3 planarVelocity;
     private float verticalVelocity;
@@ -242,6 +304,14 @@ public class PlayerController : MonoBehaviour
     public float CurrentPlanarSpeed => new Vector3(planarVelocity.x, 0f, planarVelocity.z).magnitude;
     public float CurrentForwardLean => currentForwardLean;
     public string LastDefenseEvent => defenseEventTimer > 0f ? lastDefenseEvent : string.Empty;
+    public string LastSkillUsed => lastSkillBannerTimer > 0f ? lastSkillUsed : string.Empty;
+    public string LastItemUsed => lastItemBannerTimer > 0f ? lastItemUsed : string.Empty;
+    public bool IsInventoryOpen => isInventoryOpen;
+    public bool IsCtrlSprintToggled => ctrlSprintToggled;
+    public int SkillCount => skillSlots != null ? skillSlots.Length : 0;
+    public int ItemSlotCount => itemSlots != null ? itemSlots.Length : 0;
+    public SkillSlot GetSkillSlot(int index) => (skillSlots != null && index >= 0 && index < skillSlots.Length) ? skillSlots[index] : default;
+    public ItemSlot GetItemSlot(int index) => (itemSlots != null && index >= 0 && index < itemSlots.Length) ? itemSlots[index] : default;
     public int ParriesLanded { get; private set; }
     public int EvadesLanded { get; private set; }
     public int AvoidsLanded { get; private set; }
@@ -250,6 +320,7 @@ public class PlayerController : MonoBehaviour
     {
         get
         {
+            if (!string.IsNullOrEmpty(activeSkillStateName) && isAttacking) return activeSkillStateName;
             if (comboStep <= 0) return "Idle";
             string[] list = currentAttackIsHeavy ? heavyComboStateNames : comboStateNames;
             if (list != null && comboStep <= list.Length) return list[comboStep - 1];
@@ -291,10 +362,8 @@ public class PlayerController : MonoBehaviour
         }
         playerInput = GetComponent<PlayerInput>();
 
-        if (playerInput != null && playerInput.actions != null)
-        {
-            sprintAction = playerInput.actions["Sprint"];
-        }
+        CacheInputActions();
+        InitializeSkillsAndItems();
 
         if (cameraTransform == null && Camera.main != null)
         {
@@ -325,6 +394,118 @@ public class PlayerController : MonoBehaviour
         lastYaw = transform.eulerAngles.y;
     }
 
+    private void OnEnable()
+    {
+        GameSettingsService.OnSettingsChanged += HandleSettingsChanged;
+        ApplySavedRebinds();
+        CacheInputActions();
+    }
+
+    private void OnDisable()
+    {
+        GameSettingsService.OnSettingsChanged -= HandleSettingsChanged;
+        if (activeInventoryOwner == this)
+        {
+            isInventoryOpen = false;
+            activeInventoryOwner = null;
+        }
+    }
+
+    private void HandleSettingsChanged()
+    {
+        ApplySavedRebinds();
+        CacheInputActions();
+    }
+
+    private InputActionAsset GetActiveActionAsset()
+    {
+        return InputSystem.actions != null ? InputSystem.actions : (playerInput != null ? playerInput.actions : null);
+    }
+
+    private void ApplySavedRebinds()
+    {
+        var asset = GetActiveActionAsset();
+        if (asset != null && GameSettingsService.Data != null)
+        {
+            KeybindRebindService.ApplyTo(asset);
+        }
+    }
+
+    private void CacheInputActions()
+    {
+        var asset = GetActiveActionAsset();
+        if (asset == null) return;
+
+        var playerMap = asset.FindActionMap("Player", false);
+        if (playerMap != null && !PauseMenuController.IsPaused && !KeybindRebindService.Listening && !playerMap.enabled)
+        {
+            playerMap.Enable();
+        }
+
+        moveAction = asset.FindAction("Player/Move", false);
+        sprintAction = asset.FindAction("Player/Sprint", false);
+        sprintToggleAction = asset.FindAction("Player/SprintToggle", false);
+        dodgeAction = asset.FindAction("Player/Dodge", false);
+        parryGuardAction = asset.FindAction("Player/ParryGuard", false);
+        attackAction = asset.FindAction("Player/Attack", false);
+        lockOnAction = asset.FindAction("Player/LockOn", false);
+        inventoryAction = asset.FindAction("Player/Inventory", false);
+
+        if (skillActions == null || skillActions.Length != 8) skillActions = new InputAction[8];
+        for (int i = 0; i < 8; i++)
+        {
+            skillActions[i] = asset.FindAction($"Player/Skill{i + 1}", false);
+        }
+
+        if (itemActions == null || itemActions.Length != 4) itemActions = new InputAction[4];
+        for (int i = 0; i < 4; i++)
+        {
+            itemActions[i] = asset.FindAction($"Player/Item{i + 1}", false);
+        }
+    }
+
+    private void InitializeSkillsAndItems()
+    {
+        skillSlots = new SkillSlot[]
+        {
+            new SkillSlot { ActionName = "Skill1", DisplayName = "Knee Strike",    AnimStateName = "knee strike",       Cooldown = 1.8f },
+            new SkillSlot { ActionName = "Skill2", DisplayName = "Spinning Elbow", AnimStateName = "spinning elbow",    Cooldown = 2.2f },
+            new SkillSlot { ActionName = "Skill3", DisplayName = "Front Sweep",    AnimStateName = "front sweep",       Cooldown = 2.6f },
+            new SkillSlot { ActionName = "Skill4", DisplayName = "Axe Kick",       AnimStateName = "spinning axe kick", Cooldown = 3.0f },
+            new SkillSlot { ActionName = "Skill5", DisplayName = "Elbow Chop",     AnimStateName = "elbow chop",        Cooldown = 1.8f },
+            new SkillSlot { ActionName = "Skill6", DisplayName = "Back Fist",      AnimStateName = "back fist",         Cooldown = 1.8f },
+            new SkillSlot { ActionName = "Skill7", DisplayName = "Rising Fang",    AnimStateName = "Atk_P_2",           Cooldown = 2.0f },
+            new SkillSlot { ActionName = "Skill8", DisplayName = "Focus Surge",    AnimStateName = "Atk_P_1",           Cooldown = 3.5f }
+        };
+
+        itemSlots = new ItemSlot[]
+        {
+            new ItemSlot { ActionName = "Item1", DisplayName = "Herbal Poultice", Description = "Restores 35 Structure & 25 HP", Count = 3, MaxCount = 3 },
+            new ItemSlot { ActionName = "Item2", DisplayName = "Focus Tea",       Description = "Resets All Skill Cooldowns",   Count = 2, MaxCount = 2 },
+            new ItemSlot { ActionName = "Item3", DisplayName = "Iron Skin Tonic", Description = "Grants 1.5s Invulnerability",  Count = 2, MaxCount = 2 },
+            new ItemSlot { ActionName = "Item4", DisplayName = "Throwing Kunai",  Description = "Ranged Stagger Strike (10m)",  Count = 3, MaxCount = 3 }
+        };
+    }
+
+    public string GetBindingDisplay(string actionName, string fallback = "")
+    {
+        var asset = GetActiveActionAsset();
+        var action = asset != null ? asset.FindAction("Player/" + actionName, false) : null;
+        if (action == null) return KeybindRebindService.GetDisplayLabel(actionName, fallback);
+
+        for (int i = 0; i < action.bindings.Count; i++)
+        {
+            var b = action.bindings[i];
+            if (!b.isComposite && (b.path.StartsWith("<Keyboard>/") ||
+                (b.path.StartsWith("<Mouse>/") && b.path != "<Mouse>/delta" && b.path != "<Mouse>/position")))
+            {
+                string display = action.GetBindingDisplayString(i);
+                return string.IsNullOrEmpty(display) ? fallback : display;
+            }
+        }
+        return fallback;
+    }
+
     public bool IsCinematicLocked { get; private set; }
     float cinematicAnimatorSpeed;
     public void SetCinematicLock(bool locked)
@@ -343,8 +524,9 @@ public class PlayerController : MonoBehaviour
     private void Update()
     {
         if (IsCinematicLocked || PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
-        if (MasterNpcDialogueUI.IsOpen)
+        if (MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen)
         {
+            if (isInventoryOpen) SetInventoryOpen(false);
             planarVelocity = Vector3.zero;
             moveInput = Vector2.zero;
             isSprinting = false;
@@ -352,6 +534,8 @@ public class PlayerController : MonoBehaviour
             UpdateAnimator();
             return;
         }
+        if (KeybindRebindService.Listening || KeybindRebindService.EndFrame == Time.frameCount) return;
+
         PollActionInputs();
         UpdateTimers();
         ValidateLockOnTarget();
@@ -411,20 +595,48 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (sprintAction != null)
+        if (moveAction != null)
         {
-            isSprinting = sprintAction.IsPressed();
+            moveInput = moveAction.ReadValue<Vector2>();
         }
 
-        // Manual Target Lock-On toggle (MMB or Tab)
-        bool lockPressed = (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame) ||
-                           (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame);
-        if (lockPressed)
+        // Toggle Inventory (default: Tab, rebindable)
+        if (inventoryAction != null && inventoryAction.WasPressedThisFrame())
+        {
+            ToggleInventory();
+        }
+
+        // Quick Items: Item1..Item4 (default: 1 2 3 4, usable in gameplay and Inventory)
+        if (itemActions != null)
+        {
+            for (int i = 0; i < itemActions.Length; i++)
+            {
+                if (itemActions[i] != null && itemActions[i].WasPressedThisFrame())
+                {
+                    UseItem(i);
+                }
+            }
+        }
+
+        // Suspend combat & locomotion key actions while Inventory is open
+        if (isInventoryOpen)
+        {
+            moveInput = Vector2.zero;
+            previousMoveInput = Vector2.zero;
+            isSprinting = false;
+            UpdateGuardInput(false);
+            return;
+        }
+
+        PollSprintAndDodgeInputs(Time.deltaTime);
+
+        // Manual Target Lock-On toggle (default: MMB, rebindable)
+        if (lockOnAction != null && lockOnAction.WasPressedThisFrame())
         {
             ToggleLockOn();
         }
 
-        // Switch locked target (Scroll wheel or 1/2 / [/])
+        // Switch locked target (Scroll wheel or [ / ])
         if (IsLockedOn)
         {
             if (Mouse.current != null && scrollSwitchCooldown <= 0f)
@@ -438,20 +650,19 @@ public class PlayerController : MonoBehaviour
             }
             if (Keyboard.current != null)
             {
-                if (Keyboard.current.digit1Key.wasPressedThisFrame || Keyboard.current.leftBracketKey.wasPressedThisFrame)
+                if (Keyboard.current.leftBracketKey.wasPressedThisFrame)
                 {
                     CycleLockOnTarget(-1);
                 }
-                else if (Keyboard.current.digit2Key.wasPressedThisFrame || Keyboard.current.rightBracketKey.wasPressedThisFrame)
+                else if (Keyboard.current.rightBracketKey.wasPressedThisFrame)
                 {
                     CycleLockOnTarget(1);
                 }
             }
         }
 
-        bool guardHeld = Keyboard.current != null &&
-                         (Keyboard.current.qKey.isPressed || Keyboard.current.leftCtrlKey.isPressed);
-
+        // Guard / Deflect Parry (default: RMB, rebindable) + Sifu Avoid
+        bool guardHeld = parryGuardAction != null && parryGuardAction.IsPressed();
         UpdateGuardInput(guardHeld);
 
         if (IsGuarding && !isAvoiding && avoidCooldownTimer <= 0f)
@@ -463,10 +674,168 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+        // Light Attack (default: LMB, rebindable)
+        if (attackAction != null && attackAction.WasPressedThisFrame())
         {
-            HandleAttackRequest(true);
+            HandleAttackRequest(false);
         }
+
+        // Martial Arts Skills: Skill1..Skill8 (default: Q F G H Z X C V, rebindable)
+        if (skillActions != null)
+        {
+            for (int i = 0; i < skillActions.Length; i++)
+            {
+                if (skillActions[i] != null && skillActions[i].WasPressedThisFrame())
+                {
+                    UseSkill(i);
+                    break;
+                }
+            }
+        }
+
+        previousMoveInput = moveInput;
+    }
+
+    private void PollSprintAndDodgeInputs(float dt)
+    {
+        bool togglePressed = sprintToggleAction != null && sprintToggleAction.WasPressedThisFrame();
+        bool toggleDown = sprintToggleAction != null && sprintToggleAction.IsPressed();
+        bool toggleReleased = sprintToggleAction != null && sprintToggleAction.WasReleasedThisFrame();
+
+        // SprintToggle (default: Left Ctrl): Tap (< TapThreshold) toggles run; Hold (>= TapThreshold) holds run
+        if (togglePressed)
+        {
+            ctrlHeld = true;
+            ctrlHoldTimer = 0f;
+            ctrlSprintToggled = !ctrlSprintToggled;
+            ctrlToggledOnThisPress = ctrlSprintToggled;
+            ctrlToggleHasMoved = moveInput.sqrMagnitude >= 0.01f;
+            ctrlIdleStopTimer = 0f;
+        }
+        if (ctrlHeld && toggleDown)
+        {
+            ctrlHoldTimer += dt;
+        }
+        if (toggleReleased && ctrlHeld)
+        {
+            if (ctrlHoldTimer >= TapThreshold && ctrlToggledOnThisPress)
+            {
+                ctrlSprintToggled = false;
+            }
+            ctrlHeld = false;
+            ctrlHoldTimer = 0f;
+        }
+
+        // Auto-disengage Ctrl sprint toggle only after moving then coming to a clear stop
+        if (ctrlSprintToggled && !toggleDown)
+        {
+            if (moveInput.sqrMagnitude >= 0.01f)
+            {
+                ctrlToggleHasMoved = true;
+                ctrlIdleStopTimer = 0f;
+            }
+            else if (ctrlToggleHasMoved)
+            {
+                ctrlIdleStopTimer += dt;
+                if (ctrlIdleStopTimer >= 0.18f)
+                {
+                    ctrlSprintToggled = false;
+                    ctrlToggleHasMoved = false;
+                }
+            }
+        }
+
+        bool ctrlHoldSprinting = ctrlHeld && toggleDown && ctrlHoldTimer >= HoldSprintActivationTime;
+        bool sharedSprintDodge = ActionsSharePrimaryBinding(sprintAction, dodgeAction);
+
+        if (sharedSprintDodge)
+        {
+            // Shared key (default: Shift) -> Hold = Run, Tap = Step-Dodge (or immediate Dodge when Ctrl-sprinting)
+            bool pressed = (sprintAction != null && sprintAction.WasPressedThisFrame()) || (dodgeAction != null && dodgeAction.WasPressedThisFrame());
+            bool down = (sprintAction != null && sprintAction.IsPressed()) || (dodgeAction != null && dodgeAction.IsPressed());
+            bool released = (sprintAction != null && sprintAction.WasReleasedThisFrame()) || (dodgeAction != null && dodgeAction.WasReleasedThisFrame());
+
+            if (pressed)
+            {
+                shiftHeld = true;
+                shiftHoldTimer = 0f;
+                if (ctrlSprintToggled || ctrlHoldSprinting)
+                {
+                    shiftTriggeredDodgeOnPress = true;
+                    TryStartDodge();
+                }
+                else
+                {
+                    shiftTriggeredDodgeOnPress = false;
+                }
+            }
+
+            if (shiftHeld && down)
+            {
+                shiftHoldTimer += dt;
+            }
+
+            if (released && shiftHeld)
+            {
+                if (!shiftTriggeredDodgeOnPress && shiftHoldTimer < TapThreshold)
+                {
+                    TryStartDodge();
+                }
+                shiftHeld = false;
+                shiftHoldTimer = 0f;
+                shiftTriggeredDodgeOnPress = false;
+            }
+
+            bool shiftHoldSprinting = shiftHeld && down && shiftHoldTimer >= HoldSprintActivationTime;
+            isSprinting = shiftHoldSprinting || ctrlHoldSprinting || ctrlSprintToggled;
+        }
+        else
+        {
+            // Rebound to two separate keys -> 0ms dedicated Dodge + 0ms dedicated Sprint
+            shiftHeld = false;
+            shiftHoldTimer = 0f;
+            shiftTriggeredDodgeOnPress = false;
+
+            if (dodgeAction != null && dodgeAction.WasPressedThisFrame())
+            {
+                TryStartDodge();
+            }
+
+            bool dedicatedSprintDown = sprintAction != null && sprintAction.IsPressed();
+            isSprinting = dedicatedSprintDown || ctrlHoldSprinting || ctrlSprintToggled;
+        }
+    }
+
+    private static bool ActionsSharePrimaryBinding(InputAction a, InputAction b)
+    {
+        if (a == null || b == null) return false;
+        string pathA = GetFirstNonCompositeEffectivePath(a);
+        string pathB = GetFirstNonCompositeEffectivePath(b);
+        return !string.IsNullOrEmpty(pathA) && string.Equals(pathA, pathB, System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetFirstNonCompositeEffectivePath(InputAction action)
+    {
+        for (int i = 0; i < action.bindings.Count; i++)
+        {
+            var b = action.bindings[i];
+            if (!b.isComposite && (b.effectivePath.StartsWith("<Keyboard>/") || b.effectivePath.StartsWith("<Mouse>/")))
+            {
+                return b.effectivePath;
+            }
+        }
+        return null;
+    }
+
+    private AvoidDirection PollAvoidFlickDirection()
+    {
+        // Derive Avoid flick directly from bound Move axis edge so rebinding Move (WASD/ESDF/IJKL) works seamlessly!
+        const float thresh = 0.45f;
+        if (previousMoveInput.x > -thresh && moveInput.x <= -thresh) return AvoidDirection.Left;
+        if (previousMoveInput.x < thresh && moveInput.x >= thresh) return AvoidDirection.Right;
+        if (previousMoveInput.y > -thresh && moveInput.y <= -thresh) return AvoidDirection.Down;
+        if (previousMoveInput.y < thresh && moveInput.y >= thresh) return AvoidDirection.Hop;
+        return AvoidDirection.None;
     }
 
     private void UpdateGuardInput(bool guardHeld)
@@ -484,16 +853,6 @@ public class PlayerController : MonoBehaviour
         wasGuardingLastFrame = guardHeld;
     }
 
-    private AvoidDirection PollAvoidFlickDirection()
-    {
-        if (Keyboard.current == null) return AvoidDirection.None;
-        if (Keyboard.current.aKey.wasPressedThisFrame || Keyboard.current.leftArrowKey.wasPressedThisFrame) return AvoidDirection.Left;
-        if (Keyboard.current.dKey.wasPressedThisFrame || Keyboard.current.rightArrowKey.wasPressedThisFrame) return AvoidDirection.Right;
-        if (Keyboard.current.sKey.wasPressedThisFrame || Keyboard.current.downArrowKey.wasPressedThisFrame) return AvoidDirection.Down;
-        if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.upArrowKey.wasPressedThisFrame) return AvoidDirection.Hop;
-        return AvoidDirection.None;
-    }
-
     private void UpdateTimers()
     {
         float dt = Time.deltaTime;
@@ -504,6 +863,18 @@ public class PlayerController : MonoBehaviour
         if (parryWindowTimer > 0f) parryWindowTimer -= dt;
         if (guardBufferTimer > 0f) guardBufferTimer -= dt;
         if (defenseEventTimer > 0f) defenseEventTimer -= dt;
+        if (lastSkillBannerTimer > 0f) lastSkillBannerTimer -= dt;
+        if (lastItemBannerTimer > 0f) lastItemBannerTimer -= dt;
+        if (skillSlots != null)
+        {
+            for (int i = 0; i < skillSlots.Length; i++)
+            {
+                if (skillSlots[i].CooldownRemaining > 0f)
+                {
+                    skillSlots[i].CooldownRemaining = Mathf.Max(0f, skillSlots[i].CooldownRemaining - dt);
+                }
+            }
+        }
         if (guardBreakStunTimer > 0f) guardBreakStunTimer -= dt;
         if (scrollSwitchCooldown > 0f) scrollSwitchCooldown -= dt;
         if (structureRecoveryFreezeTimer > 0f) structureRecoveryFreezeTimer -= dt;
@@ -622,6 +993,7 @@ public class PlayerController : MonoBehaviour
             {
                 if (animator != null) animator.speed = 1.0f;
                 isAttacking = false;
+                activeSkillStateName = "";
                 usingLockOnBlendState = false;
                 comboResetTimer = comboWindowTime;
                 RestoreLocomotionOrGuardState();
@@ -632,6 +1004,7 @@ public class PlayerController : MonoBehaviour
     private void CancelAttackToLocomotion()
     {
         isAttacking = false;
+        activeSkillStateName = "";
         hasBufferedAttack = false;
         usingLockOnBlendState = false;
         comboResetTimer = comboWindowTime;
@@ -769,7 +1142,7 @@ public class PlayerController : MonoBehaviour
             if (animator != null) animator.speed = 1.0f;
 
             bool stillGuarding = (useTestInputOverride && testGuardHeld) ||
-                                 (!useTestInputOverride && Keyboard.current != null && (Keyboard.current.qKey.isPressed || Keyboard.current.leftCtrlKey.isPressed));
+                                 (!useTestInputOverride && parryGuardAction != null && parryGuardAction.IsPressed());
             if (stillGuarding && guardBreakStunTimer <= 0f)
             {
                 if (BeginGuard(grantParryWindow: guardBufferTimer > 0f)) guardBufferTimer = 0f;
@@ -1318,27 +1691,214 @@ public class PlayerController : MonoBehaviour
 
     public void OnMove(InputValue value)
     {
-        moveInput = value.Get<Vector2>();
+        if (moveAction == null && !isInventoryOpen) moveInput = value.Get<Vector2>();
     }
 
     public void OnSprint(InputValue value)
     {
-        isSprinting = value.isPressed;
-    }
-
-    public void OnJump(InputValue value)
-    {
-        if (value.isPressed) TryStartDodge();
-    }
-
-    public void OnCrouch(InputValue value)
-    {
-        if (value.isPressed) TryStartDodge();
+        // Sprint & Dodge share configurable logic inside PollSprintAndDodgeInputs
     }
 
     public void OnAttack(InputValue value)
     {
-        if (value.isPressed) HandleAttackRequest(false);
+        if (attackAction == null && !isInventoryOpen && !PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen
+            && !KeybindRebindService.Listening && KeybindRebindService.EndFrame != Time.frameCount && value.isPressed)
+        {
+            HandleAttackRequest(false);
+        }
+    }
+
+    public void ToggleInventory()
+    {
+        SetInventoryOpen(!isInventoryOpen);
+    }
+
+    public void SetInventoryOpen(bool open)
+    {
+        isInventoryOpen = open;
+        activeInventoryOwner = isInventoryOpen ? this : null;
+        if (isInventoryOpen)
+        {
+            isSprinting = false;
+            UpdateGuardInput(false);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else if (!PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+    }
+
+    public bool UseSkill(int slotIndex)
+    {
+        if (skillSlots == null || slotIndex < 0 || slotIndex >= skillSlots.Length) return false;
+        if (IsCinematicLocked || isInventoryOpen || isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return false;
+
+        if (skillSlots[slotIndex].CooldownRemaining > 0f)
+        {
+            string keyLabel = GetBindingDisplay(skillSlots[slotIndex].ActionName, $"S{slotIndex + 1}");
+            TriggerDefenseBanner($"{keyLabel} ON COOLDOWN ({skillSlots[slotIndex].CooldownRemaining:F1}s)");
+            return false;
+        }
+
+        if (isAvoiding)
+        {
+            if (avoidCounterTimer <= 0f && avoidTimer < avoidDuration * 0.45f) return false;
+            isAvoiding = false;
+            currentAvoidDirection = AvoidDirection.None;
+        }
+
+        if (isGuarding)
+        {
+            EndGuard();
+        }
+
+        skillSlots[slotIndex].CooldownRemaining = skillSlots[slotIndex].Cooldown;
+        string displayKey = GetBindingDisplay(skillSlots[slotIndex].ActionName, $"S{slotIndex + 1}");
+        lastSkillUsed = $"[{displayKey}] {skillSlots[slotIndex].DisplayName.ToUpper()}";
+        lastSkillBannerTimer = 1.2f;
+        TriggerDefenseBanner($"SKILL: {lastSkillUsed}");
+
+        // Skill 8 (Focus Surge) restores 25 Structure immediately on cast
+        if (slotIndex == 7)
+        {
+            playerStructure = Mathf.Max(0f, playerStructure - 25f);
+        }
+
+        ExecuteSkillAttack(skillSlots[slotIndex].AnimStateName);
+        return true;
+    }
+
+    private void ExecuteSkillAttack(string animStateName)
+    {
+        planarVelocity = Vector3.zero;
+        activeSkillStateName = animStateName;
+        currentAttackIsHeavy = true;
+        comboStep = Mathf.Clamp(comboStep + 1, 1, MaxComboSteps > 0 ? MaxComboSteps : 1);
+
+        if (animator != null)
+        {
+            animator.speed = attackSpeedMultiplier;
+            if (animator.HasState(0, Animator.StringToHash(animStateName)))
+            {
+                animator.CrossFadeInFixedTime(animStateName, transitionDuration);
+            }
+        }
+
+        targetEnemy = FindBestTarget();
+        isAttacking = true;
+        usingLockOnBlendState = false;
+        hasBufferedAttack = false;
+        hasDealtDamage = false;
+        attackTimer = 0f;
+        currentAttackDuration = GetStateDuration(animStateName) / attackSpeedMultiplier;
+    }
+
+    public bool UseItem(int slotIndex)
+    {
+        if (itemSlots == null || slotIndex < 0 || slotIndex >= itemSlots.Length) return false;
+        if (IsCinematicLocked) return false;
+
+        string keyLabel = GetBindingDisplay(itemSlots[slotIndex].ActionName, (slotIndex + 1).ToString());
+        if (itemSlots[slotIndex].Count <= 0)
+        {
+            TriggerDefenseBanner($"[{keyLabel}] {itemSlots[slotIndex].DisplayName.ToUpper()} EMPTY!");
+            return false;
+        }
+
+        itemSlots[slotIndex].Count--;
+        lastItemUsed = $"[{keyLabel}] {itemSlots[slotIndex].DisplayName.ToUpper()}";
+        lastItemBannerTimer = 1.4f;
+
+        switch (slotIndex)
+        {
+            case 0: // Herbal Poultice: Restore Structure + Heal HP
+                playerStructure = Mathf.Max(0f, playerStructure - 35f);
+                if (playerHealth != null) playerHealth.Heal(25f);
+                TriggerDefenseBanner($"ITEM [{keyLabel}]: HERBAL POULTICE");
+                break;
+            case 1: // Focus Tea: Reset all skill cooldowns + grant counter window
+                if (skillSlots != null)
+                {
+                    for (int i = 0; i < skillSlots.Length; i++)
+                    {
+                        skillSlots[i].CooldownRemaining = 0f;
+                    }
+                }
+                avoidCounterTimer = avoidCounterWindow;
+                TriggerDefenseBanner($"ITEM [{keyLabel}]: FOCUS TEA (SKILLS READY!)");
+                break;
+            case 2: // Iron Skin Tonic: 1.5s Invulnerability
+                invulnerableTimer = Mathf.Max(invulnerableTimer, 1.5f);
+                TriggerDefenseBanner($"ITEM [{keyLabel}]: IRON SKIN (1.5s INVULN)");
+                break;
+            case 3: // Throwing Kunai: Ranged stagger hit within 10m
+                Transform kunaiTarget = IsLockedOn ? lockedTarget : FindNearestEnemyWithinRange(10.0f);
+                if (kunaiTarget != null)
+                {
+                    IDamageable damageable = kunaiTarget.GetComponent<IDamageable>();
+                    if (damageable != null)
+                    {
+                        Vector3 dir = kunaiTarget.position - transform.position;
+                        dir.y = 0f;
+                        Vector3 hitDir = dir.sqrMagnitude > 0.001f ? dir.normalized : transform.forward;
+                        if (damageable is IBossDamageable boss)
+                        {
+                            boss.TakeCombatHit(hitDir, 9.0f, 34f, 20f, isHeavy: true, isAvoidCounter: HasAvoidCounterWindow);
+                        }
+                        else
+                        {
+                            damageable.TakeHit(hitDir, 9.0f);
+                        }
+                    }
+                }
+                TriggerDefenseBanner($"ITEM [{keyLabel}]: THROWING KUNAI!");
+                break;
+        }
+
+        return true;
+    }
+
+    public void RestockItems()
+    {
+        if (itemSlots == null) return;
+        for (int i = 0; i < itemSlots.Length; i++)
+        {
+            itemSlots[i].Count = itemSlots[i].MaxCount;
+        }
+        TriggerDefenseBanner("ITEMS RESTOCKED!");
+    }
+
+    private Transform FindNearestEnemyWithinRange(float maxRange)
+    {
+        GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
+        if (enemies == null) return null;
+        Transform best = null;
+        float bestDist = maxRange;
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            GameObject go = enemies[i];
+            if (go == null || !go.activeInHierarchy) continue;
+            Vector3 flat = go.transform.position - transform.position;
+            flat.y = 0f;
+            float d = flat.magnitude;
+            if (d <= bestDist)
+            {
+                bestDist = d;
+                best = go.transform;
+            }
+        }
+        return best;
+    }
+
+    public void SimulateCtrlTapToggle()
+    {
+        ctrlSprintToggled = !ctrlSprintToggled;
+        ctrlToggleHasMoved = moveInput.sqrMagnitude >= 0.01f;
+        ctrlIdleStopTimer = 0f;
+        isSprinting = ctrlSprintToggled;
     }
 
     public void SetTestInputs(Vector2 move, bool sprint, bool guard)
@@ -1552,6 +2112,7 @@ public class PlayerController : MonoBehaviour
     private void ExecuteNextComboStep(bool isHeavy)
     {
         planarVelocity = Vector3.zero;
+        activeSkillStateName = "";
         string[] activeList = isHeavy ? heavyComboStateNames : comboStateNames;
         if (activeList == null || activeList.Length == 0) return;
 

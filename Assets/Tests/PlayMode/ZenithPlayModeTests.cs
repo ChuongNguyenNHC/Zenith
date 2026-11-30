@@ -1,6 +1,8 @@
 using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -857,5 +859,160 @@ public class ZenithPlayModeTests
         Assert.IsFalse(player.IsLockedOn, "Second ToggleLockOn call should disengage lock-on.");
         Assert.IsFalse(thirdPersonCamera.IsLockedOn, "ThirdPersonCamera should release lock-on when disengaged.");
         player.ClearTestInputOverride();
+    }
+
+    [UnityTest]
+    public IEnumerator RebindableControls_ShiftHoldTapCtrlToggleRmbParrySkillsItemsAndInventoryWork()
+    {
+        yield return LoadShowcaseScene();
+        if (sparringEnemy != null) sparringEnemy.enabled = false;
+        player.ClearTestInputOverride();
+
+        string prevRebinds = GameSettingsService.Data != null ? GameSettingsService.Data.inputRebindsJson : "";
+        var prevBgBehavior = InputSystem.settings.backgroundBehavior;
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
+#if UNITY_EDITOR
+        var prevRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        try
+        {
+            keyboard.MakeCurrent();
+            mouse.MakeCurrent();
+            KeybindRebindService.Reset();
+            yield return null;
+
+            // 1. Tap Shift (<0.22s) -> Step-Dodge
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.LeftShift));
+            yield return null;
+            bool shiftPressedMid = keyboard.leftShiftKey.isPressed;
+            bool sysDownMid = InputSystem.actions != null && InputSystem.actions.FindAction("Player/Dodge").IsPressed();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+            yield return null;
+            Assert.IsTrue(player.IsDodging,
+                $"Tap Shift failed: isPaused={PauseMenuController.IsPaused}, cine={player.IsCinematicLocked}, shiftMid={shiftPressedMid}, sysDownMid={sysDownMid}, sprintDisp={player.GetBindingDisplay("Sprint")}, dodgeDisp={player.GetBindingDisplay("Dodge")}");
+            while (player.IsDodging) yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return new WaitForSeconds(0.20f);
+
+            // 2. Hold Shift (>=0.18s) -> Sprint without triggering Dodge on release
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S, Key.LeftShift));
+            yield return new WaitForSeconds(0.28f);
+            Assert.IsTrue(player.IsSprinting, "Holding Shift >= 0.18s while moving should Sprint.");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Assert.IsFalse(player.IsDodging, "Releasing Shift after a Sprint hold must NOT trigger Dodge.");
+
+            // 3. Tap LeftCtrl -> Toggle Run on, Move sprints, Tap Shift while Ctrl-running -> immediate Dodge
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Assert.IsTrue(player.IsCtrlSprintToggled, "Quick LeftCtrl tap should toggle Sprint on.");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S));
+            yield return new WaitForSeconds(0.05f);
+            Assert.IsTrue(player.IsSprinting, "Moving with Ctrl sprint toggled should run.");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S, Key.LeftShift));
+            yield return null;
+            Assert.IsTrue(player.IsDodging, "Pressing Shift while Ctrl-sprinting should Dodge immediately on press.");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            while (player.IsDodging) yield return null;
+            yield return new WaitForSeconds(0.25f);
+            if (player.IsCtrlSprintToggled) player.SimulateCtrlTapToggle();
+
+            // 4. RMB -> Guard & Parry Window + Hold RMB + A -> Sifu Avoid Left
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right, true));
+            yield return null;
+            Assert.IsTrue(player.IsGuarding, "Holding RMB should enter Guard.");
+            Assert.IsTrue(player.IsParryWindowActive, "Pressing RMB should open Deflect/Parry window.");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A));
+            yield return null;
+            Assert.IsTrue(player.IsAvoiding, "Pressing A while holding RMB should trigger Sifu Avoid.");
+            Assert.AreEqual(AvoidDirection.Left, player.CurrentAvoidDirection);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right, false));
+            while (player.IsAvoiding) yield return null;
+            yield return null;
+            Assert.IsFalse(player.IsGuarding, "Releasing RMB should exit Guard.");
+
+            // 5. Skill Q (Skill1), H (Skill4 - verify HUD H key conflict is gone), then Item 2 -> Focus Tea resets cooldown
+            Assert.AreEqual(8, player.SkillCount);
+            Assert.AreEqual(4, player.ItemSlotCount);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.IsTrue(player.IsAttacking, "Pressing Q should trigger Skill 1.");
+            Assert.AreEqual("knee strike", player.CurrentMoveName);
+            Assert.Greater(player.GetSkillSlot(0).CooldownRemaining, 0.5f);
+            while (player.IsAttacking) yield return null;
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.H));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.IsTrue(player.IsAttacking, "Pressing H should trigger Skill 4 cleanly without HUD conflict.");
+            Assert.AreEqual("spinning axe kick", player.CurrentMoveName);
+            while (player.IsAttacking) yield return null;
+
+            int teaBefore = player.GetItemSlot(1).Count;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit2));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.AreEqual(teaBefore - 1, player.GetItemSlot(1).Count, "Pressing 2 should consume Focus Tea.");
+            Assert.AreEqual(0f, player.GetSkillSlot(0).CooldownRemaining, 0.001f, "Focus Tea should reset Skill cooldowns.");
+
+            // 6. Live Rebind Skill1 -> T & Dodge -> Space via KeybindRebindService, then verify new keys work!
+            var skill1Row = System.Linq.Enumerable.First(KeybindRebindService.Bindings(), r => r.action.name == "Skill1");
+            skill1Row.action.ApplyBindingOverride(skill1Row.index, "<Keyboard>/t");
+            var dodgeRow = System.Linq.Enumerable.First(KeybindRebindService.Bindings(), r => r.action.name == "Dodge");
+            dodgeRow.action.ApplyBindingOverride(dodgeRow.index, "<Keyboard>/space");
+            GameSettingsService.Data.inputRebindsJson = KeybindRebindService.Actions.SaveBindingOverridesAsJson();
+            GameSettingsService.Save();
+            yield return null;
+
+            Assert.AreEqual("T", player.GetBindingDisplay("Skill1", ""));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.T));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.IsTrue(player.IsAttacking, "Rebound Skill1 hotkey [T] should trigger Skill1.");
+            while (player.IsAttacking) yield return null;
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.IsTrue(player.IsDodging, "Rebound Dodge hotkey [Space] should Dodge immediately on press.");
+            while (player.IsDodging) yield return null;
+
+            // 7. Tab -> Toggle Inventory (and Esc closes Inventory cleanly without opening PauseMenu)
+            Assert.IsFalse(player.IsInventoryOpen);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            Assert.IsTrue(player.IsInventoryOpen, "Pressing Tab should open Inventory.");
+            Assert.IsFalse(player.UseSkill(1), "Skills should be blocked while Inventory is open.");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Assert.IsFalse(player.IsInventoryOpen, "Pressing Escape should close Inventory cleanly.");
+            Assert.IsFalse(PauseMenuController.IsPaused, "Closing Inventory with Escape must not pause the game.");
+        }
+        finally
+        {
+            if (player != null && player.IsInventoryOpen) player.SetInventoryOpen(false);
+            if (GameSettingsService.Data != null) GameSettingsService.Data.inputRebindsJson = prevRebinds;
+            KeybindRebindService.Restore();
+            if (GameSettingsService.Data != null) GameSettingsService.Save();
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.settings.backgroundBehavior = prevBgBehavior;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode = prevRouting;
+#endif
+        }
     }
 }
