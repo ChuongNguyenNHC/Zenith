@@ -4796,6 +4796,7 @@ GameObject:
   - component: {fileID: 6772020015680568715}
   - component: {fileID: 4632785251316720881}
   - component: {fileID: 9005780997076457963}
+  - component: {fileID: 8923741257673301156}
   m_Layer: 0
   m_Name: LavaBoss
   m_TagString: Enemy
@@ -4909,6 +4910,11 @@ MonoBehaviour:
     phaseTwoSpeed: 1.12
     structureRegen: 5
     regenDelay: 4
+    grabCooldown: 15
+    grabWindup: 0.7
+    grabLungeDuration: 0.32
+    grabLungeSpeed: 11.5
+    grabRadius: 1.5
   animator: {fileID: 984529681427965152}
   embers: {fileID: 8390807601240813711}
   effects: {fileID: 9005780997076457963}
@@ -4933,6 +4939,21 @@ MonoBehaviour:
   ring: {fileID: 2740382084290335834}
   wave: {fileID: 2421749136130518349}
   burstEmbers: {fileID: 7752448966997279533}
+--- !u!114 &8923741257673301156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6958350460004489075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1c19dff60e2b8d4babd809198a4e995, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Zenith.Runtime::BossAudioController
+  bank: {fileID: 11400000, guid: 97ed930510284fa468faecaac2027e87, type: 2}
+  boss: {fileID: 4632785251316720881}
+  hooks: {fileID: 6772020015680568715}
 --- !u!1 &7882177349140593022
 GameObject:
   m_ObjectHideFlags: 0

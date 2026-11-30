@@ -156,6 +156,12 @@ public class PlayerController : MonoBehaviour
     private bool isGuarding;
     private bool wasGuardingLastFrame;
     private float parryWindowTimer;
+    private float critCounterTimer;
+    private const float CritCounterDuration = 1.6f;
+    private GameObject critCounterGlow;
+    private Material critCounterGlowMaterial;
+    public bool HasCritCounterBuff => critCounterTimer > 0f;
+    public event System.Action CritCounterLanded;
     private float guardBufferTimer;
     private const float GuardBufferDuration = .20f;
     private bool useTestInputOverride;
@@ -237,6 +243,9 @@ public class PlayerController : MonoBehaviour
     public bool IsGuarding => isGuarding && !isAttacking && !isDodging && !isAvoiding && guardBreakStunTimer <= 0f && hitReactionTimer <= 0f;
     public bool IsParryWindowActive => IsGuarding && parryWindowTimer > 0f;
     public bool IsInvulnerable => invulnerableTimer > 0f;
+    public bool IsGrabbed { get; private set; }
+    public bool CanEvadeGrab => IsInvulnerable || (isAvoiding && avoidTimer <= avoidActiveWindow);
+    public Animator GrabAnimator => animator;
     public bool HasBufferedAttack => hasBufferedAttack;
     public Transform TargetEnemy => targetEnemy;
     public float CurrentPlanarSpeed => new Vector3(planarVelocity.x, 0f, planarVelocity.z).magnitude;
@@ -281,8 +290,11 @@ public class PlayerController : MonoBehaviour
     public GameObject parryEffect;
     public GameObject hitEffect;
     private PlayerHealth playerHealth;
+    private CombatAudioController combatAudio;
+
     private void Awake()
     {
+        combatAudio = GetComponent<CombatAudioController>();
         playerHealth = GetComponent<PlayerHealth>();
         characterController = GetComponent<CharacterController>();
         if (characterController != null)
@@ -327,6 +339,80 @@ public class PlayerController : MonoBehaviour
 
     public bool IsCinematicLocked { get; private set; }
     float cinematicAnimatorSpeed;
+    private bool grabControllerWasEnabled, grabApplyRootMotion;
+    private float grabAnimatorSpeed, grabUpperBodyWeight;
+    private int grabUpperBodyLayer = -1;
+
+    // A grabbed victim must keep animating and taking damage. CinematicLock intentionally
+    // freezes/protects the player, so the paired grab uses its own reversible state.
+    public void SetGrabbedState(bool grabbed)
+    {
+        if (IsGrabbed == grabbed) return;
+        if (grabbed)
+        {
+            grabControllerWasEnabled = characterController && characterController.enabled;
+            if (animator)
+            {
+                grabAnimatorSpeed = animator.speed;
+                grabApplyRootMotion = animator.applyRootMotion;
+                grabUpperBodyLayer = animator.GetLayerIndex("UpperBody");
+                if (grabUpperBodyLayer >= 0)
+                {
+                    grabUpperBodyWeight = animator.GetLayerWeight(grabUpperBodyLayer);
+                    animator.SetLayerWeight(grabUpperBodyLayer, 0f);
+                }
+                animator.speed = 1f;
+                animator.applyRootMotion = false;
+            }
+            if (characterController) characterController.enabled = false;
+        }
+
+        IsGrabbed = grabbed;
+        moveInput = Vector2.zero;
+        planarVelocity = externalKnockback = Vector3.zero;
+        verticalVelocity = 0f;
+        currentForwardLean = currentBankLean = 0f;
+        isSprinting = isGuarding = isAttacking = isDodging = isAvoiding = false;
+        hasBufferedAttack = testGuardHeld = wasGuardingLastFrame = false;
+        currentAvoidDirection = AvoidDirection.None;
+        parryWindowTimer = guardBufferTimer = hitstopTimer = hitReactionTimer = invulnerableTimer = 0f;
+        attackTimer = comboResetTimer = avoidCounterTimer = 0f;
+        comboStep = 0;
+        usingLockOnBlendState = false;
+        if (thirdPersonCamera) thirdPersonCamera.SetSprinting(false);
+
+        if (!grabbed)
+        {
+            if (characterController) characterController.enabled = grabControllerWasEnabled;
+            if (animator)
+            {
+                animator.speed = grabAnimatorSpeed;
+                animator.applyRootMotion = grabApplyRootMotion;
+                if (grabUpperBodyLayer >= 0) animator.SetLayerWeight(grabUpperBodyLayer, grabUpperBodyWeight);
+                if (isActiveAndEnabled && !(playerHealth && playerHealth.IsDead) && animator.HasState(0, LocomotionStateHash))
+                    animator.CrossFadeInFixedTime(LocomotionStateHash, .08f, 0);
+            }
+        }
+    }
+
+    public void PlayGrabAnimation(string stateName)
+    {
+        if (!IsGrabbed || !animator || !animator.runtimeAnimatorController || string.IsNullOrEmpty(stateName)) return;
+        int state = Animator.StringToHash(stateName);
+        if (!animator.HasState(0, state)) return;
+        if (grabUpperBodyLayer >= 0) animator.SetLayerWeight(grabUpperBodyLayer, 0f);
+        animator.speed = 1f;
+        animator.CrossFadeInFixedTime(state, .06f, 0, 0f);
+    }
+
+    public void ReceiveGrabFireball(float damage)
+    {
+        if (!IsGrabbed || damage <= 0f || !playerHealth || playerHealth.IsDead) return;
+        combatAudio?.PlayHurt();
+        hitFlashController.TriggerFlash(PlayerHitFlashColor, .30f, pulseHz: 14f, baseBlend: .72f, emissionIntensity: 2f);
+        playerHealth.TakeDamage(damage);
+    }
+
     public void SetCinematicLock(bool locked)
     {
         if (IsCinematicLocked == locked) return;
@@ -342,7 +428,18 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (IsCinematicLocked || PauseMenuController.IsPaused || (playerHealth && playerHealth.IsDead)) return;
+        if (IsGrabbed)
+        {
+            hitFlashController.Update(Time.unscaledDeltaTime);
+            return;
+        }
+        if (playerHealth && playerHealth.IsDead)
+        {
+            critCounterTimer = 0;
+            if (critCounterGlow) critCounterGlow.SetActive(false);
+            return;
+        }
+        if (IsCinematicLocked || PauseMenuController.IsPaused) return;
         if (MasterNpcDialogueUI.IsOpen)
         {
             planarVelocity = Vector3.zero;
@@ -400,6 +497,7 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (IsGrabbed) return;
         ApplyProceduralSprintLean();
     }
 
@@ -497,6 +595,8 @@ public class PlayerController : MonoBehaviour
     private void UpdateTimers()
     {
         float dt = Time.deltaTime;
+        critCounterTimer = Mathf.Max(0, critCounterTimer - dt);
+        if (critCounterGlow) critCounterGlow.SetActive(HasCritCounterBuff);
         if (dodgeCooldownTimer > 0f) dodgeCooldownTimer -= dt;
         if (avoidCooldownTimer > 0f) avoidCooldownTimer -= dt;
         if (avoidCounterTimer > 0f) avoidCounterTimer -= dt;
@@ -536,7 +636,7 @@ public class PlayerController : MonoBehaviour
 
     private bool BeginGuard(bool grantParryWindow = true)
     {
-        if (IsCinematicLocked || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
+        if (IsGrabbed || IsCinematicLocked || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
         if (isAttacking && attackTimer < currentAttackDuration * .15f) return false;
 
         if (isAttacking)
@@ -1109,7 +1209,7 @@ public class PlayerController : MonoBehaviour
 
     public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, IEnemyAttackSource sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid, float hpDamage = 0f)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         Vector3 awayDir = attacker != null ? (transform.position - attacker.position) : -transform.forward;
         awayDir.y = 0f;
         if (awayDir.sqrMagnitude < 0.001f) awayDir = -transform.forward;
@@ -1121,6 +1221,7 @@ public class PlayerController : MonoBehaviour
             if (DoesAvoidMatchAttackHeight(currentAvoidDirection, attackHeight))
             {
                 AvoidsLanded++;
+                GrantCritCounter();
                 lastAvoidDirectionUsed = currentAvoidDirection;
                 avoidCounterTimer = avoidCounterWindow;
                 playerStructure = Mathf.Max(0f, playerStructure - avoidStructureRestore);
@@ -1160,6 +1261,8 @@ public class PlayerController : MonoBehaviour
         if (IsParryWindowActive)
         {
             ParriesLanded++;
+            combatAudio?.PlayParry();
+            GrantCritCounter();
             SpawnContactEffect(parryEffect, awayDir);
             TriggerDefenseBanner("PARRY!");
             PlayGuardImpactFeedback(attacker);
@@ -1197,6 +1300,7 @@ public class PlayerController : MonoBehaviour
                 hitReactionTimer = 0.55f;
                 externalKnockback = awayDir * (knockbackForce * 1.15f);
                 TriggerDefenseBanner("GUARD BROKEN!");
+                combatAudio?.PlayGuardBreak();
                 hitFlashController.TriggerFlash(PlayerHitFlashColor, 0.55f, pulseHz: 10f, baseBlend: 0.72f, emissionIntensity: 2.0f);
 
                 if (animator != null && animator.HasState(0, HitFrontHash))
@@ -1212,6 +1316,7 @@ public class PlayerController : MonoBehaviour
             }
 
             TriggerDefenseBanner("BLOCKED");
+            combatAudio?.PlayBlock();
             externalKnockback = awayDir * (knockbackForce * 0.45f);
             if (thirdPersonCamera != null)
             {
@@ -1234,7 +1339,7 @@ public class PlayerController : MonoBehaviour
 
     public void ReceiveUnblockableAoE(Vector3 origin, float hpDamage, float knockbackForce)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         if (IsInvulnerable)
         {
             EvadesLanded++;
@@ -1254,6 +1359,7 @@ public class PlayerController : MonoBehaviour
 
     private void ApplyUnblockedHit(Vector3 awayDir, float knockbackForce, float hpDamage)
     {
+        combatAudio?.PlayHurt();
         if (hpDamage > 0) playerHealth?.TakeDamage(hpDamage);
         isAttacking = false;
         hasBufferedAttack = false;
@@ -1318,11 +1424,13 @@ public class PlayerController : MonoBehaviour
 
     public void OnMove(InputValue value)
     {
+        if (IsGrabbed) return;
         moveInput = value.Get<Vector2>();
     }
 
     public void OnSprint(InputValue value)
     {
+        if (IsGrabbed) return;
         isSprinting = value.isPressed;
     }
 
@@ -1343,6 +1451,7 @@ public class PlayerController : MonoBehaviour
 
     public void SetTestInputs(Vector2 move, bool sprint, bool guard)
     {
+        if (IsGrabbed) return;
         useTestInputOverride = true;
         moveInput = move;
         isSprinting = sprint;
@@ -1364,7 +1473,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleAttackRequest(bool isHeavy)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         if (isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         if (isAvoiding)
@@ -1395,7 +1504,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartDodge()
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         if (isDodging || dodgeCooldownTimer > 0f || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         isAttacking = false;
@@ -1466,6 +1575,7 @@ public class PlayerController : MonoBehaviour
         }
 
         isDodging = true;
+        combatAudio?.PlayDodge();
         usingLockOnBlendState = false;
         dodgeTimer = 0f;
         invulnerableTimer = dodgeInvulnDuration;
@@ -1487,7 +1597,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartAvoid(AvoidDirection direction)
     {
-        if (IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked) return;
         bool canChainAvoid = isAvoiding && avoidCounterTimer > 0f && avoidTimer >= 0.12f;
         if (direction == AvoidDirection.None || isDodging || (isAvoiding && !canChainAvoid) || (!canChainAvoid && avoidCooldownTimer > 0f) || hitReactionTimer > 0f || guardBreakStunTimer > 0f)
         {
@@ -1504,6 +1614,7 @@ public class PlayerController : MonoBehaviour
         comboResetTimer = comboWindowTime;
 
         isAvoiding = true;
+        combatAudio?.PlayDodge();
         usingLockOnBlendState = false;
         avoidTimer = 0f;
         currentAvoidDirection = direction;
@@ -1589,6 +1700,71 @@ public class PlayerController : MonoBehaviour
         attackTimer = 0f;
 
         currentAttackDuration = GetStateDuration(targetState) / attackSpeedMultiplier;
+        combatAudio?.PlaySwing();
+    }
+
+    private void GrantCritCounter()
+    {
+        critCounterTimer = CritCounterDuration;
+        if (!critCounterGlow && animator && animator.isHuman)
+        {
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (hand)
+            {
+                critCounterGlow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                critCounterGlow.name = "Critical counter hand ember";
+                var collider = critCounterGlow.GetComponent<Collider>();
+                collider.enabled = false;
+                Destroy(collider);
+                critCounterGlow.transform.SetParent(hand, false);
+                critCounterGlow.transform.localPosition = new Vector3(0, .04f, 0);
+                var scale = hand.lossyScale;
+                critCounterGlow.transform.localScale = new Vector3(.065f / Mathf.Max(.0001f, Mathf.Abs(scale.x)),
+                    .065f / Mathf.Max(.0001f, Mathf.Abs(scale.y)), .065f / Mathf.Max(.0001f, Mathf.Abs(scale.z)));
+                critCounterGlowMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                var gold = new Color(229f / 255, 169f / 255, 60f / 255);
+                critCounterGlowMaterial.color = gold;
+                critCounterGlowMaterial.EnableKeyword("_EMISSION");
+                critCounterGlowMaterial.SetColor("_EmissionColor", gold * 3);
+                var renderer = critCounterGlow.GetComponent<Renderer>();
+                renderer.sharedMaterial = critCounterGlowMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+        }
+        if (critCounterGlow) critCounterGlow.SetActive(true);
+    }
+
+    public bool ConsumeCritCounter()
+    {
+        if (!HasCritCounterBuff) return false;
+        critCounterTimer = 0;
+        if (critCounterGlow) critCounterGlow.SetActive(false);
+        return true;
+    }
+
+    private void ShowCritCounterImpact(Vector3 position, Vector3 direction)
+    {
+        if (parryEffect)
+        {
+            var burst = Instantiate(parryEffect, position, Quaternion.LookRotation(direction));
+            burst.transform.localScale *= .85f;
+            Destroy(burst, 1.2f);
+        }
+        thirdPersonCamera?.AddFovPunch(-4, .16f);
+        TriggerDefenseBanner(LocalizationService.Get("critCounter"));
+        CritCounterLanded?.Invoke();
+    }
+
+    private void OnDisable()
+    {
+        SetGrabbedState(false);
+    }
+
+    private void OnDestroy()
+    {
+        SetGrabbedState(false);
+        if (critCounterGlowMaterial) Destroy(critCounterGlowMaterial);
     }
 
     private void CheckAndApplyHit()
@@ -1613,12 +1789,15 @@ public class PlayerController : MonoBehaviour
                         : (isFinisher ? 14.0f : 7.0f);
 
                     Vector3 hitDir = distToTarget > 0.001f ? toTarget / distToTarget : transform.forward;
+                    if (damageable is LavaBossController lava && !lava.CanReceiveCombatHit) return;
+                    bool critical = ConsumeCritCounter();
                     if (damageable is IBossDamageable boss)
                     {
                         float hp = currentAttackIsHeavy ? (isFinisher ? 68 : 46) : (isFinisher ? 52 : 28);
                         float posture = currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10);
-                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow);
+                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow, critical);
                     }
+                    else if (damageable is SparringEnemy sparring) sparring.TakeHit(hitDir, knockbackForce, false);
                     else damageable.TakeHit(hitDir, knockbackForce);
 
                     if (thirdPersonCamera != null)
@@ -1627,7 +1806,14 @@ public class PlayerController : MonoBehaviour
                         thirdPersonCamera.AddImpactShake(shake, 0.10f);
                     }
 
-                    float hitstop = currentAttackIsHeavy ? hitstopDuration * 1.25f : hitstopDuration;
+                    if (critical)
+                    {
+                        combatAudio?.PlayCritCounter();
+                        ShowCritCounterImpact(targetEnemy.position + Vector3.up * 1.35f, hitDir);
+                    }
+                    else if (currentAttackIsHeavy) combatAudio?.PlayHeavyHit();
+                    else combatAudio?.PlayLightHit();
+                    float hitstop = critical ? .045f : currentAttackIsHeavy ? hitstopDuration * 1.25f : hitstopDuration;
                     if (hitstop > 0f)
                     {
                         hitstopTimer = hitstop;

@@ -86,6 +86,7 @@ public class PauseMenuController : MonoBehaviour
         Time.timeScale = 0;
         SetCursor(true);
         AnimateMenu(true);
+        UIAudioHooks.Play(UISound.PauseOpen);
     }
     public void Resume()
     {
@@ -96,6 +97,7 @@ public class PauseMenuController : MonoBehaviour
         Time.timeScale = priorScale;
         paused = false;
         SetCursor(false);
+        UIAudioHooks.Play(UISound.PauseClose);
     }
     void AnimateMenu(bool open)
     {

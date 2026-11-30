@@ -54,6 +54,7 @@ public static class InkEmberVfxSetup
         Bake("Boss_HeavySwingTrail",Swing);
         Bake("Combat_ParryBurst",Parry);
         Bake("Combat_HitImpact",Hit);
+        Bake("Boss_Fireball",Fireball);
         AssetDatabase.SaveAssets();
     }
 
@@ -193,5 +194,33 @@ public static class InkEmberVfxSetup
         var brush=Layer(r,"Ink spatter",ink,.015f,.32f,.9f,2,.38f,cone:7);
         var shape=brush.shape; shape.rotation=Vector3.zero;
         Layer(r,"Ember spray",sparks,.04f,.29f,.15f,7,3.4f,cone:62);
+    }
+
+    static void Fireball(Transform r)
+    {
+        var core = Layer(r,"Magma core",fire,0,.18f,.48f,rate:38);
+        var main = core.main; main.useUnscaledTime = true;
+        main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+        var ignition = core.emission;
+        ignition.SetBursts(new[] {new ParticleSystem.Burst(0,(short)3)});
+        var cinders = Layer(r,"Burning cinders",sparks,0,.22f,.055f,speed:.75f,rate:24);
+        main = cinders.main; main.useUnscaledTime = true; main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+        var trail = r.gameObject.AddComponent<TrailRenderer>();
+        trail.sharedMaterial = fire;
+        trail.time = .16f;
+        trail.minVertexDistance = .025f;
+        trail.widthCurve = AnimationCurve.Linear(0,.30f,1,0);
+        trail.numCapVertices = 2;
+        trail.textureMode = LineTextureMode.Stretch;
+        trail.shadowCastingMode = ShadowCastingMode.Off;
+        trail.receiveShadows = false;
+        var gradient = new Gradient();
+        gradient.SetKeys(new[] {new GradientColorKey(Gold,0),new GradientColorKey(new Color(1,.15f,.04f),1)},
+            new[] {new GradientAlphaKey(1,0),new GradientAlphaKey(0,1)});
+        trail.colorGradient = gradient;
+        var light = r.gameObject.AddComponent<Light>();
+        light.type = LightType.Point; light.color = new Color(1,.26f,.06f);
+        light.intensity = 2.4f; light.range = 2.4f; light.shadows = LightShadows.None;
     }
 }
