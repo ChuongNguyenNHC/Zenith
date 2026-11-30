@@ -20,6 +20,7 @@ public static class LocalizationService
         ["bossName"] = ("NHAM MA", "MAGMA TITAN"),
         ["bossTitle"] = ("Hộ Vệ Hỏa Ngục", "Warden of the Cinder Gate"),
         ["bossPhase"] = ("PHASE II — HỎA NGỤC BÙNG CHÁY", "PHASE II — INFERNO UNLEASHED"),
+        ["critCounter"] = ("CHÍ MẠNG!", "CRITICAL!"),
         ["bossBreak"] = ("VỠ TƯ THẾ", "STRUCTURE BROKEN"),
         ["bossWin"] = ("CHIẾN THẮNG", "VICTORY"),
         ["bossLoss"] = ("THẤT BẠI", "DEFEAT"),

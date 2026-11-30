@@ -8,6 +8,7 @@ using UnityEngine.TestTools;
 
 public class ZenithPlayModeTests
 {
+    private const string SprintClipName = "HumanM@Sprint01_Forward";
     private PlayerController player;
     private ThirdPersonCamera thirdPersonCamera;
     private DummyEnemy dummy;
@@ -279,13 +280,13 @@ public class ZenithPlayModeTests
         bool hasRunClipAsset = false;
         foreach (AnimationClip clip in playerAnimator.runtimeAnimatorController.animationClips)
         {
-            if (clip != null && clip.name == "Run_F")
+            if (clip != null && clip.name == SprintClipName)
             {
                 hasRunClipAsset = true;
                 break;
             }
         }
-        Assert.IsTrue(hasRunClipAsset, "PlayerAnimator must reference dedicated custom Run_F AnimationClip.");
+        Assert.IsTrue(hasRunClipAsset, "PlayerAnimator must reference the dedicated Kevin Iglesias sprint clip selected in main.");
 
         Animator enemyAnim = sparringEnemy.GetComponentInChildren<Animator>();
         Assert.IsNotNull(enemyAnim, "SparringEnemy Animator missing.");
@@ -649,18 +650,18 @@ public class ZenithPlayModeTests
         player.SetTestInputs(new Vector2(0f, -1f), sprint: true, guard: false);
         yield return new WaitForSeconds(0.45f);
 
-        Assert.AreEqual(1.0f, playerAnimator.speed, 0.02f, "Sprint should play actual Run_F clip at 1.0x speed instead of speeding up Walk_F.");
+        Assert.AreEqual(1.0f, playerAnimator.speed, 0.02f, "Sprint should play the dedicated sprint clip at 1.0x speed.");
 
         AnimatorClipInfo[] clips = playerAnimator.GetCurrentAnimatorClipInfo(0);
         float runWeight = 0f;
         foreach (AnimatorClipInfo info in clips)
         {
-            if (info.clip != null && info.clip.name == "Run_F")
+            if (info.clip != null && info.clip.name == SprintClipName)
             {
                 runWeight += info.weight;
             }
         }
-        Assert.Greater(runWeight, 0.75f, $"Sprinting BlendTree should strongly weight Run_F clip (observed weight={runWeight:F2}).");
+        Assert.Greater(runWeight, 0.75f, $"Sprinting BlendTree should strongly weight {SprintClipName} (observed weight={runWeight:F2}).");
 
         Transform lHand = playerAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
         Transform lFoot = playerAnimator.GetBoneTransform(HumanBodyBones.LeftFoot);
@@ -683,8 +684,8 @@ public class ZenithPlayModeTests
         float handSwing = maxHandZ - minHandZ;
         float footStride = maxFootZ - minFootZ;
         Debug.Log($"[Telemetry][RunClip] runWeight={runWeight:F2} animSpeed={playerAnimator.speed:F2} handSwing={handSwing:F2}m footStride={footStride:F2}m");
-        Assert.Greater(handSwing, 0.12f, $"Run_F should visibly pump arms forward/back (handSwing={handSwing:F2}m).");
-        Assert.Greater(footStride, 0.35f, $"Run_F should drive full front-to-back running stride (footStride={footStride:F2}m).");
+        Assert.Greater(handSwing, 0.12f, $"Sprint should visibly pump arms forward/back (handSwing={handSwing:F2}m).");
+        Assert.Greater(footStride, 0.35f, $"Sprint should drive full front-to-back running stride (footStride={footStride:F2}m).");
         player.ClearTestInputOverride();
     }
 

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48dc947249ce84f46a765711b5865b83, type: 3}
+  m_Name: ZenithLavaBossAudioBank
+  m_EditorClassIdentifier: Zenith.Runtime::LavaBossAudioBank
+  swings:
+  - {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
+  pillarShatter:
+  - {fileID: 8300000, guid: d5d622cfd2e462f478fda056764facef, type: 3}
+  footsteps:
+  - {fileID: 8300000, guid: 6a375443366d8ec4fbbcd89f0b7fd515, type: 3}
+  - {fileID: 8300000, guid: 490d265bab83ed5429c4d8e7185cd588, type: 3}
+  slamImpact: {fileID: 8300000, guid: ad9c11e4eeb910f43bfb82cab516c9bb, type: 3}
+  aoeCharge: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  aoeExplode: {fileID: 8300000, guid: ad9c11e4eeb910f43bfb82cab516c9bb, type: 3}
+  phaseTwoAwaken: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  structureBreak: {fileID: 8300000, guid: f91682aaf7e75dd4abf3c97855bbcc2c, type: 3}
+  defeat: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  lavaAmbient: {fileID: 8300000, guid: 629ba2e7a9930614ca9dba9769997dbe, type: 3}

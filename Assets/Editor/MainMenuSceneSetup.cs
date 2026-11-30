@@ -53,6 +53,7 @@ public static class MainMenuSceneSetup
             TMP_PackageResourceImporter.ImportResources(true,false,false);
             AssetDatabase.Refresh();
         }
+        ZenithAudioSetup.EnsureBanks();
         body = FontAsset("BeVietnamPro-SemiBold");
         title = FontAsset("CormorantGaramond-Bold");
         ink = MaterialAsset("InkWipe","Zenith/UI/InkWipe",Color.white);
@@ -66,6 +67,8 @@ public static class MainMenuSceneSetup
         var existing = Object.FindAnyObjectByType<PauseMenuController>(FindObjectsInactive.Include);
         if (!existing) Instance("PauseMenu",null);
         Events();
+        foreach (var player in Object.FindObjectsByType<PlayerController>()) ZenithAudioSetup.WirePlayer(player);
+        foreach (var enemy in Object.FindObjectsByType<SparringEnemy>()) ZenithAudioSetup.WireSparring(enemy);
         EditorSceneManager.SaveScene(scene);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Main,true),new EditorBuildSettingsScene(Game,true) }
             .Concat(EditorBuildSettings.scenes.Where(s=>s.path!=Main && s.path!=Game)).ToArray();
@@ -282,7 +285,7 @@ public static class MainMenuSceneSetup
         var scaler=root.gameObject.AddComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=.5f;
         root.gameObject.AddComponent<GraphicRaycaster>();
-        root.gameObject.AddComponent<UIAudioHooks>();
+        ZenithAudioSetup.WireUI(root.gameObject.AddComponent<UIAudioHooks>());
         return root;
     }
     static PauseMenuController Pause()
@@ -327,6 +330,7 @@ public static class MainMenuSceneSetup
         camera.clearFlags=CameraClearFlags.SolidColor; camera.backgroundColor=new Color32(6,6,8,255);
 
         var root=CanvasRoot("MainMenu"); var c=root.gameObject.AddComponent<MainMenuController>();
+        ZenithAudioSetup.WireUI(root.GetComponent<UIAudioHooks>(), true);
 
         // 2.5D Living Artwork Backdrop (Crimson Sun + Big Ink Smoke + Zenith MC, parallax + breathing + Settings dim)
         var backdropFrame=Rect("BackdropFrame",root); Fill(backdropFrame);
@@ -368,12 +372,6 @@ public static class MainMenuSceneSetup
             b.label.text=LocalizationService.Get(key); return b.button;
         }
         c.play=Nav("play",-28); c.options=Nav("settings",-124); c.quit=Nav("quit",-220);
-
-        var version=Text("ZENITH  //  v0.1 PROTOTYPE",nav,16,false,false);
-        Place(version.rectTransform,-12,-462,420,30);
-        version.alignment=TextAlignmentOptions.MidlineLeft;
-        version.color=new Color32(142,136,126,195);
-        version.characterSpacing=2.5f;
 
         c.settings=Instance("SettingsPanel",root).GetComponent<SettingsPanelController>(); c.settings.gameObject.SetActive(false);
         var fade=Rect("Fade",root); Fill(fade); Image(fade,null,true).color=Color.black;

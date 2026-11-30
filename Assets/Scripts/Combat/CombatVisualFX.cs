@@ -215,7 +215,7 @@ public sealed class AttackWarningSignal
         strikeCore = coreObj.transform;
     }
 
-    public void UpdateVisual(bool active, float normalizedProgress, bool isLowSweep, Camera cam)
+    public void UpdateVisual(bool active, float normalizedProgress, bool isLowSweep, Camera cam, bool unblockable = false)
     {
         if (!active)
         {
@@ -228,10 +228,14 @@ public sealed class AttackWarningSignal
         float p = Mathf.Clamp01(normalizedProgress);
         float pulse = 0.5f + 0.5f * Mathf.Sin(p * Mathf.PI * 5f);
 
-        Color outerColor = isLowSweep
+        Color outerColor = unblockable
+            ? Color.Lerp(new Color(1f, .035f, .015f), new Color(1f, .12f, .045f), pulse)
+            : isLowSweep
             ? Color.Lerp(new Color(1.0f, 0.10f, 0.36f), new Color(1.0f, 0.38f, 0.60f), pulse)
             : Color.Lerp(new Color(1.0f, 0.14f, 0.06f), new Color(1.0f, 0.50f, 0.12f), pulse);
-        Color innerColor = Color.Lerp(new Color(1.0f, 0.85f, 0.45f), Color.white, pulse);
+        Color innerColor = unblockable
+            ? new Color(1f, .12f, .055f)
+            : Color.Lerp(new Color(1.0f, 0.85f, 0.45f), Color.white, pulse);
 
         SetMaterialColor(outerMaterial, outerColor * 1.45f);
         SetMaterialColor(coreMaterial, innerColor * 1.35f);
@@ -246,14 +250,18 @@ public sealed class AttackWarningSignal
         overheadRoot.localScale = Vector3.one * popScale;
         glintStar.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(p * Mathf.PI * 2f) * 14f);
 
-        // 2. Converging parry-timing strike ring at strike height (chest vs ankle for Low Sweep)
-        Vector3 strikeAnchor = isLowSweep
+        // Unblockable danger expands around the overhead star; the converging timing
+        // target and its pale core remain exclusive to attacks that can be parried.
+        Vector3 strikeAnchor = unblockable
+            ? new Vector3(0f, 2.22f, 0f)
+            : isLowSweep
             ? new Vector3(0f, 0.30f, 0.56f)
             : new Vector3(0f, 1.36f, 0.48f);
-        strikeRing.localPosition = strikeAnchor + (compact ? Vector3.right * .42f : Vector3.zero);
+        strikeRing.localPosition = strikeAnchor + (compact && !unblockable ? Vector3.right * .42f : Vector3.zero);
         strikeRing.rotation = billboard;
-        float ringScale = Mathf.Lerp(1.65f, 0.48f, p);
+        float ringScale = unblockable ? Mathf.Lerp(.65f, 1.65f, p) : Mathf.Lerp(1.65f, 0.48f, p);
         strikeRing.localScale = Vector3.one * ringScale * (compact ? .50f : 1f);
+        strikeCore.gameObject.SetActive(!unblockable);
         strikeCore.localRotation = Quaternion.Euler(0f, 0f, p * 135f);
     }
 

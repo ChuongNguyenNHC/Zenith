@@ -1,15 +1,18 @@
 using UnityEngine;
 
-public enum UISound { Hover, Click, Confirm, Back, TabSwitch, SliderTick, RebindStart, RebindComplete }
+public enum UISound { Hover, Click, Confirm, Back, TabSwitch, SliderTick, RebindStart, RebindComplete, PauseOpen, PauseClose, Error }
 
 [CreateAssetMenu(menuName = "Zenith/UI Audio Bank")]
 public class UIAudioBank : ScriptableObject
 {
     public AudioClip hover, click, confirm, back, tabSwitch, sliderTick, rebindStart, rebindComplete;
+    public AudioClip pauseOpen, pauseClose, error;
     public AudioClip Clip(UISound sound) => sound switch
     {
         UISound.Hover => hover, UISound.Click => click, UISound.Confirm => confirm,
         UISound.Back => back, UISound.TabSwitch => tabSwitch, UISound.SliderTick => sliderTick,
-        UISound.RebindStart => rebindStart, _ => rebindComplete
+        UISound.RebindStart => rebindStart, UISound.RebindComplete => rebindComplete,
+        UISound.PauseOpen => pauseOpen, UISound.PauseClose => pauseClose,
+        UISound.Error => error, _ => null
     };
 }

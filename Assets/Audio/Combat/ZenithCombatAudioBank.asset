@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 557dc6feed37fc143b5a1888a7cbb042, type: 3}
+  m_Name: ZenithCombatAudioBank
+  m_EditorClassIdentifier: Zenith.Runtime::CombatAudioBank
+  lightHits:
+  - {fileID: 8300000, guid: be744288af6de2541a0cc5ea0fd4f1f4, type: 3}
+  heavyHits:
+  - {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}
+  critCounters:
+  - {fileID: 8300000, guid: cce41f844df20804b96e623361fe00a1, type: 3}
+  parryClangs:
+  - {fileID: 8300000, guid: c2d3c5dc23b7a214fabe37365dd0a603, type: 3}
+  blocks:
+  - {fileID: 8300000, guid: d08a1f9e5a94d4e439c1b8f36acfecf9, type: 3}
+  dodges:
+  - {fileID: 8300000, guid: 21b1347ea9205a54391d3e8ff7df705b, type: 3}
+  swings:
+  - {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
+  guardBreak: {fileID: 8300000, guid: f91682aaf7e75dd4abf3c97855bbcc2c, type: 3}
+  playerHurt: {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}

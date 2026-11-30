@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27ae2faef236dd4459c19415cb691ea0, type: 3}
+  m_Name: ZenithUIAudioBank
+  m_EditorClassIdentifier: Zenith.Runtime::UIAudioBank
+  hover: {fileID: 8300000, guid: e45fdf49be509314b9282032ac9f665a, type: 3}
+  click: {fileID: 8300000, guid: fe635e40d09a51642aded36427a07731, type: 3}
+  confirm: {fileID: 8300000, guid: decce4b9fe2b84c4e9167427d089bc18, type: 3}
+  back: {fileID: 8300000, guid: 3e501ec1de8ff2a4e81f29ed01b800d1, type: 3}
+  tabSwitch: {fileID: 8300000, guid: ebf4612a03e8676498a4a1ecb915b4f7, type: 3}
+  sliderTick: {fileID: 8300000, guid: e45fdf49be509314b9282032ac9f665a, type: 3}
+  rebindStart: {fileID: 8300000, guid: ebf4612a03e8676498a4a1ecb915b4f7, type: 3}
+  rebindComplete: {fileID: 8300000, guid: decce4b9fe2b84c4e9167427d089bc18, type: 3}
+  pauseOpen: {fileID: 8300000, guid: 0879a525c05ebf74dbacb1daf53879a6, type: 3}
+  pauseClose: {fileID: 8300000, guid: 952da927d135006488008583b6521824, type: 3}
+  error: {fileID: 8300000, guid: f980dee4563be0c4f90ed558c7ffdfcc, type: 3}
