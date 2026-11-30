@@ -19,6 +19,7 @@ public sealed class BossGrabAttackPlayModeTests
     float oldCaptureStep, oldMaximumStep;
 
     bool Capturing => Array.IndexOf(Environment.GetCommandLineArgs(), "-grabCaptures") >= 0;
+    bool CapturingPillar => Array.IndexOf(Environment.GetCommandLineArgs(), "-grabPillarCapture") >= 0;
 
     [UnitySetUp]
     public IEnumerator LoadArena()
@@ -26,7 +27,7 @@ public sealed class BossGrabAttackPlayModeTests
         oldCaptureStep = Time.captureDeltaTime;
         oldMaximumStep = Time.maximumDeltaTime;
         Time.timeScale = 1;
-        if (Capturing)
+        if (Capturing || CapturingPillar)
         {
             // PNG readback can stall a frame. Cap simulation without advancing scaled time
             // faster than the director, which deliberately uses unscaled cinematic timing.
@@ -35,9 +36,15 @@ public sealed class BossGrabAttackPlayModeTests
         }
         yield return SceneManager.LoadSceneAsync("LavaBossArena");
         yield return null;
+        BindArenaActors();
+    }
+
+    void BindArenaActors(bool bypassCinematics = true)
+    {
         director = Object.FindAnyObjectByType<BossCinematicDirector>();
         Assert.IsNotNull(director);
-        director.BypassForCombatTests();
+        if (bypassCinematics) director.BypassForCombatTests();
+        else director.RunInTests = true;
         boss = director.boss;
         player = director.player;
         cameraRig = director.followCamera;
@@ -47,6 +54,25 @@ public sealed class BossGrabAttackPlayModeTests
         bossFloorHeight = boss.transform.position.y;
         player.SetTestInputs(Vector2.zero, false, false);
         Assert.IsNotNull(director.fireballPrefab, "Arena setup must wire the reusable fireball prefab.");
+    }
+
+    IEnumerator LoadArenaForCinematicTest()
+    {
+        // Prevent automatic entrance playback before the fixture positions are ready,
+        // including when run from the Editor Test Runner without a -runTests argument.
+        void DisableBeforeStart(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "LavaBossArena")
+                Object.FindAnyObjectByType<BossCinematicDirector>().enabled = false;
+        }
+        SceneManager.sceneLoaded += DisableBeforeStart;
+        try
+        {
+            yield return SceneManager.LoadSceneAsync("LavaBossArena");
+            yield return null;
+        }
+        finally { SceneManager.sceneLoaded -= DisableBeforeStart; }
+        BindArenaActors(bypassCinematics: false);
     }
 
     [TearDown]
@@ -180,6 +206,150 @@ public sealed class BossGrabAttackPlayModeTests
         Assert.AreEqual(LavaBossController.Mode.Recovery, boss.State);
         yield return null;
         Assert.AreEqual(0, Object.FindObjectsByType<BossGrabFireball>().Length, "No live fireball may leak after landing.");
+    }
+
+    [UnityTest]
+    public IEnumerator GrabBesideIntactPillarChoosesClearSideForHoldAndSkyLaunch()
+    {
+        BossDestructiblePillar pillar = null;
+        foreach (var candidate in Object.FindObjectsByType<BossDestructiblePillar>())
+            if (!candidate.IsBroken && candidate.transform.position.x > 0 && candidate.transform.position.z > 0)
+            {
+                pillar = candidate;
+                break;
+            }
+        Assert.IsTrue(pillar && pillar.intactCollider && pillar.intactCollider.enabled);
+        // Put the intact pillar directly across the authored +side hold shot. Starting
+        // within grab range avoids any lunge displacement changing this regression setup.
+        var center = pillar.transform.position - new Vector3(1.5f, 0, 2f);
+        center.y = bossFloorHeight;
+        Place(boss.gameObject, center, Quaternion.identity);
+        var victim = center + Vector3.forward * 1.35f;
+        victim.y = standingHeight;
+        Place(player.gameObject, victim, Quaternion.Euler(0, 180, 0));
+        var focus = boss.transform.position + Vector3.up * 1.55f;
+        var defaultCamera = boss.transform.position + new Vector3(3.4f, .70f, 4.7f);
+        var defaultRay = defaultCamera - focus;
+        Assert.IsTrue(pillar.intactCollider.Raycast(new Ray(focus, defaultRay.normalized), out _, defaultRay.magnitude),
+            "Regression setup must genuinely place the intact pillar across the old fixed-side camera.");
+
+        boss.ForceMove(LavaBossController.Move.Grab);
+        yield return Until(() => director.GrabPlaying && director.GrabElapsed >= .30f);
+        yield return null; // Apply this frame's paired pose and camera in LateUpdate.
+        Assert.IsFalse(pillar.IsBroken);
+        Assert.Less(Vector3.Dot(Camera.main.transform.position - boss.transform.position, Vector3.right), 0,
+            "The hold shot must choose the open -side rather than remain behind the +side pillar.");
+        AssertCameraSightlineClear(boss.transform.position + Vector3.up * 1.55f);
+        var bossChest = boss.animator.GetBoneTransform(HumanBodyBones.Chest);
+        var victimChest = player.GrabAnimator.GetBoneTransform(HumanBodyBones.Chest);
+        AssertActorVisible(bossChest ? bossChest.position : boss.transform.position + Vector3.up * 1.55f);
+        AssertActorVisible(victimChest ? victimChest.position : player.transform.position + Vector3.up * .45f);
+        Capture("Grab_NearPillar_Unobstructed");
+
+        yield return Until(() => director.GrabPlaying && director.GrabElapsed >= 1.40f);
+        yield return null;
+        Assert.IsFalse(pillar.IsBroken);
+        Assert.Less(Vector3.Dot(Camera.main.transform.position - boss.transform.position, Vector3.right), 0,
+            "The chosen grab side must remain consistent while widening for the sky throw.");
+        AssertCameraSightlineClear((boss.transform.position + player.transform.position) * .5f + Vector3.up * .65f);
+        yield return Until(() => !director.GrabPlaying);
+        AssertReleased();
+        Assert.AreEqual(64, health.HP, .01f);
+    }
+
+    [UnityTest]
+    public IEnumerator EntranceCameraStopsBeforeCloseWallInsteadOfForcingMinimumDistance()
+    {
+        yield return LoadArenaForCinematicTest();
+        FaceOff();
+        var focus = boss.transform.position + Vector3.up * 1.4f;
+        var desired = boss.transform.position + new Vector3(1.9f, .65f, 5.4f);
+        var direction = (desired - focus).normalized;
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.name = "Cinematic close wall test fixture";
+        wall.transform.position = focus + direction * 1.15f;
+        wall.transform.localScale = new Vector3(.65f, 4, .65f);
+        Physics.SyncTransforms();
+        try
+        {
+            director.enabled = true;
+            director.PlayEntrance();
+            Assert.AreEqual(BossCinematicDirector.Moment.Entrance, director.ActiveMoment);
+            yield return Until(() => director.Elapsed >= .15f);
+            yield return null;
+            AssertCameraSightlineClear(focus);
+            Assert.Less(Vector3.Distance(focus, Camera.main.transform.position), 1.15f,
+                "The preferred 1.65m framing distance must not push the camera through a closer wall.");
+        }
+        finally
+        {
+            director.SkipActiveCinematic();
+            Object.Destroy(wall);
+        }
+        yield return null;
+        Assert.IsFalse(cameraRig.CinematicOverrideActive || player.IsCinematicLocked || boss.CinematicPaused);
+        Assert.AreEqual(1, Time.timeScale);
+    }
+
+    [UnityTest]
+    public IEnumerator EntranceCameraAvoidsRealPerimeterColumnWithoutCollider()
+    {
+        yield return LoadArenaForCinematicTest();
+        var column = GameObject.Find("Pillar_4");
+        Assert.IsNotNull(column);
+        Assert.AreEqual(0, column.GetComponentsInChildren<Collider>().Length,
+            "This regression must exercise the arena's real decorative column without a physics collider.");
+        var renderers = column.GetComponentsInChildren<Renderer>();
+        Assert.Greater(renderers.Length, 0);
+        var bounds = renderers[0].bounds;
+        foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+        var center = new Vector3(bounds.center.x - .95f, bossFloorHeight, bounds.center.z - 2.7f);
+        Place(boss.gameObject, center, Quaternion.identity);
+        var victim = center + Vector3.forward * 1.35f;
+        victim.y = standingHeight;
+        Place(player.gameObject, victim, Quaternion.Euler(0, 180, 0));
+        var focus = boss.transform.position + Vector3.up * 1.4f;
+        var desired = boss.transform.position + new Vector3(1.9f, .65f, 5.4f);
+        var defaultDelta = desired - focus;
+        Assert.IsTrue(bounds.IntersectRay(new Ray(focus, defaultDelta.normalized), out float defaultEntry) && defaultEntry < defaultDelta.magnitude,
+            "The original entrance camera must genuinely look through the visible perimeter column.");
+        director.enabled = true;
+        director.PlayEntrance();
+        yield return Until(() => director.Elapsed >= .15f);
+        yield return null;
+        AssertCameraSightlineClear(focus);
+        var actualDelta = Camera.main.transform.position - focus;
+        bounds.Expand(.54f);
+        Assert.IsFalse(bounds.IntersectRay(new Ray(focus, actualDelta.normalized), out float actualEntry) && actualEntry < actualDelta.magnitude,
+            "A decorative column must not hide an entrance shot just because it has no collider.");
+        director.SkipActiveCinematic();
+        Assert.AreEqual(1, Time.timeScale);
+        Assert.IsFalse(cameraRig.CinematicOverrideActive || player.IsCinematicLocked || boss.CinematicPaused);
+    }
+
+    bool IsActorCollider(Collider collider) => collider.transform.IsChildOf(boss.transform) || collider.transform.IsChildOf(player.transform);
+
+    void AssertCameraSightlineClear(Vector3 focus)
+    {
+        var camera = Camera.main;
+        var delta = camera.transform.position - focus;
+        Assert.Greater(delta.magnitude, .05f);
+        foreach (var hit in Physics.SphereCastAll(focus, .27f, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            if (!IsActorCollider(hit.collider))
+                Assert.Fail($"Cinematic sightline blocked by {hit.collider.name} at {hit.distance:F3}m; focus={focus}, camera={camera.transform.position}.");
+        Assert.GreaterOrEqual(camera.transform.position.y, GameObject.Find("Ground").GetComponent<Collider>().bounds.max.y + .45f - .01f);
+    }
+
+    void AssertActorVisible(Vector3 point)
+    {
+        var camera = Camera.main;
+        var viewport = camera.WorldToViewportPoint(point);
+        Assert.Greater(viewport.z, camera.nearClipPlane);
+        Assert.That(viewport.x, Is.InRange(.02f, .98f));
+        Assert.That(viewport.y, Is.InRange(.02f, .98f));
+        var delta = camera.transform.position - point;
+        foreach (var hit in Physics.RaycastAll(point, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            if (!IsActorCollider(hit.collider)) Assert.Fail("A world obstacle hides a grab actor: " + hit.collider.name);
     }
 
     [UnityTest]
@@ -321,7 +491,7 @@ public sealed class BossGrabAttackPlayModeTests
 
     void Capture(string name, Vector3? position = null, Vector3? focus = null)
     {
-        if (!Capturing) return;
+        if (name == "Grab_NearPillar_Unobstructed" ? !CapturingPillar : !Capturing) return;
         var camera = Camera.main;
         Assert.IsNotNull(camera);
         Vector3 oldPosition = camera.transform.position;

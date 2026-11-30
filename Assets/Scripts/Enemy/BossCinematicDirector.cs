@@ -76,7 +76,10 @@ public sealed class BossCinematicDirector : MonoBehaviour
     Vector3 grabStartPosition, grabHoldPosition, grabApex, grabLanding;
     float grabFloorY, grabRootHeight;
     float grabImpactUntil;
+    float grabSideSign = 1f;
     bool grabThrowStarted;
+    RaycastHit[] cameraHits = new RaycastHit[32];
+    Renderer[] decorativeCameraPillars;
 
     sealed class ContactSkin
     {
@@ -387,6 +390,11 @@ public sealed class BossCinematicDirector : MonoBehaviour
         grabLanding.y = ArenaFloorY(grabLanding) + grabRootHeight;
         grabApex = Vector3.Lerp(grabHoldPosition, grabLanding, .65f);
         grabApex.y = grabFloorY + grabRootHeight + 3.8f;
+        var side = Vector3.Cross(Vector3.up, shotForward);
+        // Pick once for the whole sequence, considering both its close and wide shots.
+        float positiveClearance = GrabSideClearance(side);
+        float negativeClearance = GrabSideClearance(-side);
+        grabSideSign = negativeClearance > positiveClearance ? -1f : 1f;
 
         player.SetGrabbedState(true);
         if (grabBody) grabBody.enabled = false;
@@ -443,7 +451,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
         }
         Bars(Mathf.Min(t / .15f, (2.45f - t) / .3f) * .8f);
         player.transform.rotation = Quaternion.LookRotation(-shotForward, Vector3.up);
-        var side = Vector3.Cross(Vector3.up, shotForward);
+        var side = Vector3.Cross(Vector3.up, shotForward) * grabSideSign;
         if (t < .55f)
         {
             player.transform.position = Vector3.Lerp(grabStartPosition, grabHoldPosition, Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .22f)));
@@ -480,17 +488,31 @@ public sealed class BossCinematicDirector : MonoBehaviour
         if (followCamera)
         {
             float wide = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - .55f) / .50f));
-            var center = boss.transform.position;
-            var cameraPosition = center + shotForward * Mathf.Lerp(4.7f, 7.4f, wide) + side * Mathf.Lerp(3.4f, 4.8f, wide) +
-                Vector3.up * Mathf.Lerp(.70f, 2.0f, wide);
+            var cameraPosition = GrabCameraPosition(wide, side);
             // ThirdPersonCamera deliberately bypasses its normal shake while overridden.
             // Keep the three contact beats visible in this owned cinematic camera too.
             float shake = Mathf.Clamp01((grabImpactUntil - Time.unscaledTime) / .12f) * .065f;
             cameraPosition += (side * Mathf.Sin(Time.unscaledTime * 105) + Vector3.up * Mathf.Sin(Time.unscaledTime * 83)) * shake;
-            var focus = Vector3.Lerp(center + Vector3.up * 1.55f, (center + player.transform.position) * .5f + Vector3.up * .65f, wide);
+            var focus = GrabCameraFocus(player.transform.position, wide);
             Frame(cameraPosition, focus, Mathf.Lerp(49, 57, wide));
         }
         if (t >= 2.45f) Finish(false);
+    }
+
+    Vector3 GrabCameraPosition(float wide, Vector3 side) => boss.transform.position +
+        shotForward * Mathf.Lerp(4.7f, 7.4f, wide) + side * Mathf.Lerp(3.4f, 4.8f, wide) +
+        Vector3.up * Mathf.Lerp(.70f, 2.0f, wide);
+
+    Vector3 GrabCameraFocus(Vector3 victimPosition, float wide) => Vector3.Lerp(
+        boss.transform.position + Vector3.up * 1.55f,
+        (boss.transform.position + victimPosition) * .5f + Vector3.up * .65f, wide);
+
+    float GrabSideClearance(Vector3 side)
+    {
+        float hold = CameraClearanceFraction(GrabCameraFocus(grabHoldPosition, 0), GrabCameraPosition(0, side));
+        float wide = CameraClearanceFraction(GrabCameraFocus(grabApex, 1), GrabCameraPosition(1, side));
+        // Normalizing prevents the longer wide shot from masking a blocked close shot.
+        return Mathf.Min(hold, wide);
     }
 
     internal Vector3 GrabVictimChest
@@ -554,7 +576,9 @@ public sealed class BossCinematicDirector : MonoBehaviour
             var landing = player.transform.position;
             landing.x = Mathf.Clamp(landing.x, -10.2f, 10.2f);
             landing.z = Mathf.Clamp(landing.z, -10.2f, 10.2f);
-            landing.y = ArenaFloorY(landing) + grabRootHeight;
+            // This flat arena floor was sampled when the grab began. Scene unload
+            // can deactivate Ground before OnDisable, so cleanup must not search it.
+            landing.y = grabFloorY + grabRootHeight;
             if (grabBody) grabBody.enabled = false;
             player.transform.position = landing;
             if (grabVictimAnimator) grabVictimAnimator.updateMode = priorVictimUpdateMode;
@@ -619,7 +643,94 @@ public sealed class BossCinematicDirector : MonoBehaviour
 
     void Frame(Vector3 position, Vector3 focus, float fov, float roll = 0)
     {
-        followCamera.SetCinematicOverride(true, position, Quaternion.LookRotation(focus - position), fov, roll);
+        var desiredDirection = focus - position;
+        position = ResolveUnobstructedCamera(focus, position);
+        var direction = focus - position;
+        if (direction.sqrMagnitude < .000001f) direction = desiredDirection;
+        var rotation = direction.sqrMagnitude > .000001f ? Quaternion.LookRotation(direction) : Quaternion.identity;
+        followCamera.SetCinematicOverride(true, position, rotation, fov, roll);
+    }
+
+    Vector3 CameraAboveFloor(Vector3 position)
+    {
+        position.y = Mathf.Max(position.y, ArenaFloorY(position) + .45f);
+        return position;
+    }
+
+    float CameraClearanceFraction(Vector3 focus, Vector3 desiredPos)
+    {
+        desiredPos = CameraAboveFloor(desiredPos);
+        float distance = Vector3.Distance(focus, desiredPos);
+        return distance < .05f ? 1f : CameraClearance(focus, desiredPos) / distance;
+    }
+
+    float CameraClearance(Vector3 focus, Vector3 desiredPos)
+    {
+        var delta = desiredPos - focus;
+        float distance = delta.magnitude;
+        if (distance < .05f) return distance;
+        var direction = delta / distance;
+        int count;
+        // NonAlloc results are unordered and may omit the nearest hit when full.
+        // Grow/recast only on saturation; subsequent frames reuse the larger buffer.
+        while (true)
+        {
+            count = Physics.SphereCastNonAlloc(focus, .28f, direction, cameraHits, distance, ~0, QueryTriggerInteraction.Ignore);
+            if (count < cameraHits.Length) break;
+            Array.Resize(ref cameraHits, cameraHits.Length * 2);
+        }
+        float nearest = distance;
+        for (int i = 0; i < count; i++)
+        {
+            var collider = cameraHits[i].collider;
+            if (!collider || boss && collider.transform.IsChildOf(boss.transform) ||
+                player && collider.transform.IsChildOf(player.transform)) continue;
+            nearest = Mathf.Min(nearest, cameraHits[i].distance);
+        }
+        CacheDecorativeCameraPillars();
+        var ray = new Ray(focus, direction);
+        foreach (var pillar in decorativeCameraPillars)
+        {
+            if (!pillar || !pillar.enabled || !pillar.gameObject.activeInHierarchy) continue;
+            // These six static perimeter columns are visual props without colliders.
+            // Conservatively expand their bounds by the same camera sphere radius.
+            var bounds = pillar.bounds;
+            bounds.Expand(.56f);
+            if (bounds.Contains(focus)) nearest = 0;
+            else if (bounds.IntersectRay(ray, out float hitDistance)) nearest = Mathf.Min(nearest, hitDistance);
+        }
+        return nearest;
+    }
+
+    void CacheDecorativeCameraPillars()
+    {
+        if (decorativeCameraPillars != null) return;
+        var sanctuary = GameObject.Find("KayKit Volcanic Sanctuary");
+        var pillars = new List<Renderer>();
+        if (sanctuary && sanctuary.scene == gameObject.scene)
+            foreach (Transform child in sanctuary.transform)
+                if (child.name.StartsWith("Pillar_", StringComparison.Ordinal) ||
+                    child.name.StartsWith("Sanctuary decorated pillar ", StringComparison.Ordinal))
+                    pillars.AddRange(child.GetComponentsInChildren<Renderer>(true));
+        decorativeCameraPillars = pillars.ToArray();
+    }
+
+    Vector3 ResolveUnobstructedCamera(Vector3 focus, Vector3 desiredPos)
+    {
+        // Clamp before casting so lifting the camera cannot change a tested sightline.
+        // Cinematic focus points are above this same flat arena floor.
+        desiredPos = CameraAboveFloor(desiredPos);
+        var delta = desiredPos - focus;
+        float distance = delta.magnitude;
+        if (distance < .05f) return desiredPos;
+        float clearance = CameraClearance(focus, desiredPos);
+        if (clearance < distance)
+        {
+            // Keep the .35m safety margin even when a close obstacle leaves less than
+            // the preferred 1.65m framing distance. That minimum must not cross a wall.
+            desiredPos = focus + delta / distance * Mathf.Max(0f, clearance - .35f);
+        }
+        return desiredPos;
     }
 
     void Bars(float amount)
