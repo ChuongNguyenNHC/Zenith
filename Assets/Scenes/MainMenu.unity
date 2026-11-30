@@ -752,7 +752,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ZENITH  //  v0.1 PROTOTYPE
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9ad803e3f887ff942b743ebd77cd3fdd, type: 2}
   m_sharedMaterial: {fileID: -71688496400143732, guid: 9ad803e3f887ff942b743ebd77cd3fdd, type: 2}

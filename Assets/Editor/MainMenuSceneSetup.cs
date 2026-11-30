@@ -373,12 +373,6 @@ public static class MainMenuSceneSetup
         }
         c.play=Nav("play",-28); c.options=Nav("settings",-124); c.quit=Nav("quit",-220);
 
-        var version=Text("ZENITH  //  v0.1 PROTOTYPE",nav,16,false,false);
-        Place(version.rectTransform,-12,-462,420,30);
-        version.alignment=TextAlignmentOptions.MidlineLeft;
-        version.color=new Color32(142,136,126,195);
-        version.characterSpacing=2.5f;
-
         c.settings=Instance("SettingsPanel",root).GetComponent<SettingsPanelController>(); c.settings.gameObject.SetActive(false);
         var fade=Rect("Fade",root); Fill(fade); Image(fade,null,true).color=Color.black;
         c.fade=fade.gameObject.AddComponent<CanvasGroup>(); c.fade.alpha=0; c.fade.blocksRaycasts=false;
