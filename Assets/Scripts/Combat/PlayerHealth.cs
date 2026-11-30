@@ -15,4 +15,10 @@ public sealed class PlayerHealth : MonoBehaviour
         OnHealthChanged?.Invoke(HP);
         if (IsDead) OnDied?.Invoke();
     }
+    public void Heal(float amount)
+    {
+        if (IsDead || amount <= 0) return;
+        HP = Mathf.Min(Maximum, HP + amount);
+        OnHealthChanged?.Invoke(HP);
+    }
 }

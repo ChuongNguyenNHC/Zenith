@@ -72,6 +72,11 @@ public class PauseMenuController : MonoBehaviour
         if (!escapeRequested) return;
         escapeRequested = false;
         if (KeybindRebindService.Listening || KeybindRebindService.EndFrame == Time.frameCount) return;
+        if (!paused && PlayerController.IsInventoryOpenAny)
+        {
+            PlayerController.CloseActiveInventory();
+            return;
+        }
         if (!paused) Pause();
         else if (settings.gameObject.activeSelf) settings.Close();
         else Resume();
