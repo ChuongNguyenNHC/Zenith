@@ -166,7 +166,7 @@ public class ThirdPersonCamera : MonoBehaviour
             if (cam) cam.fieldOfView = cinematicFov;
             return;
         }
-        if (target == null || PauseMenuController.IsPaused) return;
+        if (target == null || PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen) return;
 
         if (lockOnTarget != null && !lockOnTarget.gameObject.activeInHierarchy)
         {

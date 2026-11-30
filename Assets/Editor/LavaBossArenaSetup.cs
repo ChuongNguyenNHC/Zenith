@@ -96,6 +96,7 @@ public static class LavaBossArenaSetup
         scene = EditorSceneManager.OpenScene("Assets/ZenithUnity.unity");
         if (!EditorSceneManager.SaveScene(scene, Arena, true)) throw new IOException(Arena);
         scene = EditorSceneManager.OpenScene(Arena);
+        StripMasterNpcObjects(scene);
         foreach (var e in Object.FindObjectsByType<DummyEnemy>()) Object.DestroyImmediate(e.gameObject);
         foreach (var e in Object.FindObjectsByType<SparringEnemy>()) Object.DestroyImmediate(e.gameObject);
         var oldHud = Object.FindAnyObjectByType<ShowcaseHUD>();
@@ -126,6 +127,31 @@ public static class LavaBossArenaSetup
         EditorBuildSettings.scenes = scenes.ToArray();
         AssetDatabase.SaveAssets();
         Debug.Log("Zenith lava arena ready");
+    }
+
+    static void StripMasterNpcObjects(UnityEngine.SceneManagement.Scene scene)
+    {
+        var targets = new HashSet<GameObject>();
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            foreach (var npc in root.GetComponentsInChildren<MasterNpcInteractable>(true)) targets.Add(npc.gameObject);
+            foreach (var dialogue in root.GetComponentsInChildren<MasterNpcDialogueUI>(true)) targets.Add(dialogue.gameObject);
+            foreach (var upgrade in root.GetComponentsInChildren<AccessoryUpgradeUI>(true)) targets.Add(upgrade.gameObject);
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == "SuFu" || child.name == "RiggedSuFu") targets.Add(child.gameObject);
+        }
+        // Each SuFu component owns its UI beneath the same transform. Remove that owner
+        // only from the arena copy, including inactive descendants, before any runtime UI is built.
+        int removed = 0;
+        foreach (var target in targets)
+        {
+            if (!target) continue; // An ancestor target may already have removed this descendant.
+            if (target.GetComponentInChildren<PlayerController>(true))
+                throw new InvalidOperationException("Cannot strip a Master NPC sharing the player hierarchy: " + target.name);
+            Object.DestroyImmediate(target);
+            removed++;
+        }
+        Debug.Log($"Removed {removed} Master NPC owners from the arena copy.");
     }
 
     static void SetupCinematics(LavaBossController boss, PlayerController player)
