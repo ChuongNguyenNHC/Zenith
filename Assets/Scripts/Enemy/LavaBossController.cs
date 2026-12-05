@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController), typeof(BossAudioHooks))]
-public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyAttackSource
+public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyAttackSource, IAccessoryStatusTarget
 {
     public enum Mode { Approach, Windup, Recovery, Awakening, Staggered, Dead, Charging, GrabLunge, GrabCinematic }
     public enum Move { Haymaker, Sweep, Slam, Rush, Mixup, Eruption, Grab }
@@ -151,12 +151,26 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
         if (CinematicPaused || !player || State == Mode.Dead || (health && health.IsDead) || Time.deltaTime <= 0) return;
 
-        float dt = Time.deltaTime;
-        grabCooldownRemaining = Mathf.Max(0f, grabCooldownRemaining - dt);
+        float rawDt = Time.deltaTime;
+        if (tempoSlowTimer > 0f)
+        {
+            tempoSlowTimer = Mathf.Max(0f, tempoSlowTimer - rawDt);
+            if (tempoSlowTimer <= 0f) tempoSlowMultiplier = 1f;
+        }
+        float dt = tempoSlowTimer > 0f ? rawDt * tempoSlowMultiplier : rawDt;
+        grabCooldownRemaining = Mathf.Max(0f, grabCooldownRemaining - rawDt);
         sinceDamage += dt;
         if (sinceDamage > config.regenDelay && State != Mode.Staggered)
         {
             Structure = Mathf.Max(0, Structure - config.structureRegen * dt);
+        }
+        if (tempoSlowTimer > 0f && animator && (State == Mode.Windup || State == Mode.Charging || State == Mode.Approach))
+        {
+            float baseSpd = PhaseTwo ? config.phaseTwoSpeed : 1f;
+            if (animator.speed > baseSpd * tempoSlowMultiplier)
+            {
+                animator.speed = baseSpd * tempoSlowMultiplier;
+            }
         }
 
         timer -= dt;
@@ -654,6 +668,30 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             }
             Play("Hit_F", true);
         }
+    }
+
+    private float tempoSlowTimer;
+    private float tempoSlowMultiplier = 1f;
+    public bool IsTempoSlowed => tempoSlowTimer > 0f;
+    public float TempoSlowMultiplier => tempoSlowTimer > 0f ? tempoSlowMultiplier : 1f;
+
+    public void ApplyBonusStructureDamage(float amount, Vector3 pushDirection)
+    {
+        if (!CanReceiveCombatHit || State == Mode.Staggered || amount <= 0f) return;
+        AddStructure(amount);
+    }
+
+    public void ApplyTempoSlow(float speedMultiplier, float duration)
+    {
+        if (State == Mode.Dead || duration <= 0f) return;
+        tempoSlowMultiplier = Mathf.Clamp(speedMultiplier, 0.25f, 1f);
+        tempoSlowTimer = Mathf.Max(tempoSlowTimer, duration);
+        if (animator && (State == Mode.Windup || State == Mode.Charging || State == Mode.Approach))
+        {
+            float baseSpd = PhaseTwo ? config.phaseTwoSpeed : 1f;
+            animator.speed = Mathf.Min(animator.speed, baseSpd * tempoSlowMultiplier);
+        }
+        TriggerHitFlash(new Color(0.22f, 0.72f, 0.96f), Mathf.Min(0.4f, duration));
     }
 
     public void OpenCounterPunishWindow(float seconds)

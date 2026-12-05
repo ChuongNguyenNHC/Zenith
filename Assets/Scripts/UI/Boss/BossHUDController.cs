@@ -33,7 +33,7 @@ public sealed class BossHUDController : MonoBehaviour
         trailTime+=PauseMenuController.IsPaused ? 0 : Time.unscaledDeltaTime;
         trail.fillAmount=Mathf.Lerp(trailStart,ratio,Mathf.Clamp01(trailTime/.35f));
         hp.fillAmount=ratio; structure.fillAmount=boss.Structure/boss.config.maxStructure;
-        playerHP.fillAmount=health.HP/PlayerHealth.Maximum;
+        playerHP.fillAmount=health.HP/Mathf.Max(1f,health.MaxHP);
         playerStructure.fillAmount=player.Structure/player.MaxStructure;
         remaining-=Time.deltaTime;
         bool ended = boss.State == LavaBossController.Mode.Dead || (health && health.IsDead);

@@ -1,0 +1,996 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// Production Ink & Ember gameplay HUD replacing legacy IMGUI rectangles and yellow text spam:
+/// - Bottom-Left (hidden when BossHUDController owns HP/Structure in LavaBossArena):
+///   sculpted HP bar with delayed gold damage trail & jade heal pulse, Structure bar with near-break tremor,
+///   2 equipped relic medallion sockets showing real accessory artwork, and live active buff timer badges.
+/// - Bottom-Right: Gold Sun-Coin counter (bounces on pickup) + 4 framed Quick-Item icon slots
+///   with press punch/flash and empty crimson shake.
+/// - Top-Center: Enemy Structure bar shown only while locked-on or damaged.
+/// - Top-Left: Subtle corner micro-hint without heavy boxes.
+/// </summary>
+public sealed class ZenithGameplayHUD : MonoBehaviour
+{
+    public static ZenithGameplayHUD Instance { get; private set; }
+
+    [Header("UI Assets (Ink & Ember)")]
+    [SerializeField] private TMP_FontAsset headerFont;
+    [SerializeField] private TMP_FontAsset bodyFont;
+    [SerializeField] private Sprite sunCoinSprite;
+    [SerializeField] private Sprite brushDividerSprite;
+    [SerializeField] private Sprite emberGlowSprite;
+    [SerializeField] private Sprite playerHudFrameSprite;
+    [SerializeField] private Sprite barFillSprite;
+    [SerializeField] private Sprite barDelaySprite;
+    [SerializeField] private Sprite structFillSprite;
+    [SerializeField] private Sprite vignetteSprite;
+
+    // Ink & Ember Design Tokens
+    private static readonly Color InkBg = new Color(0.045f, 0.042f, 0.052f, 0.88f);
+    private static readonly Color SlotBg = new Color(0.075f, 0.070f, 0.084f, 0.92f);
+    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
+    private static readonly Color Soft = new Color(0.76f, 0.73f, 0.69f, 1f);
+    private static readonly Color Ash = new Color(0.52f, 0.50f, 0.46f, 0.85f);
+    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
+    private static readonly Color GoldHot = new Color(1.00f, 0.88f, 0.48f, 1f);
+    private static readonly Color Crimson = new Color(0.80f, 0.17f, 0.13f, 1f);
+    private static readonly Color Vermilion = new Color(0.92f, 0.26f, 0.14f, 1f);
+    private static readonly Color Jade = new Color(0.32f, 0.84f, 0.56f, 1f);
+    private static readonly Color CyanQi = new Color(0.34f, 0.88f, 0.98f, 1f);
+
+    private Canvas rootCanvas;
+    private CanvasGroup rootGroup;
+    private PlayerController player;
+    private bool hasBossHud;
+
+    // Bottom-Left: Vitals
+    private GameObject vitalsRoot;
+    private Image hpTrailFill;
+    private Image hpMainFill;
+    private Image hpHealFlash;
+    private Image hpFrameBorder;
+    private TMP_Text hpValueText;
+    private RectTransform structGroupRt;
+    private Vector2 structBasePos;
+    private Image structFill;
+    private float displayedHpTrail = 1f;
+    private float lastHpRatio = 1f;
+    private float hpTrailDelay;
+    private float healFlashAlpha;
+
+    // Bottom-Left / Right: 2 Equipped Relic Medallions
+    private readonly Image[] relicBorders = new Image[2];
+    private readonly Image[] relicArts = new Image[2];
+    private readonly TMP_Text[] relicLevels = new TMP_Text[2];
+    private readonly GameObject[] relicEmptyMarks = new GameObject[2];
+
+    // Active Buff Timer Badges (Iron Skin, Tiger Shield, Ember Fist, Crit Counter)
+    private sealed class BuffBadge
+    {
+        public GameObject Root;
+        public Image BarFill;
+        public TMP_Text TimeText;
+    }
+    private BuffBadge buffIron;
+    private BuffBadge buffTiger;
+    private BuffBadge buffEmber;
+    private BuffBadge buffCrit;
+
+    // Bottom-Right: Gold & 4 Quick-Item Slots
+    private RectTransform goldGroupRt;
+    private TMP_Text goldText;
+    private int lastGoldSeen = -1;
+    private float goldBounceTimer;
+
+    private readonly RectTransform[] itemSlotRts = new RectTransform[4];
+    private readonly Vector2[] itemSlotBasePos = new Vector2[4];
+    private readonly Image[] itemSlotBorders = new Image[4];
+    private readonly Image[] itemSlotFlashes = new Image[4];
+    private readonly CanvasGroup[] itemSlotIconGroups = new CanvasGroup[4];
+    private readonly TMP_Text[] itemKeyTexts = new TMP_Text[4];
+    private readonly TMP_Text[] itemCountTexts = new TMP_Text[4];
+    private readonly float[] itemPunchTimers = new float[4];
+    private readonly float[] itemShakeTimers = new float[4];
+
+    // Top-Left: Subtle corner hint
+    private TMP_Text cornerHintText;
+
+    // Top-Center: Enemy Structure (only when sparring / locked-on)
+    private CanvasGroup enemyStructGroup;
+    private Image enemyStructFill;
+    private TMP_Text enemyStructName;
+
+    // Subtle fullscreen diegetic edge lens breath on consumables
+    private Image lensPulseImage;
+    private Color lensPulseColor;
+    private float lensPulseAlpha;
+    private float lensPulseFadeSpeed = 1.6f;
+
+    // Brief calligraphy seal ONLY on Guard Break
+    private CanvasGroup breakCalloutGroup;
+    private RectTransform breakCalloutRt;
+    private float breakCalloutTimer;
+
+    // Cached visual state for PlayMode verification
+    public bool IsCanvasActive => rootCanvas != null && rootCanvas.gameObject.activeInHierarchy;
+    public int QuickSlotCount => itemSlotRts.Length;
+    public int RelicSocketCount => relicBorders.Length;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void RegisterSceneAutoSpawn()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+        TryAutoSpawnForActiveScene();
+    }
+
+    private static void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        TryAutoSpawnForActiveScene();
+    }
+
+    private static void TryAutoSpawnForActiveScene()
+    {
+        if (Instance != null) return;
+        if (FindAnyObjectByType<ZenithGameplayHUD>(FindObjectsInactive.Include) != null) return;
+        if (FindAnyObjectByType<PlayerController>() == null) return;
+
+        var go = new GameObject("ZenithGameplayHUD_Auto");
+        go.AddComponent<ZenithGameplayHUD>();
+    }
+
+    public void ConfigureAssets(
+        TMP_FontAsset header,
+        TMP_FontAsset body,
+        Sprite sunCoin,
+        Sprite brushDivider,
+        Sprite emberGlow,
+        Sprite playerFrame,
+        Sprite barFill,
+        Sprite barDelay,
+        Sprite structBar,
+        Sprite vignette = null)
+    {
+        headerFont = header;
+        bodyFont = body;
+        sunCoinSprite = sunCoin;
+        brushDividerSprite = brushDivider;
+        emberGlowSprite = emberGlow;
+        playerHudFrameSprite = playerFrame;
+        barFillSprite = barFill;
+        barDelaySprite = barDelay;
+        structFillSprite = structBar;
+        if (vignette != null) vignetteSprite = vignette;
+    }
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        hasBossHud = FindAnyObjectByType<BossHUDController>() != null;
+        EnsureCanvas();
+    }
+
+    private void OnEnable()
+    {
+        PlayerInventoryService.OnInventoryChanged += RefreshInventoryVisuals;
+        GameSettingsService.OnSettingsChanged += RefreshKeybindLabels;
+        BindPlayer();
+        RefreshInventoryVisuals();
+        RefreshKeybindLabels();
+    }
+
+    private void OnDisable()
+    {
+        PlayerInventoryService.OnInventoryChanged -= RefreshInventoryVisuals;
+        GameSettingsService.OnSettingsChanged -= RefreshKeybindLabels;
+        UnbindPlayer();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    private void BindPlayer()
+    {
+        var found = FindAnyObjectByType<PlayerController>();
+        if (found == player) return;
+        UnbindPlayer();
+        player = found;
+        if (player != null)
+        {
+            player.OnItemUsedVisual += HandleItemUsedVisual;
+            player.OnHealedVisual += HandleHealedVisual;
+            player.OnSkillsCooldownResetVisual += HandleCooldownResetVisual;
+            player.OnGuardBrokenVisual += HandleGuardBrokenVisual;
+            player.OnParryVisual += HandleParryVisual;
+            player.OnPerfectAvoidVisual += HandlePerfectAvoidVisual;
+            player.CritCounterLanded += HandleCritCounterVisual;
+        }
+    }
+
+    private void UnbindPlayer()
+    {
+        if (player == null) return;
+        player.OnItemUsedVisual -= HandleItemUsedVisual;
+        player.OnHealedVisual -= HandleHealedVisual;
+        player.OnSkillsCooldownResetVisual -= HandleCooldownResetVisual;
+        player.OnGuardBrokenVisual -= HandleGuardBrokenVisual;
+        player.OnParryVisual -= HandleParryVisual;
+        player.OnPerfectAvoidVisual -= HandlePerfectAvoidVisual;
+        player.CritCounterLanded -= HandleCritCounterVisual;
+        player = null;
+    }
+
+    private void HandleItemUsedVisual(int slotIndex, bool succeeded)
+    {
+        if (slotIndex < 0 || slotIndex >= 4) return;
+        if (succeeded)
+        {
+            itemPunchTimers[slotIndex] = 0.28f;
+            if (itemSlotFlashes[slotIndex] != null)
+            {
+                Color c = ItemIconRenderer.GetConsumableAccent(slotIndex);
+                itemSlotFlashes[slotIndex].color = new Color(c.r, c.g, c.b, 0.72f);
+            }
+        }
+        else
+        {
+            itemShakeTimers[slotIndex] = 0.30f;
+            if (itemSlotFlashes[slotIndex] != null)
+            {
+                itemSlotFlashes[slotIndex].color = new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.58f);
+            }
+        }
+        RefreshInventoryVisuals();
+    }
+
+    private void HandleHealedVisual(float amount)
+    {
+        healFlashAlpha = 0.85f;
+        TriggerLensPulse(Jade, 0.28f, 0.55f);
+    }
+
+    private void HandleCooldownResetVisual()
+    {
+        TriggerLensPulse(CyanQi, 0.26f, 0.85f);
+        for (int i = 0; i < 4; i++)
+        {
+            if (itemSlotFlashes[i] != null)
+            {
+                itemSlotFlashes[i].color = new Color(CyanQi.r, CyanQi.g, CyanQi.b, 0.35f);
+            }
+        }
+    }
+
+    private void TriggerLensPulse(Color col, float peakAlpha, float fadeSpeed)
+    {
+        lensPulseColor = col;
+        lensPulseAlpha = Mathf.Max(lensPulseAlpha, peakAlpha);
+        lensPulseFadeSpeed = fadeSpeed;
+    }
+
+    private void HandleGuardBrokenVisual()
+    {
+        breakCalloutTimer = 1.15f;
+        TriggerLensPulse(Crimson, 0.44f, 0.95f);
+    }
+
+    private void HandleParryVisual()
+    {
+        TriggerLensPulse(GoldHot, 0.22f, 2.2f);
+    }
+
+    private void HandlePerfectAvoidVisual()
+    {
+        TriggerLensPulse(CyanQi, 0.20f, 1.8f);
+    }
+
+    private void HandleCritCounterVisual()
+    {
+        TriggerLensPulse(Vermilion, 0.34f, 1.5f);
+    }
+
+    private void Update()
+    {
+        if (player == null) BindPlayer();
+        if (rootGroup == null) return;
+
+        bool hidden = player == null ||
+            PauseMenuController.IsPaused ||
+            MasterNpcDialogueUI.IsOpen ||
+            AccessoryUpgradeUI.IsOpen ||
+            PlayerController.IsInventoryOpenAny ||
+            (player.Health != null && player.Health.IsDead);
+
+        rootGroup.alpha = Mathf.MoveTowards(rootGroup.alpha, hidden ? 0f : 1f, Time.unscaledDeltaTime * 10f);
+        if (player == null || hidden) return;
+
+        float dt = Time.deltaTime;
+        UpdateVitals(dt);
+        UpdateBuffBadges();
+        UpdateSlotAnimations(Time.unscaledDeltaTime);
+        UpdateEnemyStructure(dt);
+        UpdateBreakCallout(dt);
+        UpdateLensPulse(Time.unscaledDeltaTime);
+    }
+
+    private void UpdateLensPulse(float udt)
+    {
+        if (lensPulseImage == null) return;
+        if (lensPulseAlpha > 0f)
+        {
+            lensPulseAlpha = Mathf.MoveTowards(lensPulseAlpha, 0f, udt * lensPulseFadeSpeed);
+        }
+
+        Color targetCol = lensPulseColor;
+        float targetAlpha = lensPulseAlpha;
+
+        // Subtle pulsing hammered-gold edge glow while Iron Skin (Kim Chung Trao) is active
+        if (player != null && player.IsIronSkinActive)
+        {
+            float ironGlow = 0.16f + 0.06f * Mathf.Sin(Time.time * 10f);
+            if (ironGlow > targetAlpha)
+            {
+                targetCol = Gold;
+                targetAlpha = ironGlow;
+            }
+        }
+
+        lensPulseImage.color = new Color(targetCol.r, targetCol.g, targetCol.b, targetAlpha);
+    }
+
+    private void UpdateVitals(float dt)
+    {
+        if (hasBossHud || vitalsRoot == null) return;
+
+        PlayerHealth ph = player.Health;
+        if (ph != null)
+        {
+            float ratio = ph.MaxHP > 0.01f ? Mathf.Clamp01(ph.HP / ph.MaxHP) : 1f;
+            if (ratio < lastHpRatio - 0.001f)
+            {
+                hpTrailDelay = 0.28f;
+            }
+            else if (ratio > lastHpRatio + 0.001f)
+            {
+                displayedHpTrail = ratio;
+                healFlashAlpha = Mathf.Max(healFlashAlpha, 0.55f);
+            }
+            lastHpRatio = ratio;
+
+            if (hpTrailDelay > 0f) hpTrailDelay -= dt;
+            else displayedHpTrail = Mathf.MoveTowards(displayedHpTrail, ratio, dt * 0.85f);
+
+            hpMainFill.fillAmount = ratio;
+            hpTrailFill.fillAmount = Mathf.Max(ratio, displayedHpTrail);
+            hpMainFill.color = Color.Lerp(Vermilion, Crimson, ratio);
+
+            if (healFlashAlpha > 0f)
+            {
+                healFlashAlpha = Mathf.MoveTowards(healFlashAlpha, 0f, dt * 1.9f);
+                hpHealFlash.color = new Color(Jade.r, Jade.g, Jade.b, healFlashAlpha);
+            }
+
+            float bonusHp = ph.MaxHP - PlayerHealth.Maximum;
+            hpFrameBorder.color = bonusHp > 0.5f ? new Color(Jade.r, Jade.g, Jade.b, 0.72f) : new Color(Gold.r, Gold.g, Gold.b, 0.55f);
+            hpValueText.text = bonusHp > 0.5f
+                ? $"{Mathf.RoundToInt(ph.HP)}<color=#D4CEC3>/{Mathf.RoundToInt(ph.MaxHP)}</color>  <size=12><color=#52D68E>+{Mathf.RoundToInt(bonusHp)}</color></size>"
+                : $"{Mathf.RoundToInt(ph.HP)}<color=#D4CEC3>/{Mathf.RoundToInt(ph.MaxHP)}</color>";
+        }
+
+        float sNorm = player.StructureNormalized;
+        structFill.fillAmount = sNorm;
+        structFill.color = Color.Lerp(Gold, Vermilion, Mathf.Clamp01(sNorm * 1.15f));
+        if (sNorm > 0.72f)
+        {
+            float jitter = (sNorm - 0.72f) * 8f;
+            structGroupRt.anchoredPosition = structBasePos + new Vector2(Mathf.Sin(Time.time * 62f) * jitter, 0f);
+        }
+        else
+        {
+            structGroupRt.anchoredPosition = structBasePos;
+        }
+    }
+
+    private void UpdateBuffBadges()
+    {
+        SetBuff(buffIron, player.IsIronSkinActive, player.IronSkinRemaining, PlayerController.IronSkinDuration);
+        SetBuff(buffTiger, player.IsTigerShieldActive, player.TigerShieldRemaining, PlayerController.TigerShieldDuration);
+        SetBuff(buffEmber, player.HasEmberParryCounterBuff, player.EmberCounterRemaining, PlayerController.EmberCounterDuration);
+        SetBuff(buffCrit, player.HasCritCounterBuff, player.CritCounterRemaining, 1.6f);
+    }
+
+    private static void SetBuff(BuffBadge badge, bool active, float rem, float max)
+    {
+        if (badge == null) return;
+        if (badge.Root.activeSelf != active) badge.Root.SetActive(active);
+        if (!active) return;
+        badge.BarFill.fillAmount = Mathf.Clamp01(rem / Mathf.Max(0.01f, max));
+        badge.TimeText.text = $"{rem:0.0}s";
+    }
+
+    private void UpdateSlotAnimations(float udt)
+    {
+        if (goldBounceTimer > 0f && goldGroupRt != null)
+        {
+            goldBounceTimer = Mathf.Max(0f, goldBounceTimer - udt);
+            float n = goldBounceTimer / 0.30f;
+            goldGroupRt.localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.16f);
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            if (itemSlotRts[i] == null) continue;
+            if (itemPunchTimers[i] > 0f)
+            {
+                itemPunchTimers[i] = Mathf.Max(0f, itemPunchTimers[i] - udt);
+                float n = itemPunchTimers[i] / 0.28f;
+                itemSlotRts[i].localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.16f);
+            }
+            else
+            {
+                itemSlotRts[i].localScale = Vector3.one;
+            }
+
+            if (itemShakeTimers[i] > 0f)
+            {
+                itemShakeTimers[i] = Mathf.Max(0f, itemShakeTimers[i] - udt);
+                float n = itemShakeTimers[i] / 0.30f;
+                float dx = Mathf.Sin(n * Mathf.PI * 5f) * 6.5f * n;
+                itemSlotRts[i].anchoredPosition = itemSlotBasePos[i] + new Vector2(dx, 0f);
+            }
+            else
+            {
+                itemSlotRts[i].anchoredPosition = itemSlotBasePos[i];
+            }
+
+            if (itemSlotFlashes[i] != null && itemSlotFlashes[i].color.a > 0.005f)
+            {
+                Color c = itemSlotFlashes[i].color;
+                c.a = Mathf.MoveTowards(c.a, 0f, udt * 2.4f);
+                itemSlotFlashes[i].color = c;
+            }
+        }
+    }
+
+    private void UpdateEnemyStructure(float dt)
+    {
+        if (hasBossHud || enemyStructGroup == null) return;
+        SparringEnemy enemy = null;
+        if (player.LockedTarget != null) enemy = player.LockedTarget.GetComponent<SparringEnemy>();
+        if (enemy == null && player.TargetEnemy != null) enemy = player.TargetEnemy.GetComponent<SparringEnemy>();
+
+        bool show = enemy != null && (player.IsLockedOn || enemy.StructureNormalized > 0.01f);
+        enemyStructGroup.alpha = Mathf.MoveTowards(enemyStructGroup.alpha, show ? 1f : 0f, dt * 7f);
+        if (enemy != null && enemyStructGroup.alpha > 0.01f)
+        {
+            enemyStructFill.fillAmount = enemy.StructureNormalized;
+            enemyStructFill.color = Color.Lerp(new Color(0.95f, 0.58f, 0.22f), Vermilion, enemy.StructureNormalized);
+            enemyStructName.text = "MỘC NHÂN TẬP LUYỆN";
+        }
+    }
+
+    private void UpdateBreakCallout(float dt)
+    {
+        if (breakCalloutGroup == null) return;
+        if (breakCalloutTimer <= 0f)
+        {
+            if (breakCalloutGroup.alpha > 0f) breakCalloutGroup.alpha = 0f;
+            return;
+        }
+        breakCalloutTimer = Mathf.Max(0f, breakCalloutTimer - dt);
+        float n = 1f - (breakCalloutTimer / 1.15f);
+        float alpha = n < 0.14f ? (n / 0.14f) : (n > 0.65f ? (1f - (n - 0.65f) / 0.35f) : 1f);
+        breakCalloutGroup.alpha = Mathf.Clamp01(alpha);
+        float sc = n < 0.18f ? Mathf.Lerp(1.28f, 1.0f, n / 0.18f) : 1.0f;
+        breakCalloutRt.localScale = Vector3.one * sc;
+    }
+
+    public void RefreshInventoryVisuals()
+    {
+        if (rootCanvas == null) return;
+
+        int curGold = PlayerInventoryService.Gold;
+        if (goldText != null) goldText.text = $"{curGold:N0}";
+        if (lastGoldSeen >= 0 && curGold > lastGoldSeen) goldBounceTimer = 0.30f;
+        lastGoldSeen = curGold;
+
+        // 4 Quick-Item slots
+        for (int i = 0; i < 4; i++)
+        {
+            var slot = PlayerInventoryService.GetConsumable(i);
+            bool hasAny = slot.Count > 0;
+            Color accent = ItemIconRenderer.GetConsumableAccent(i);
+            if (itemCountTexts[i] != null)
+            {
+                itemCountTexts[i].text = slot.Count.ToString();
+                itemCountTexts[i].color = hasAny ? Bone : new Color(0.55f, 0.32f, 0.30f, 0.9f);
+            }
+            if (itemSlotBorders[i] != null)
+            {
+                itemSlotBorders[i].color = hasAny
+                    ? new Color(accent.r, accent.g, accent.b, 0.78f)
+                    : new Color(1f, 1f, 1f, 0.12f);
+            }
+            if (itemSlotIconGroups[i] != null)
+            {
+                itemSlotIconGroups[i].alpha = hasAny ? 1f : 0.28f;
+            }
+        }
+
+        // 2 Equipped Relic Medallions
+        var equipped = new List<AccessoryUpgradeUI.AccessoryEntry>(2);
+        var all = PlayerInventoryService.Accessories;
+        for (int i = 0; i < all.Count && equipped.Count < 2; i++)
+        {
+            if (all[i].isOwned && all[i].isEquipped) equipped.Add(all[i]);
+        }
+        for (int s = 0; s < 2; s++)
+        {
+            if (relicBorders[s] == null) continue;
+            if (s < equipped.Count)
+            {
+                var acc = equipped[s];
+                Sprite art = acc.artwork != null ? acc.artwork : acc.icon;
+                relicBorders[s].color = acc.level >= 6 ? Vermilion : Gold;
+                relicArts[s].gameObject.SetActive(art != null);
+                if (art != null) relicArts[s].sprite = art;
+                relicLevels[s].gameObject.SetActive(true);
+                relicLevels[s].text = $"+{acc.level}";
+                relicEmptyMarks[s].SetActive(art == null);
+            }
+            else
+            {
+                relicBorders[s].color = new Color(1f, 1f, 1f, 0.16f);
+                relicArts[s].gameObject.SetActive(false);
+                relicLevels[s].gameObject.SetActive(false);
+                relicEmptyMarks[s].SetActive(true);
+            }
+        }
+    }
+
+    private void RefreshKeybindLabels()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            if (itemKeyTexts[i] == null) continue;
+            itemKeyTexts[i].text = KeybindRebindService.GetDisplayLabel($"Item{i + 1}", (i + 1).ToString());
+        }
+        if (cornerHintText != null)
+        {
+            string inv = KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
+            cornerHintText.text = $"<color=#E5A93C>{inv}</color> Hành trang   ·   <color=#E5A93C>F1</color> Điều khiển   ·   <color=#B5AEA4>Esc</color> Menu";
+        }
+    }
+
+    // =====================================================================
+    // Ink & Ember Canvas Construction
+    // =====================================================================
+    private void EnsureCanvas()
+    {
+        if (rootCanvas != null) return;
+
+        var cGo = new GameObject("GameplayHudCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+        cGo.transform.SetParent(transform, false);
+        rootCanvas = cGo.GetComponent<Canvas>();
+        rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        rootCanvas.sortingOrder = 40;
+
+        var scaler = cGo.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        rootGroup = cGo.GetComponent<CanvasGroup>();
+        rootGroup.interactable = false;
+        rootGroup.blocksRaycasts = false;
+        var rootRt = cGo.GetComponent<RectTransform>();
+
+        // Diegetic outer-edge vignette breath (behind HUD bars, 0% center obstruction)
+        lensPulseImage = MakeImg(rootRt, "LensBreathVignette", new Color(1f, 1f, 1f, 0f), vignetteSprite);
+        if (vignetteSprite == null)
+        {
+            // Keep completely invisible if sprite not wired rather than tinting center screen
+            lensPulseImage.enabled = false;
+        }
+        Stretch(lensPulseImage.rectTransform);
+
+        if (!hasBossHud)
+        {
+            BuildTopLeftMicroHint(rootRt);
+            BuildTopCenterEnemyStructure(rootRt);
+            BuildBottomLeftVitals(rootRt);
+        }
+        BuildBottomRightQuickItems(rootRt);
+        BuildGuardBreakCallout(rootRt);
+    }
+
+    private void BuildTopLeftMicroHint(RectTransform root)
+    {
+        var pill = MakeImg(root, "CornerHintPill", new Color(0.032f, 0.030f, 0.040f, 0.56f));
+        var pRt = pill.rectTransform;
+        pRt.anchorMin = pRt.anchorMax = new Vector2(0f, 1f);
+        pRt.pivot = new Vector2(0f, 1f);
+        pRt.anchoredPosition = new Vector2(24f, -18f);
+        pRt.sizeDelta = new Vector2(368f, 28f);
+
+        var accent = MakeImg(pRt, "Accent", new Color(Gold.r, Gold.g, Gold.b, 0.72f));
+        accent.rectTransform.anchorMin = new Vector2(0f, 0.16f);
+        accent.rectTransform.anchorMax = new Vector2(0f, 0.84f);
+        accent.rectTransform.pivot = new Vector2(0f, 0.5f);
+        accent.rectTransform.sizeDelta = new Vector2(2f, 0f);
+
+        cornerHintText = MakeTxt(pRt, "CornerHint", bodyFont, 13.2f, new Color(0.93f, 0.90f, 0.85f, 0.92f), TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        cornerHintText.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(cornerHintText.rectTransform, 12f, 0f);
+    }
+
+    private void BuildTopCenterEnemyStructure(RectTransform root)
+    {
+        var go = new GameObject("EnemyStructureBar", typeof(RectTransform), typeof(CanvasGroup));
+        go.transform.SetParent(root, false);
+        enemyStructGroup = go.GetComponent<CanvasGroup>();
+        enemyStructGroup.alpha = 0f;
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -26f);
+        rt.sizeDelta = new Vector2(360f, 38f);
+
+        enemyStructName = MakeTxt(rt, "Name", headerFont != null ? headerFont : bodyFont, 17f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+        enemyStructName.characterSpacing = 3.5f;
+        enemyStructName.rectTransform.anchorMin = new Vector2(0f, 1f);
+        enemyStructName.rectTransform.anchorMax = new Vector2(1f, 1f);
+        enemyStructName.rectTransform.pivot = new Vector2(0.5f, 1f);
+        enemyStructName.rectTransform.sizeDelta = new Vector2(0f, 22f);
+
+        var border = MakeImg(rt, "Frame", new Color(Gold.r, Gold.g, Gold.b, 0.55f));
+        border.rectTransform.anchorMin = new Vector2(0f, 0f);
+        border.rectTransform.anchorMax = new Vector2(1f, 0f);
+        border.rectTransform.pivot = new Vector2(0.5f, 0f);
+        border.rectTransform.sizeDelta = new Vector2(0f, 10f);
+
+        var bg = MakeImg(border.rectTransform, "Bg", InkBg);
+        Stretch(bg.rectTransform, 1.5f, 1.5f);
+
+        enemyStructFill = MakeImg(bg.rectTransform, "Fill", Gold, structFillSprite);
+        enemyStructFill.type = Image.Type.Filled;
+        enemyStructFill.fillMethod = Image.FillMethod.Horizontal;
+        enemyStructFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        enemyStructFill.fillAmount = 0f;
+        Stretch(enemyStructFill.rectTransform);
+    }
+
+    private void BuildBottomLeftVitals(RectTransform root)
+    {
+        vitalsRoot = new GameObject("BottomLeftVitals", typeof(RectTransform));
+        vitalsRoot.transform.SetParent(root, false);
+        var vRt = vitalsRoot.GetComponent<RectTransform>();
+        vRt.anchorMin = vRt.anchorMax = new Vector2(0f, 0f);
+        vRt.pivot = new Vector2(0f, 0f);
+        vRt.anchoredPosition = new Vector2(36f, 30f);
+        vRt.sizeDelta = new Vector2(460f, 130f);
+
+        // Active Buff timer badges row above HP bar
+        var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        buffRow.transform.SetParent(vRt, false);
+        var brRt = buffRow.GetComponent<RectTransform>();
+        brRt.anchorMin = brRt.anchorMax = new Vector2(0f, 0f);
+        brRt.pivot = new Vector2(0f, 0f);
+        brRt.anchoredPosition = new Vector2(114f, 64f);
+        brRt.sizeDelta = new Vector2(540f, 30f);
+        var hlg = buffRow.GetComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 8f;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+
+        buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Gold);
+        buffTiger = CreateBuffBadge(brRt, "BẠCH HỔ", Jade);
+        buffEmber = CreateBuffBadge(brRt, "LIỆT DIỄM", Vermilion);
+        buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", GoldHot);
+
+        // 2 Equipped Relic Medallion Sockets on left of bars
+        BuildRelicSockets(vRt, new Vector2(0f, 2f), 48f, 8f);
+
+        // HP bar
+        hpFrameBorder = MakeImg(vRt, "HpBorder", new Color(Gold.r, Gold.g, Gold.b, 0.55f), playerHudFrameSprite);
+        if (playerHudFrameSprite != null) hpFrameBorder.type = Image.Type.Sliced;
+        var hbRt = hpFrameBorder.rectTransform;
+        hbRt.anchorMin = hbRt.anchorMax = new Vector2(0f, 0f);
+        hbRt.pivot = new Vector2(0f, 0f);
+        hbRt.anchoredPosition = new Vector2(114f, 26f);
+        hbRt.sizeDelta = new Vector2(316f, 20f);
+
+        var hpBg = MakeImg(hbRt, "Bg", InkBg);
+        Stretch(hpBg.rectTransform, 2f, 2f);
+
+        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", Gold, barDelaySprite);
+        hpTrailFill.type = Image.Type.Filled;
+        hpTrailFill.fillMethod = Image.FillMethod.Horizontal;
+        hpTrailFill.fillAmount = 1f;
+        Stretch(hpTrailFill.rectTransform);
+
+        hpMainFill = MakeImg(hpBg.rectTransform, "Fill", Crimson, barFillSprite);
+        hpMainFill.type = Image.Type.Filled;
+        hpMainFill.fillMethod = Image.FillMethod.Horizontal;
+        hpMainFill.fillAmount = 1f;
+        Stretch(hpMainFill.rectTransform);
+
+        hpHealFlash = MakeImg(hpBg.rectTransform, "HealFlash", new Color(Jade.r, Jade.g, Jade.b, 0f));
+        Stretch(hpHealFlash.rectTransform);
+
+        hpValueText = MakeTxt(vRt, "HpVal", bodyFont, 13.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var hvRt = hpValueText.rectTransform;
+        hvRt.anchorMin = hvRt.anchorMax = new Vector2(0f, 0f);
+        hvRt.pivot = new Vector2(0f, 0f);
+        hvRt.anchoredPosition = new Vector2(116f, 47f);
+        hvRt.sizeDelta = new Vector2(200f, 18f);
+
+        // Structure bar underneath HP
+        var sBorder = MakeImg(vRt, "StructBorder", new Color(1f, 1f, 1f, 0.22f));
+        structGroupRt = sBorder.rectTransform;
+        structGroupRt.anchorMin = structGroupRt.anchorMax = new Vector2(0f, 0f);
+        structGroupRt.pivot = new Vector2(0f, 0f);
+        structBasePos = new Vector2(114f, 9f);
+        structGroupRt.anchoredPosition = structBasePos;
+        structGroupRt.sizeDelta = new Vector2(248f, 9f);
+
+        var sBg = MakeImg(structGroupRt, "Bg", InkBg);
+        Stretch(sBg.rectTransform, 1.5f, 1.5f);
+
+        structFill = MakeImg(sBg.rectTransform, "Fill", Gold, structFillSprite);
+        structFill.type = Image.Type.Filled;
+        structFill.fillMethod = Image.FillMethod.Horizontal;
+        structFill.fillAmount = 0f;
+        Stretch(structFill.rectTransform);
+    }
+
+    private void BuildRelicSockets(RectTransform parent, Vector2 origin, float size, float spacing)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var border = MakeImg(parent, $"RelicSocket_{i}", new Color(1f, 1f, 1f, 0.16f));
+            var rt = border.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = origin + new Vector2(i * (size + spacing), 0f);
+            rt.sizeDelta = new Vector2(size, size);
+
+            var bg = MakeImg(rt, "Bg", SlotBg);
+            Stretch(bg.rectTransform, 1.5f, 1.5f);
+
+            var art = MakeImg(bg.rectTransform, "Art", Color.white);
+            art.preserveAspect = true;
+            Stretch(art.rectTransform, 4f, 4f);
+            art.gameObject.SetActive(false);
+
+            // Subtle hollow diamond indicator when socket is empty
+            var empty = MakeImg(bg.rectTransform, "EmptyDia", new Color(1f, 1f, 1f, 0.12f));
+            empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            empty.rectTransform.sizeDelta = new Vector2(12f, 12f);
+            empty.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+            var lv = MakeTxt(bg.rectTransform, "Lv", bodyFont, 10.5f, GoldHot, TextAlignmentOptions.BottomRight, FontStyles.Bold);
+            Stretch(lv.rectTransform, 3f, 2f);
+            lv.gameObject.SetActive(false);
+
+            relicBorders[i] = border;
+            relicArts[i] = art;
+            relicLevels[i] = lv;
+            relicEmptyMarks[i] = empty.gameObject;
+        }
+    }
+
+    private BuffBadge CreateBuffBadge(RectTransform parent, string shortTitle, Color color)
+    {
+        var border = MakeImg(parent, $"Buff_{shortTitle}", new Color(color.r, color.g, color.b, 0.82f));
+        border.rectTransform.sizeDelta = new Vector2(126f, 25f);
+
+        var bg = MakeImg(border.rectTransform, "Bg", InkBg);
+        Stretch(bg.rectTransform, 1.2f, 1.2f);
+
+        var bar = MakeImg(bg.rectTransform, "Bar", new Color(color.r, color.g, color.b, 0.34f));
+        bar.type = Image.Type.Filled;
+        bar.fillMethod = Image.FillMethod.Horizontal;
+        Stretch(bar.rectTransform);
+
+        var dot = MakeImg(bg.rectTransform, "Dot", color);
+        dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        dot.rectTransform.anchoredPosition = new Vector2(9f, 0f);
+        dot.rectTransform.sizeDelta = new Vector2(6f, 6f);
+        dot.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+        var txt = MakeTxt(bg.rectTransform, "Lbl", bodyFont, 10.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        txt.textWrappingMode = TextWrappingModes.NoWrap;
+        txt.text = shortTitle;
+        txt.rectTransform.anchorMin = Vector2.zero; txt.rectTransform.anchorMax = Vector2.one;
+        txt.rectTransform.offsetMin = new Vector2(18f, 0f); txt.rectTransform.offsetMax = new Vector2(-34f, 0f);
+
+        var tm = MakeTxt(bg.rectTransform, "Time", bodyFont, 10.5f, color, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        tm.textWrappingMode = TextWrappingModes.NoWrap;
+        tm.rectTransform.anchorMin = Vector2.zero; tm.rectTransform.anchorMax = Vector2.one;
+        tm.rectTransform.offsetMin = Vector2.zero; tm.rectTransform.offsetMax = new Vector2(-6f, 0f);
+
+        border.gameObject.SetActive(false);
+        return new BuffBadge { Root = border.gameObject, BarFill = bar, TimeText = tm };
+    }
+
+    private void BuildBottomRightQuickItems(RectTransform root)
+    {
+        var container = new GameObject("BottomRightQuickItems", typeof(RectTransform));
+        container.transform.SetParent(root, false);
+        var cRt = container.GetComponent<RectTransform>();
+        cRt.anchorMin = cRt.anchorMax = new Vector2(1f, 0f);
+        cRt.pivot = new Vector2(1f, 0f);
+        cRt.anchoredPosition = new Vector2(-34f, 28f);
+        cRt.sizeDelta = new Vector2(304f, 106f);
+
+        // If BossHUDController is present (LavaBossArena), place buff badges & relic sockets compactly above quick-items
+        if (hasBossHud)
+        {
+            BuildRelicSockets(cRt, new Vector2(0f, 76f), 34f, 6f);
+            var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            buffRow.transform.SetParent(cRt, false);
+            var brRt = buffRow.GetComponent<RectTransform>();
+            brRt.anchorMin = brRt.anchorMax = new Vector2(1f, 0f);
+            brRt.pivot = new Vector2(1f, 0f);
+            brRt.anchoredPosition = new Vector2(0f, 118f);
+            brRt.sizeDelta = new Vector2(540f, 26f);
+            var hlg = buffRow.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 6f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Gold);
+            buffTiger = CreateBuffBadge(brRt, "BẠCH HỔ", Jade);
+            buffEmber = CreateBuffBadge(brRt, "LIỆT DIỄM", Vermilion);
+            buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", GoldHot);
+        }
+
+        // Sleek Gold Sun-Coin pill above the 4 quick-item slots
+        var gGo = new GameObject("GoldPill", typeof(RectTransform));
+        gGo.transform.SetParent(cRt, false);
+        goldGroupRt = gGo.GetComponent<RectTransform>();
+        goldGroupRt.anchorMin = goldGroupRt.anchorMax = new Vector2(1f, 1f);
+        goldGroupRt.pivot = new Vector2(1f, 1f);
+        goldGroupRt.anchoredPosition = new Vector2(0f, -2f);
+        goldGroupRt.sizeDelta = new Vector2(128f, 24f);
+
+        var coinHolder = new GameObject("Coin", typeof(RectTransform));
+        coinHolder.transform.SetParent(goldGroupRt, false);
+        var chRt = coinHolder.GetComponent<RectTransform>();
+        chRt.anchorMin = chRt.anchorMax = new Vector2(0f, 0.5f);
+        chRt.pivot = new Vector2(0f, 0.5f);
+        chRt.anchoredPosition = new Vector2(6f, 0f);
+        chRt.sizeDelta = new Vector2(20f, 20f);
+        ItemIconRenderer.BuildGoldIcon(chRt, sunCoinSprite);
+
+        goldText = MakeTxt(goldGroupRt, "GoldVal", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldText.rectTransform.anchorMin = Vector2.zero;
+        goldText.rectTransform.anchorMax = Vector2.one;
+        goldText.rectTransform.offsetMin = new Vector2(28f, 0f);
+        goldText.rectTransform.offsetMax = new Vector2(-2f, 0f);
+
+        // 4 Framed Quick-Item Slots (68x68, spacing 10)
+        const float slotSize = 68f;
+        const float gap = 10f;
+        for (int i = 0; i < 4; i++)
+        {
+            Color accent = ItemIconRenderer.GetConsumableAccent(i);
+            var border = MakeImg(cRt, $"QuickItem_{i}", new Color(accent.r, accent.g, accent.b, 0.78f));
+            var rt = border.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            Vector2 basePos = new Vector2(slotSize * 0.5f + i * (slotSize + gap), slotSize * 0.5f);
+            rt.anchoredPosition = basePos;
+            rt.sizeDelta = new Vector2(slotSize, slotSize);
+
+            var bg = MakeImg(rt, "Bg", SlotBg);
+            Stretch(bg.rectTransform, 1.5f, 1.5f);
+
+            // Subtle rarity bottom glow
+            var tint = MakeImg(bg.rectTransform, "Tint", new Color(accent.r, accent.g, accent.b, 0.14f));
+            tint.rectTransform.anchorMin = new Vector2(0f, 0f);
+            tint.rectTransform.anchorMax = new Vector2(1f, 0.36f);
+            tint.rectTransform.offsetMin = Vector2.zero;
+            tint.rectTransform.offsetMax = Vector2.zero;
+
+            var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(CanvasGroup));
+            iconGo.transform.SetParent(bg.rectTransform, false);
+            var icRt = iconGo.GetComponent<RectTransform>();
+            Stretch(icRt, 10f, 10f);
+            ItemIconRenderer.BuildConsumableIcon(icRt, i);
+
+            // Dynamic corner keycap [1]-[4] (top-left)
+            var kc = MakeImg(bg.rectTransform, "Keycap", new Color(0.03f, 0.028f, 0.036f, 0.92f));
+            kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
+            kc.rectTransform.pivot = new Vector2(0f, 1f);
+            kc.rectTransform.sizeDelta = new Vector2(21f, 18f);
+            var kt = MakeTxt(kc.rectTransform, "K", bodyFont, 11.5f, Soft, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(kt.rectTransform);
+
+            // Count pill (bottom-right)
+            var cnt = MakeTxt(bg.rectTransform, "Count", bodyFont, 15f, Bone, TextAlignmentOptions.BottomRight, FontStyles.Bold);
+            Stretch(cnt.rectTransform, 5f, 3f);
+
+            // Flash overlay on use / empty shake
+            var flash = MakeImg(bg.rectTransform, "Flash", new Color(1f, 1f, 1f, 0f));
+            Stretch(flash.rectTransform);
+
+            itemSlotRts[i] = rt;
+            itemSlotBasePos[i] = basePos;
+            itemSlotBorders[i] = border;
+            itemSlotFlashes[i] = flash;
+            itemSlotIconGroups[i] = iconGo.GetComponent<CanvasGroup>();
+            itemKeyTexts[i] = kt;
+            itemCountTexts[i] = cnt;
+        }
+    }
+
+    private void BuildGuardBreakCallout(RectTransform root)
+    {
+        var go = new GameObject("GuardBreakCallout", typeof(RectTransform), typeof(CanvasGroup));
+        go.transform.SetParent(root, false);
+        breakCalloutGroup = go.GetComponent<CanvasGroup>();
+        breakCalloutGroup.alpha = 0f;
+        breakCalloutRt = go.GetComponent<RectTransform>();
+        breakCalloutRt.anchorMin = breakCalloutRt.anchorMax = new Vector2(0.5f, 0.72f);
+        breakCalloutRt.sizeDelta = new Vector2(420f, 64f);
+
+        var txt = MakeTxt(breakCalloutRt, "Text", headerFont != null ? headerFont : bodyFont, 38f, Vermilion, TextAlignmentOptions.Center, FontStyles.Bold);
+        txt.characterSpacing = 6f;
+        txt.text = "PHÁ THẾ";
+        Stretch(txt.rectTransform);
+
+        var div = MakeImg(breakCalloutRt, "Line", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.7f), brushDividerSprite);
+        div.rectTransform.anchorMin = new Vector2(0.18f, 0f);
+        div.rectTransform.anchorMax = new Vector2(0.82f, 0f);
+        div.rectTransform.sizeDelta = new Vector2(0f, 2.5f);
+    }
+
+    private static Image MakeImg(Transform parent, string name, Color col, Sprite sp = null)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var img = go.GetComponent<Image>();
+        img.color = col;
+        img.raycastTarget = false;
+        if (sp != null) img.sprite = sp;
+        return img;
+    }
+
+    private static TextMeshProUGUI MakeTxt(Transform parent, string name, TMP_FontAsset font, float size, Color col, TextAlignmentOptions align, FontStyles style)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        var t = go.GetComponent<TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.fontSize = size;
+        t.color = col;
+        t.alignment = align;
+        t.fontStyle = style;
+        t.richText = true;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    private static void Stretch(RectTransform rt, float px = 0f, float py = 0f)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(px, py);
+        rt.offsetMax = new Vector2(-px, -py);
+    }
+}

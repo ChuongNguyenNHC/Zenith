@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
-public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
+public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAccessoryStatusTarget
 {
     public enum AIState
     {
@@ -128,9 +128,15 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
 
         ApplyGravity();
 
+        if (tempoSlowTimer > 0f)
+        {
+            tempoSlowTimer = Mathf.Max(0f, tempoSlowTimer - Time.deltaTime);
+            if (tempoSlowTimer <= 0f) tempoSlowMultiplier = 1f;
+        }
+
         if (cooldownTimer > 0f)
         {
-            cooldownTimer -= Time.deltaTime;
+            cooldownTimer -= tempoSlowTimer > 0f ? Time.deltaTime * tempoSlowMultiplier : Time.deltaTime;
         }
 
         timeSinceStructureHit += Time.deltaTime;
@@ -143,6 +149,11 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
 
         Vector3 horizontalMove = UpdateKnockback();
         horizontalMove += UpdateAIState();
+        if (tempoSlowTimer > 0f && animator != null && (state == AIState.Windup || state == AIState.Attack))
+        {
+            animator.speed = Mathf.Min(animator.speed, attackSpeedMultiplier * tempoSlowMultiplier);
+            stateTimer += Time.deltaTime * (1f - tempoSlowMultiplier);
+        }
 
         Vector3 totalMove = new Vector3(horizontalMove.x, verticalVelocity * Time.deltaTime, horizontalMove.z);
         controller.Move(totalMove);
@@ -421,6 +432,29 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource
         }
 
         TakeStructureDamage(38f, pushDirection, false);
+    }
+
+    private float tempoSlowTimer;
+    private float tempoSlowMultiplier = 1f;
+    public bool IsTempoSlowed => tempoSlowTimer > 0f;
+    public float TempoSlowMultiplier => tempoSlowTimer > 0f ? tempoSlowMultiplier : 1f;
+
+    public void ApplyBonusStructureDamage(float amount, Vector3 pushDirection)
+    {
+        if (amount <= 0f) return;
+        TakeStructureDamage(amount, pushDirection, false);
+    }
+
+    public void ApplyTempoSlow(float speedMultiplier, float duration)
+    {
+        if (duration <= 0f) return;
+        tempoSlowMultiplier = Mathf.Clamp(speedMultiplier, 0.25f, 1f);
+        tempoSlowTimer = Mathf.Max(tempoSlowTimer, duration);
+        if (animator != null)
+        {
+            animator.speed = Mathf.Min(animator.speed, tempoSlowMultiplier);
+        }
+        flashController.TriggerFlash(new Color(0.28f, 0.78f, 0.96f), Mathf.Min(0.45f, duration), pulseHz: 0f, baseBlend: 0.42f, emissionIntensity: 1.4f);
     }
 
     public void OpenCounterPunishWindow(float punishDuration)
