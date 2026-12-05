@@ -27,6 +27,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         public Sprite icon;
         [Tooltip("Large 2D illustration displayed in the center showcase zone.")]
         public Sprite artwork;
+        public bool isOwned = true;
         public bool isEquipped;
 
         [TextArea(2, 3)]
@@ -90,12 +91,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private const string HexBone = "#EAE3D8";
     private const string HexDim = "#6B6760";
 
-    // ---- Placeholder inventory ----
-    private int playerGold = 3200;
-    private int stoneTier1Count = 18;
-    private int stoneTier2Count = 9;
-    private int stoneTier3Count = 4;
-
+    // ---- Shared runtime inventory reference ----
     private readonly List<AccessoryEntry> accessories = new List<AccessoryEntry>();
     private int selectedIndex;
     private int hoveredIndex = -1;
@@ -159,6 +155,12 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private readonly List<TMP_Text> matOwned = new List<TMP_Text>();
     private readonly List<TMP_Text> matCost = new List<TMP_Text>();
 
+    // Equip button (side-by-side left of Hold button)
+    private Button equipBtn;
+    private Image equipBorder;
+    private Image equipFill;
+    private TMP_Text equipLabel;
+
     // Hold button
     private Image upgradeBorder;
     private Image upgradeFill;
@@ -178,11 +180,11 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private Coroutine flashRoutine;
     private Coroutine swapRoutine;
 
-    public int PlayerGold => playerGold;
-    public int StoneTier1Count => stoneTier1Count;
-    public int StoneTier2Count => stoneTier2Count;
-    public int StoneTier3Count => stoneTier3Count;
-    public IReadOnlyList<AccessoryEntry> Accessories => accessories;
+    public int PlayerGold => PlayerInventoryService.Gold;
+    public int StoneTier1Count => PlayerInventoryService.StoneTier1;
+    public int StoneTier2Count => PlayerInventoryService.StoneTier2;
+    public int StoneTier3Count => PlayerInventoryService.StoneTier3;
+    public IReadOnlyList<AccessoryEntry> Accessories => PlayerInventoryService.Accessories;
     public int SelectedIndex => selectedIndex;
 
     public void ConfigureAssets(
@@ -225,9 +227,24 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private void Awake()
     {
         dialogueUI = GetComponent<MasterNpcDialogueUI>();
-        SeedPlaceholderAccessories();
+        SyncFromSharedInventory();
         EnsureUpgradeUI();
         SetVisibleImmediate(false);
+    }
+
+    private void SyncFromSharedInventory()
+    {
+        PlayerInventoryService.RegisterAccessoryArtworks(placeholderArtworks);
+        accessories.Clear();
+        var shared = PlayerInventoryService.Accessories;
+        for (int i = 0; i < shared.Count; i++)
+        {
+            if (shared[i].artwork == null)
+            {
+                shared[i].artwork = GetPlaceholderArtwork(i);
+            }
+            accessories.Add(shared[i]);
+        }
     }
 
     private void OnEnable()
@@ -235,16 +252,27 @@ public class AccessoryUpgradeUI : MonoBehaviour
         if (dialogueUI == null) dialogueUI = GetComponent<MasterNpcDialogueUI>();
         ResetHoldState();
         if (dialogueUI != null) dialogueUI.OnUpgradeAccessorySelected += Open;
+        PlayerInventoryService.OnInventoryChanged += HandleSharedInventoryChanged;
     }
 
     private void OnDisable()
     {
         ResetHoldState();
         if (dialogueUI != null) dialogueUI.OnUpgradeAccessorySelected -= Open;
+        PlayerInventoryService.OnInventoryChanged -= HandleSharedInventoryChanged;
         if (IsOpen)
         {
             IsOpen = false;
             SetVisibleImmediate(false);
+        }
+    }
+
+    private void HandleSharedInventoryChanged()
+    {
+        SyncFromSharedInventory();
+        if (IsOpen && upgradeCanvas != null)
+        {
+            RefreshAllViews(animateShowcase: false);
         }
     }
 
@@ -279,6 +307,10 @@ public class AccessoryUpgradeUI : MonoBehaviour
             else if (Keyboard.current.dKey.wasPressedThisFrame || Keyboard.current.rightArrowKey.wasPressedThisFrame)
             {
                 SelectAccessory((selectedIndex + 1) % accessories.Count);
+            }
+            else if (Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                TryToggleEquipSelected();
             }
         }
 
@@ -364,6 +396,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         Cursor.visible = true;
 
         if (statusToastText != null) statusToastText.text = string.Empty;
+        SyncFromSharedInventory();
         RefreshAllViews(animateShowcase: true);
 
         upgradeCanvas.gameObject.SetActive(true);
@@ -409,35 +442,56 @@ public class AccessoryUpgradeUI : MonoBehaviour
         RefreshAllViews(animateShowcase: changed);
     }
 
-    public bool TryUpgradeSelected()
+    public bool TryToggleEquipSelected()
     {
+        SyncFromSharedInventory();
         if (selectedIndex < 0 || selectedIndex >= accessories.Count) return false;
         AccessoryEntry item = accessories[selectedIndex];
+        bool ok = PlayerInventoryService.TryToggleEquipAccessory(item.id, out string message);
+        UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+        if (statusToastText != null)
+        {
+            statusToastText.color = ok ? Jade : Vermilion;
+            statusToastText.text = message;
+        }
+        RefreshAllViews(animateShowcase: false);
+        return ok;
+    }
+
+    public bool TryUpgradeSelected()
+    {
+        SyncFromSharedInventory();
+        if (selectedIndex < 0 || selectedIndex >= accessories.Count) return false;
+        AccessoryEntry item = accessories[selectedIndex];
+        if (!item.isOwned)
+        {
+            UIAudioHooks.Play(UISound.Error);
+            if (statusToastText != null)
+            {
+                statusToastText.color = Vermilion;
+                statusToastText.text = "Phụ kiện chưa mở khóa — hãy mở rương trong sân tập.";
+            }
+            return false;
+        }
         if (item.level >= item.maxLevel) return false;
 
-        GetUpgradeCost(item.level, out int needT1, out int needT2, out int needT3, out int needGold);
-        if (stoneTier1Count < needT1 || stoneTier2Count < needT2 || stoneTier3Count < needT3 || playerGold < needGold)
+        bool ok = PlayerInventoryService.TryUpgradeAccessory(item.id, out string feedback);
+        if (!ok)
         {
             UIAudioHooks.Play(UISound.Back);
             if (statusToastText != null)
             {
                 statusToastText.color = Vermilion;
-                statusToastText.text = "Chưa đủ đá nguyên liệu hoặc vàng.";
+                statusToastText.text = feedback;
             }
             return false;
         }
-
-        stoneTier1Count -= needT1;
-        stoneTier2Count -= needT2;
-        stoneTier3Count -= needT3;
-        playerGold -= needGold;
-        item.level++;
 
         UIAudioHooks.Play(UISound.Confirm);
         if (statusToastText != null)
         {
             statusToastText.color = Jade;
-            statusToastText.text = $"{item.name} đã tăng lên cấp {item.level}.";
+            statusToastText.text = feedback;
         }
 
         RefreshAllViews(animateShowcase: false);
@@ -475,103 +529,8 @@ public class AccessoryUpgradeUI : MonoBehaviour
     }
 
     // =====================================================================
-    // Placeholder data
+    // Artwork lookup
     // =====================================================================
-
-    private void SeedPlaceholderAccessories()
-    {
-        accessories.Clear();
-        accessories.Add(new AccessoryEntry
-        {
-            id = "jade_pendant", name = "NGỌC BỘI THANH TÂM", slotTag = "Phụ kiện  •  Tâm pháp",
-            artwork = GetPlaceholderArtwork(0), isEquipped = true,
-            description = "Miếng ngọc cổ khắc ấn chú tĩnh tâm, giúp người luyện võ giữ hơi thở trầm ổn và tối ưu nhịp ra chiêu trong liên hoàn quyền cước.",
-            passiveUnlockLevel = 1,
-            passiveTitle = "Thanh Tâm Quyết",
-            passiveNote = "Gia tăng trực tiếp uy lực của chuỗi đòn đánh thường và đòn kết liễu.",
-            tier2UnlockLevel = 5,
-            tier2Title = "Tịnh Khí Quy Nguyên",
-            tier2Note = "Mỗi đòn kết liễu chuẩn xác hồi lại một lượng nhỏ Tư Thế.",
-            stat1Label = "Sát thương", stat1Base = 10f, stat1PerLevel = 4f, stat1Suffix = "%",
-            stat2Label = "Phá giáp", stat2Base = 6f, stat2PerLevel = 2.5f, stat2Suffix = "%",
-            level = 0, maxLevel = 9
-        });
-        accessories.Add(new AccessoryEntry
-        {
-            id = "ember_bracer", name = "HỘ UYỂN HỎA ẤN", slotTag = "Phụ kiện  •  Phản đòn",
-            artwork = GetPlaceholderArtwork(1), isEquipped = true,
-            description = "Bọc cổ tay tôi từ tro tàn núi lửa, tích tụ hỏa kình tại khớp tay để chấn lùi đối thủ ngay khoảnh khắc giao phong.",
-            passiveUnlockLevel = 1,
-            passiveTitle = "Hỏa Ấn Chấn",
-            passiveNote = "Đòn đỡ gạt chuẩn xác (Parry) gây thêm sát thương Tư Thế lên kẻ địch.",
-            tier2UnlockLevel = 5,
-            tier2Title = "Liệt Diễm Phản Kích",
-            tier2Note = "Sau khi Parry thành công, đòn phản công đầu tiên được cường hóa hỏa sát.",
-            stat1Label = "Phản đòn", stat1Base = 15f, stat1PerLevel = 6f, stat1Suffix = "%",
-            stat2Label = "Kháng đòn", stat2Base = 8f, stat2PerLevel = 3f, stat2Suffix = "%",
-            level = 1, maxLevel = 9
-        });
-        accessories.Add(new AccessoryEntry
-        {
-            id = "tiger_beads", name = "CHUỖI HẠT BẠCH HỔ", slotTag = "Phụ kiện  •  Hộ thân",
-            artwork = GetPlaceholderArtwork(2), isEquipped = false,
-            description = "Tràng hạt gỗ trầm ngâm linh dược nhiều năm, giúp điều hòa khí huyết và nhanh chóng lấy lại thăng bằng sau va chạm.",
-            passiveUnlockLevel = 2,
-            passiveTitle = "Hổ Phách Hộ Thể",
-            passiveNote = "Rút ngắn thời gian hồi phục Tư Thế (Structure) khi không bị trúng đòn.",
-            tier2UnlockLevel = 6,
-            tier2Title = "Bạch Hổ Trấn Tâm",
-            tier2Note = "Khi Tư Thế vượt ngưỡng 80%, tự động giảm sát thương nhận vào trong 3 giây.",
-            stat1Label = "Hồi Tư Thế", stat1Base = 8f, stat1PerLevel = 3.5f, stat1Suffix = "%",
-            stat2Label = "Sinh lực", stat2Base = 20f, stat2PerLevel = 12f, stat2Suffix = "",
-            level = 3, maxLevel = 9
-        });
-        accessories.Add(new AccessoryEntry
-        {
-            id = "void_sigil", name = "ẤN KÝ VÔ CỰC", slotTag = "Phụ kiện  •  Thân pháp",
-            artwork = GetPlaceholderArtwork(3), isEquipped = false,
-            description = "Ấn ký cổ truyền của Sư phụ, giúp thân pháp nhẹ tựa hồng mao để luồn lách và tung đòn phản công chớp nhoáng.",
-            passiveUnlockLevel = 3,
-            passiveTitle = "Vô Ảnh Bộ",
-            passiveNote = "Tăng sát thương đòn phản kích ngay sau khi né đòn thành công.",
-            tier2UnlockLevel = 8,
-            tier2Title = "Hư Không Trạm",
-            tier2Note = "Né đòn hoàn hảo (Avoid) để lại tàn ảnh làm chậm nhịp đánh kế tiếp của địch.",
-            stat1Label = "Phản kích", stat1Base = 12f, stat1PerLevel = 5f, stat1Suffix = "%",
-            stat2Label = "Bạo kích", stat2Base = 5f, stat2PerLevel = 2f, stat2Suffix = "%",
-            level = 6, maxLevel = 9
-        });
-        accessories.Add(new AccessoryEntry
-        {
-            id = "thunder_ring", name = "NHẪN LÔI ĐÌNH", slotTag = "Phụ kiện  •  Tốc độ",
-            artwork = GetPlaceholderArtwork(4), isEquipped = false,
-            description = "Nhẫn đồng khắc vân sấm, kích thích kinh mạch giúp tốc độ xuất chiêu nhanh và dứt khoát hơn.",
-            passiveUnlockLevel = 2,
-            passiveTitle = "Lôi Động",
-            passiveNote = "Tăng nhẹ tốc độ vung đòn trong chuỗi liên hoàn 5-hit.",
-            tier2UnlockLevel = 6,
-            tier2Title = "Kinh Lôi Tích Tụ",
-            tier2Note = "Đòn thứ 5 của chuỗi đánh nhẹ gây thêm chấn động diện hẹp.",
-            stat1Label = "Tốc đánh", stat1Base = 4f, stat1PerLevel = 2f, stat1Suffix = "%",
-            stat2Label = "Sát thương", stat2Base = 6f, stat2PerLevel = 3f, stat2Suffix = "%",
-            level = 2, maxLevel = 9
-        });
-        accessories.Add(new AccessoryEntry
-        {
-            id = "iron_gourd", name = "HỒ LÔ THIẾT MỘC", slotTag = "Phụ kiện  •  Bền bỉ",
-            artwork = GetPlaceholderArtwork(5), isEquipped = false,
-            description = "Hồ lô rèn từ gỗ thiết mộc cổ thụ, giúp giảm hao tổn Tư Thế khi đỡ các đòn đánh nặng từ Boss.",
-            passiveUnlockLevel = 2,
-            passiveTitle = "Bất Động Sơn",
-            passiveNote = "Giảm lượng Tư Thế bị mất khi giữ thế thủ (Guard).",
-            tier2UnlockLevel = 7,
-            tier2Title = "Thiết Mộc Phản Chấn",
-            tier2Note = "Đỡ đòn nặng không bị đẩy lùi và phản lại 15% sát thương Tư Thế.",
-            stat1Label = "Giảm phá thế", stat1Base = 10f, stat1PerLevel = 4f, stat1Suffix = "%",
-            stat2Label = "Sinh lực", stat2Base = 30f, stat2PerLevel = 15f, stat2Suffix = "",
-            level = 4, maxLevel = 9
-        });
-    }
 
     private Sprite GetPlaceholderArtwork(int idx)
     {
@@ -586,36 +545,45 @@ public class AccessoryUpgradeUI : MonoBehaviour
 
     private void RefreshAllViews(bool animateShowcase)
     {
-        if (goldBalanceText != null) goldBalanceText.text = $"{playerGold:N0}";
+        int curGold = PlayerInventoryService.Gold;
+        int curT1 = PlayerInventoryService.StoneTier1;
+        int curT2 = PlayerInventoryService.StoneTier2;
+        int curT3 = PlayerInventoryService.StoneTier3;
+
+        if (goldBalanceText != null) goldBalanceText.text = $"{curGold:N0}";
         RefreshSlotVisuals();
 
         if (selectedIndex < 0 || selectedIndex >= accessories.Count) return;
         AccessoryEntry current = accessories[selectedIndex];
+        bool owned = current.isOwned;
         bool isMax = current.level >= current.maxLevel;
 
         RefreshShowcaseVisuals(current, animateShowcase);
+        RefreshEquipButton(current);
 
-        detailSlotText.text = current.slotTag.ToUpperInvariant();
+        detailSlotText.text = owned
+            ? current.slotTag.ToUpperInvariant()
+            : $"{current.slotTag.ToUpperInvariant()}  •  <color=#E03A24>CHƯA MỞ KHÓA</color>";
         detailNameText.text = current.name;
 
         // Framed level transition ([0] >> [1])
-        curLevelBoxNum.text = current.level.ToString();
-        curLevelBoxFrame.color = current.level >= 6 ? Vermilion : Gold;
-        levelArrowObj.SetActive(!isMax);
-        nextLevelBoxObj.SetActive(!isMax);
-        maxLevelBadgeText.gameObject.SetActive(isMax);
-        if (!isMax)
+        curLevelBoxNum.text = owned ? current.level.ToString() : "—";
+        curLevelBoxFrame.color = !owned ? Dimmed : (current.level >= 6 ? Vermilion : Gold);
+        levelArrowObj.SetActive(owned && !isMax);
+        nextLevelBoxObj.SetActive(owned && !isMax);
+        maxLevelBadgeText.gameObject.SetActive(owned && isMax);
+        if (owned && !isMax)
         {
             nextLevelBoxNum.text = (current.level + 1).ToString();
             nextLevelBoxFrame.color = (current.level + 1) >= 6 ? Vermilion : Jade;
         }
 
         // Dual stats
-        stat1Text.text = BuildStatLine(current.stat1Label, current.stat1Base, current.stat1PerLevel, current.stat1Suffix, current.level, isMax);
-        stat2Text.text = BuildStatLine(current.stat2Label, current.stat2Base, current.stat2PerLevel, current.stat2Suffix, current.level, isMax);
+        stat1Text.text = BuildStatLine(current.stat1Label, current.stat1Base, current.stat1PerLevel, current.stat1Suffix, current.level, isMax || !owned);
+        stat2Text.text = BuildStatLine(current.stat2Label, current.stat2Base, current.stat2PerLevel, current.stat2Suffix, current.level, isMax || !owned);
 
         // Tier 1 passive + description
-        bool t1Unlocked = current.level >= current.passiveUnlockLevel;
+        bool t1Unlocked = owned && current.level >= current.passiveUnlockLevel;
         tier1BoxNum.text = current.passiveUnlockLevel.ToString();
         tier1BoxFrame.color = t1Unlocked ? Gold : Dimmed;
         tier1BoxNum.color = t1Unlocked ? Bone : Ash;
@@ -627,7 +595,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         detailDescText.color = Soft;
 
         // Tier 2 passive
-        bool t2Unlocked = current.level >= current.tier2UnlockLevel;
+        bool t2Unlocked = owned && current.level >= current.tier2UnlockLevel;
         tier2BoxNum.text = current.tier2UnlockLevel.ToString();
         tier2BoxFrame.color = t2Unlocked ? Jade : Dimmed;
         tier2BoxNum.color = t2Unlocked ? Bone : Ash;
@@ -636,6 +604,13 @@ public class AccessoryUpgradeUI : MonoBehaviour
             : $"<color={HexDim}>{current.tier2Title}  •  Cấp {current.tier2UnlockLevel}</color>";
         tier2NoteText.text = current.tier2Note;
         tier2NoteText.color = t2Unlocked ? Soft : Dimmed;
+
+        if (!owned)
+        {
+            costSectionObj.SetActive(false);
+            SetUpgradeButtonState(false, "MỞ KHÓA TỪ RƯƠNG", string.Empty, false);
+            return;
+        }
 
         if (isMax)
         {
@@ -648,9 +623,9 @@ public class AccessoryUpgradeUI : MonoBehaviour
         GetUpgradeCost(current.level, out int needT1, out int needT2, out int needT3, out int needGold);
 
         var rows = new List<(string name, int owned, int cost, Color tint)>(3);
-        if (needT1 > 0) rows.Add(("Huyền Thiết Thạch (Bậc I)", stoneTier1Count, needT1, Bone));
-        if (needT2 > 0) rows.Add(("Xích Hỏa Tinh (Bậc II)", stoneTier2Count, needT2, Vermilion));
-        if (needT3 > 0) rows.Add(("Kim Đỉnh Thạch (Bậc III)", stoneTier3Count, needT3, Gold));
+        if (needT1 > 0) rows.Add(("Huyền Thiết Thạch (Bậc I)", curT1, needT1, Bone));
+        if (needT2 > 0) rows.Add(("Xích Hỏa Tinh (Bậc II)", curT2, needT2, Vermilion));
+        if (needT3 > 0) rows.Add(("Kim Đỉnh Thạch (Bậc III)", curT3, needT3, Gold));
 
         for (int r = 0; r < matRows.Count; r++)
         {
@@ -668,8 +643,40 @@ public class AccessoryUpgradeUI : MonoBehaviour
             matCost[r].text = info.cost.ToString();
         }
 
-        bool hasEnough = stoneTier1Count >= needT1 && stoneTier2Count >= needT2 && stoneTier3Count >= needT3 && playerGold >= needGold;
-        SetUpgradeButtonState(hasEnough, hasEnough ? "GIỮ  [Space]  ĐỂ CƯỜNG HÓA" : "KHÔNG ĐỦ NGUYÊN LIỆU", $"{needGold:N0}", true);
+        bool hasEnough = curT1 >= needT1 && curT2 >= needT2 && curT3 >= needT3 && curGold >= needGold;
+        SetUpgradeButtonState(hasEnough, hasEnough ? "GIỮ [Space] CƯỜNG HÓA" : "KHÔNG ĐỦ NGUYÊN LIỆU", $"{needGold:N0}", true);
+    }
+
+    private void RefreshEquipButton(AccessoryEntry current)
+    {
+        if (equipBtn == null) return;
+        int eqCount = PlayerInventoryService.EquippedCount;
+        int maxEq = PlayerInventoryService.MaxEquippedAccessories;
+        if (!current.isOwned)
+        {
+            equipBtn.interactable = false;
+            equipBorder.color = new Color(1f, 1f, 1f, 0.10f);
+            equipFill.color = ActionBarDisabled;
+            equipLabel.color = Dimmed;
+            equipLabel.text = "CHƯA MỞ";
+        }
+        else if (current.isEquipped)
+        {
+            equipBtn.interactable = true;
+            equipBorder.color = Vermilion;
+            equipFill.color = new Color(0.24f, 0.08f, 0.07f, 0.96f);
+            equipLabel.color = Bone;
+            equipLabel.text = $"THÁO [E] ({eqCount}/{maxEq})";
+        }
+        else
+        {
+            bool full = eqCount >= maxEq;
+            equipBtn.interactable = true;
+            equipBorder.color = full ? Ash : Gold;
+            equipFill.color = full ? new Color(0.14f, 0.13f, 0.15f, 0.95f) : new Color(0.18f, 0.15f, 0.08f, 0.96f);
+            equipLabel.color = full ? Ash : Gold;
+            equipLabel.text = $"ĐEO [E] ({eqCount}/{maxEq})";
+        }
     }
 
     private void RefreshShowcaseVisuals(AccessoryEntry entry, bool animateSwap)
@@ -680,7 +687,11 @@ public class AccessoryUpgradeUI : MonoBehaviour
         if (showcaseArtworkImage != null)
         {
             showcaseArtworkImage.gameObject.SetActive(hasArt);
-            if (hasArt) showcaseArtworkImage.sprite = art;
+            if (hasArt)
+            {
+                showcaseArtworkImage.sprite = art;
+                showcaseArtworkImage.color = entry.isOwned ? Color.white : new Color(0.32f, 0.30f, 0.34f, 0.85f);
+            }
         }
         if (showcaseFallbackRoot != null)
         {
@@ -715,14 +726,16 @@ public class AccessoryUpgradeUI : MonoBehaviour
             slotFills[i].color = selected ? TileSelected : Tile;
 
             bool usingRealArt = (entry.icon != null || entry.artwork != null);
-            Color tint = usingRealArt
-                ? (selected || hovered ? Color.white : new Color(0.84f, 0.82f, 0.80f, 0.94f))
-                : (selected ? Bone : new Color(0.66f, 0.64f, 0.60f, 0.92f));
+            Color tint = !entry.isOwned
+                ? new Color(0.28f, 0.27f, 0.30f, 0.65f)
+                : (usingRealArt
+                    ? (selected || hovered ? Color.white : new Color(0.84f, 0.82f, 0.80f, 0.94f))
+                    : (selected ? Bone : new Color(0.66f, 0.64f, 0.60f, 0.92f)));
             foreach (Image part in slotGlyphs[i]) part.color = tint;
 
-            slotEquippedBadges[i].SetActive(entry.isEquipped);
-            slotLevelTexts[i].text = entry.level.ToString();
-            slotBadgeFrames[i].color = entry.level >= 6 ? Vermilion : Gold;
+            slotEquippedBadges[i].SetActive(entry.isOwned && entry.isEquipped);
+            slotLevelTexts[i].text = entry.isOwned ? entry.level.ToString() : "—";
+            slotBadgeFrames[i].color = !entry.isOwned ? Dimmed : (entry.level >= 6 ? Vermilion : Gold);
         }
     }
 
@@ -774,7 +787,11 @@ public class AccessoryUpgradeUI : MonoBehaviour
             yield return null;
         }
         baseArtworkScale = 1f;
-        if (showcaseArtworkImage != null) showcaseArtworkImage.color = Color.white;
+        if (showcaseArtworkImage != null)
+        {
+            bool curOwned = selectedIndex >= 0 && selectedIndex < accessories.Count && accessories[selectedIndex].isOwned;
+            showcaseArtworkImage.color = curOwned ? Color.white : new Color(0.32f, 0.30f, 0.34f, 0.85f);
+        }
     }
 
     private IEnumerator PlayUpgradeFlashRoutine()
@@ -1217,7 +1234,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         BuildHoldButton(right);
 
         TextMeshProUGUI keyHints = MakeText(right, "FooterKeyHints", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        keyHints.text = "[Space / Chuột] Giữ cường hóa    ·    [A / D] Chuyển món    ·    [ESC] Quay lại";
+        keyHints.text = "[E] Đeo / Tháo    ·    [Space / Chuột] Giữ cường hóa    ·    [A / D] Chuyển món    ·    [ESC] Quay lại";
         SetBottom(keyHints.rectTransform, 0f, 24f);
     }
 
@@ -1331,8 +1348,32 @@ public class AccessoryUpgradeUI : MonoBehaviour
 
     private void BuildHoldButton(RectTransform parent)
     {
+        // Left side: Equip / Unequip toggle button (33% width)
+        RectTransform eqRt = CreateUi("BtnEquip", parent).GetComponent<RectTransform>();
+        eqRt.anchorMin = new Vector2(0f, 0f);
+        eqRt.anchorMax = new Vector2(0.33f, 0f);
+        eqRt.pivot = new Vector2(0f, 0f);
+        eqRt.offsetMin = new Vector2(0f, 36f);
+        eqRt.offsetMax = new Vector2(-8f, 92f);
+
+        equipBorder = eqRt.gameObject.AddComponent<Image>();
+        equipBorder.color = Gold;
+        equipBtn = eqRt.gameObject.AddComponent<Button>();
+        equipBtn.onClick.AddListener(() => TryToggleEquipSelected());
+
+        equipFill = MakeImage(eqRt, "Fill", new Color(0.18f, 0.15f, 0.08f, 0.96f));
+        Stretch(equipFill.rectTransform, 1.5f, 1.5f);
+
+        equipLabel = MakeText(equipFill.rectTransform, "Label", bodyFont, 17f, Gold, TextAlignmentOptions.Center, FontStyles.Bold, 1f);
+        Stretch(equipLabel.rectTransform, 8f, 0f);
+
+        // Right side: Hold-to-upgrade button (67% width)
         RectTransform btn = CreateUi("BtnForge", parent).GetComponent<RectTransform>();
-        SetBottom(btn, 36f, 56f);
+        btn.anchorMin = new Vector2(0.33f, 0f);
+        btn.anchorMax = new Vector2(1f, 0f);
+        btn.pivot = new Vector2(1f, 0f);
+        btn.offsetMin = new Vector2(8f, 36f);
+        btn.offsetMax = new Vector2(0f, 92f);
 
         upgradeBorder = btn.gameObject.AddComponent<Image>();
         upgradeBorder.color = Bone;

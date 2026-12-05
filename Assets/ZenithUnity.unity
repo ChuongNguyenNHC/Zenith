@@ -133,6 +133,96 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
   m_Asset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_ActionId: 9caa3d8a-6b2f-4e8e-8bad-6ede561bd9be
+--- !u!1001 &73590477
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1703310523}
+    m_Modifications:
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: chestId
+      value: chest_dojo_tiger_beads
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.gold
+      value: 1200
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.stoneTier1
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.stoneTier2
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: chestDisplayName
+      value: "R\u01B0\u01A1ng B\u1EA1ch H\u1ED5"
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.herbalPoultice
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.unlockAccessoryId
+      value: tiger_beads
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 6.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.41584134
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9094372
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5702615240750825321, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_Name
+      value: Chest_Dojo_TigerBeads
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+--- !u!4 &73590478 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+  m_PrefabInstance: {fileID: 73590477}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &80954272
 GameObject:
   m_ObjectHideFlags: 0
@@ -910,6 +1000,8 @@ GameObject:
   - component: {fileID: 432371398}
   - component: {fileID: 432371397}
   - component: {fileID: 432371399}
+  - component: {fileID: 432371401}
+  - component: {fileID: 432371400}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1067,8 +1159,9 @@ MonoBehaviour:
   gravity: -19.62
   cameraTransform: {fileID: 0}
   animator: {fileID: 1653800889}
-  parryEffect: {fileID: 0}
-  hitEffect: {fileID: 0}
+  parryEffect: {fileID: 6293817990562209650, guid: 7c73f8d8423315648817693c25e8dabd, type: 3}
+  hitEffect: {fileID: 8292234404629627894, guid: 2736366a5d142394480890c39e51d6f1, type: 3}
+  kunaiProjectilePrefab: {fileID: 553083434524057719, guid: 9534d7a0f680de442bbae103b82f62ba, type: 3}
 --- !u!114 &432371399
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1079,9 +1172,148 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b8da28926fb80b749981ce43c83322c2, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Zenith.Runtime::CombatAudioController
   bank: {fileID: 11400000, guid: fc1059c24bb3ca349b09e9a22266fd06, type: 2}
+--- !u!114 &432371400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432371394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c21a812890e0a564491e5195ac63017b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zenith.Runtime::PlayerActionVFX
+  texSwirl: {fileID: 2800000, guid: c6420cba61a3a6340bd2dd42018d5a21, type: 3}
+  texSmoke: {fileID: 2800000, guid: 606a74eb9bede094f8a2a5f080141b5d, type: 3}
+  texSpark: {fileID: 2800000, guid: 9d2c1911f0a033347aebe4c66516ec5b, type: 3}
+  texCross: {fileID: 2800000, guid: 505a8290414c80f48b8d64c62b225bcc, type: 3}
+  texScorch: {fileID: 2800000, guid: 6ce6aa9d305724a4c842c7d4a1dade72, type: 3}
+  texSlash: {fileID: 2800000, guid: 9f57a73402793864cb61576c4751ac10, type: 3}
+  texInkSplash: {fileID: 2800000, guid: bf206857483e4f1458ff8f61ecc7d857, type: 3}
+  texNoise: {fileID: 2800000, guid: b653a3c19a4aa6a48874ef621e426565, type: 3}
+  texCracks: {fileID: 2800000, guid: aa6d4633e30294e4c9b90a2b81a94bcf, type: 3}
+  texRamp: {fileID: 2800000, guid: be36d30c9b51ba34e8f1724c65c9877f, type: 3}
+  texSoftDot: {fileID: 2800000, guid: 8e24e2520caf6fc40a1432d7648917d1, type: 3}
+  mantleSpiralMesh: {fileID: 4300000, guid: de8830d107fe7524b8d0bf6fb520b921, type: 2}
+  swingArcMesh: {fileID: 4300000, guid: 34a1671ccb14d0440abd5f9e33ad6378, type: 2}
+--- !u!114 &432371401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432371394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20acfd890a3405f42ad3afaa5429f9b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zenith.Runtime::PlayerHealth
+--- !u!1001 &564217509
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1703310523}
+    m_Modifications:
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: chestId
+      value: chest_dojo_void_sigil
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.gold
+      value: 5500
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.focusTea
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.stoneTier1
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.stoneTier2
+      value: 18
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.stoneTier3
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: chestDisplayName
+      value: "R\u01B0\u01A1ng V\xF4 C\u1EF1c"
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.throwingKunai
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.herbalPoultice
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.unlockAccessoryId
+      value: void_sigil
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9094372
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.41584134
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8722002538669747838, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_Name
+      value: Chest_Dojo_VoidSigil
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+--- !u!4 &564217510 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+  m_PrefabInstance: {fileID: 564217509}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &617863816
 GameObject:
   m_ObjectHideFlags: 0
@@ -1298,7 +1530,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b8da28926fb80b749981ce43c83322c2, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Zenith.Runtime::CombatAudioController
   bank: {fileID: 11400000, guid: fc1059c24bb3ca349b09e9a22266fd06, type: 2}
 --- !u!114 &646238932
@@ -1955,6 +2187,106 @@ Transform:
   - {fileID: 832169874}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &803015818
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 803015822}
+  - component: {fileID: 803015821}
+  - component: {fileID: 803015820}
+  - component: {fileID: 803015819}
+  m_Layer: 0
+  m_Name: ZenithInventoryUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &803015819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803015818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b8a9766386e77e4ab9f7992001e65b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zenith.Runtime::ZenithGameplayHUD
+  headerFont: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  bodyFont: {fileID: 11400000, guid: 9ad803e3f887ff942b743ebd77cd3fdd, type: 2}
+  sunCoinSprite: {fileID: 21300000, guid: 823dbdbebc71ae844a03b050bdb18f15, type: 3}
+  brushDividerSprite: {fileID: 21300000, guid: 5328bad41554f0c4e9b47221f481d47f, type: 3}
+  emberGlowSprite: {fileID: 21300000, guid: 8e24e2520caf6fc40a1432d7648917d1, type: 3}
+  playerHudFrameSprite: {fileID: 21300000, guid: a8799f515515435478c1dd8c4cfa6750, type: 3}
+  barFillSprite: {fileID: 21300000, guid: c60193a9da2a3184abb73337b33b7d07, type: 3}
+  barDelaySprite: {fileID: 21300000, guid: 1045b636320a1f84c9b8bbe3271d6592, type: 3}
+  structFillSprite: {fileID: 21300000, guid: 8dacfcb4160d65c41b937d4cff3cedc8, type: 3}
+  vignetteSprite: {fileID: 21300000, guid: 4e9986eea476b55498dbb67f09eee8b4, type: 3}
+--- !u!114 &803015820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803015818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c22ad2fd4f7e4034084b3a4d4975cd38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zenith.Runtime::LootToastUI
+  headerFont: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  bodyFont: {fileID: 11400000, guid: 9ad803e3f887ff942b743ebd77cd3fdd, type: 2}
+  brushDividerSprite: {fileID: 21300000, guid: 5328bad41554f0c4e9b47221f481d47f, type: 3}
+  sunCoinSprite: {fileID: 21300000, guid: 823dbdbebc71ae844a03b050bdb18f15, type: 3}
+  emberGlowSprite: {fileID: 21300000, guid: 8e24e2520caf6fc40a1432d7648917d1, type: 3}
+  holdDuration: 3.6
+--- !u!114 &803015821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803015818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0943b16cc70b224288380a2ba98aaa0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Zenith.Runtime::InventoryPanelUI
+  headerFont: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  bodyFont: {fileID: 11400000, guid: 9ad803e3f887ff942b743ebd77cd3fdd, type: 2}
+  panelBevelSprite: {fileID: 21300000, guid: 954d1f7d135da00418cb2326514074ab, type: 3}
+  brushDividerSprite: {fileID: 21300000, guid: 5328bad41554f0c4e9b47221f481d47f, type: 3}
+  vignetteSprite: {fileID: 21300000, guid: 4e9986eea476b55498dbb67f09eee8b4, type: 3}
+  sunCoinSprite: {fileID: 21300000, guid: 823dbdbebc71ae844a03b050bdb18f15, type: 3}
+  keycapSprite: {fileID: 21300000, guid: e89f31710ca04f94a9cffc569db860d1, type: 3}
+  accessoryArtworks:
+  - {fileID: 21300000, guid: 0ccaa6a9ef4d00745803dfd391557e62, type: 3}
+  - {fileID: 21300000, guid: ec8f88bf4a83d81429e0ffebbb24da7f, type: 3}
+  - {fileID: 21300000, guid: 0a0dbcf01b8c8954c82409b0eadb5aa1, type: 3}
+  - {fileID: 21300000, guid: 5a6c14265d162d8459f664718d1af39f, type: 3}
+  - {fileID: 21300000, guid: d1c14423e633eec46972cc7d08033931, type: 3}
+  - {fileID: 21300000, guid: 87a85e848b79f0d42a1e1d1972a3ab89, type: 3}
+--- !u!4 &803015822
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803015818}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &832169873
 GameObject:
   m_ObjectHideFlags: 0
@@ -2001,8 +2333,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Zenith.Runtime::ShowcaseHUD
   player: {fileID: 0}
   showHUD: 1
-  showShowcasePanels: 1
-  togglePanelsKey: 22
+  showShowcasePanels: 0
+  togglePanelsKey: 94
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -2036,7 +2368,7 @@ MonoBehaviour:
   priority: 0
   blendDistance: 0
   weight: 1
-  sharedProfile: {fileID: 11400000, guid: 10fc4df2da32a41aaa32d77bc913491c, type: 2}
+  sharedProfile: {fileID: 11400000, guid: 5856ebd382ce87a45b38d10c8622153d, type: 2}
 --- !u!4 &832575519
 Transform:
   m_ObjectHideFlags: 0
@@ -2052,6 +2384,104 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1030418895
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1703310523}
+    m_Modifications:
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: chestId
+      value: chest_dojo_thunder_ring
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.gold
+      value: 1500
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.focusTea
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.stoneTier1
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.stoneTier2
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.stoneTier3
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: chestDisplayName
+      value: "R\u01B0\u01A1ng L\xF4i \u0110\xECnh"
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.herbalPoultice
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 601247330565192727, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: loot.unlockAccessoryId
+      value: thunder_ring
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 6.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.41584134
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9094372
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5702615240750825321, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+      propertyPath: m_Name
+      value: Chest_Dojo_ThunderRing
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+--- !u!4 &1030418896 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 896869123726262054, guid: 23de10969d8005847949c1bed039fff5, type: 3}
+  m_PrefabInstance: {fileID: 1030418895}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &1032433800
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2613,6 +3043,41 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: dc7d2430339b2154ebc0c0c6295e32c2, type: 3}
   m_PrefabInstance: {fileID: 1653800888}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1703310522
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1703310523}
+  m_Layer: 0
+  m_Name: ZenithLootChests
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1703310523
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1703310522}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 73590478}
+  - {fileID: 1030418896}
+  - {fileID: 1815397560}
+  - {fileID: 564217510}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1755888959
 GameObject:
   m_ObjectHideFlags: 0
@@ -3461,6 +3926,100 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 649013917}
   m_SourcePrefab: {fileID: 100100000, guid: cc57112786a0cc941ab687d8dceae2f4, type: 3}
+--- !u!1001 &1815397559
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1703310523}
+    m_Modifications:
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: chestId
+      value: chest_dojo_iron_gourd
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.gold
+      value: 3200
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.stoneTier1
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.stoneTier2
+      value: 14
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.stoneTier3
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: chestDisplayName
+      value: "R\u01B0\u01A1ng Thi\u1EBFt M\u1ED9c"
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.ironSkinTonic
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1278560972524786937, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: loot.unlockAccessoryId
+      value: iron_gourd
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -7.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9094372
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.41584134
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8722002538669747838, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+      propertyPath: m_Name
+      value: Chest_Dojo_IronGourd
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+--- !u!4 &1815397560 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1860372204221593260, guid: cb7b6483068520f439b686225375cdc6, type: 3}
+  m_PrefabInstance: {fileID: 1815397559}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1918872903
 GameObject:
   m_ObjectHideFlags: 0
@@ -3752,3 +4311,5 @@ SceneRoots:
   - {fileID: 422138485}
   - {fileID: 1918872906}
   - {fileID: 1789197641}
+  - {fileID: 1703310523}
+  - {fileID: 803015822}

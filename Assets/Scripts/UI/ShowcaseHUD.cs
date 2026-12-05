@@ -5,8 +5,10 @@ public class ShowcaseHUD : MonoBehaviour
 {
     [SerializeField] private PlayerController player;
     [SerializeField] private bool showHUD = true;
-    [SerializeField] private bool showShowcasePanels = true;
+    [SerializeField] private bool showShowcasePanels = false;
     [SerializeField] private Key togglePanelsKey = Key.F1;
+
+    public bool ShowShowcasePanels => showShowcasePanels;
 
     private GUIStyle panelStyle;
     private GUIStyle titleStyle;
@@ -31,7 +33,7 @@ public class ShowcaseHUD : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen) return;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
         if (Keyboard.current == null) return;
 
         if (Keyboard.current[togglePanelsKey].wasPressedThisFrame)
@@ -120,9 +122,11 @@ public class ShowcaseHUD : MonoBehaviour
 
     private void OnGUI()
     {
-        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen) return;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
         if (!showHUD) return;
         InitStyles();
+
+        string invKey = player != null ? player.GetBindingDisplay("Inventory", "Tab") : "Tab";
 
         if (showShowcasePanels)
         {
@@ -132,11 +136,10 @@ public class ShowcaseHUD : MonoBehaviour
             string parryKey = player != null ? player.GetBindingDisplay("ParryGuard", "RMB") : "RMB";
             string atkKey = player != null ? player.GetBindingDisplay("Attack", "LMB") : "LMB";
             string lockKey = player != null ? player.GetBindingDisplay("LockOn", "MMB") : "MMB";
-            string invKey = player != null ? player.GetBindingDisplay("Inventory", "Tab") : "Tab";
 
-            // Top-Left: Controls Guide (always synced with Settings keybinds)
-            GUILayout.BeginArea(new Rect(18, 18, 395, 290), panelStyle);
-            GUILayout.Label("ZENITH — SIFU COMBAT SHOWCASE", titleStyle);
+            // Top-Left: Optional Full Controls Guide (toggled via F1)
+            GUILayout.BeginArea(new Rect(18, 48, 390, 278), panelStyle);
+            GUILayout.Label("ZENITH — HƯỚNG DẪN PHÍM", titleStyle);
             GUILayout.Space(4);
             GUILayout.Label(
                 $"<b>WASD</b>                 Move / Lock-On Strafe\n" +
@@ -147,8 +150,8 @@ public class ShowcaseHUD : MonoBehaviour
                 $"<b>{atkKey}</b>                Light 5-Hit Combo\n" +
                 $"<b>{FormatKeyRange(player, "Skill", 8)}</b>        Martial Arts Skills\n" +
                 $"<b>{FormatKeyRange(player, "Item", 4)}</b>          Quick Items\n" +
-                $"<b>{invKey}</b> Inventory | <b>{lockKey}</b> Lock-On (<b>Scroll</b> Switch)\n" +
-                $"<b>{togglePanelsKey} / Esc</b>             HUD / Pause (Rebind in Settings)",
+                $"<b>{invKey}</b> Hành trang | <b>{lockKey}</b> Lock-On\n" +
+                $"<b>{togglePanelsKey}</b> Ẩn hướng dẫn | <b>Esc</b> Menu",
                 bodyStyle);
             GUILayout.EndArea();
         }
@@ -212,14 +215,10 @@ public class ShowcaseHUD : MonoBehaviour
             GUILayout.EndArea();
         }
 
-        // Bottom-Center: Player Structure Meter, Quick Skills & Items Bar
-        DrawStructureMeters();
-        DrawQuickSkillsAndItemsBar();
-
-        // Inventory Modal ([Tab])
-        if (player.IsInventoryOpen)
+        // Optional debug skill cooldown strip only when F1 is toggled on (ZenithGameplayHUD owns production HUD)
+        if (showShowcasePanels)
         {
-            DrawInventoryWindow();
+            DrawQuickSkillsAndItemsBar();
         }
 
         // World-Projected Lock-On Reticle & Unlocked Enemy Attack Telegraphs
@@ -228,12 +227,6 @@ public class ShowcaseHUD : MonoBehaviour
 
         // Screen-edge crimson damage pulse when hit
         DrawPlayerHitVignette();
-
-        // Center-Top Action Feedback Banner (AVOID! / PARRY! / EVADE! / BLOCKED / GUARD BROKEN!)
-        if (!string.IsNullOrEmpty(player.LastDefenseEvent))
-        {
-            GUI.Label(new Rect(Screen.width * 0.5f - 180f, 80f, 360f, 45f), player.LastDefenseEvent, bannerStyle);
-        }
     }
 
     private static string FormatKeyRange(PlayerController p, string prefix, int count)
@@ -251,33 +244,84 @@ public class ShowcaseHUD : MonoBehaviour
     private void DrawStructureMeters()
     {
         float barWidth = 260f;
-        float barHeight = 10f;
+        float barHeight = 9f;
         float x = Screen.width * 0.5f - barWidth * 0.5f;
-        float y = Screen.height - 46f;
 
-        Color playerBarColor = Color.Lerp(new Color(0.98f, 0.78f, 0.22f), new Color(0.95f, 0.22f, 0.22f), player.StructureNormalized);
-        DrawBar(new Rect(x, y, barWidth, barHeight), player.StructureNormalized, playerBarColor, "PLAYER STRUCTURE");
+        // Clean slim Player HP bar (reflects live MaxHP bonus from accessories!)
+        PlayerHealth ph = player.Health;
+        if (ph != null)
+        {
+            float hpNorm = ph.MaxHP > 0.01f ? ph.HP / ph.MaxHP : 1f;
+            float bonusHp = ph.MaxHP - PlayerHealth.Maximum;
+            string hpLabel = bonusHp > 0.5f
+                ? $"HP  {Mathf.RoundToInt(ph.HP)}/{Mathf.RoundToInt(ph.MaxHP)}  <color=#66CC94>(+{Mathf.RoundToInt(bonusHp)})</color>"
+                : $"HP  {Mathf.RoundToInt(ph.HP)}/{Mathf.RoundToInt(ph.MaxHP)}";
+            Color hpColor = Color.Lerp(new Color(0.88f, 0.20f, 0.14f), new Color(0.28f, 0.78f, 0.52f), Mathf.Clamp01(hpNorm));
+            DrawBar(new Rect(x, Screen.height - 46f, barWidth, barHeight), hpNorm, hpColor, hpLabel);
+        }
+
+        if (showShowcasePanels || player.StructureNormalized > 0.005f || player.IsGuarding || player.IsStructureBroken)
+        {
+            Color playerBarColor = Color.Lerp(new Color(0.98f, 0.78f, 0.22f), new Color(0.95f, 0.22f, 0.22f), player.StructureNormalized);
+            DrawBar(new Rect(x, Screen.height - 20f, barWidth, 7f), player.StructureNormalized, playerBarColor, "TƯ THẾ");
+        }
 
         SparringEnemy activeEnemy = null;
         if (player.LockedTarget != null) activeEnemy = player.LockedTarget.GetComponent<SparringEnemy>();
         if (activeEnemy == null && player.TargetEnemy != null) activeEnemy = player.TargetEnemy.GetComponent<SparringEnemy>();
 
-        if (activeEnemy != null)
+        if (activeEnemy != null && (player.IsLockedOn || activeEnemy.StructureNormalized > 0.005f))
         {
             Color enemyColor = Color.Lerp(new Color(0.95f, 0.55f, 0.2f), new Color(1.0f, 0.2f, 0.45f), activeEnemy.StructureNormalized);
-            DrawBar(new Rect(x, 42f, barWidth, barHeight), activeEnemy.StructureNormalized, enemyColor, $"{activeEnemy.name.ToUpper()} STRUCTURE");
+            DrawBar(new Rect(x, 34f, barWidth, barHeight), activeEnemy.StructureNormalized, enemyColor, $"{activeEnemy.name.ToUpper()}");
         }
     }
 
     private void DrawQuickSkillsAndItemsBar()
     {
-        float panelW = 590f;
-        float panelH = 56f;
+        if (!showShowcasePanels)
+        {
+            // Clean single-line compact quick-item + gold + equipped badge strip at bottom-center
+            float w = 470f;
+            float h = 28f;
+            float cx = Screen.width * 0.5f - w * 0.5f;
+            float cy = Screen.height - 96f;
+
+            GUI.color = new Color(0.05f, 0.05f, 0.06f, 0.62f);
+            GUI.DrawTexture(new Rect(cx, cy, w, h), whiteTex);
+            GUI.color = Color.white;
+
+            var compact = new System.Text.StringBuilder();
+            string[] shortLabels = { "Thuốc", "Trà", "Hộ thân", "Tiêu" };
+            for (int i = 0; i < player.ItemSlotCount; i++)
+            {
+                var it = player.GetItemSlot(i);
+                string key = player.GetBindingDisplay(it.ActionName, (i + 1).ToString());
+                string col = it.Count > 0 ? "#EAE3D8" : "#6B7280";
+                string label = i < shortLabels.Length ? shortLabels[i] : it.DisplayName;
+                compact.Append($"<color={col}><b>[{key}]</b> {label} ×{it.Count}</color>  ");
+            }
+            compact.Append($"·  <color=#E5A93C><b>{PlayerInventoryService.Gold:N0}G</b></color>");
+            int eq = PlayerInventoryService.EquippedCount;
+            if (eq > 0)
+            {
+                compact.Append($"  ·  <color=#66CC94><b>Đeo {eq}/{PlayerInventoryService.MaxEquippedAccessories}</b></color>");
+            }
+            GUI.Label(new Rect(cx + 10f, cy + 4f, w - 20f, 22f), compact.ToString(), reticleHintStyle);
+            return;
+        }
+
+        float panelW = 630f;
+        float panelH = 74f;
         float x = Screen.width * 0.5f - panelW * 0.5f;
-        float y = Screen.height - 124f;
+        float y = Screen.height - 148f;
 
         GUILayout.BeginArea(new Rect(x, y, panelW, panelH), panelStyle);
         var sb = new System.Text.StringBuilder();
+        sb.Append($"<color=#E5A93C><b>VÀNG: {PlayerInventoryService.Gold:N0}</b></color>  |  ");
+        sb.Append($"<color=#EAE3D8>Đá: {PlayerInventoryService.StoneTier1}/{PlayerInventoryService.StoneTier2}/{PlayerInventoryService.StoneTier3}</color>  |  ");
+        sb.Append($"<color=#66CC94>Phụ kiện đeo: {PlayerInventoryService.EquippedCount}/{PlayerInventoryService.MaxEquippedAccessories}</color>  |  ");
+        sb.Append($"<color=#C2BBB0>Sở hữu: {PlayerInventoryService.OwnedAccessoryCount}/{PlayerInventoryService.Accessories.Count}</color>\n");
         sb.Append("<b>SKILLS:</b> ");
         for (int i = 0; i < player.SkillCount; i++)
         {
@@ -297,54 +341,6 @@ public class ShowcaseHUD : MonoBehaviour
             sb.Append($"<color={col}>[{key}] {it.DisplayName} x{it.Count}</color>  ");
         }
         GUILayout.Label(sb.ToString(), bodyStyle);
-        GUILayout.EndArea();
-    }
-
-    private void DrawInventoryWindow()
-    {
-        float w = 470f;
-        float h = 345f;
-        float x = Screen.width * 0.5f - w * 0.5f;
-        float y = Screen.height * 0.5f - h * 0.5f;
-        string invKey = player.GetBindingDisplay("Inventory", "Tab");
-
-        GUILayout.BeginArea(new Rect(x, y, w, h), panelStyle);
-        GUILayout.Label($"INVENTORY & SKILLS  [{invKey} / Esc to Close]", titleStyle);
-        GUILayout.Space(6);
-
-        GUILayout.Label("<b>Quick Items (Press Hotkey or Click Use):</b>", bodyStyle);
-        for (int i = 0; i < player.ItemSlotCount; i++)
-        {
-            var it = player.GetItemSlot(i);
-            string key = player.GetBindingDisplay(it.ActionName, (i + 1).ToString());
-            GUILayout.BeginHorizontal();
-            GUILayout.Label($"<b>[{key}] {it.DisplayName}</b> ({it.Count}/{it.MaxCount}) — <color=#9AA5B1>{it.Description}</color>", bodyStyle, GUILayout.Width(360f));
-            GUI.enabled = it.Count > 0;
-            if (GUILayout.Button("Use", GUILayout.Width(65f)))
-            {
-                player.UseItem(i);
-            }
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
-        }
-
-        GUILayout.Space(6);
-        if (GUILayout.Button("Restock All Items", GUILayout.Width(150f)))
-        {
-            player.RestockItems();
-        }
-
-        GUILayout.Space(8);
-        GUILayout.Label("<b>Martial Arts Skills:</b>", bodyStyle);
-        var skillList = new System.Text.StringBuilder();
-        for (int i = 0; i < player.SkillCount; i++)
-        {
-            var s = player.GetSkillSlot(i);
-            string key = player.GetBindingDisplay(s.ActionName, $"S{i + 1}");
-            skillList.Append($"<color=#FFD740><b>[{key}]</b></color> {s.DisplayName}  ");
-            if (i == 3) skillList.Append("\n");
-        }
-        GUILayout.Label(skillList.ToString(), bodyStyle);
         GUILayout.EndArea();
     }
 
