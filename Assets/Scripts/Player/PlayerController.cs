@@ -220,8 +220,25 @@ public class PlayerController : MonoBehaviour
     private string lastItemUsed = "";
     private float lastItemBannerTimer;
     private bool isInventoryOpen;
+    private float inventoryPriorTimeScale = 1f;
+    private bool hasInventoryTimeScaleLock;
+    private bool cachedInBossArena;
+    private bool checkedBossArena;
     private static PlayerController activeInventoryOwner;
     public static event System.Action<PlayerController, bool> OnInventoryStateChanged;
+
+    public bool IsInBossArena
+    {
+        get
+        {
+            if (!checkedBossArena)
+            {
+                checkedBossArena = true;
+                cachedInBossArena = FindAnyObjectByType<LavaBossController>() != null;
+            }
+            return cachedInBossArena;
+        }
+    }
 
     // Accessory combat modifiers & passive timers
     private AccessoryCombatModifiers activeAccessoryMods;
@@ -477,11 +494,31 @@ public class PlayerController : MonoBehaviour
         PlayerInventoryService.OnInventoryChanged -= RefreshAccessoryModifiers;
         PlayerSkillService.OnSkillsChanged -= SyncSkillSlotsFromService;
         SetGrabbedState(false);
+        bool wasOpen = isInventoryOpen;
         if (activeInventoryOwner == this)
         {
             isInventoryOpen = false;
             activeInventoryOwner = null;
+        }
+        else
+        {
+            isInventoryOpen = false;
+        }
+        RestoreInventoryTimeScale();
+        if (wasOpen)
+        {
             OnInventoryStateChanged?.Invoke(this, false);
+        }
+    }
+
+    private void RestoreInventoryTimeScale()
+    {
+        if (!hasInventoryTimeScaleLock) return;
+        float restore = inventoryPriorTimeScale > 0.001f ? inventoryPriorTimeScale : 1f;
+        hasInventoryTimeScaleLock = false;
+        if (!PauseMenuController.IsPaused)
+        {
+            Time.timeScale = restore;
         }
     }
 
@@ -739,17 +776,23 @@ public class PlayerController : MonoBehaviour
     {
         if (IsGrabbed)
         {
+            if (isInventoryOpen) SetInventoryOpen(false);
             hitFlashController.Update(Time.unscaledDeltaTime);
             return;
         }
         if (playerHealth && playerHealth.IsDead)
         {
+            if (isInventoryOpen) SetInventoryOpen(false);
             critCounterTimer = 0;
             if (critCounterGlow) critCounterGlow.SetActive(false);
             return;
         }
-        if (IsCinematicLocked || PauseMenuController.IsPaused) return;
-        if (MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen)
+        if (BossCinematicDirector.BlocksPause || IsCinematicLocked || PauseMenuController.IsPaused)
+        {
+            if (isInventoryOpen) SetInventoryOpen(false);
+            return;
+        }
+        if (MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen)
         {
             if (isInventoryOpen) SetInventoryOpen(false);
             planarVelocity = Vector3.zero;
@@ -762,6 +805,7 @@ public class PlayerController : MonoBehaviour
         if (KeybindRebindService.Listening || KeybindRebindService.EndFrame == Time.frameCount) return;
 
         PollActionInputs();
+        if (isInventoryOpen) return;
         UpdateTimers();
         ValidateLockOnTarget();
         ApplyGravity();
@@ -812,7 +856,7 @@ public class PlayerController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (IsGrabbed) return;
+        if (IsGrabbed || isInventoryOpen) return;
         ApplyProceduralSprintLean();
     }
 
@@ -835,8 +879,8 @@ public class PlayerController : MonoBehaviour
             ToggleInventory();
         }
 
-        // Quick Items: Item1..Item4 (default: 1 2 3 4, usable in gameplay and Inventory)
-        if (itemActions != null)
+        // Quick Items: Item1..Item4 (default: 1 2 3 4; blocked while Tab-paused inside Boss Arena)
+        if ((!isInventoryOpen || !IsInBossArena) && itemActions != null)
         {
             for (int i = 0; i < itemActions.Length; i++)
             {
@@ -2051,29 +2095,62 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    public bool CanOpenInventory()
+    {
+        if (BossCinematicDirector.BlocksPause || IsCinematicLocked || IsGrabbed) return false;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen) return false;
+        if (playerHealth != null && playerHealth.IsDead) return false;
+        return true;
+    }
+
     public void ToggleInventory()
     {
+        if (!isInventoryOpen && !CanOpenInventory()) return;
         SetInventoryOpen(!isInventoryOpen);
+    }
+
+    public bool UseItemFromInventory(int slotIndex)
+    {
+        if (IsInBossArena) return false;
+        return UseItem(slotIndex);
     }
 
     public void SetInventoryOpen(bool open)
     {
+        if (open && !CanOpenInventory()) return;
+
         bool changed = isInventoryOpen != open;
         isInventoryOpen = open;
-        activeInventoryOwner = isInventoryOpen ? this : null;
         if (isInventoryOpen)
         {
+            activeInventoryOwner = this;
+            if (!hasInventoryTimeScaleLock)
+            {
+                inventoryPriorTimeScale = Time.timeScale > 0.001f ? Time.timeScale : 1f;
+                hasInventoryTimeScaleLock = true;
+            }
+            Time.timeScale = 0f;
             isSprinting = false;
             UpdateGuardInput(false);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        else if (!PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen)
+        else
         {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            if (activeInventoryOwner == this) activeInventoryOwner = null;
+            RestoreInventoryTimeScale();
+            if (!PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen && !MasterSkillLearnUI.IsOpen &&
+                !(playerHealth != null && playerHealth.IsDead))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
         }
-        if (changed) OnInventoryStateChanged?.Invoke(this, isInventoryOpen);
+        if (changed)
+        {
+            UIAudioHooks.Play(isInventoryOpen ? UISound.PauseOpen : UISound.PauseClose);
+            OnInventoryStateChanged?.Invoke(this, isInventoryOpen);
+        }
     }
 
     public bool UseSkill(int slotIndex)
@@ -2727,6 +2804,7 @@ public class PlayerController : MonoBehaviour
     private void OnDestroy()
     {
         SetGrabbedState(false);
+        RestoreInventoryTimeScale();
         if (critCounterGlowMaterial) Destroy(critCounterGlowMaterial);
     }
 

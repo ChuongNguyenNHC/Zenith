@@ -22,6 +22,19 @@ public sealed class BossCinematicDirector : MonoBehaviour
     public Renderer[] magmaFloor;
     public GameObject fireballPrefab;
 
+    const float GrabHoldDurationSeconds = 2.30f;
+    const float GrabLiftDuration = .24f;
+    const float GrabThrowRiseDuration = .50f;
+    const float GrabAirHangDuration = 1.05f;
+    const float GrabLandingDuration = .35f;
+    const float GrabThrowEndTime = GrabHoldDurationSeconds + GrabThrowRiseDuration;
+    const float GrabAirEndTime = GrabThrowEndTime + GrabAirHangDuration;
+    const float GrabTotalDuration = GrabAirEndTime + GrabLandingDuration;
+    const float GrabFirstShotTime = GrabThrowEndTime + .05f;
+    const float GrabShotInterval = .30f;
+    const float GrabRecoilDurationSeconds = .28f;
+    const float GrabRecoilAttackSeconds = .045f;
+
     public Moment ActiveMoment { get; private set; }
     public float Elapsed { get; private set; }
     public float LetterboxAmount { get; private set; }
@@ -30,9 +43,17 @@ public sealed class BossCinematicDirector : MonoBehaviour
     public bool FinisherPlaying => ActiveMoment == Moment.Finisher;
     public bool GrabPlaying => ActiveMoment == Moment.Grab;
     public float GrabElapsed => GrabPlaying ? Elapsed : 0;
+    public float GrabHoldDuration => GrabHoldDurationSeconds;
     internal float GrabFrameDelta => Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
     public int GrabShotsFired { get; private set; }
     public int GrabHitsLanded { get; private set; }
+    public int GrabRecoilCount { get; private set; }
+    public bool GrabRecoilActive => GrabPlaying && GrabRecoilCount > 0 &&
+        Elapsed >= grabRecoilStartElapsed && Elapsed - grabRecoilStartElapsed < GrabRecoilDurationSeconds;
+    public float GrabRecoilAmount { get; private set; }
+    public float GrabVictimStruggleAmount { get; private set; }
+    public float GrabVictimStruggleBoneAngle { get; private set; }
+    public float GrabBossRecoilBoneAngle { get; private set; }
     public bool Escalated { get; private set; }
     public bool RunInTests { get; set; }
     public TrailRenderer[] EyeTrails { get; private set; }
@@ -78,6 +99,8 @@ public sealed class BossCinematicDirector : MonoBehaviour
     float grabImpactUntil;
     float grabSideSign = 1f;
     bool grabThrowStarted;
+    float grabRecoilStartElapsed = -10f;
+    bool grabRecoilUseLeftArm;
     RaycastHit[] cameraHits = new RaycastHit[32];
     Renderer[] decorativeCameraPillars;
 
@@ -367,7 +390,13 @@ public sealed class BossCinematicDirector : MonoBehaviour
         if (health && health.IsDead) return false;
 
         Begin(Moment.Grab);
-        GrabShotsFired = GrabHitsLanded = 0;
+        GrabShotsFired = GrabHitsLanded = GrabRecoilCount = 0;
+        GrabRecoilAmount = 0f;
+        GrabVictimStruggleAmount = 0f;
+        GrabVictimStruggleBoneAngle = 0f;
+        GrabBossRecoilBoneAngle = 0f;
+        grabRecoilStartElapsed = -10f;
+        grabRecoilUseLeftArm = false;
         grabThrowStarted = false;
         grabImpactUntil = 0;
         grabHealth = health;
@@ -434,11 +463,205 @@ public sealed class BossCinematicDirector : MonoBehaviour
         return boss ? boss.transform.position.y : grabFloorY;
     }
 
-    void PlayGrabBossPose(string state)
+    void PlayGrabBossPose(string state, float fade = .045f)
     {
         if (!boss || !boss.animator) return;
         int hash = Animator.StringToHash(state);
-        if (boss.animator.HasState(0, hash)) boss.animator.CrossFadeInFixedTime(hash, .045f, 0, 0);
+        if (boss.animator.HasState(0, hash)) boss.animator.CrossFadeInFixedTime(hash, fade, 0, 0);
+    }
+
+    void LoopGrabHoldAnimations(float t)
+    {
+        if (t >= GrabHoldDurationSeconds - .10f) return;
+        if (boss && boss.animator && !boss.animator.IsInTransition(0))
+        {
+            var info = boss.animator.GetCurrentAnimatorStateInfo(0);
+            if (info.IsName("Grab_Idle_A") && info.normalizedTime >= .90f)
+                PlayGrabBossPose("Grab_Idle_A", .08f);
+        }
+        if (grabVictimAnimator && !grabVictimAnimator.IsInTransition(0))
+        {
+            var info = grabVictimAnimator.GetCurrentAnimatorStateInfo(0);
+            if (info.IsName("Grab_Idle_B") && info.normalizedTime >= .90f)
+                player.PlayGrabAnimation("Grab_Idle_B");
+        }
+    }
+
+    void ApplyGrabVictimStruggle(float t)
+    {
+        float rampIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .14f) / .22f));
+        float rampOut = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((GrabHoldDurationSeconds - t) / .18f));
+        float envelope = rampIn * rampOut;
+        GrabVictimStruggleAmount = envelope;
+        if (envelope <= .001f || !grabVictimAnimator || !grabVictimAnimator.isHuman || !player)
+        {
+            GrabVictimStruggleBoneAngle = 0f;
+            return;
+        }
+
+        float urgency = Mathf.Lerp(.85f, 1.18f, Mathf.Clamp01(t / GrabHoldDurationSeconds));
+        Vector3 right = player.transform.right;
+        Vector3 forward = player.transform.forward;
+        Vector3 up = player.transform.up;
+
+        float phaseA = t * 23.5f;
+        float phaseB = t * 37.0f;
+        float leftWave = Mathf.Sin(phaseA) * .78f + Mathf.Sin(phaseB + .9f) * .22f;
+        float rightWave = Mathf.Sin(phaseA + Mathf.PI + .25f) * .78f + Mathf.Sin(phaseB + 3.4f) * .22f;
+
+        var spine = grabVictimAnimator.GetBoneTransform(HumanBodyBones.Spine);
+        if (spine)
+        {
+            float yaw = Mathf.Sin(phaseA * .5f) * 5.5f * envelope * urgency;
+            float roll = Mathf.Cos(phaseA * .5f + .4f) * 3.5f * envelope;
+            spine.rotation = Quaternion.AngleAxis(yaw, up) * Quaternion.AngleAxis(roll, forward) * spine.rotation;
+        }
+        var chest = grabVictimAnimator.GetBoneTransform(HumanBodyBones.Chest);
+        if (chest)
+        {
+            float yaw = Mathf.Sin(phaseA * .5f + .6f) * 4.5f * envelope * urgency;
+            chest.rotation = Quaternion.AngleAxis(yaw, up) * chest.rotation;
+        }
+
+        float angleSum = 0f;
+        int legBonesApplied = 0;
+
+        var leftUpperLeg = grabVictimAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+        if (leftUpperLeg)
+        {
+            float pitch = (-8f - leftWave * 24f) * envelope * urgency;
+            float roll = (5f + Mathf.Sin(phaseA + 1.1f) * 6.5f) * envelope;
+            leftUpperLeg.rotation = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward) * leftUpperLeg.rotation;
+            angleSum += Mathf.Abs(pitch);
+            legBonesApplied++;
+        }
+
+        var rightUpperLeg = grabVictimAnimator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+        if (rightUpperLeg)
+        {
+            float pitch = (-8f - rightWave * 24f) * envelope * urgency;
+            float roll = (-5f + Mathf.Sin(phaseA + 4.0f) * 6.5f) * envelope;
+            rightUpperLeg.rotation = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward) * rightUpperLeg.rotation;
+            angleSum += Mathf.Abs(pitch);
+            legBonesApplied++;
+        }
+
+        var leftLowerLeg = grabVictimAnimator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+        if (leftLowerLeg)
+        {
+            float kneeWave = .5f + .5f * Mathf.Sin(phaseA - .85f);
+            float bend = (14f + kneeWave * 34f) * envelope * urgency;
+            leftLowerLeg.rotation = Quaternion.AngleAxis(bend, right) * leftLowerLeg.rotation;
+            angleSum += Mathf.Abs(bend);
+            legBonesApplied++;
+        }
+
+        var rightLowerLeg = grabVictimAnimator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+        if (rightLowerLeg)
+        {
+            float kneeWave = .5f + .5f * Mathf.Sin(phaseA + Mathf.PI - .60f);
+            float bend = (14f + kneeWave * 34f) * envelope * urgency;
+            rightLowerLeg.rotation = Quaternion.AngleAxis(bend, right) * rightLowerLeg.rotation;
+            angleSum += Mathf.Abs(bend);
+            legBonesApplied++;
+        }
+
+        var leftFoot = grabVictimAnimator.GetBoneTransform(HumanBodyBones.LeftFoot);
+        if (leftFoot)
+        {
+            float pitch = Mathf.Sin(phaseA - 1.4f) * 14f * envelope;
+            float roll = Mathf.Cos(phaseB) * 6f * envelope;
+            leftFoot.rotation = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward) * leftFoot.rotation;
+        }
+
+        var rightFoot = grabVictimAnimator.GetBoneTransform(HumanBodyBones.RightFoot);
+        if (rightFoot)
+        {
+            float pitch = Mathf.Sin(phaseA + Mathf.PI - 1.2f) * 14f * envelope;
+            float roll = Mathf.Cos(phaseB + 2.1f) * 6f * envelope;
+            rightFoot.rotation = Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(roll, forward) * rightFoot.rotation;
+        }
+
+        GrabVictimStruggleBoneAngle = legBonesApplied > 0 ? angleSum / legBonesApplied : 0f;
+    }
+
+    float ApplyGrabBossRecoil(float t)
+    {
+        if (!GrabRecoilActive)
+        {
+            GrabRecoilAmount = 0f;
+            GrabBossRecoilBoneAngle = 0f;
+            return 0f;
+        }
+
+        float age = t - grabRecoilStartElapsed;
+        float impulse;
+        if (age < GrabRecoilAttackSeconds)
+        {
+            float u = Mathf.Clamp01(age / GrabRecoilAttackSeconds);
+            impulse = Mathf.Lerp(.35f, 1f, 1f - (1f - u) * (1f - u));
+        }
+        else
+        {
+            float s = Mathf.Clamp01((age - GrabRecoilAttackSeconds) / (GrabRecoilDurationSeconds - GrabRecoilAttackSeconds));
+            impulse = Mathf.Exp(-4.2f * s) * Mathf.Cos(s * Mathf.PI * 1.35f) * (1f - s * s * s);
+        }
+
+        GrabRecoilAmount = impulse;
+        float maxAngle = 0f;
+        if (boss && boss.animator && boss.animator.isHuman)
+        {
+            Vector3 bossRight = boss.transform.right;
+            Vector3 bossUp = boss.transform.up;
+            float armSign = grabRecoilUseLeftArm ? -1f : 1f;
+
+            var spine = boss.animator.GetBoneTransform(HumanBodyBones.Spine);
+            if (spine)
+            {
+                float pitch = -8.5f * impulse;
+                float yaw = 6.5f * armSign * impulse;
+                spine.rotation = Quaternion.AngleAxis(yaw, bossUp) * Quaternion.AngleAxis(pitch, bossRight) * spine.rotation;
+                maxAngle = Mathf.Max(maxAngle, Mathf.Abs(pitch));
+            }
+
+            var upperChest = boss.animator.GetBoneTransform(HumanBodyBones.UpperChest);
+            if (!upperChest) upperChest = boss.animator.GetBoneTransform(HumanBodyBones.Chest);
+            if (upperChest)
+            {
+                float pitch = -11.5f * impulse;
+                float yaw = 10f * armSign * impulse;
+                upperChest.rotation = Quaternion.AngleAxis(yaw, bossUp) * Quaternion.AngleAxis(pitch, bossRight) * upperChest.rotation;
+                maxAngle = Mathf.Max(maxAngle, Mathf.Abs(pitch));
+            }
+
+            var castUpper = boss.animator.GetBoneTransform(grabRecoilUseLeftArm ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+            if (castUpper)
+            {
+                float pitch = -26f * impulse;
+                float yaw = 16f * armSign * impulse;
+                castUpper.rotation = Quaternion.AngleAxis(yaw, bossUp) * Quaternion.AngleAxis(pitch, bossRight) * castUpper.rotation;
+                maxAngle = Mathf.Max(maxAngle, Mathf.Abs(pitch));
+            }
+
+            var castLower = boss.animator.GetBoneTransform(grabRecoilUseLeftArm ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+            if (castLower)
+            {
+                float pitch = -22f * impulse;
+                float yaw = 10f * armSign * impulse;
+                castLower.rotation = Quaternion.AngleAxis(yaw, bossUp) * Quaternion.AngleAxis(pitch, bossRight) * castLower.rotation;
+                maxAngle = Mathf.Max(maxAngle, Mathf.Abs(pitch));
+            }
+
+            var braceUpper = boss.animator.GetBoneTransform(grabRecoilUseLeftArm ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+            if (braceUpper)
+            {
+                float pitch = -6f * impulse;
+                braceUpper.rotation = Quaternion.AngleAxis(pitch, bossRight) * braceUpper.rotation;
+            }
+        }
+
+        GrabBossRecoilBoneAngle = maxAngle;
+        return impulse;
     }
 
     void Grab(float t)
@@ -449,70 +672,94 @@ public sealed class BossCinematicDirector : MonoBehaviour
             Finish(false);
             return;
         }
-        Bars(Mathf.Min(t / .15f, (2.45f - t) / .3f) * .8f);
+        Bars(Mathf.Min(t / .15f, (GrabTotalDuration - t) / .3f) * .8f);
         player.transform.rotation = Quaternion.LookRotation(-shotForward, Vector3.up);
         var side = Vector3.Cross(Vector3.up, shotForward) * grabSideSign;
-        if (t < .55f)
+        if (t < GrabHoldDurationSeconds)
         {
-            player.transform.position = Vector3.Lerp(grabStartPosition, grabHoldPosition, Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .22f)));
+            float lift = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / GrabLiftDuration));
+            float chokeSway = lift * .018f * Mathf.Sin(t * 4.2f);
+            player.transform.position = Vector3.Lerp(grabStartPosition, grabHoldPosition, lift) + Vector3.up * chokeSway;
+            LoopGrabHoldAnimations(t);
+            ApplyGrabVictimStruggle(t);
         }
         else
         {
+            GrabVictimStruggleAmount = 0f;
+            GrabVictimStruggleBoneAngle = 0f;
             if (!grabThrowStarted)
             {
                 grabThrowStarted = true;
                 PlayGrabBossPose("Grab_Throw_A");
                 player.PlayGrabAnimation("Grab_Throw_B");
             }
-            if (t < 1.05f)
+            if (t < GrabThrowEndTime)
             {
-                float u = Mathf.Clamp01((t - .55f) / .5f);
+                float u = Mathf.Clamp01((t - GrabHoldDurationSeconds) / GrabThrowRiseDuration);
                 // Rising half of a parabola: fast release, slowing naturally at the apex.
                 var position = Vector3.Lerp(grabHoldPosition, grabApex, u);
                 position.y = Mathf.Lerp(grabHoldPosition.y, grabApex.y, 1 - (1 - u) * (1 - u));
                 player.transform.position = position;
             }
-            else if (t < 2.10f)
+            else if (t < GrabAirEndTime)
             {
-                player.transform.position = grabApex + Vector3.up * (.04f * Mathf.Sin((t - 1.05f) * 6));
+                player.transform.position = grabApex + Vector3.up * (.04f * Mathf.Sin((t - GrabThrowEndTime) * 6));
             }
             else
             {
-                float u = Mathf.Clamp01((t - 2.10f) / .35f);
+                float u = Mathf.Clamp01((t - GrabAirEndTime) / GrabLandingDuration);
                 player.transform.position = Vector3.Lerp(grabApex, grabLanding, u * u);
             }
         }
-        Time.timeScale = t >= 1.05f && t < 2.10f ? .45f : oldScale;
-        while (GrabShotsFired < 3 && t >= 1.10f + GrabShotsFired * .30f) LaunchGrabFireball();
+        Time.timeScale = t >= GrabThrowEndTime && t < GrabAirEndTime ? .45f : oldScale;
+        while (GrabShotsFired < 3 && t >= GrabFirstShotTime + GrabShotsFired * GrabShotInterval) LaunchGrabFireball();
+        float bossRecoil = ApplyGrabBossRecoil(t);
 
         if (followCamera)
         {
-            float wide = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - .55f) / .50f));
-            var cameraPosition = GrabCameraPosition(wide, side);
+            float holdPush = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / GrabHoldDurationSeconds));
+            float wide = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - GrabHoldDurationSeconds) / GrabThrowRiseDuration));
+            var cameraPosition = GrabCameraPosition(holdPush, wide, side);
             // ThirdPersonCamera deliberately bypasses its normal shake while overridden.
-            // Keep the three contact beats visible in this owned cinematic camera too.
+            // Keep the three contact beats and launch micro-kicks visible in this owned camera too.
             float shake = Mathf.Clamp01((grabImpactUntil - Time.unscaledTime) / .12f) * .065f;
             cameraPosition += (side * Mathf.Sin(Time.unscaledTime * 105) + Vector3.up * Mathf.Sin(Time.unscaledTime * 83)) * shake;
-            var focus = GrabCameraFocus(player.transform.position, wide);
-            Frame(cameraPosition, focus, Mathf.Lerp(49, 57, wide));
+            float recoilKick = Mathf.Max(0f, bossRecoil);
+            if (recoilKick > .001f)
+            {
+                float armSign = grabRecoilUseLeftArm ? -1f : 1f;
+                cameraPosition += (-shotForward * .14f + Vector3.up * .055f + side * (.045f * armSign)) * recoilKick;
+            }
+            var focus = GrabCameraFocus(player.transform.position, holdPush, wide);
+            float fov = Mathf.Lerp(Mathf.Lerp(49f, 43f, holdPush), 57f, wide) + 1.6f * recoilKick;
+            Frame(cameraPosition, focus, fov);
         }
-        if (t >= 2.45f) Finish(false);
+        if (t >= GrabTotalDuration) Finish(false);
     }
 
-    Vector3 GrabCameraPosition(float wide, Vector3 side) => boss.transform.position +
-        shotForward * Mathf.Lerp(4.7f, 7.4f, wide) + side * Mathf.Lerp(3.4f, 4.8f, wide) +
-        Vector3.up * Mathf.Lerp(.70f, 2.0f, wide);
+    Vector3 GrabCameraPosition(float holdPush, float wide, Vector3 side)
+    {
+        var holdStart = boss.transform.position + shotForward * 4.7f + side * 3.4f + Vector3.up * .70f;
+        var holdClose = boss.transform.position + shotForward * 3.65f + side * 2.65f + Vector3.up * 1.02f;
+        var widePos = boss.transform.position + shotForward * 7.4f + side * 4.8f + Vector3.up * 2.0f;
+        return Vector3.Lerp(Vector3.Lerp(holdStart, holdClose, holdPush), widePos, wide);
+    }
 
-    Vector3 GrabCameraFocus(Vector3 victimPosition, float wide) => Vector3.Lerp(
-        boss.transform.position + Vector3.up * 1.55f,
-        (boss.transform.position + victimPosition) * .5f + Vector3.up * .65f, wide);
+    Vector3 GrabCameraFocus(Vector3 victimPosition, float holdPush, float wide)
+    {
+        var holdStart = boss.transform.position + Vector3.up * 1.55f;
+        var holdClose = boss.transform.position + shotForward * .30f + Vector3.up * 1.66f;
+        var wideFocus = (boss.transform.position + victimPosition) * .5f + Vector3.up * .65f;
+        return Vector3.Lerp(Vector3.Lerp(holdStart, holdClose, holdPush), wideFocus, wide);
+    }
 
     float GrabSideClearance(Vector3 side)
     {
-        float hold = CameraClearanceFraction(GrabCameraFocus(grabHoldPosition, 0), GrabCameraPosition(0, side));
-        float wide = CameraClearanceFraction(GrabCameraFocus(grabApex, 1), GrabCameraPosition(1, side));
+        float holdStart = CameraClearanceFraction(GrabCameraFocus(grabHoldPosition, 0, 0), GrabCameraPosition(0, 0, side));
+        float holdClose = CameraClearanceFraction(GrabCameraFocus(grabHoldPosition, 1, 0), GrabCameraPosition(1, 0, side));
+        float wide = CameraClearanceFraction(GrabCameraFocus(grabApex, 1, 1), GrabCameraPosition(1, 1, side));
         // Normalizing prevents the longer wide shot from masking a blocked close shot.
-        return Mathf.Min(hold, wide);
+        return Mathf.Min(holdStart, Mathf.Min(holdClose, wide));
     }
 
     internal Vector3 GrabVictimChest
@@ -531,10 +778,12 @@ public sealed class BossCinematicDirector : MonoBehaviour
     void LaunchGrabFireball()
     {
         PlayGrabBossPose("super blast");
+        bool useLeftArm = (GrabShotsFired % 2) == 1;
         Vector3 origin = boss.transform.position + shotForward * .65f + Vector3.up * 1.6f;
         if (boss.animator && boss.animator.isHuman)
         {
-            var hand = boss.animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var hand = boss.animator.GetBoneTransform(useLeftArm ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            if (!hand) hand = boss.animator.GetBoneTransform(HumanBodyBones.RightHand);
             if (hand) origin = hand.position;
         }
         var instance = fireballPrefab ? Instantiate(fireballPrefab, origin, Quaternion.identity) : new GameObject("Grab magma fireball");
@@ -544,6 +793,9 @@ public sealed class BossCinematicDirector : MonoBehaviour
         projectile.Launch(this, 18);
         grabFireballs.Add(projectile);
         GrabShotsFired++;
+        grabRecoilStartElapsed = Elapsed;
+        grabRecoilUseLeftArm = useLeftArm;
+        GrabRecoilCount++;
     }
 
     internal void GrabFireballImpact(BossGrabFireball projectile)
@@ -595,6 +847,12 @@ public sealed class BossCinematicDirector : MonoBehaviour
             }
             boss.EndGrab(.75f);
         }
+        GrabRecoilAmount = 0f;
+        GrabVictimStruggleAmount = 0f;
+        GrabVictimStruggleBoneAngle = 0f;
+        GrabBossRecoilBoneAngle = 0f;
+        grabRecoilStartElapsed = -10f;
+        grabRecoilUseLeftArm = false;
         grabHealth = null;
         grabBody = null;
         grabVictimAnimator = null;

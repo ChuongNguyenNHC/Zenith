@@ -30,7 +30,15 @@ public sealed class LavaBossPlayModeTests
         Assert.IsTrue(boss.animator.isHuman && boss.animator.avatar.isValid);
         Assert.AreSame(health,player.GetComponent<PlayerHealth>());
         Assert.IsTrue(boss.CompareTag("Enemy"));
-        Assert.AreEqual(1000,boss.HP);
+        Assert.AreEqual(1450f,boss.config.maxHP,.01f);
+        Assert.AreEqual(135f,boss.config.maxStructure,.01f);
+        Assert.AreEqual(2.4f,boss.config.breakDuration,.01f);
+        Assert.AreEqual(1.65f,boss.config.vulnerability,.01f);
+        Assert.AreEqual(1.22f,boss.config.phaseTwoSpeed,.01f);
+        Assert.AreEqual(7f,boss.config.structureRegen,.01f);
+        Assert.AreEqual(3.2f,boss.config.regenDelay,.01f);
+        Assert.AreEqual(12f,boss.config.grabCooldown,.01f);
+        Assert.AreEqual(boss.config.maxHP,boss.HP);
     }
     [TearDown] public void RestoreClock()=>Time.timeScale=1;
 
@@ -53,10 +61,11 @@ public sealed class LavaBossPlayModeTests
     [UnityTest]
     public IEnumerator PlayerComboDamagesPostureAndTrail()
     {
+        float maxHp=boss.config.maxHP;
         BringBossClose();
         player.TriggerLightAttack();
-        yield return Until(()=>boss.HP<1000);
-        Assert.AreEqual(972,boss.HP);
+        yield return Until(()=>boss.HP<maxHp);
+        Assert.AreEqual(maxHp-28f,boss.HP,.01f);
         Assert.AreEqual(10,boss.Structure);
         yield return null;
         Assert.Greater(hud.trail.fillAmount,hud.hp.fillAmount);
@@ -66,6 +75,7 @@ public sealed class LavaBossPlayModeTests
     [UnityTest]
     public IEnumerator ParryBreakAndAvoidCounter()
     {
+        float maxHp=boss.config.maxHP;
         BringBossClose();
         yield return Until(()=>boss.State==LavaBossController.Mode.Windup);
         player.SetTestInputs(Vector2.zero,false,true);
@@ -76,29 +86,31 @@ public sealed class LavaBossPlayModeTests
         player.ReceiveEnemyAttack(boss.transform,5,boss,AttackHeight.HighMid,16);
         Assert.IsTrue(player.HasAvoidCounterWindow);
         boss.TakeCombatHit(Vector3.forward,5,28,10,false,player.HasAvoidCounterWindow);
-        Assert.AreEqual(965,boss.HP); Assert.AreEqual(40.5f,boss.Structure);
-        boss.TakeCombatHit(Vector3.forward,5,0,65,true,false);
+        float afterAvoidHp=maxHp-35f;
+        Assert.AreEqual(afterAvoidHp,boss.HP,.01f); Assert.AreEqual(40.5f,boss.Structure);
+        boss.TakeCombatHit(Vector3.forward,5,0,boss.config.maxStructure-boss.Structure+5f,true,false);
         Assert.AreEqual(LavaBossController.Mode.Staggered,boss.State);
         boss.TakeHit(Vector3.forward,5);
-        Assert.AreEqual(965-28*1.8f,boss.HP,.01);
+        Assert.AreEqual(afterAvoidHp-28f*boss.config.vulnerability,boss.HP,.01);
     }
     [UnityTest]
     public IEnumerator TwoPhasesEruptionAndVictory()
     {
+        float halfHp=boss.config.maxHP*.5f;
         BringBossClose();
         yield return Capture("Phase1");
         int phases=0;
         boss.Banner+=key=>{if(key=="bossPhase") phases++;};
-        boss.TakeCombatHit(Vector3.forward,0,500,0,true,false);
+        boss.TakeCombatHit(Vector3.forward,0,halfHp,0,true,false);
         Assert.IsTrue(boss.PhaseTwo);
-        boss.TakeHit(Vector3.forward,2); Assert.AreEqual(500,boss.HP);
+        boss.TakeHit(Vector3.forward,2); Assert.AreEqual(halfHp,boss.HP,.01f);
         yield return Until(()=>boss.State==LavaBossController.Mode.Windup && boss.CurrentMove==LavaBossController.Move.Eruption);
         yield return new WaitForSeconds(.45f);
         yield return Capture("Phase2-Telegraph");
         player.SetTestInputs(Vector2.zero,false,true);
         yield return Until(()=>boss.State==LavaBossController.Mode.Recovery);
         Assert.AreEqual(66,health.HP);
-        boss.TakeCombatHit(Vector3.forward,0,501,0,true,false);
+        boss.TakeCombatHit(Vector3.forward,0,halfHp+1f,0,true,false);
         Assert.AreEqual(1,phases); Assert.IsTrue(outcome.Visible);
         Assert.AreEqual(LocalizationService.Get("bossWin"),outcome.title.text);
         yield return Capture("Victory");
@@ -149,7 +161,7 @@ public sealed class LavaBossPlayModeTests
         yield return Until(() => flare && flare.particleCount > 0);
         yield return new WaitForSeconds(.065f);
         yield return Capture("Parry_Or_Hit_Burst",true);
-        boss.TakeCombatHit(Vector3.forward,0,500,0,true,false);
+        boss.TakeCombatHit(Vector3.forward,0,boss.config.maxHP*.5f,0,true,false);
         Assert.IsNotNull(boss.transform.Find("VFX_Boss_Phase2Aura(Clone)"));
         Assert.IsNotNull(GameObject.Find("VFX_Combat_HitImpact(Clone)"));
         yield return Until(() => boss.State == LavaBossController.Mode.Recovery, 20);

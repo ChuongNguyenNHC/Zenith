@@ -73,11 +73,15 @@ public class MasterNpcDialogueUI : MonoBehaviour
     private Button skillButton;
     private Button accessoryButton;
     private Button backButton;
+    private TMP_Text skillButtonLabel;
+    private TMP_Text accessoryButtonLabel;
+    private TMP_Text backButtonLabel;
 
     private Coroutine animRoutine;
     private Coroutine typewriterRoutine;
     private string fullLine;
     private bool inSubResponse;
+    private int activeSubMode;
     private float openedAtUnscaledTime;
 
     public void ConfigureAssets(
@@ -117,10 +121,13 @@ public class MasterNpcDialogueUI : MonoBehaviour
         {
             npcInteractable.OnInteractRequested += HandleInteractRequested;
         }
+        LocalizationService.OnLanguageChanged += RefreshLocalizedTexts;
+        RefreshLocalizedTexts();
     }
 
     private void OnDisable()
     {
+        LocalizationService.OnLanguageChanged -= RefreshLocalizedTexts;
         if (npcInteractable != null)
         {
             npcInteractable.OnInteractRequested -= HandleInteractRequested;
@@ -188,6 +195,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
     {
         if (IsOpen) return;
         EnsureDialogueUI();
+        RefreshLocalizedTexts();
 
         IsOpen = true;
         openedAtUnscaledTime = Time.unscaledTime;
@@ -301,22 +309,25 @@ public class MasterNpcDialogueUI : MonoBehaviour
     {
         if (playClick) UIAudioHooks.Play(UISound.Back);
         inSubResponse = false;
+        activeSubMode = 0;
 
         if (choicesRow != null) choicesRow.SetActive(true);
         if (subBackRow != null) subBackRow.SetActive(false);
 
-        SetDialogueText(greetingLine);
+        RefreshLocalizedTexts();
+        SetDialogueText(GetDialogueLineForMode(0));
     }
 
     private void SelectLearnSkill()
     {
         UIAudioHooks.Play(UISound.Confirm);
         inSubResponse = true;
+        activeSubMode = 1;
 
         if (choicesRow != null) choicesRow.SetActive(false);
         if (subBackRow != null) subBackRow.SetActive(true);
 
-        SetDialogueText("Chiêu thức không chỉ nằm ở sức mạnh, mà ở nhịp thở và thời điểm. Con hãy chọn môn võ muốn lĩnh hội.");
+        SetDialogueText(GetDialogueLineForMode(1));
         OnLearnSkillSelected?.Invoke();
     }
 
@@ -324,12 +335,62 @@ public class MasterNpcDialogueUI : MonoBehaviour
     {
         UIAudioHooks.Play(UISound.Confirm);
         inSubResponse = true;
+        activeSubMode = 2;
 
         if (choicesRow != null) choicesRow.SetActive(false);
         if (subBackRow != null) subBackRow.SetActive(true);
 
-        SetDialogueText("Ngọc bội, hộ uyển hay ấn ký đều ẩn chứa linh khí. Hãy đưa phụ kiện của con đây, ta sẽ giúp tôi luyện thêm uy lực.");
+        SetDialogueText(GetDialogueLineForMode(2));
         OnUpgradeAccessorySelected?.Invoke();
+    }
+
+    private string GetDialogueLineForMode(int mode)
+    {
+        return mode switch
+        {
+            1 => LocalizationService.TryGet("npcLearnSkillLine", out string sl)
+                ? sl
+                : "Chiêu thức không chỉ nằm ở sức mạnh, mà ở nhịp thở và thời điểm. Con hãy chọn môn võ muốn lĩnh hội.",
+            2 => LocalizationService.TryGet("npcUpgradeRelicLine", out string ul)
+                ? ul
+                : "Ngọc bội, hộ uyển hay ấn ký đều ẩn chứa linh khí. Hãy đưa phụ kiện của con đây, ta sẽ giúp tôi luyện thêm uy lực.",
+            _ => LocalizationService.TryGet("npcGreeting", out string gr) ? gr : greetingLine
+        };
+    }
+
+    private void RefreshLocalizedTexts()
+    {
+        if (speakerText != null)
+        {
+            speakerText.text = LocalizationService.TryGet("npcMasterSpeaker", out string locSpeaker) ? locSpeaker : speakerName;
+        }
+        if (skillButtonLabel != null)
+        {
+            skillButtonLabel.text = LocalizationService.TryGet("npcLearnSkill", out string locSkill) ? locSkill : skillOptionLabel;
+        }
+        if (accessoryButtonLabel != null)
+        {
+            accessoryButtonLabel.text = LocalizationService.TryGet("npcUpgradeRelic", out string locRelic) ? locRelic : accessoryOptionLabel;
+        }
+        if (backButtonLabel != null)
+        {
+            backButtonLabel.text = LocalizationService.TryGet("npcBack", out string locBack) ? locBack : "Quay lại";
+        }
+        if (IsOpen && bodyText != null)
+        {
+            string updated = GetDialogueLineForMode(activeSubMode);
+            if (!string.Equals(fullLine, updated, StringComparison.Ordinal))
+            {
+                fullLine = updated;
+                if (typewriterRoutine != null)
+                {
+                    StopCoroutine(typewriterRoutine);
+                    typewriterRoutine = null;
+                }
+                bodyText.text = updated;
+                bodyText.maxVisibleCharacters = int.MaxValue;
+            }
+        }
     }
 
     private void SetDialogueText(string line)
@@ -579,8 +640,8 @@ public class MasterNpcDialogueUI : MonoBehaviour
         vlg.childForceExpandWidth = true;
         vlg.childForceExpandHeight = false;
 
-        skillButton = CreateOptionButton("BtnLearnSkill", choicesRect, "1", skillOptionLabel, new Vector2(400f, 50f), SelectLearnSkill);
-        accessoryButton = CreateOptionButton("BtnUpgradeAccessory", choicesRect, "2", accessoryOptionLabel, new Vector2(400f, 50f), SelectUpgradeAccessory);
+        skillButton = CreateOptionButton("BtnLearnSkill", choicesRect, "1", skillOptionLabel, new Vector2(400f, 50f), SelectLearnSkill, out skillButtonLabel);
+        accessoryButton = CreateOptionButton("BtnUpgradeAccessory", choicesRect, "2", accessoryOptionLabel, new Vector2(400f, 50f), SelectUpgradeAccessory, out accessoryButtonLabel);
 
         // Sub-response Back Row at same top-left position above "SƯ PHỤ"
         subBackRow = CreateUi("SubBackRow", panelRect);
@@ -591,16 +652,17 @@ public class MasterNpcDialogueUI : MonoBehaviour
         subRect.anchoredPosition = new Vector2(0f, 14f);
         subRect.sizeDelta = new Vector2(280f, 50f);
 
-        backButton = CreateOptionButton("BtnBack", subRect, null, "Quay lại", new Vector2(280f, 50f), () => ShowMainChoices());
+        backButton = CreateOptionButton("BtnBack", subRect, null, "Quay lại", new Vector2(280f, 50f), () => ShowMainChoices(), out backButtonLabel);
         RectTransform backBtnRect = backButton.GetComponent<RectTransform>();
         backBtnRect.anchorMin = Vector2.zero;
         backBtnRect.anchorMax = Vector2.one;
         backBtnRect.offsetMin = Vector2.zero;
         backBtnRect.offsetMax = Vector2.zero;
         subBackRow.SetActive(false);
+        RefreshLocalizedTexts();
     }
 
-    private Button CreateOptionButton(string name, RectTransform parent, string keyHint, string label, Vector2 size, Action onClick, bool compact = false)
+    private Button CreateOptionButton(string name, RectTransform parent, string keyHint, string label, Vector2 size, Action onClick, out TMP_Text labelTmp, bool compact = false)
     {
         GameObject btnObj = CreateUi(name, parent);
         RectTransform btnRect = btnObj.GetComponent<RectTransform>();
@@ -675,18 +737,23 @@ public class MasterNpcDialogueUI : MonoBehaviour
         Stretch(labelRect, 0f, 0f);
         if (!string.IsNullOrEmpty(keyHint))
         {
-            labelRect.offsetMin = new Vector2(keyHint.Length > 1 ? 86f : 82f, 0f);
-            labelRect.offsetMax = new Vector2(-38f, 0f);
+            labelRect.offsetMin = new Vector2(keyHint.Length > 1 ? 86f : 78f, 0f);
+            labelRect.offsetMax = new Vector2(-34f, 0f);
         }
         else
         {
-            labelRect.offsetMin = new Vector2(36f, 0f);
-            labelRect.offsetMax = new Vector2(-38f, 0f);
+            labelRect.offsetMin = new Vector2(32f, 0f);
+            labelRect.offsetMax = new Vector2(-34f, 0f);
         }
-        TextMeshProUGUI labelTmp = labelObj.AddComponent<TextMeshProUGUI>();
+        labelTmp = labelObj.AddComponent<TextMeshProUGUI>();
         labelTmp.text = label;
         labelTmp.font = bodyFont;
         labelTmp.fontSize = compact ? 17f : 22f;
+        labelTmp.enableAutoSizing = true;
+        labelTmp.fontSizeMin = compact ? 13f : 14f;
+        labelTmp.fontSizeMax = compact ? 17f : 22f;
+        labelTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        labelTmp.overflowMode = TextOverflowModes.Ellipsis;
         labelTmp.fontStyle = FontStyles.Bold;
         labelTmp.color = BoneIvory;
         labelTmp.alignment = string.IsNullOrEmpty(keyHint) ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft;

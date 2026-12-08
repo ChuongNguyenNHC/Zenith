@@ -50,6 +50,10 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     // Bottom-Left: Vitals
     private GameObject vitalsRoot;
+    private RectTransform vitalsRect;
+    private RectTransform quickItemsRect;
+    public RectTransform VitalsRect => vitalsRect;
+    public RectTransform QuickItemsRect => quickItemsRect;
     private Image hpTrailFill;
     private Image hpMainFill;
     private Image hpHealFlash;
@@ -183,17 +187,32 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private void OnEnable()
     {
         PlayerInventoryService.OnInventoryChanged += RefreshInventoryVisuals;
-        GameSettingsService.OnSettingsChanged += RefreshKeybindLabels;
+        GameSettingsService.OnSettingsChanged += HandleSettingsChanged;
         BindPlayer();
         RefreshInventoryVisuals();
         RefreshKeybindLabels();
+        ApplyHudScale();
     }
 
     private void OnDisable()
     {
         PlayerInventoryService.OnInventoryChanged -= RefreshInventoryVisuals;
-        GameSettingsService.OnSettingsChanged -= RefreshKeybindLabels;
+        GameSettingsService.OnSettingsChanged -= HandleSettingsChanged;
         UnbindPlayer();
+    }
+
+    private void HandleSettingsChanged()
+    {
+        RefreshKeybindLabels();
+        ApplyHudScale();
+    }
+
+    public void ApplyHudScale()
+    {
+        float raw = GameSettingsService.Data != null ? GameSettingsService.Data.hudScale : 1f;
+        float scale = Mathf.Clamp(raw <= 0.01f ? 1f : raw, 0.7f, 1.35f);
+        if (vitalsRect != null) vitalsRect.localScale = Vector3.one * scale;
+        if (quickItemsRect != null) quickItemsRect.localScale = Vector3.one * scale;
     }
 
     private void OnDestroy()
@@ -615,6 +634,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         }
         BuildBottomRightQuickItems(rootRt);
         BuildGuardBreakCallout(rootRt);
+        ApplyHudScale();
     }
 
     private void BuildTopLeftMicroHint(RectTransform root)
@@ -678,6 +698,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         vitalsRoot = new GameObject("BottomLeftVitals", typeof(RectTransform));
         vitalsRoot.transform.SetParent(root, false);
         var vRt = vitalsRoot.GetComponent<RectTransform>();
+        vitalsRect = vRt;
         vRt.anchorMin = vRt.anchorMax = new Vector2(0f, 0f);
         vRt.pivot = new Vector2(0f, 0f);
         vRt.anchoredPosition = new Vector2(36f, 30f);
@@ -833,6 +854,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var container = new GameObject("BottomRightQuickItems", typeof(RectTransform));
         container.transform.SetParent(root, false);
         var cRt = container.GetComponent<RectTransform>();
+        quickItemsRect = cRt;
         cRt.anchorMin = cRt.anchorMax = new Vector2(1f, 0f);
         cRt.pivot = new Vector2(1f, 0f);
         cRt.anchoredPosition = new Vector2(-34f, 28f);

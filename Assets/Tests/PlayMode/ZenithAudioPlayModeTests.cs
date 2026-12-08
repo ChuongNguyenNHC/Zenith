@@ -269,7 +269,7 @@ public sealed class ZenithAudioPlayModeTests
         player.SetTestInputs(Vector2.zero, false, false);
         player.TriggerLightAttack();
         int beforeCritical = sound.PlaybackCount;
-        yield return Until(() => boss.HP < 1000, "The critical melee hit must land.");
+        yield return Until(() => boss.HP < boss.config.maxHP, "The critical melee hit must land.");
         Assert.AreEqual(beforeCritical + 1, sound.PlaybackCount, "A critical hit plays one curated clip, without extra impact layering.");
         AssertAnyPlaying(sound.Sources, sound.bank.critCounters, "The consumed counter reward must emit its curated critical cue.");
         Assert.IsFalse(sound.Sources.Any(source => source && source.isPlaying && sound.bank.heavyHits.Contains(source.clip)),
@@ -346,7 +346,7 @@ public sealed class ZenithAudioPlayModeTests
         Assert.AreEqual(.30f * .7f, music.ambientSource.volume, .01f, "Master gain is applied by the listener, not multiplied into ambience again.");
         Assert.AreEqual(.43f, AudioListener.volume, .001f);
         float ambientBeforeAwakening = music.ambientSource.volume;
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         Assert.AreEqual(LavaBossController.Mode.Awakening, boss.State);
         Assert.AreEqual(ambientBeforeAwakening, music.ambientSource.volume, .001f, "The ambient intensity must ramp rather than jump immediately.");
         yield return new WaitForSecondsRealtime(.1f);
@@ -391,7 +391,7 @@ public sealed class ZenithAudioPlayModeTests
             Assert.AreEqual(.48f, music.ambientSource.volume, .01f, "Missing settings use a safe SFX fallback without an exception.");
         }
         finally { SetSettings(settings); GameSettingsService.Apply(); }
-        boss.TakeCombatHit(Vector3.forward, 0, 501, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f + 1f, 0, true, false);
         yield return Until(() => music.DuckGain <= .36f, "Victory must duck music without stopping the active track.");
         Assert.IsTrue(music.phase2Source.isPlaying && music.ambientSource.isPlaying);
         var previousSource = music.phase2Source;

@@ -250,14 +250,26 @@ public static class MainMenuSceneSetup
         for (int i=0;i<4;i++)
         {
             c.tabs[i]=ButtonAt(keys[i],sheet,-325+i*217,223,212,60);
+            var tabRect=(RectTransform)c.tabs[i].transform;
             var tabLabel=c.tabs[i].GetComponentInChildren<TextMeshProUGUI>();
-            Place(tabLabel.rectTransform,16,0,144,54);
-            tabLabel.alignment=TextAlignmentOptions.MidlineLeft;
-            tabLabel.fontSize=18;
-            // Icon sits cleanly inside the dark interior well clear of the slanted red bar
-            var ic=Art("Icon",c.tabs[i].transform,"Icon_"+new[]{"Gameplay","Controls","Audio","Video"}[i],-64,0,22,22);
+            var contentRow=Rect("ContentRow",tabRect);
+            contentRow.anchorMin=Vector2.zero; contentRow.anchorMax=Vector2.one;
+            contentRow.offsetMin=new Vector2(28,4); contentRow.offsetMax=new Vector2(-16,-4);
+            var hlg=contentRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.childAlignment=TextAnchor.MiddleCenter; hlg.spacing=8;
+            hlg.childControlWidth=true; hlg.childForceExpandWidth=false;
+            hlg.childControlHeight=true; hlg.childForceExpandHeight=false;
+            var ic=Art("Icon",contentRow,"Icon_"+new[]{"Gameplay","Controls","Audio","Video"}[i],0,0,20,20);
             ic.preserveAspect=true;
-            c.underlines[i]=Art("Selected",c.tabs[i].transform,"UI_Tab_ActiveUnderline",4,-27,168,11);
+            var icLe=ic.gameObject.AddComponent<LayoutElement>();
+            icLe.preferredWidth=20; icLe.preferredHeight=20; icLe.minWidth=20; icLe.minHeight=20; icLe.flexibleWidth=0;
+            tabLabel.transform.SetParent(contentRow,false);
+            tabLabel.alignment=TextAlignmentOptions.MidlineLeft;
+            tabLabel.textWrappingMode=TextWrappingModes.NoWrap;
+            tabLabel.enableAutoSizing=true; tabLabel.fontSizeMin=13; tabLabel.fontSizeMax=17.5f;
+            var lblLe=tabLabel.gameObject.AddComponent<LayoutElement>();
+            lblLe.flexibleWidth=0; lblLe.preferredHeight=36;
+            c.underlines[i]=Art("Selected",c.tabs[i].transform,"UI_Tab_ActiveUnderline",5,-27,168,11);
         }
         var view=Rect("Viewport",sheet); Place(view,0,-24,864,406); view.gameObject.AddComponent<RectMask2D>();
         Image(view,null,true).color=Color.clear;

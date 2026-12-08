@@ -497,7 +497,7 @@ public class InventoryPanelUI : MonoBehaviour
             itemCountTexts[i].text = $"{slot.Count}/{slot.MaxCount}";
             itemCountTexts[i].color = slot.Count > 0 ? Jade : Ash;
 
-            bool canUse = slot.Count > 0 && activePlayer != null;
+            bool canUse = slot.Count > 0 && activePlayer != null && !activePlayer.IsInBossArena;
             itemUseButtons[i].interactable = canUse;
             itemUseBtnFills[i].color = canUse ? Gold : new Color(0.16f, 0.16f, 0.18f, 0.85f);
         }
@@ -1234,7 +1234,7 @@ public class InventoryPanelUI : MonoBehaviour
             var uBtn = uFill.gameObject.AddComponent<Button>();
             uBtn.onClick.AddListener(() =>
             {
-                if (activePlayer != null && activePlayer.UseItem(slotIdx))
+                if (activePlayer != null && activePlayer.UseItemFromInventory(slotIdx))
                 {
                     UIAudioHooks.Play(UISound.Confirm);
                     RefreshAll();
