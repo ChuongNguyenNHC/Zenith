@@ -64,7 +64,7 @@ public class PauseMenuController : MonoBehaviour
     }
     void Update()
     {
-        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen)
+        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen)
         {
             escapeRequested = false;
             return;

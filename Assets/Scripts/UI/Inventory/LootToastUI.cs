@@ -113,6 +113,7 @@ public class LootToastUI : MonoBehaviour
         bool suppressed = PlayerController.IsInventoryOpenAny ||
             PauseMenuController.IsPaused ||
             AccessoryUpgradeUI.IsOpen ||
+            MasterSkillLearnUI.IsOpen ||
             MasterNpcDialogueUI.IsOpen;
         rootCanvasGroup.alpha = suppressed ? 0f : 1f;
     }

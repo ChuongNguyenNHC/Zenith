@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e88fcbc0f9bc4cb370c5f4cdb1589, type: 3}
+  m_Name: super_blast
+  m_EditorClassIdentifier: Zenith.Runtime::SkillDefinitionSO
+  skillId: super_blast
+  displayName: "C\u1EECU D\u01AF\u01A0NG CH\xC2N KH\xCD"
+  tierTag: "V\xF5 h\u1ECDc  \u2022  Tuy\u1EC7t Th\u1EBF"
+  masterQuote: "Thu li\u1EC5m ch\xE2n nguy\xEAn v\xE0o \u0111an \u0111i\u1EC1n r\u1ED3i b\u1ED9c ph\xE1t d\u01B0\u01A1ng kh\xED \u2014 m\u1ED9t chi\xEAu \u0111\u1ECBnh c\xE0n kh\xF4n."
+  description: "Tuy\u1EC7t k\u1EF9 tr\u1EA5n ph\xE1i: mi\u1EC5n kh\u1ED1ng ch\u1EBF (1.5s B\xE1 Th\u1EC3) v\xE0 h\u1ED3i 25 T\u01B0 Th\u1EBF khi t\u1EE5 kh\xED, k\xEDch n\u1ED5 s\xF3ng ch\xE2n kh\xED di\u1EC7n r\u1ED9ng 4.5m."
+  effectSummary: "82 S\xE1t th\u01B0\u01A1ng (3 \u0111\u1EE3t s\xF3ng \u2022 AoE 4.5m)  \u2022  55 Ph\xE1 th\u1EBF  \u2022  B\xE1 th\u1EC3"
+  icon: {fileID: 21300000, guid: 8799d7ada3284d08aff15a0d31606d5c, type: 3}
+  goldCost: 1400
+  prerequisiteSkillIds:
+  - charge_fist
+  recommendedSlotIndex: 5
+  animStateName: super blast
+  cooldown: 12
+  hpDamage: 82
+  postureDamage: 55
+  knockbackForce: 18
+  lungeRange: 4
+  stopDistance: 1.4
+  aoeRadius: 4.5
+  hitTimingRatio: 0.78
+  hitTimingRatios:
+  - 0.78
+  - 0.85
+  - 0.92
+  hitDamageWeights:
+  - 0.28
+  - 0.32
+  - 0.4
+  multiHitNonFinalKnockbackScale: 0.18
+  attackSpeedScale: 1.4
+  startupInvulnDuration: 0
+  structureRestoreOnHit: 0
+  structureRestoreOnCast: 25
+  avoidCounterBonusPct: 0
+  tempoSlowMultiplier: 1
+  tempoSlowDuration: 0
+  grantsHyperArmor: 1
+  piercesGuard: 1
+  vfxStyle: 5
+  customImpactPrefab: {fileID: 6833204685131707439, guid: 735fb82f418730345a32279ffa623fa0, type: 3}
+  castSfx: {fileID: 8300000, guid: 7fe55540b2dfed14da486243d40e1d9d, type: 3}
+  impactSfx: {fileID: 8300000, guid: cce41f844df20804b96e623361fe00a1, type: 3}

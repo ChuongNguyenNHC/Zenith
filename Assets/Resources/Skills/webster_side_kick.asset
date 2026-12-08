@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e88fcbc0f9bc4cb370c5f4cdb1589, type: 3}
+  m_Name: webster_side_kick
+  m_EditorClassIdentifier: Zenith.Runtime::SkillDefinitionSO
+  skillId: webster_side_kick
+  displayName: "PHI V\xC2N LI\xCAN C\u01AF\u1EDAC"
+  tierTag: "V\xF5 h\u1ECDc  \u2022  Tuy\u1EC7t K\u1EF9"
+  masterQuote: "L\u1ED9n ng\u01B0\u1EDDi \u0111\u1EA1p m\xE2y tr\xE1nh m\u0169i nh\u1ECDn, th\xE2n \u1EA3nh tho\u1EAFt \u1EA9n tho\u1EAFt hi\u1EC7n r\u1ED3i tung c\u01B0\u1EDBc xuy\xEAn t\xE2m."
+  description: "Kh\u1EDFi chi\xEAu l\u1ED9n ng\u01B0\u1EDDi n\xE9 \u0111\xF2n (0.35s b\u1EA5t t\u1EED), lao t\u1EDBi t\u1EA7m xa 5.5m tung c\u01B0\u1EDBc g\xE2y cho\xE1ng n\u1EB7ng."
+  effectSummary: "56 S\xE1t th\u01B0\u01A1ng  \u2022  0.35s B\u1EA5t t\u1EED kh\u1EDFi chi\xEAu  \u2022  T\u1EA7m 5.5m"
+  icon: {fileID: 21300000, guid: eedb74020f794e3d85bc7e98b60ff84e, type: 3}
+  goldCost: 900
+  prerequisiteSkillIds:
+  - crescent_kick
+  recommendedSlotIndex: 4
+  animStateName: webster side kick
+  cooldown: 7.5
+  hpDamage: 56
+  postureDamage: 36
+  knockbackForce: 16
+  lungeRange: 5.5
+  stopDistance: 1.25
+  aoeRadius: 0
+  hitTimingRatio: 0.42
+  hitTimingRatios:
+  - 0.42
+  hitDamageWeights: []
+  multiHitNonFinalKnockbackScale: 0.2
+  attackSpeedScale: 1.15
+  startupInvulnDuration: 0.35
+  structureRestoreOnHit: 0
+  structureRestoreOnCast: 0
+  avoidCounterBonusPct: 0
+  tempoSlowMultiplier: 1
+  tempoSlowDuration: 0
+  grantsHyperArmor: 0
+  piercesGuard: 0
+  vfxStyle: 4
+  customImpactPrefab: {fileID: 6293817990562209650, guid: 7c73f8d8423315648817693c25e8dabd, type: 3}
+  castSfx: {fileID: 8300000, guid: 21b1347ea9205a54391d3e8ff7df705b, type: 3}
+  impactSfx: {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}

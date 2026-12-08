@@ -310,6 +310,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             PauseMenuController.IsPaused ||
             MasterNpcDialogueUI.IsOpen ||
             AccessoryUpgradeUI.IsOpen ||
+            MasterSkillLearnUI.IsOpen ||
             PlayerController.IsInventoryOpenAny ||
             (player.Health != null && player.Health.IsDead);
 

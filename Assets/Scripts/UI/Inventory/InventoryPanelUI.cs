@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -8,16 +10,25 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Fullscreen Ink & Ember Inventory interface bound to PlayerController.IsInventoryOpen ([Tab]).
-/// Replaces the temporary IMGUI inventory modal in ShowcaseHUD.
 /// Features:
-/// - Header with Gold, Tier I/II/III upgrade stones, equipped count (X/2), and dynamic close hint.
-/// - Left column: 4 interactive quick items (1-4, live count & Use buttons) + 8 Martial Arts Skills strip.
-/// - Center column: 2x3 Accessory grid showing owned, locked (chest), equipped badge, and level pill.
-/// - Right column: Selected accessory detail (dual stats + Tier 1/2 passives), Equip/Unequip (max 2),
-///   and aggregated live combat stats + active passives summary.
+/// - Semi-transparent black borderless window with header tabs: "Hành Trang" and "Chiêu Thức"
+///   (active tab highlighted with a vermilion ink-brush streak behind the label).
+/// - Tab 0 ("Hành Trang"):
+///   - Left: 4 quick-use consumables + Materials ("NGUYÊN LIỆU": Đá Bậc I/II/III + Tiền).
+///   - Center: "KHO PHỤ KIỆN" 2x3 grid with inline "Đang đeo X/2 · Sở hữu Y/6" counter.
+///   - Right: Selected accessory details, Equip/Unequip [Space], and live Character Stat Sheet.
+/// - Tab 1 ("Chiêu Thức"):
+///   - Left: Roster of Master NPC martial-arts skills with monochrome Sifu-style icons.
+///   - Right: Selected skill breakdown + interactive 8-slot combat bar (Q, F, G, H, Z, X, C, V).
 /// </summary>
 public class InventoryPanelUI : MonoBehaviour
 {
+    public enum InventoryTab
+    {
+        Items = 0,
+        Skills = 1
+    }
+
     public static InventoryPanelUI Instance { get; private set; }
     public static bool IsVisible => Instance != null && Instance.isOpen;
 
@@ -29,48 +40,66 @@ public class InventoryPanelUI : MonoBehaviour
     [SerializeField] private Sprite vignetteSprite;
     [SerializeField] private Sprite sunCoinSprite;
     [SerializeField] private Sprite keycapSprite;
+    [SerializeField] private Sprite brushHoverSprite;
+    [SerializeField] private Sprite inkBrushBgSprite;
+    [SerializeField] private Sprite inkCardSprite;
     [SerializeField] private Sprite[] accessoryArtworks = new Sprite[6];
 
-    // Ink & Ember Design Tokens
-    private static readonly Color InkBackdrop = new Color(0.032f, 0.030f, 0.038f, 0.88f);
-    private static readonly Color PanelBg = new Color(0.058f, 0.054f, 0.064f, 0.97f);
-    private static readonly Color TileBg = new Color(0.095f, 0.090f, 0.102f, 0.95f);
-    private static readonly Color TileSelected = new Color(0.165f, 0.155f, 0.172f, 0.98f);
-    private static readonly Color TileLocked = new Color(0.068f, 0.065f, 0.072f, 0.90f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
+    // Contained smoky Sekiro-style ink-wash Design Tokens (zero sharp wireframe borders)
+    private static readonly Color InkBackdrop = new Color(0.008f, 0.008f, 0.012f, 0.32f);
+    private static readonly Color PanelBg = new Color(0.026f, 0.026f, 0.031f, 0.90f);
+    private static readonly Color TileBg = new Color(0.145f, 0.142f, 0.156f, 0.78f);
+    private static readonly Color TileInset = new Color(0.078f, 0.076f, 0.088f, 0.84f);
+    private static readonly Color TileSelected = new Color(0.245f, 0.235f, 0.258f, 0.90f);
+    private static readonly Color TileLocked = new Color(0.088f, 0.086f, 0.098f, 0.64f);
+    private static readonly Color SelectedGlow = new Color(0.95f, 0.90f, 0.82f, 0.24f);
+    private static readonly Color EquippedGlow = new Color(0.898f, 0.663f, 0.235f, 0.22f);
+    private static readonly Color Bone = new Color(0.950f, 0.928f, 0.885f, 1f);
     private static readonly Color Soft = new Color(0.76f, 0.73f, 0.69f, 1f);
-    private static readonly Color Ash = new Color(0.54f, 0.52f, 0.48f, 1f);
+    private static readonly Color Ash = new Color(0.56f, 0.54f, 0.50f, 1f);
     private static readonly Color Dim = new Color(0.38f, 0.36f, 0.34f, 0.9f);
     private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
     private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
+    private static readonly Color TabBrushVermilion = new Color(0.840f, 0.190f, 0.130f, 0.90f);
     private static readonly Color Jade = new Color(0.400f, 0.800f, 0.580f, 1f);
     private static readonly Color Hair = new Color(1f, 1f, 1f, 0.11f);
     private static readonly Color InkDark = new Color(0.045f, 0.042f, 0.050f, 1f);
 
+    private static readonly string[] DefaultSkillKeys = { "Q", "F", "G", "H", "Z", "X", "C", "V" };
+
     private Canvas rootCanvas;
     private CanvasGroup rootGroup;
     private bool isOpen;
+    private InventoryTab activeTab = InventoryTab.Items;
     private int selectedAccessoryIndex;
+    private int selectedSkillIndex;
     private PlayerController activePlayer;
 
-    // Header
-    private TMP_Text goldText;
-    private TMP_Text stone1Text;
-    private TMP_Text stone2Text;
-    private TMP_Text stone3Text;
-    private TMP_Text equippedCounterText;
+    // Header & Tabs
+    private Image tabItemsBrushStreak;
+    private TMP_Text tabItemsLabel;
+    private Image tabSkillsBrushStreak;
+    private TMP_Text tabSkillsLabel;
     private TMP_Text closeHintText;
 
-    // Left: Consumables & Skills
+    // Tab Bodies
+    private GameObject inventoryTabRoot;
+    private GameObject skillsTabRoot;
+
+    // Tab 0 — Left: Consumables & Materials
     private readonly List<TMP_Text> itemKeyTexts = new List<TMP_Text>();
     private readonly List<TMP_Text> itemTitleTexts = new List<TMP_Text>();
     private readonly List<TMP_Text> itemDescTexts = new List<TMP_Text>();
     private readonly List<TMP_Text> itemCountTexts = new List<TMP_Text>();
     private readonly List<Button> itemUseButtons = new List<Button>();
     private readonly List<Image> itemUseBtnFills = new List<Image>();
-    private TMP_Text skillsListText;
+    private TMP_Text stone1Text;
+    private TMP_Text stone2Text;
+    private TMP_Text stone3Text;
+    private TMP_Text goldText;
 
-    // Center: Accessories 2x3 grid
+    // Tab 0 — Center: Accessories 2x3 grid + inline counter
+    private TMP_Text equippedCounterText;
     private readonly List<Image> accBorders = new List<Image>();
     private readonly List<Image> accFills = new List<Image>();
     private readonly List<Image> accArtImages = new List<Image>();
@@ -80,7 +109,7 @@ public class InventoryPanelUI : MonoBehaviour
     private readonly List<GameObject> accEquippedBadges = new List<GameObject>();
     private readonly List<GameObject> accLockedBadges = new List<GameObject>();
 
-    // Right: Detail & Total stats
+    // Tab 0 — Right: Detail & Total stats
     private TMP_Text detailSlotText;
     private TMP_Text detailNameText;
     private TMP_Text detailStatusText;
@@ -95,7 +124,56 @@ public class InventoryPanelUI : MonoBehaviour
     private TMP_Text totalStatsRightText;
     private TMP_Text activePassivesText;
 
+    // Tab 1 — Chiêu Thức
+    private TMP_Text skillLearnedCounterText;
+    private readonly List<SkillRosterRowView> skillRosterViews = new List<SkillRosterRowView>(8);
+    private Image skillDetailIcon;
+    private GameObject skillDetailFallbackRoot;
+    private TMP_Text skillDetailFallbackGlyph;
+    private TMP_Text skillDetailTierText;
+    private TMP_Text skillDetailStatusText;
+    private TMP_Text skillDetailNameText;
+    private TMP_Text skillStatDamageText;
+    private TMP_Text skillStatPostureText;
+    private TMP_Text skillStatCooldownText;
+    private TMP_Text skillStatRangeText;
+    private TMP_Text skillDetailEffectText;
+    private TMP_Text skillDetailDescText;
+    private TMP_Text skillActionHintText;
+    private Button skillQuickActionBtn;
+    private Image skillQuickActionBorder;
+    private Image skillQuickActionFill;
+    private TMP_Text skillQuickActionLabel;
+    private TMP_Text skillFeedbackText;
+    private readonly List<SkillHotbarSlotView> skillSlotViews = new List<SkillHotbarSlotView>(PlayerSkillService.TotalHotbarSlots);
+
+    private class SkillRosterRowView
+    {
+        public Image Border;
+        public Image Fill;
+        public Image Icon;
+        public GameObject FallbackRoot;
+        public TMP_Text FallbackGlyph;
+        public TMP_Text NameText;
+        public TMP_Text SubText;
+        public Image BadgeBg;
+        public TMP_Text BadgeText;
+    }
+
+    private class SkillHotbarSlotView
+    {
+        public Image Border;
+        public Image Fill;
+        public TMP_Text KeyText;
+        public Image Icon;
+        public TMP_Text EmptyText;
+        public TMP_Text NameText;
+        public TMP_Text ActiveBadge;
+    }
+
     public int SelectedAccessoryIndex => selectedAccessoryIndex;
+    public int SelectedSkillIndex => selectedSkillIndex;
+    public InventoryTab ActiveTab => activeTab;
 
     public static InventoryPanelUI EnsureInstance()
     {
@@ -118,7 +196,10 @@ public class InventoryPanelUI : MonoBehaviour
         Sprite vignette,
         Sprite sunCoin,
         Sprite keycap,
-        Sprite[] artworks)
+        Sprite[] artworks,
+        Sprite brushHover = null,
+        Sprite inkBrushBg = null,
+        Sprite inkCard = null)
     {
         headerFont = header;
         bodyFont = body;
@@ -127,11 +208,43 @@ public class InventoryPanelUI : MonoBehaviour
         vignetteSprite = vignette;
         sunCoinSprite = sunCoin;
         keycapSprite = keycap;
+        if (brushHover != null)
+        {
+            brushHoverSprite = brushHover;
+        }
+        if (inkBrushBg != null)
+        {
+            inkBrushBgSprite = inkBrushBg;
+        }
+        if (inkCard != null)
+        {
+            inkCardSprite = inkCard;
+        }
         if (artworks != null && artworks.Length > 0)
         {
             accessoryArtworks = artworks;
             PlayerInventoryService.RegisterAccessoryArtworks(artworks);
         }
+    }
+
+    public void SetBrushHoverSprite(Sprite brushHover)
+    {
+        if (brushHover == null) return;
+        brushHoverSprite = brushHover;
+        if (tabItemsBrushStreak != null) tabItemsBrushStreak.sprite = brushHover;
+        if (tabSkillsBrushStreak != null) tabSkillsBrushStreak.sprite = brushHover;
+    }
+
+    public void SetInkBrushBgSprite(Sprite inkBrushBg)
+    {
+        if (inkBrushBg == null) return;
+        inkBrushBgSprite = inkBrushBg;
+    }
+
+    public void SetInkCardSprite(Sprite inkCard)
+    {
+        if (inkCard == null) return;
+        inkCardSprite = inkCard;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -173,12 +286,14 @@ public class InventoryPanelUI : MonoBehaviour
     private void OnEnable()
     {
         PlayerInventoryService.OnInventoryChanged += RefreshIfOpen;
+        PlayerSkillService.OnSkillsChanged += RefreshIfOpen;
         GameSettingsService.OnSettingsChanged += RefreshIfOpen;
     }
 
     private void OnDisable()
     {
         PlayerInventoryService.OnInventoryChanged -= RefreshIfOpen;
+        PlayerSkillService.OnSkillsChanged -= RefreshIfOpen;
         GameSettingsService.OnSettingsChanged -= RefreshIfOpen;
     }
 
@@ -193,13 +308,15 @@ public class InventoryPanelUI : MonoBehaviour
 
         // Sync if player closed/destroyed externally
         if (activePlayer == null || !activePlayer.IsInventoryOpen || PauseMenuController.IsPaused ||
-            MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen)
+            MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen)
         {
             SetVisibleImmediate(false);
             return;
         }
 
-        if (Keyboard.current != null)
+        if (Keyboard.current == null) return;
+
+        if (activeTab == InventoryTab.Items)
         {
             int count = PlayerInventoryService.Accessories.Count;
             if (count > 0)
@@ -218,6 +335,17 @@ public class InventoryPanelUI : MonoBehaviour
                 TryToggleEquipSelected();
             }
         }
+        else if (activeTab == InventoryTab.Skills)
+        {
+            int skillCount = PlayerSkillService.AllSkills.Count;
+            if (skillCount > 0)
+            {
+                if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+                    SelectSkill((selectedSkillIndex - 1 + skillCount) % skillCount);
+                else if (Keyboard.current.downArrowKey.wasPressedThisFrame)
+                    SelectSkill((selectedSkillIndex + 1) % skillCount);
+            }
+        }
     }
 
     public void SetOpen(PlayerController player, bool open)
@@ -228,17 +356,50 @@ public class InventoryPanelUI : MonoBehaviour
         {
             isOpen = true;
             if (feedbackText != null) feedbackText.text = string.Empty;
+            if (skillFeedbackText != null) skillFeedbackText.text = string.Empty;
             rootCanvas.gameObject.SetActive(true);
             rootGroup.alpha = 1f;
             rootGroup.interactable = true;
             rootGroup.blocksRaycasts = true;
             UIAudioHooks.Play(UISound.Click);
-            RefreshAll();
+            SelectTab(InventoryTab.Items, playAudio: false);
         }
         else
         {
             SetVisibleImmediate(false);
         }
+    }
+
+    public void SelectTab(int tabIndex)
+    {
+        SelectTab(tabIndex == (int)InventoryTab.Skills ? InventoryTab.Skills : InventoryTab.Items, playAudio: true);
+    }
+
+    public void SelectTab(InventoryTab tab, bool playAudio = true)
+    {
+        EnsureCanvas();
+        if (playAudio && activeTab != tab)
+        {
+            UIAudioHooks.Play(UISound.Click);
+        }
+        activeTab = tab;
+        if (feedbackText != null) feedbackText.text = string.Empty;
+        if (skillFeedbackText != null) skillFeedbackText.text = string.Empty;
+        ApplyTabVisuals();
+        RefreshAll();
+    }
+
+    private void ApplyTabVisuals()
+    {
+        bool itemsActive = activeTab == InventoryTab.Items;
+        if (inventoryTabRoot != null) inventoryTabRoot.SetActive(itemsActive);
+        if (skillsTabRoot != null) skillsTabRoot.SetActive(!itemsActive);
+
+        if (tabItemsBrushStreak != null) tabItemsBrushStreak.gameObject.SetActive(itemsActive);
+        if (tabSkillsBrushStreak != null) tabSkillsBrushStreak.gameObject.SetActive(!itemsActive);
+
+        if (tabItemsLabel != null) tabItemsLabel.color = itemsActive ? Bone : Ash;
+        if (tabSkillsLabel != null) tabSkillsLabel.color = !itemsActive ? Bone : Ash;
     }
 
     private void SetVisibleImmediate(bool visible)
@@ -261,6 +422,16 @@ public class InventoryPanelUI : MonoBehaviour
         selectedAccessoryIndex = index;
         if (feedbackText != null) feedbackText.text = string.Empty;
         RefreshAll();
+    }
+
+    public void SelectSkill(int index)
+    {
+        var skills = PlayerSkillService.AllSkills;
+        if (index < 0 || index >= skills.Count) return;
+        if (selectedSkillIndex != index) UIAudioHooks.Play(UISound.Hover);
+        selectedSkillIndex = index;
+        if (skillFeedbackText != null) skillFeedbackText.text = string.Empty;
+        RefreshSkillsTab();
     }
 
     public bool TryToggleEquipSelected()
@@ -294,13 +465,23 @@ public class InventoryPanelUI : MonoBehaviour
             : KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
         if (closeHintText != null) closeHintText.text = $"[{invKey} / ESC]  ĐÓNG";
 
+        ApplyTabVisuals();
+        RefreshItemsTab();
+        RefreshSkillsTab();
+    }
+
+    private void RefreshItemsTab()
+    {
         if (goldText != null) goldText.text = $"{PlayerInventoryService.Gold:N0}";
-        if (stone1Text != null) stone1Text.text = $"Bậc I: <color=#EAE3D8><b>{PlayerInventoryService.StoneTier1}</b></color>";
-        if (stone2Text != null) stone2Text.text = $"Bậc II: <color=#E03A24><b>{PlayerInventoryService.StoneTier2}</b></color>";
-        if (stone3Text != null) stone3Text.text = $"Bậc III: <color=#E5A93C><b>{PlayerInventoryService.StoneTier3}</b></color>";
+        if (stone1Text != null) stone1Text.text = $"{PlayerInventoryService.StoneTier1}";
+        if (stone2Text != null) stone2Text.text = $"{PlayerInventoryService.StoneTier2}";
+        if (stone3Text != null) stone3Text.text = $"{PlayerInventoryService.StoneTier3}";
+
         if (equippedCounterText != null)
         {
-            equippedCounterText.text = $"ĐANG ĐEO  <color=#E5A93C><b>{PlayerInventoryService.EquippedCount}/{PlayerInventoryService.MaxEquippedAccessories}</b></color>   ·   SỞ HỮU  <color=#66CC94><b>{PlayerInventoryService.OwnedAccessoryCount}/{PlayerInventoryService.Accessories.Count}</b></color>";
+            equippedCounterText.text =
+                $"Đang đeo <color=#E5A93C><b>{PlayerInventoryService.EquippedCount}/{PlayerInventoryService.MaxEquippedAccessories}</b></color>" +
+                $"  ·  Sở hữu <color=#66CC94><b>{PlayerInventoryService.OwnedAccessoryCount}/{PlayerInventoryService.Accessories.Count}</b></color>";
         }
 
         // Refresh 4 consumables
@@ -318,24 +499,7 @@ public class InventoryPanelUI : MonoBehaviour
 
             bool canUse = slot.Count > 0 && activePlayer != null;
             itemUseButtons[i].interactable = canUse;
-            itemUseBtnFills[i].color = canUse ? Gold : new Color(0.18f, 0.17f, 0.19f, 0.9f);
-        }
-
-        // Refresh 8 skills strip
-        if (skillsListText != null)
-        {
-            var sb = new StringBuilder();
-            if (activePlayer != null)
-            {
-                for (int i = 0; i < activePlayer.SkillCount; i++)
-                {
-                    var s = activePlayer.GetSkillSlot(i);
-                    string k = activePlayer.GetBindingDisplay(s.ActionName, $"S{i + 1}");
-                    sb.Append($"<color=#E5A93C><b>[{k}]</b></color> {s.DisplayName}");
-                    sb.Append(i % 2 == 1 ? "\n" : "    ");
-                }
-            }
-            skillsListText.text = sb.ToString().TrimEnd();
+            itemUseBtnFills[i].color = canUse ? Gold : new Color(0.16f, 0.16f, 0.18f, 0.85f);
         }
 
         // Refresh 6 accessories grid
@@ -344,9 +508,7 @@ public class InventoryPanelUI : MonoBehaviour
         {
             var entry = list[i];
             bool selected = i == selectedAccessoryIndex;
-            accBorders[i].color = selected
-                ? Bone
-                : (entry.isEquipped ? Gold : (entry.isOwned ? new Color(1f, 1f, 1f, 0.18f) : new Color(1f, 1f, 1f, 0.07f)));
+            accBorders[i].color = Color.clear;
             accFills[i].color = selected ? TileSelected : (entry.isOwned ? TileBg : TileLocked);
 
             Sprite art = entry.artwork != null ? entry.artwork : entry.icon;
@@ -372,7 +534,7 @@ public class InventoryPanelUI : MonoBehaviour
             accLockedBadges[i].SetActive(!entry.isOwned);
         }
 
-        // Refresh selected detail
+        // Refresh selected accessory detail
         if (selectedAccessoryIndex >= 0 && selectedAccessoryIndex < list.Count)
         {
             var cur = list[selectedAccessoryIndex];
@@ -412,16 +574,16 @@ public class InventoryPanelUI : MonoBehaviour
             if (!cur.isOwned)
             {
                 equipButton.interactable = false;
-                equipButtonBorder.color = new Color(1f, 1f, 1f, 0.12f);
-                equipButtonFill.color = new Color(0.11f, 0.10f, 0.12f, 0.92f);
+                equipButtonBorder.color = TileInset;
+                equipButtonFill.color = Color.clear;
                 equipButtonLabel.color = Ash;
-                equipButtonLabel.text = "CHƯA MỞ KHÓA (MỞ RƯƠNG)";
+                equipButtonLabel.text = "CHƯA MỞ KHÓA";
             }
             else if (cur.isEquipped)
             {
                 equipButton.interactable = true;
-                equipButtonBorder.color = Vermilion;
-                equipButtonFill.color = new Color(0.24f, 0.08f, 0.07f, 0.96f);
+                equipButtonBorder.color = new Color(0.32f, 0.10f, 0.08f, 0.90f);
+                equipButtonFill.color = Color.clear;
                 equipButtonLabel.color = Bone;
                 equipButtonLabel.text = "THÁO PHỤ KIỆN  [Space]";
             }
@@ -429,8 +591,8 @@ public class InventoryPanelUI : MonoBehaviour
             {
                 bool full = PlayerInventoryService.EquippedCount >= PlayerInventoryService.MaxEquippedAccessories;
                 equipButton.interactable = true;
-                equipButtonBorder.color = full ? Ash : Gold;
-                equipButtonFill.color = full ? new Color(0.14f, 0.13f, 0.15f, 0.96f) : Gold;
+                equipButtonBorder.color = full ? TileInset : Gold;
+                equipButtonFill.color = Color.clear;
                 equipButtonLabel.color = full ? Bone : InkDark;
                 equipButtonLabel.text = full
                     ? $"ĐÃ ĐẦY ({PlayerInventoryService.EquippedCount}/{PlayerInventoryService.MaxEquippedAccessories}) — THÁO 1 MÓN"
@@ -438,7 +600,7 @@ public class InventoryPanelUI : MonoBehaviour
             }
         }
 
-        // Refresh always-visible 2-column live Character Stat Sheet (base + accessory bonuses)
+        // Refresh always-visible 2-column live Character Stat Sheet
         if (totalStatsLeftText != null && totalStatsRightText != null)
         {
             var m = PlayerInventoryService.GetCombatModifiers();
@@ -486,15 +648,349 @@ public class InventoryPanelUI : MonoBehaviour
         }
     }
 
+    private void RefreshSkillsTab()
+    {
+        if (skillsTabRoot == null) return;
+
+        var allSkills = PlayerSkillService.AllSkills;
+        if (allSkills.Count > 0)
+        {
+            selectedSkillIndex = Mathf.Clamp(selectedSkillIndex, 0, allSkills.Count - 1);
+        }
+
+        if (skillLearnedCounterText != null)
+        {
+            skillLearnedCounterText.text =
+                $"Đã lĩnh hội <color=#66CC94><b>{PlayerSkillService.LearnedCount}/{allSkills.Count}</b></color>";
+        }
+
+        // Left roster cards
+        for (int i = 0; i < skillRosterViews.Count; i++)
+        {
+            var row = skillRosterViews[i];
+            if (i >= allSkills.Count)
+            {
+                row.Border.gameObject.SetActive(false);
+                continue;
+            }
+            row.Border.gameObject.SetActive(true);
+
+            var skill = allSkills[i];
+            bool selected = i == selectedSkillIndex;
+            bool learned = PlayerSkillService.IsLearned(skill.skillId);
+            int eqSlot = PlayerSkillService.GetEquippedSlotIndex(skill.skillId);
+            bool equipped = learned && eqSlot >= 0;
+
+            row.Border.color = Color.clear;
+            row.Fill.color = selected ? TileSelected : (learned ? TileBg : TileLocked);
+
+            bool hasIcon = skill.icon != null;
+            row.Icon.gameObject.SetActive(hasIcon);
+            row.FallbackRoot.SetActive(!hasIcon);
+            if (hasIcon)
+            {
+                row.Icon.sprite = skill.icon;
+                row.Icon.color = learned ? Color.white : new Color(0.55f, 0.55f, 0.58f, 0.50f);
+            }
+            else
+            {
+                row.FallbackGlyph.text = string.IsNullOrEmpty(skill.displayName) ? "?" : skill.displayName.Substring(0, 1);
+                row.FallbackGlyph.color = learned ? Bone : Dim;
+            }
+
+            row.NameText.text = skill.displayName;
+            row.NameText.color = learned ? Bone : Ash;
+
+            string subInfo = string.IsNullOrEmpty(skill.tierTag) ? "Võ học" : skill.tierTag;
+            row.SubText.text = learned
+                ? $"{subInfo}  ·  {skill.hpDamage:0} ST"
+                : $"{subInfo}  ·  {skill.goldCost:N0} Vàng";
+            row.SubText.color = learned ? Soft : Dim;
+
+            if (equipped)
+            {
+                string key = GetSkillSlotKeyLabel(eqSlot);
+                row.BadgeBg.color = new Color(Gold.r, Gold.g, Gold.b, 0.18f);
+                row.BadgeText.color = Gold;
+                row.BadgeText.text = $"[{key}]";
+            }
+            else if (learned)
+            {
+                row.BadgeBg.color = new Color(Jade.r, Jade.g, Jade.b, 0.16f);
+                row.BadgeText.color = Jade;
+                row.BadgeText.text = "ĐÃ HỌC";
+            }
+            else
+            {
+                row.BadgeBg.color = new Color(1f, 1f, 1f, 0.05f);
+                row.BadgeText.color = Ash;
+                row.BadgeText.text = "CHƯA HỌC";
+            }
+        }
+
+        // Right top detail card
+        SkillDefinitionSO curSkill = (allSkills.Count > 0 && selectedSkillIndex < allSkills.Count) ? allSkills[selectedSkillIndex] : null;
+        if (curSkill != null)
+        {
+            bool learned = PlayerSkillService.IsLearned(curSkill.skillId);
+            int eqSlot = PlayerSkillService.GetEquippedSlotIndex(curSkill.skillId);
+            bool equipped = learned && eqSlot >= 0;
+
+            bool hasIcon = curSkill.icon != null;
+            skillDetailIcon.gameObject.SetActive(hasIcon);
+            skillDetailFallbackRoot.SetActive(!hasIcon);
+            if (hasIcon)
+            {
+                skillDetailIcon.sprite = curSkill.icon;
+                skillDetailIcon.color = learned ? Color.white : new Color(0.60f, 0.60f, 0.62f, 0.55f);
+            }
+            else
+            {
+                skillDetailFallbackGlyph.text = string.IsNullOrEmpty(curSkill.displayName) ? "?" : curSkill.displayName.Substring(0, 1);
+            }
+
+            skillDetailTierText.text = curSkill.tierTag.ToUpperInvariant();
+            skillDetailNameText.text = curSkill.displayName;
+            if (equipped)
+            {
+                skillDetailStatusText.text = $"ĐANG GẮN  ·  [{GetSkillSlotKeyLabel(eqSlot)}]";
+                skillDetailStatusText.color = Gold;
+            }
+            else if (learned)
+            {
+                skillDetailStatusText.text = "ĐÃ LĨNH HỘI";
+                skillDetailStatusText.color = Jade;
+            }
+            else
+            {
+                skillDetailStatusText.text = "CHƯA LĨNH HỘI";
+                skillDetailStatusText.color = Vermilion;
+            }
+
+            string hitLabel = curSkill.HitCount > 1 ? $"{curSkill.hpDamage:0} ({curSkill.HitCount} hit)" : $"{curSkill.hpDamage:0}";
+            skillStatDamageText.text = hitLabel;
+            skillStatPostureText.text = $"{curSkill.postureDamage:0}";
+            skillStatCooldownText.text = $"{curSkill.cooldown:0.#}s";
+            skillStatRangeText.text = curSkill.aoeRadius > 0.1f ? $"AoE {curSkill.aoeRadius:0.#}m" : $"{curSkill.lungeRange:0.#}m";
+
+            skillDetailEffectText.text = curSkill.effectSummary;
+            skillDetailDescText.text = curSkill.description;
+
+            if (!learned)
+            {
+                skillActionHintText.text = "Chưa lĩnh hội — đến gặp Sư phụ để học chiêu thức này.";
+                skillActionHintText.color = Ash;
+                skillQuickActionBtn.interactable = false;
+                skillQuickActionBorder.color = TileInset;
+                skillQuickActionFill.color = Color.clear;
+                skillQuickActionLabel.color = Dim;
+                skillQuickActionLabel.text = "CHƯA HỌC";
+            }
+            else if (equipped)
+            {
+                string key = GetSkillSlotKeyLabel(eqSlot);
+                skillActionHintText.text = $"Đang gắn tại phím [{key}] — chọn ô khác bên dưới để đổi, hoặc tháo.";
+                skillActionHintText.color = Soft;
+                skillQuickActionBtn.interactable = true;
+                skillQuickActionBorder.color = new Color(0.32f, 0.10f, 0.08f, 0.90f);
+                skillQuickActionFill.color = Color.clear;
+                skillQuickActionLabel.color = Bone;
+                skillQuickActionLabel.text = $"THÁO [{key}]";
+            }
+            else
+            {
+                skillActionHintText.text = "Chọn một ô phím bên dưới để gắn, hoặc bấm nút gắn nhanh.";
+                skillActionHintText.color = Jade;
+                skillQuickActionBtn.interactable = true;
+                skillQuickActionBorder.color = Gold;
+                skillQuickActionFill.color = Color.clear;
+                skillQuickActionLabel.color = InkDark;
+                skillQuickActionLabel.text = "GẮN NHANH";
+            }
+        }
+
+        // Right bottom: 8-slot combat bar (Q, F, G, H, Z, X, C, V)
+        string selectedId = curSkill != null ? curSkill.skillId : null;
+        for (int s = 0; s < skillSlotViews.Count && s < PlayerSkillService.TotalHotbarSlots; s++)
+        {
+            var view = skillSlotViews[s];
+            string keyLabel = GetSkillSlotKeyLabel(s);
+            view.KeyText.text = keyLabel;
+
+            SkillDefinitionSO slotted = PlayerSkillService.GetSkillInSlot(s);
+            bool hasSlotted = slotted != null;
+            bool matchesSelected = hasSlotted && !string.IsNullOrEmpty(selectedId) &&
+                                   string.Equals(slotted.skillId, selectedId, StringComparison.OrdinalIgnoreCase);
+
+            view.Border.color = Color.clear;
+            view.Fill.color = matchesSelected
+                ? TileSelected
+                : (hasSlotted ? TileBg : TileLocked);
+
+            view.ActiveBadge.gameObject.SetActive(matchesSelected);
+
+            if (hasSlotted && slotted.icon != null)
+            {
+                view.Icon.gameObject.SetActive(true);
+                view.Icon.sprite = slotted.icon;
+                view.Icon.color = Color.white;
+                view.EmptyText.gameObject.SetActive(false);
+            }
+            else if (hasSlotted)
+            {
+                view.Icon.gameObject.SetActive(false);
+                view.EmptyText.gameObject.SetActive(true);
+                view.EmptyText.text = slotted.displayName.Length > 0 ? slotted.displayName.Substring(0, 1) : "*";
+                view.EmptyText.fontSize = 26f;
+                view.EmptyText.color = Gold;
+            }
+            else
+            {
+                view.Icon.gameObject.SetActive(false);
+                view.EmptyText.gameObject.SetActive(true);
+                view.EmptyText.text = "+";
+                view.EmptyText.fontSize = 24f;
+                view.EmptyText.color = Dim;
+            }
+
+            view.NameText.text = hasSlotted ? slotted.displayName : "Trống";
+            view.NameText.color = hasSlotted ? Bone : Dim;
+        }
+    }
+
+    private void OnSkillQuickActionClicked()
+    {
+        var allSkills = PlayerSkillService.AllSkills;
+        if (selectedSkillIndex < 0 || selectedSkillIndex >= allSkills.Count) return;
+        var skill = allSkills[selectedSkillIndex];
+        if (!PlayerSkillService.IsLearned(skill.skillId))
+        {
+            SetSkillFeedback("Chưa lĩnh hội chiêu thức này.", false);
+            return;
+        }
+
+        int currentSlot = PlayerSkillService.GetEquippedSlotIndex(skill.skillId);
+        if (currentSlot >= 0)
+        {
+            bool ok = PlayerSkillService.TryUnequipSlot(currentSlot, out string msg);
+            UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+            SetSkillFeedback(msg, ok);
+            RefreshSkillsTab();
+            return;
+        }
+
+        int targetSlot = 0;
+        for (int i = PlayerSkillService.FirstMasterAutoSlot; i < PlayerSkillService.TotalHotbarSlots; i++)
+        {
+            if (PlayerSkillService.GetSkillInSlot(i) == null)
+            {
+                targetSlot = i;
+                break;
+            }
+        }
+
+        bool equippedOk = PlayerSkillService.TryEquipSkillToSlot(skill.skillId, targetSlot, out string equipMsg);
+        UIAudioHooks.Play(equippedOk ? UISound.Confirm : UISound.Error);
+        SetSkillFeedback(equipMsg, equippedOk);
+        RefreshSkillsTab();
+    }
+
+    private void OnSkillSlotClicked(int slotIndex)
+    {
+        var allSkills = PlayerSkillService.AllSkills;
+        SkillDefinitionSO curSkill = (selectedSkillIndex >= 0 && selectedSkillIndex < allSkills.Count)
+            ? allSkills[selectedSkillIndex]
+            : null;
+        SkillDefinitionSO inSlot = PlayerSkillService.GetSkillInSlot(slotIndex);
+
+        if (curSkill != null && PlayerSkillService.IsLearned(curSkill.skillId))
+        {
+            int curSlot = PlayerSkillService.GetEquippedSlotIndex(curSkill.skillId);
+            if (curSlot == slotIndex)
+            {
+                bool ok = PlayerSkillService.TryUnequipSlot(slotIndex, out string msg);
+                UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+                SetSkillFeedback(msg, ok);
+            }
+            else
+            {
+                bool ok = PlayerSkillService.TryEquipSkillToSlot(curSkill.skillId, slotIndex, out string msg);
+                UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+                SetSkillFeedback(msg, ok);
+            }
+            RefreshSkillsTab();
+            return;
+        }
+
+        if (inSlot != null)
+        {
+            for (int i = 0; i < allSkills.Count; i++)
+            {
+                if (allSkills[i] == inSlot)
+                {
+                    SelectSkill(i);
+                    return;
+                }
+            }
+        }
+
+        UIAudioHooks.Play(UISound.Error);
+        SetSkillFeedback("Cần lĩnh hội chiêu thức trước khi gắn vào ô phím.", false);
+    }
+
+    private void SetSkillFeedback(string msg, bool success)
+    {
+        if (skillFeedbackText == null) return;
+        skillFeedbackText.color = success ? Jade : Vermilion;
+        skillFeedbackText.text = msg;
+    }
+
+    private string GetSkillSlotKeyLabel(int slotIndex)
+    {
+        string fallback = (slotIndex >= 0 && slotIndex < DefaultSkillKeys.Length)
+            ? DefaultSkillKeys[slotIndex]
+            : (slotIndex + 1).ToString();
+
+        if (activePlayer != null && slotIndex >= 0 && slotIndex < activePlayer.SkillCount)
+        {
+            var slot = activePlayer.GetSkillSlot(slotIndex);
+            if (!string.IsNullOrEmpty(slot.ActionName))
+            {
+                return activePlayer.GetBindingDisplay(slot.ActionName, fallback);
+            }
+        }
+        return KeybindRebindService.GetDisplayLabel($"Skill{slotIndex + 1}", fallback);
+    }
+
     private static string Fmt(float v) => Mathf.Abs(v - Mathf.Round(v)) < 0.05f ? Mathf.RoundToInt(v).ToString() : v.ToString("0.0");
 
     // =====================================================================
     // Procedural Ink & Ember Canvas Construction
     // =====================================================================
 
+    private void ResolveBrushHoverSprite()
+    {
+        if (brushHoverSprite != null) return;
+        var skillLearnUi = FindAnyObjectByType<MasterSkillLearnUI>(FindObjectsInactive.Include);
+        if (skillLearnUi != null)
+        {
+            var field = typeof(MasterSkillLearnUI).GetField("brushHoverSprite", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (field != null && field.GetValue(skillLearnUi) is Sprite found && found != null)
+            {
+                brushHoverSprite = found;
+            }
+        }
+    }
+
     private void EnsureCanvas()
     {
         if (rootCanvas != null) return;
+
+        if (accessoryArtworks != null && accessoryArtworks.Length > 0)
+        {
+            PlayerInventoryService.RegisterAccessoryArtworks(accessoryArtworks);
+        }
+        ResolveBrushHoverSprite();
 
         if (FindAnyObjectByType<EventSystem>() == null)
         {
@@ -516,28 +1012,50 @@ public class InventoryPanelUI : MonoBehaviour
         rootGroup = cGo.GetComponent<CanvasGroup>();
         var cRt = cGo.GetComponent<RectTransform>();
 
-        // Dimmed backdrop
+        // Light outer dim + vignette so giant black ink-brush swath silhouette pops clearly against scene
         var bg = MakeImg(cRt, "Backdrop", InkBackdrop);
         Stretch(bg.rectTransform);
         if (vignetteSprite != null)
         {
-            var vig = MakeImg(cRt, "Vignette", new Color(0f, 0f, 0f, 0.55f), vignetteSprite);
+            var vig = MakeImg(cRt, "Vignette", new Color(0f, 0f, 0f, 0.22f), vignetteSprite);
             Stretch(vig.rectTransform);
             vig.raycastTarget = false;
         }
 
-        // Main centered Ink & Ember window
-        var winBorder = MakeImg(cRt, "WindowFrame", new Color(Gold.r, Gold.g, Gold.b, 0.48f));
-        var winRt = winBorder.rectTransform;
+        // Giant sweeping sumi-e ink-brush swath background (non-rectangular art backdrop)
+        var inkBg = MakeImg(cRt, "InkBrushBg", PanelBg, inkBrushBgSprite);
+        inkBg.raycastTarget = false;
+        inkBg.preserveAspect = false;
+        Stretch(inkBg.rectTransform);
+
+        // Borderless centered content container (no rectangular Image background)
+        var winRt = MakeUi("WindowContent", cRt);
         winRt.anchorMin = winRt.anchorMax = winRt.pivot = new Vector2(0.5f, 0.5f);
         winRt.sizeDelta = new Vector2(1680f, 900f);
 
-        var winBg = MakeImg(winRt, "WindowBg", PanelBg, panelBevelSprite);
-        if (panelBevelSprite != null) winBg.type = Image.Type.Sliced;
-        Stretch(winBg.rectTransform, 2f, 2f);
+        BuildHeader(winRt);
 
-        BuildHeader(winBg.rectTransform);
-        BuildBodyColumns(winBg.rectTransform);
+        var tabItemsGo = new GameObject("TabBody_Items", typeof(RectTransform));
+        tabItemsGo.transform.SetParent(winRt, false);
+        inventoryTabRoot = tabItemsGo;
+        var itemsRt = tabItemsGo.GetComponent<RectTransform>();
+        itemsRt.anchorMin = Vector2.zero;
+        itemsRt.anchorMax = Vector2.one;
+        itemsRt.offsetMin = new Vector2(36f, 28f);
+        itemsRt.offsetMax = new Vector2(-36f, -110f);
+        BuildItemsBodyColumns(itemsRt);
+
+        var tabSkillsGo = new GameObject("TabBody_Skills", typeof(RectTransform));
+        tabSkillsGo.transform.SetParent(winRt, false);
+        skillsTabRoot = tabSkillsGo;
+        var skillsRt = tabSkillsGo.GetComponent<RectTransform>();
+        skillsRt.anchorMin = Vector2.zero;
+        skillsRt.anchorMax = Vector2.one;
+        skillsRt.offsetMin = new Vector2(36f, 28f);
+        skillsRt.offsetMax = new Vector2(-36f, -110f);
+        BuildSkillsTabBody(skillsRt);
+
+        ApplyTabVisuals();
     }
 
     private void BuildHeader(RectTransform parent)
@@ -549,77 +1067,85 @@ public class InventoryPanelUI : MonoBehaviour
         hdr.anchoredPosition = Vector2.zero;
         hdr.sizeDelta = new Vector2(0f, 94f);
 
-        var title = MakeTxt(hdr, "Title", headerFont != null ? headerFont : bodyFont, 42f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        title.characterSpacing = 5f;
-        title.text = "HÀNH TRANG";
-        title.rectTransform.anchorMin = new Vector2(0f, 0f);
-        title.rectTransform.anchorMax = new Vector2(0f, 1f);
-        title.rectTransform.pivot = new Vector2(0f, 0.5f);
-        title.rectTransform.anchoredPosition = new Vector2(40f, 0f);
-        title.rectTransform.sizeDelta = new Vector2(360f, 0f);
+        // Two clickable tabs on top-left: "Hành Trang" and "Chiêu Thức"
+        BuildHeaderTab(hdr, "TabItems", "Hành Trang", 36f, 248f, InventoryTab.Items, out tabItemsBrushStreak, out tabItemsLabel);
+        BuildHeaderTab(hdr, "TabSkills", "Chiêu Thức", 298f, 248f, InventoryTab.Skills, out tabSkillsBrushStreak, out tabSkillsLabel);
 
-        // Resources row (center-left to right)
-        equippedCounterText = MakeTxt(hdr, "EquippedCounter", bodyFont, 18f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-        equippedCounterText.rectTransform.anchorMin = new Vector2(0f, 0f);
-        equippedCounterText.rectTransform.anchorMax = new Vector2(0f, 1f);
-        equippedCounterText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        equippedCounterText.rectTransform.anchoredPosition = new Vector2(390f, 0f);
-        equippedCounterText.rectTransform.sizeDelta = new Vector2(380f, 0f);
-
-        stone1Text = MakeTxt(hdr, "Stone1", bodyFont, 17f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        SetHeaderRight(stone1Text.rectTransform, 580f, 130f);
-        stone2Text = MakeTxt(hdr, "Stone2", bodyFont, 17f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        SetHeaderRight(stone2Text.rectTransform, 445f, 130f);
-        stone3Text = MakeTxt(hdr, "Stone3", bodyFont, 17f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        SetHeaderRight(stone3Text.rectTransform, 305f, 135f);
-
-        var coinHolder = MakeUi("CoinIcon", hdr);
-        coinHolder.anchorMin = coinHolder.anchorMax = new Vector2(1f, 0.5f);
-        coinHolder.pivot = new Vector2(1f, 0.5f);
-        coinHolder.anchoredPosition = new Vector2(-248f, 0f);
-        coinHolder.sizeDelta = new Vector2(28f, 28f);
-        ItemIconRenderer.BuildGoldIcon(coinHolder, sunCoinSprite);
-
-        goldText = MakeTxt(hdr, "GoldValue", bodyFont, 22f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        goldText.rectTransform.anchorMin = goldText.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        goldText.rectTransform.pivot = new Vector2(0f, 0.5f);
-        goldText.rectTransform.anchoredPosition = new Vector2(-240f, 0f);
-        goldText.rectTransform.sizeDelta = new Vector2(105f, 36f);
-
-        // Close button
-        var closeGo = MakeImg(hdr, "BtnClose", new Color(0.14f, 0.13f, 0.15f, 0.9f));
-        closeGo.rectTransform.anchorMin = closeGo.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        closeGo.rectTransform.pivot = new Vector2(1f, 0.5f);
-        closeGo.rectTransform.anchoredPosition = new Vector2(-32f, 0f);
-        closeGo.rectTransform.sizeDelta = new Vector2(138f, 40f);
-        var closeBtn = closeGo.gameObject.AddComponent<Button>();
+        // Borderless smoky close button on top-right
+        var closeFill = MakeInkCard(hdr, "BtnClose", TileBg, sliced: true);
+        closeFill.rectTransform.anchorMin = closeFill.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+        closeFill.rectTransform.pivot = new Vector2(1f, 0.5f);
+        closeFill.rectTransform.anchoredPosition = new Vector2(-36f, 0f);
+        closeFill.rectTransform.sizeDelta = new Vector2(142f, 40f);
+        var closeBtn = closeFill.gameObject.AddComponent<Button>();
         closeBtn.onClick.AddListener(() => PlayerController.CloseActiveInventory());
-        closeHintText = MakeTxt(closeGo.rectTransform, "Label", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+
+        closeHintText = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(closeHintText.rectTransform);
 
-        var div = MakeImg(hdr, "Divider", new Color(Gold.r, Gold.g, Gold.b, 0.55f), brushDividerSprite);
+        // Subtle ink divider under header (no bright line)
+        var div = MakeImg(hdr, "Divider", new Color(1f, 1f, 1f, 0.09f), brushDividerSprite);
         div.rectTransform.anchorMin = new Vector2(0f, 0f);
         div.rectTransform.anchorMax = new Vector2(1f, 0f);
         div.rectTransform.pivot = new Vector2(0.5f, 0f);
-        div.rectTransform.anchoredPosition = new Vector2(0f, 0f);
-        div.rectTransform.sizeDelta = new Vector2(-64f, 2f);
+        div.rectTransform.anchoredPosition = Vector2.zero;
+        div.rectTransform.sizeDelta = new Vector2(-72f, 1.5f);
     }
 
-    private void BuildBodyColumns(RectTransform parent)
+    private void BuildHeaderTab(
+        RectTransform parent,
+        string name,
+        string label,
+        float xPos,
+        float width,
+        InventoryTab tab,
+        out Image brushStreak,
+        out TMP_Text labelText)
     {
-        var body = MakeUi("Body", parent);
-        body.anchorMin = Vector2.zero;
-        body.anchorMax = Vector2.one;
-        body.offsetMin = new Vector2(36f, 28f);
-        body.offsetMax = new Vector2(-36f, -112f);
+        var tabRt = MakeUi(name, parent);
+        tabRt.anchorMin = new Vector2(0f, 0.5f);
+        tabRt.anchorMax = new Vector2(0f, 0.5f);
+        tabRt.pivot = new Vector2(0f, 0.5f);
+        tabRt.anchoredPosition = new Vector2(xPos, 0f);
+        tabRt.sizeDelta = new Vector2(width, 64f);
 
-        // Left column: Consumables + Skills (x: 0..0.28)
+        var hitImg = tabRt.gameObject.AddComponent<Image>();
+        hitImg.color = new Color(0f, 0f, 0f, 0f);
+        var btn = tabRt.gameObject.AddComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.AddListener(() => SelectTab(tab));
+
+        // 1. Red brush streak strictly behind the label
+        brushStreak = MakeImg(tabRt, "RedBrushStreak", TabBrushVermilion, brushHoverSprite);
+        brushStreak.raycastTarget = false;
+        brushStreak.preserveAspect = false;
+        brushStreak.rectTransform.anchorMin = brushStreak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        brushStreak.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        brushStreak.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+        brushStreak.rectTransform.sizeDelta = new Vector2(width + 12f, 46f);
+
+        // 2. Title-case text rendered on top of the red streak (use bodyFont to ensure full Vietnamese diacritics)
+        TMP_FontAsset tabFont = bodyFont != null ? bodyFont : headerFont;
+        labelText = MakeTxt(tabRt, "Label", tabFont, 32f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+        labelText.raycastTarget = false;
+        labelText.characterSpacing = 1.5f;
+        labelText.text = label;
+        Stretch(labelText.rectTransform);
+    }
+
+    // =====================================================================
+    // Tab 0: Hành Trang
+    // =====================================================================
+
+    private void BuildItemsBodyColumns(RectTransform body)
+    {
+        // Left column: Consumables + Materials (x: 0..0.285)
         var left = MakeUi("LeftConsumables", body);
         left.anchorMin = new Vector2(0f, 0f);
         left.anchorMax = new Vector2(0.285f, 1f);
         left.offsetMin = Vector2.zero;
         left.offsetMax = new Vector2(-18f, 0f);
-        BuildConsumablesColumn(left);
+        BuildConsumablesAndMaterialsColumn(left);
 
         // Center column: Accessories 2x3 grid (x: 0.285..0.605)
         var center = MakeUi("CenterAccessories", body);
@@ -638,7 +1164,7 @@ public class InventoryPanelUI : MonoBehaviour
         BuildDetailColumn(right);
     }
 
-    private void BuildConsumablesColumn(RectTransform parent)
+    private void BuildConsumablesAndMaterialsColumn(RectTransform parent)
     {
         var secTitle = MakeTxt(parent, "SecItems", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         secTitle.characterSpacing = 3f;
@@ -655,28 +1181,20 @@ public class InventoryPanelUI : MonoBehaviour
         for (int i = 0; i < PlayerInventoryService.ConsumableSlotCount; i++)
         {
             int slotIdx = i;
-            var cardBorder = MakeImg(parent, $"ItemCard_{i}", Hair);
-            PinTop(cardBorder.rectTransform, 38f + i * 116f, 104f);
+            var cardFill = MakeInkCard(parent, $"ItemCard_{i}", TileBg, sliced: true);
+            PinTop(cardFill.rectTransform, 38f + i * 114f, 102f);
 
-            var cardFill = MakeImg(cardBorder.rectTransform, "Fill", TileBg);
-            Stretch(cardFill.rectTransform, 1.5f, 1.5f);
-
-            Color itemAccent = ItemIconRenderer.GetConsumableAccent(slotIdx);
-            var iconBorder = MakeImg(cardFill.rectTransform, "IconFrame", new Color(itemAccent.r, itemAccent.g, itemAccent.b, 0.72f));
-            iconBorder.rectTransform.anchorMin = iconBorder.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            iconBorder.rectTransform.pivot = new Vector2(0f, 0.5f);
-            iconBorder.rectTransform.anchoredPosition = new Vector2(12f, 0f);
-            iconBorder.rectTransform.sizeDelta = new Vector2(68f, 68f);
-
-            var iconBg = MakeImg(iconBorder.rectTransform, "Bg", new Color(0.055f, 0.052f, 0.064f, 1f));
-            Stretch(iconBg.rectTransform, 1.5f, 1.5f);
+            var iconBg = MakeInkCard(cardFill.rectTransform, "IconWell", TileInset, sliced: false);
+            iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+            iconBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
 
             var iconInner = MakeUi("Graphic", iconBg.rectTransform);
             Stretch(iconInner, 7f, 7f);
             ItemIconRenderer.BuildConsumableIcon(iconInner, slotIdx);
 
-            // Compact corner keycap badge on top-left of icon frame
-            var kc = MakeImg(iconBg.rectTransform, "Keycap", new Color(0.04f, 0.038f, 0.048f, 0.94f));
+            var kc = MakeInkCard(iconBg.rectTransform, "Keycap", new Color(0.03f, 0.03f, 0.04f, 0.90f), sliced: false);
             kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
             kc.rectTransform.pivot = new Vector2(0f, 1f);
             kc.rectTransform.sizeDelta = new Vector2(22f, 20f);
@@ -707,7 +1225,7 @@ public class InventoryPanelUI : MonoBehaviour
             cnt.rectTransform.sizeDelta = new Vector2(82f, 0f);
             itemCountTexts.Add(cnt);
 
-            var uFill = MakeImg(cardFill.rectTransform, "BtnUse", Gold);
+            var uFill = MakeInkCard(cardFill.rectTransform, "BtnUse", Gold, sliced: true);
             uFill.rectTransform.anchorMin = new Vector2(1f, 0f);
             uFill.rectTransform.anchorMax = new Vector2(1f, 0f);
             uFill.rectTransform.pivot = new Vector2(1f, 0f);
@@ -729,29 +1247,93 @@ public class InventoryPanelUI : MonoBehaviour
             itemUseBtnFills.Add(uFill);
         }
 
-        // Bottom: 8 Martial Arts Skills compact card
-        var skTitle = MakeTxt(parent, "SecSkills", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        skTitle.characterSpacing = 2.5f;
-        skTitle.text = "BỘ CHIÊU THỨC VÕ HỌC";
-        PinTop(skTitle.rectTransform, 520f, 26f);
+        // Bottom: NGUYÊN LIỆU (Đá Bậc I, II, III + Tiền)
+        var matTitle = MakeTxt(parent, "SecMaterials", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        matTitle.characterSpacing = 2.5f;
+        matTitle.text = "NGUYÊN LIỆU";
+        PinTop(matTitle.rectTransform, 514f, 26f);
 
-        var skBox = MakeImg(parent, "SkillsBox", TileBg);
-        skBox.rectTransform.anchorMin = new Vector2(0f, 0f);
-        skBox.rectTransform.anchorMax = new Vector2(1f, 1f);
-        skBox.rectTransform.offsetMin = new Vector2(0f, 0f);
-        skBox.rectTransform.offsetMax = new Vector2(0f, -552f);
+        var matBox = MakeInkCard(parent, "MaterialsBox", TileBg, sliced: true);
+        matBox.rectTransform.anchorMin = new Vector2(0f, 0f);
+        matBox.rectTransform.anchorMax = new Vector2(1f, 1f);
+        matBox.rectTransform.offsetMin = Vector2.zero;
+        matBox.rectTransform.offsetMax = new Vector2(0f, -546f);
 
-        skillsListText = MakeTxt(skBox.rectTransform, "SkillsText", bodyFont, 15f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
-        skillsListText.lineSpacing = 12f;
-        Stretch(skillsListText.rectTransform, 16f, 14f);
+        stone1Text = BuildMaterialTile(matBox.rectTransform, "MatStone1", 0, 0, "Đá Bậc I", Bone, rt => ItemIconRenderer.BuildStoneIcon(rt, 1));
+        stone2Text = BuildMaterialTile(matBox.rectTransform, "MatStone2", 1, 0, "Đá Bậc II", Vermilion, rt => ItemIconRenderer.BuildStoneIcon(rt, 2));
+        stone3Text = BuildMaterialTile(matBox.rectTransform, "MatStone3", 0, 1, "Đá Bậc III", Gold, rt => ItemIconRenderer.BuildStoneIcon(rt, 3));
+        goldText = BuildMaterialTile(matBox.rectTransform, "MatGold", 1, 1, "Tiền", Gold, rt => ItemIconRenderer.BuildGoldIcon(rt, sunCoinSprite));
+    }
+
+    private TMP_Text BuildMaterialTile(
+        RectTransform parent,
+        string name,
+        int col,
+        int row,
+        string label,
+        Color valueColor,
+        Action<RectTransform> buildIcon)
+    {
+        var fill = MakeInkCard(parent, name, TileInset, sliced: true);
+        float xMin = col == 0 ? 0f : 0.5f;
+        float xMax = col == 0 ? 0.5f : 1f;
+        float yMin = row == 0 ? 0.5f : 0f;
+        float yMax = row == 0 ? 1f : 0.5f;
+
+        fill.rectTransform.anchorMin = new Vector2(xMin, yMin);
+        fill.rectTransform.anchorMax = new Vector2(xMax, yMax);
+        fill.rectTransform.offsetMin = new Vector2(col == 0 ? 12f : 6f, row == 1 ? 12f : 6f);
+        fill.rectTransform.offsetMax = new Vector2(col == 0 ? -6f : -12f, row == 0 ? -12f : -6f);
+
+        var iconBg = MakeInkCard(fill.rectTransform, "IconWell", new Color(0.035f, 0.035f, 0.044f, 0.90f), sliced: false);
+        iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
+        iconBg.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+        iconBg.rectTransform.sizeDelta = new Vector2(44f, 44f);
+
+        var iconInner = MakeUi("Graphic", iconBg.rectTransform);
+        Stretch(iconInner, 4f, 4f);
+        buildIcon?.Invoke(iconInner);
+
+        var lbl = MakeTxt(fill.rectTransform, "Label", bodyFont, 13f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        lbl.rectTransform.anchorMin = new Vector2(0f, 0.52f);
+        lbl.rectTransform.anchorMax = new Vector2(1f, 1f);
+        lbl.rectTransform.offsetMin = new Vector2(64f, 0f);
+        lbl.rectTransform.offsetMax = new Vector2(-8f, -6f);
+        lbl.text = label;
+
+        var val = MakeTxt(fill.rectTransform, "Value", bodyFont, 21f, valueColor, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        val.rectTransform.anchorMin = new Vector2(0f, 0f);
+        val.rectTransform.anchorMax = new Vector2(1f, 0.54f);
+        val.rectTransform.offsetMin = new Vector2(64f, 6f);
+        val.rectTransform.offsetMax = new Vector2(-8f, 0f);
+        val.enableAutoSizing = true;
+        val.fontSizeMin = 14f;
+        val.fontSizeMax = 21f;
+        return val;
     }
 
     private void BuildAccessoriesGrid(RectTransform parent)
     {
-        var secTitle = MakeTxt(parent, "SecAcc", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var hdrRow = MakeUi("AccHeaderRow", parent);
+        PinTop(hdrRow, 0f, 28f);
+
+        var secTitle = MakeTxt(hdrRow, "SecAcc", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         secTitle.characterSpacing = 3f;
-        secTitle.text = "KHO PHỤ KIỆN  (MỞ TỪ RƯƠNG)";
-        PinTop(secTitle.rectTransform, 0f, 28f);
+        secTitle.text = "KHO PHỤ KIỆN";
+        secTitle.rectTransform.anchorMin = new Vector2(0f, 0f);
+        secTitle.rectTransform.anchorMax = new Vector2(0.45f, 1f);
+        secTitle.rectTransform.offsetMin = Vector2.zero;
+        secTitle.rectTransform.offsetMax = Vector2.zero;
+
+        equippedCounterText = MakeTxt(hdrRow, "EquippedCounter", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
+        equippedCounterText.rectTransform.anchorMin = new Vector2(0.42f, 0f);
+        equippedCounterText.rectTransform.anchorMax = new Vector2(1f, 1f);
+        equippedCounterText.rectTransform.offsetMin = Vector2.zero;
+        equippedCounterText.rectTransform.offsetMax = Vector2.zero;
+        equippedCounterText.enableAutoSizing = true;
+        equippedCounterText.fontSizeMin = 11f;
+        equippedCounterText.fontSizeMax = 14f;
 
         var gridGo = new GameObject("AccessoryGrid", typeof(RectTransform), typeof(GridLayoutGroup));
         gridGo.transform.SetParent(parent, false);
@@ -780,12 +1362,13 @@ public class InventoryPanelUI : MonoBehaviour
         for (int i = 0; i < 6; i++)
         {
             int idx = i;
-            var border = MakeImg(gRt, $"AccSlot_{i}", Hair);
+            var border = MakeInkCard(gRt, $"AccSlot_{i}", Color.clear, sliced: false);
             var btn = border.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() => SelectAccessory(idx));
 
-            var fill = MakeImg(border.rectTransform, "Fill", TileBg);
-            Stretch(fill.rectTransform, 2f, 2f);
+            var fill = MakeInkCard(border.rectTransform, "Fill", TileBg, sliced: false);
+            Stretch(fill.rectTransform);
 
             var art = MakeImg(fill.rectTransform, "Art", Color.white);
             art.preserveAspect = true;
@@ -807,7 +1390,6 @@ public class InventoryPanelUI : MonoBehaviour
             lv.rectTransform.anchoredPosition = new Vector2(-10f, -8f);
             lv.rectTransform.sizeDelta = new Vector2(70f, 24f);
 
-            // Equipped badge (top-left gold tag)
             var eqBadge = MakeImg(fill.rectTransform, "EquippedBadge", Gold);
             eqBadge.rectTransform.anchorMin = new Vector2(0f, 1f);
             eqBadge.rectTransform.anchorMax = new Vector2(0f, 1f);
@@ -818,8 +1400,7 @@ public class InventoryPanelUI : MonoBehaviour
             eqTxt.text = "ĐANG ĐEO";
             Stretch(eqTxt.rectTransform);
 
-            // Locked badge (center subtle tag)
-            var lkBadge = MakeImg(fill.rectTransform, "LockedBadge", new Color(0.05f, 0.045f, 0.055f, 0.86f));
+            var lkBadge = MakeInkCard(fill.rectTransform, "LockedBadge", new Color(0.03f, 0.03f, 0.04f, 0.82f), sliced: true);
             lkBadge.rectTransform.anchorMin = new Vector2(0.12f, 0.45f);
             lkBadge.rectTransform.anchorMax = new Vector2(0.88f, 0.63f);
             lkBadge.rectTransform.offsetMin = Vector2.zero;
@@ -855,7 +1436,7 @@ public class InventoryPanelUI : MonoBehaviour
         secTitle.text = "CHI TIẾT PHỤ KIỆN";
         PinTop(secTitle.rectTransform, 0f, 28f);
 
-        var detailBox = MakeImg(parent, "DetailCard", TileBg);
+        var detailBox = MakeInkCard(parent, "DetailCard", TileBg, sliced: true);
         PinTop(detailBox.rectTransform, 38f, 446f);
         var dRt = detailBox.rectTransform;
 
@@ -872,14 +1453,14 @@ public class InventoryPanelUI : MonoBehaviour
         detailStatusText = MakeTxt(dRt, "Status", bodyFont, 14.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         PinTop(detailStatusText.rectTransform, 78f, 22f, 22f, 22f);
 
-        var line1 = MakeImg(dRt, "L1", Hair);
-        PinTop(line1.rectTransform, 108f, 1.5f, 22f, 22f);
+        var line1 = MakeImg(dRt, "L1", new Color(1f, 1f, 1f, 0.06f));
+        PinTop(line1.rectTransform, 108f, 1f, 22f, 22f);
 
         detailStatsText = MakeTxt(dRt, "DualStats", bodyFont, 17f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         PinTop(detailStatsText.rectTransform, 116f, 32f, 22f, 22f);
 
-        var line2 = MakeImg(dRt, "L2", Hair);
-        PinTop(line2.rectTransform, 154f, 1.5f, 22f, 22f);
+        var line2 = MakeImg(dRt, "L2", new Color(1f, 1f, 1f, 0.06f));
+        PinTop(line2.rectTransform, 154f, 1f, 22f, 22f);
 
         detailPassivesText = MakeTxt(dRt, "Passives", bodyFont, 15f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
         detailPassivesText.lineSpacing = 5f;
@@ -888,15 +1469,16 @@ public class InventoryPanelUI : MonoBehaviour
         feedbackText = MakeTxt(dRt, "Feedback", bodyFont, 13.5f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         PinBottom(feedbackText.rectTransform, 86f, 20f, 22f, 22f);
 
-        equipButtonBorder = MakeImg(dRt, "BtnEquip", Gold);
+        equipButtonBorder = MakeInkCard(dRt, "BtnEquip", Gold, sliced: true);
         PinBottom(equipButtonBorder.rectTransform, 34f, 46f, 22f, 22f);
         equipButton = equipButtonBorder.gameObject.AddComponent<Button>();
         equipButton.onClick.AddListener(() => TryToggleEquipSelected());
 
-        equipButtonFill = MakeImg(equipButtonBorder.rectTransform, "Fill", Gold);
-        Stretch(equipButtonFill.rectTransform, 2f, 2f);
+        equipButtonFill = MakeImg(equipButtonBorder.rectTransform, "Fill", Color.clear);
+        equipButtonFill.raycastTarget = false;
+        Stretch(equipButtonFill.rectTransform);
 
-        equipButtonLabel = MakeTxt(equipButtonFill.rectTransform, "Label", bodyFont, 17f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        equipButtonLabel = MakeTxt(equipButtonBorder.rectTransform, "Label", bodyFont, 17f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
         equipButtonLabel.characterSpacing = 1.5f;
         Stretch(equipButtonLabel.rectTransform);
 
@@ -904,20 +1486,17 @@ public class InventoryPanelUI : MonoBehaviour
         sufuHint.text = "Đến gặp Sư phụ để cường hóa cấp & mở khóa nội tại Tầng 1 / Tầng 2";
         PinBottom(sufuHint.rectTransform, 8f, 18f, 22f, 22f);
 
-        // Always-visible 2-column Character Stat Sheet
+        // Always-visible 2-column Character Stat Sheet (borderless smoky ink card)
         var totTitle = MakeTxt(parent, "TotTitle", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         totTitle.characterSpacing = 2.5f;
         totTitle.text = "CHỈ SỐ NHÂN VẬT  (GỐC + PHỤ KIỆN)";
         PinTop(totTitle.rectTransform, 498f, 26f);
 
-        var totBorder = MakeImg(parent, "TotalStatsBorder", new Color(Gold.r, Gold.g, Gold.b, 0.28f));
-        totBorder.rectTransform.anchorMin = new Vector2(0f, 0f);
-        totBorder.rectTransform.anchorMax = new Vector2(1f, 1f);
-        totBorder.rectTransform.offsetMin = Vector2.zero;
-        totBorder.rectTransform.offsetMax = new Vector2(0f, -528f);
-
-        var totBox = MakeImg(totBorder.rectTransform, "TotalStatsBox", TileBg);
-        Stretch(totBox.rectTransform, 1.5f, 1.5f);
+        var totBox = MakeInkCard(parent, "TotalStatsBox", TileBg, sliced: true);
+        totBox.rectTransform.anchorMin = new Vector2(0f, 0f);
+        totBox.rectTransform.anchorMax = new Vector2(1f, 1f);
+        totBox.rectTransform.offsetMin = Vector2.zero;
+        totBox.rectTransform.offsetMax = new Vector2(0f, -528f);
 
         totalStatsLeftText = MakeTxt(totBox.rectTransform, "StatsLeft", bodyFont, 14.5f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
         totalStatsLeftText.lineSpacing = 12f;
@@ -926,7 +1505,7 @@ public class InventoryPanelUI : MonoBehaviour
         totalStatsLeftText.rectTransform.offsetMin = new Vector2(18f, 44f);
         totalStatsLeftText.rectTransform.offsetMax = new Vector2(-6f, -14f);
 
-        var midDiv = MakeImg(totBox.rectTransform, "MidDiv", Hair);
+        var midDiv = MakeImg(totBox.rectTransform, "MidDiv", new Color(1f, 1f, 1f, 0.06f));
         midDiv.rectTransform.anchorMin = new Vector2(0.495f, 0f);
         midDiv.rectTransform.anchorMax = new Vector2(0.495f, 1f);
         midDiv.rectTransform.sizeDelta = new Vector2(1f, 0f);
@@ -940,12 +1519,339 @@ public class InventoryPanelUI : MonoBehaviour
         totalStatsRightText.rectTransform.offsetMin = new Vector2(8f, 44f);
         totalStatsRightText.rectTransform.offsetMax = new Vector2(-14f, -14f);
 
-        var pLine = MakeImg(totBox.rectTransform, "PassiveDiv", Hair);
+        var pLine = MakeImg(totBox.rectTransform, "PassiveDiv", new Color(1f, 1f, 1f, 0.06f));
         PinBottom(pLine.rectTransform, 38f, 1f, 16f, 16f);
 
         activePassivesText = MakeTxt(totBox.rectTransform, "ActivePassives", bodyFont, 13.5f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         activePassivesText.overflowMode = TextOverflowModes.Ellipsis;
         PinBottom(activePassivesText.rectTransform, 8f, 26f, 18f, 16f);
+    }
+
+    // =====================================================================
+    // Tab 1: Chiêu Thức (Master Skill Loadout & Details)
+    // =====================================================================
+
+    private void BuildSkillsTabBody(RectTransform body)
+    {
+        // Left column (0..0.385): Master skills roster
+        var left = MakeUi("SkillsLeftRoster", body);
+        left.anchorMin = new Vector2(0f, 0f);
+        left.anchorMax = new Vector2(0.385f, 1f);
+        left.offsetMin = Vector2.zero;
+        left.offsetMax = new Vector2(-18f, 0f);
+
+        var rosterHdr = MakeUi("RosterHeader", left);
+        PinTop(rosterHdr, 0f, 28f);
+
+        var rosterTitle = MakeTxt(rosterHdr, "SecRoster", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        rosterTitle.characterSpacing = 2.5f;
+        rosterTitle.text = "DANH SÁCH CHIÊU THỨC";
+        rosterTitle.rectTransform.anchorMin = Vector2.zero;
+        rosterTitle.rectTransform.anchorMax = new Vector2(0.65f, 1f);
+        rosterTitle.rectTransform.offsetMin = Vector2.zero;
+        rosterTitle.rectTransform.offsetMax = Vector2.zero;
+
+        skillLearnedCounterText = MakeTxt(rosterHdr, "LearnedCounter", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
+        skillLearnedCounterText.rectTransform.anchorMin = new Vector2(0.60f, 0f);
+        skillLearnedCounterText.rectTransform.anchorMax = Vector2.one;
+        skillLearnedCounterText.rectTransform.offsetMin = Vector2.zero;
+        skillLearnedCounterText.rectTransform.offsetMax = Vector2.zero;
+
+        skillRosterViews.Clear();
+        int cardCount = Mathf.Max(6, PlayerSkillService.AllSkills.Count);
+        float availH = 720f;
+        float spacing = 10f;
+        float cardH = Mathf.Min(110f, (availH - spacing * Mathf.Max(0, cardCount - 1)) / cardCount);
+
+        for (int i = 0; i < cardCount; i++)
+        {
+            int idx = i;
+            var border = MakeInkCard(left, $"SkillRow_{i}", Color.clear, sliced: true);
+            PinTop(border.rectTransform, 38f + i * (cardH + spacing), cardH);
+            var btn = border.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => SelectSkill(idx));
+
+            var fill = MakeInkCard(border.rectTransform, "Fill", TileBg, sliced: true);
+            Stretch(fill.rectTransform);
+
+            float iconSize = Mathf.Min(78f, cardH - 18f);
+            var iconBg = MakeInkCard(fill.rectTransform, "IconWell", TileInset, sliced: false);
+            iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+            iconBg.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+
+            var iconImg = MakeImg(iconBg.rectTransform, "Icon", Color.white);
+            iconImg.preserveAspect = true;
+            Stretch(iconImg.rectTransform, 4f, 4f);
+
+            var fbGo = new GameObject("Fallback", typeof(RectTransform));
+            fbGo.transform.SetParent(iconBg.rectTransform, false);
+            var fbRt = fbGo.GetComponent<RectTransform>();
+            Stretch(fbRt);
+            var fbGlyph = MakeTxt(fbRt, "Glyph", headerFont != null ? headerFont : bodyFont, 34f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(fbGlyph.rectTransform);
+
+            var nm = MakeTxt(fill.rectTransform, "Name", bodyFont, 18f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            nm.rectTransform.anchorMin = new Vector2(0f, 0.48f);
+            nm.rectTransform.anchorMax = new Vector2(1f, 1f);
+            nm.rectTransform.offsetMin = new Vector2(iconSize + 26f, 0f);
+            nm.rectTransform.offsetMax = new Vector2(-118f, -8f);
+            nm.enableAutoSizing = true;
+            nm.fontSizeMin = 14f;
+            nm.fontSizeMax = 18f;
+
+            var sub = MakeTxt(fill.rectTransform, "Sub", bodyFont, 13.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            sub.rectTransform.anchorMin = new Vector2(0f, 0f);
+            sub.rectTransform.anchorMax = new Vector2(1f, 0.50f);
+            sub.rectTransform.offsetMin = new Vector2(iconSize + 26f, 8f);
+            sub.rectTransform.offsetMax = new Vector2(-118f, 0f);
+
+            var badgeBg = MakeImg(fill.rectTransform, "Badge", new Color(1f, 1f, 1f, 0.08f));
+            badgeBg.rectTransform.anchorMin = badgeBg.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            badgeBg.rectTransform.pivot = new Vector2(1f, 0.5f);
+            badgeBg.rectTransform.anchoredPosition = new Vector2(-14f, 0f);
+            badgeBg.rectTransform.sizeDelta = new Vector2(96f, 30f);
+
+            var badgeTxt = MakeTxt(badgeBg.rectTransform, "Txt", bodyFont, 12.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(badgeTxt.rectTransform, 4f, 0f);
+
+            skillRosterViews.Add(new SkillRosterRowView
+            {
+                Border = border,
+                Fill = fill,
+                Icon = iconImg,
+                FallbackRoot = fbGo,
+                FallbackGlyph = fbGlyph,
+                NameText = nm,
+                SubText = sub,
+                BadgeBg = badgeBg,
+                BadgeText = badgeTxt
+            });
+        }
+
+        // Right column (0.385..1.0): Top detail card + Bottom 8-slot combat bar
+        var right = MakeUi("SkillsRightPanel", body);
+        right.anchorMin = new Vector2(0.385f, 0f);
+        right.anchorMax = new Vector2(1f, 1f);
+        right.offsetMin = new Vector2(18f, 0f);
+        right.offsetMax = Vector2.zero;
+
+        BuildSkillDetailCard(right);
+        BuildSkillHotbarSection(right);
+    }
+
+    private void BuildSkillDetailCard(RectTransform parent)
+    {
+        var secTitle = MakeTxt(parent, "SecSkillDetail", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        secTitle.characterSpacing = 2.5f;
+        secTitle.text = "CHI TIẾT CHIÊU THỨC";
+        PinTop(secTitle.rectTransform, 0f, 28f);
+
+        var card = MakeInkCard(parent, "SkillDetailCard", TileBg, sliced: true);
+        PinTop(card.rectTransform, 38f, 336f);
+        var cRt = card.rectTransform;
+
+        // Left square Sifu icon showcase inside detail card (borderless deckled charcoal well)
+        var iconBg = MakeInkCard(cRt, "DetailIconWell", TileInset, sliced: false);
+        iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 1f);
+        iconBg.rectTransform.pivot = new Vector2(0f, 1f);
+        iconBg.rectTransform.anchoredPosition = new Vector2(22f, -22f);
+        iconBg.rectTransform.sizeDelta = new Vector2(150f, 150f);
+
+        skillDetailIcon = MakeImg(iconBg.rectTransform, "Icon", Color.white);
+        skillDetailIcon.preserveAspect = true;
+        Stretch(skillDetailIcon.rectTransform, 6f, 6f);
+
+        skillDetailFallbackRoot = new GameObject("Fallback", typeof(RectTransform));
+        skillDetailFallbackRoot.transform.SetParent(iconBg.rectTransform, false);
+        var fbRt = skillDetailFallbackRoot.GetComponent<RectTransform>();
+        Stretch(fbRt);
+        skillDetailFallbackGlyph = MakeTxt(fbRt, "Glyph", headerFont != null ? headerFont : bodyFont, 64f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        Stretch(skillDetailFallbackGlyph.rectTransform);
+
+        // Right-of-icon metadata
+        skillDetailTierText = MakeTxt(cRt, "Tier", bodyFont, 13.5f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        skillDetailTierText.characterSpacing = 2f;
+        PinTop(skillDetailTierText.rectTransform, 20f, 22f, 194f, 190f);
+
+        skillDetailStatusText = MakeTxt(cRt, "Status", bodyFont, 13.5f, Jade, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        PinTop(skillDetailStatusText.rectTransform, 20f, 22f, 194f, 22f);
+
+        skillDetailNameText = MakeTxt(cRt, "Name", headerFont != null ? headerFont : bodyFont, 32f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        skillDetailNameText.enableAutoSizing = true;
+        skillDetailNameText.fontSizeMin = 22f;
+        skillDetailNameText.fontSizeMax = 32f;
+        PinTop(skillDetailNameText.rectTransform, 44f, 40f, 194f, 22f);
+
+        // 4 compact stat chips
+        var statsRow = MakeUi("StatsRow", cRt);
+        PinTop(statsRow, 94f, 62f, 194f, 22f);
+        skillStatDamageText = BuildStatChip(statsRow, 0, "SÁT THƯƠNG", Bone);
+        skillStatPostureText = BuildStatChip(statsRow, 1, "PHÁ THẾ", Gold);
+        skillStatCooldownText = BuildStatChip(statsRow, 2, "HỒI CHIÊU", Soft);
+        skillStatRangeText = BuildStatChip(statsRow, 3, "CỰ LY", Jade);
+
+        var div1 = MakeImg(cRt, "Div1", new Color(1f, 1f, 1f, 0.06f));
+        PinTop(div1.rectTransform, 188f, 1f, 22f, 22f);
+
+        skillDetailEffectText = MakeTxt(cRt, "Effect", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        PinTop(skillDetailEffectText.rectTransform, 198f, 26f, 22f, 22f);
+
+        skillDetailDescText = MakeTxt(cRt, "Desc", bodyFont, 14.5f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        skillDetailDescText.lineSpacing = 4f;
+        PinTop(skillDetailDescText.rectTransform, 226f, 48f, 22f, 22f);
+
+        // Bottom action bar inside detail card
+        var div2 = MakeImg(cRt, "Div2", new Color(1f, 1f, 1f, 0.06f));
+        PinBottom(div2.rectTransform, 58f, 1f, 22f, 22f);
+
+        skillActionHintText = MakeTxt(cRt, "ActionHint", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        PinBottom(skillActionHintText.rectTransform, 12f, 38f, 22f, 200f);
+
+        skillQuickActionBorder = MakeInkCard(cRt, "QuickActionBtn", Gold, sliced: true);
+        skillQuickActionBorder.rectTransform.anchorMin = skillQuickActionBorder.rectTransform.anchorMax = new Vector2(1f, 0f);
+        skillQuickActionBorder.rectTransform.pivot = new Vector2(1f, 0f);
+        skillQuickActionBorder.rectTransform.anchoredPosition = new Vector2(-22f, 12f);
+        skillQuickActionBorder.rectTransform.sizeDelta = new Vector2(164f, 38f);
+        skillQuickActionBtn = skillQuickActionBorder.gameObject.AddComponent<Button>();
+        skillQuickActionBtn.onClick.AddListener(OnSkillQuickActionClicked);
+
+        skillQuickActionFill = MakeImg(skillQuickActionBorder.rectTransform, "Fill", Color.clear);
+        skillQuickActionFill.raycastTarget = false;
+        Stretch(skillQuickActionFill.rectTransform);
+
+        skillQuickActionLabel = MakeTxt(skillQuickActionBorder.rectTransform, "Label", bodyFont, 14.5f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        skillQuickActionLabel.characterSpacing = 1f;
+        Stretch(skillQuickActionLabel.rectTransform);
+    }
+
+    private TMP_Text BuildStatChip(RectTransform row, int index, string label, Color valueColor)
+    {
+        float w = 0.25f;
+        var chip = MakeInkCard(row, $"Chip_{index}", TileInset, sliced: false);
+        chip.rectTransform.anchorMin = new Vector2(index * w, 0f);
+        chip.rectTransform.anchorMax = new Vector2((index + 1) * w, 1f);
+        chip.rectTransform.offsetMin = new Vector2(index == 0 ? 0f : 5f, 0f);
+        chip.rectTransform.offsetMax = new Vector2(index == 3 ? 0f : -5f, 0f);
+
+        var l = MakeTxt(chip.rectTransform, "Lbl", bodyFont, 11f, Ash, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+        l.characterSpacing = 1f;
+        l.text = label;
+        PinTop(l.rectTransform, 6f, 18f, 10f, 8f);
+
+        var v = MakeTxt(chip.rectTransform, "Val", bodyFont, 17f, valueColor, TextAlignmentOptions.BottomLeft, FontStyles.Bold);
+        v.enableAutoSizing = true;
+        v.fontSizeMin = 12f;
+        v.fontSizeMax = 17f;
+        PinBottom(v.rectTransform, 6f, 26f, 10f, 8f);
+        return v;
+    }
+
+    private void BuildSkillHotbarSection(RectTransform parent)
+    {
+        var hdr = MakeUi("HotbarHeader", parent);
+        PinTop(hdr, 392f, 28f);
+
+        var title = MakeTxt(hdr, "SecHotbar", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        title.characterSpacing = 2.5f;
+        title.text = "THANH CHIÊU THỨC CHIẾN ĐẤU  (8 Ô)";
+        title.rectTransform.anchorMin = Vector2.zero;
+        title.rectTransform.anchorMax = new Vector2(0.55f, 1f);
+        title.rectTransform.offsetMin = Vector2.zero;
+        title.rectTransform.offsetMax = Vector2.zero;
+
+        skillFeedbackText = MakeTxt(hdr, "Feedback", bodyFont, 14f, Jade, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        skillFeedbackText.rectTransform.anchorMin = new Vector2(0.45f, 0f);
+        skillFeedbackText.rectTransform.anchorMax = Vector2.one;
+        skillFeedbackText.rectTransform.offsetMin = Vector2.zero;
+        skillFeedbackText.rectTransform.offsetMax = Vector2.zero;
+
+        var box = MakeInkCard(parent, "HotbarBox", TileBg, sliced: true);
+        box.rectTransform.anchorMin = Vector2.zero;
+        box.rectTransform.anchorMax = Vector2.one;
+        box.rectTransform.offsetMin = Vector2.zero;
+        box.rectTransform.offsetMax = new Vector2(0f, -430f);
+
+        skillSlotViews.Clear();
+        const int cols = 4;
+        const int rows = 2;
+        float pad = 16f;
+        for (int s = 0; s < PlayerSkillService.TotalHotbarSlots; s++)
+        {
+            int slotIdx = s;
+            int c = s % cols;
+            int r = s / cols;
+
+            float xMin = (float)c / cols;
+            float xMax = (float)(c + 1) / cols;
+            float yMax = 1f - (float)r / rows;
+            float yMin = 1f - (float)(r + 1) / rows;
+
+            var slotBorder = MakeInkCard(box.rectTransform, $"SkillSlot_{s}", Color.clear, sliced: false);
+            slotBorder.rectTransform.anchorMin = new Vector2(xMin, yMin);
+            slotBorder.rectTransform.anchorMax = new Vector2(xMax, yMax);
+            slotBorder.rectTransform.offsetMin = new Vector2(c == 0 ? pad : 6f, r == rows - 1 ? pad : 6f);
+            slotBorder.rectTransform.offsetMax = new Vector2(c == cols - 1 ? -pad : -6f, r == 0 ? -pad : -6f);
+
+            var btn = slotBorder.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => OnSkillSlotClicked(slotIdx));
+
+            var fill = MakeInkCard(slotBorder.rectTransform, "Fill", TileLocked, sliced: false);
+            Stretch(fill.rectTransform);
+
+            var keyBg = MakeInkCard(fill.rectTransform, "Keycap", new Color(0.03f, 0.03f, 0.04f, 0.90f), sliced: false);
+            keyBg.rectTransform.anchorMin = keyBg.rectTransform.anchorMax = new Vector2(0f, 1f);
+            keyBg.rectTransform.pivot = new Vector2(0f, 1f);
+            keyBg.rectTransform.anchoredPosition = new Vector2(8f, -8f);
+            keyBg.rectTransform.sizeDelta = new Vector2(28f, 24f);
+
+            var keyTxt = MakeTxt(keyBg.rectTransform, "Key", bodyFont, 13f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(keyTxt.rectTransform);
+
+            var activeBadge = MakeTxt(fill.rectTransform, "Active", bodyFont, 11f, Jade, TextAlignmentOptions.TopRight, FontStyles.Bold);
+            activeBadge.text = "ĐANG CHỌN";
+            activeBadge.rectTransform.anchorMin = new Vector2(0.4f, 1f);
+            activeBadge.rectTransform.anchorMax = new Vector2(1f, 1f);
+            activeBadge.rectTransform.pivot = new Vector2(1f, 1f);
+            activeBadge.rectTransform.anchoredPosition = new Vector2(-8f, -9f);
+            activeBadge.rectTransform.sizeDelta = new Vector2(100f, 20f);
+
+            var iconImg = MakeImg(fill.rectTransform, "Icon", Color.white);
+            iconImg.preserveAspect = true;
+            iconImg.rectTransform.anchorMin = new Vector2(0.22f, 0.28f);
+            iconImg.rectTransform.anchorMax = new Vector2(0.78f, 0.86f);
+            iconImg.rectTransform.offsetMin = Vector2.zero;
+            iconImg.rectTransform.offsetMax = Vector2.zero;
+
+            var emptyTxt = MakeTxt(fill.rectTransform, "Empty", bodyFont, 24f, Dim, TextAlignmentOptions.Center, FontStyles.Bold);
+            emptyTxt.rectTransform.anchorMin = new Vector2(0.20f, 0.28f);
+            emptyTxt.rectTransform.anchorMax = new Vector2(0.80f, 0.84f);
+            emptyTxt.rectTransform.offsetMin = Vector2.zero;
+            emptyTxt.rectTransform.offsetMax = Vector2.zero;
+
+            var nmTxt = MakeTxt(fill.rectTransform, "Name", bodyFont, 13.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            nmTxt.rectTransform.anchorMin = new Vector2(0f, 0f);
+            nmTxt.rectTransform.anchorMax = new Vector2(1f, 0.28f);
+            nmTxt.rectTransform.offsetMin = new Vector2(6f, 4f);
+            nmTxt.rectTransform.offsetMax = new Vector2(-6f, -2f);
+            nmTxt.enableAutoSizing = true;
+            nmTxt.fontSizeMin = 10.5f;
+            nmTxt.fontSizeMax = 13.5f;
+
+            skillSlotViews.Add(new SkillHotbarSlotView
+            {
+                Border = slotBorder,
+                Fill = fill,
+                KeyText = keyTxt,
+                Icon = iconImg,
+                EmptyText = emptyTxt,
+                NameText = nmTxt,
+                ActiveBadge = activeBadge
+            });
+        }
     }
 
     // ---- Tiny UI builders ----
@@ -954,6 +1860,16 @@ public class InventoryPanelUI : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         return go.GetComponent<RectTransform>();
+    }
+
+    private Image MakeInkCard(RectTransform parent, string name, Color color, bool sliced = true)
+    {
+        var img = MakeImg(parent, name, color, inkCardSprite);
+        if (inkCardSprite != null)
+        {
+            img.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+        }
+        return img;
     }
 
     private static Image MakeImg(RectTransform parent, string name, Color color, Sprite sprite = null)
@@ -1005,13 +1921,5 @@ public class InventoryPanelUI : MonoBehaviour
         rt.pivot = new Vector2(0.5f, 0f);
         rt.offsetMin = new Vector2(padL, bottom);
         rt.offsetMax = new Vector2(-padR, bottom + height);
-    }
-
-    private static void SetHeaderRight(RectTransform rt, float rightOffset, float width)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(1f, 0.5f);
-        rt.pivot = new Vector2(1f, 0.5f);
-        rt.anchoredPosition = new Vector2(-rightOffset, 0f);
-        rt.sizeDelta = new Vector2(width, 36f);
     }
 }
