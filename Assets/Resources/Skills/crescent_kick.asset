@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e88fcbc0f9bc4cb370c5f4cdb1589, type: 3}
+  m_Name: crescent_kick
+  m_EditorClassIdentifier: Zenith.Runtime::SkillDefinitionSO
+  skillId: crescent_kick
+  displayName: "B\xC1N NGUY\u1EC6T C\u01AF\u1EDAC"
+  tierTag: "V\xF5 h\u1ECDc  \u2022  Nh\u1EADp M\xF4n"
+  masterQuote: "C\u01B0\u1EDBc ph\xE1p v\u1EBD th\xE0nh tr\u0103ng khuy\u1EBFt, qu\xE9t s\u1EA1ch m\u1ECDi k\u1EBB \u0111\u1ECBch \xE1p s\xE1t quanh th\xE2n."
+  description: "Li\xEAn ho\xE0n 4 \u0111\xF2n \u0111\xE1 xoay 360\xB0 qu\xE9t to\xE0n b\u1ED9 k\u1EBB \u0111\u1ECBch trong b\xE1n k\xEDnh 3.2m."
+  effectSummary: "48 S\xE1t th\u01B0\u01A1ng (4 \u0111\xF2n \u2022 AoE 3.2m)  \u2022  36 Ph\xE1 th\u1EBF"
+  icon: {fileID: 21300000, guid: bc6e4fbfb80445fe83eb4019699bf679, type: 3}
+  goldCost: 400
+  prerequisiteSkillIds: []
+  recommendedSlotIndex: 1
+  animStateName: cressent kick
+  cooldown: 6
+  hpDamage: 48
+  postureDamage: 36
+  knockbackForce: 11
+  lungeRange: 3.2
+  stopDistance: 1.25
+  aoeRadius: 3.2
+  hitTimingRatio: 0.18
+  hitTimingRatios:
+  - 0.18
+  - 0.31
+  - 0.47
+  - 0.67
+  hitDamageWeights:
+  - 0.2
+  - 0.22
+  - 0.26
+  - 0.32
+  multiHitNonFinalKnockbackScale: 0.18
+  attackSpeedScale: 1.25
+  startupInvulnDuration: 0
+  structureRestoreOnHit: 0
+  structureRestoreOnCast: 0
+  avoidCounterBonusPct: 0
+  tempoSlowMultiplier: 1
+  tempoSlowDuration: 0
+  grantsHyperArmor: 0
+  piercesGuard: 0
+  vfxStyle: 1
+  customImpactPrefab: {fileID: 0}
+  castSfx: {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
+  impactSfx: {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}

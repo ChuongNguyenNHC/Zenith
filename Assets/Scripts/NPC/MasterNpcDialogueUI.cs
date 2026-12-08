@@ -14,6 +14,21 @@ using UnityEngine.UI;
 public class MasterNpcDialogueUI : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
+    private static bool externalSubPanelOpen;
+
+    public static bool IsAnySubPanelOpen => AccessoryUpgradeUI.IsOpen || externalSubPanelOpen;
+
+    public static void SetExternalSubPanelOpen(bool open)
+    {
+        externalSubPanelOpen = open;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticFlags()
+    {
+        IsOpen = false;
+        externalSubPanelOpen = false;
+    }
 
     [Header("Dialogue Content")]
     [SerializeField] private string speakerName = "SƯ PHỤ";
@@ -122,11 +137,12 @@ public class MasterNpcDialogueUI : MonoBehaviour
         {
             IsOpen = false;
         }
+        externalSubPanelOpen = false;
     }
 
     private void Update()
     {
-        if (!IsOpen || AccessoryUpgradeUI.IsOpen) return;
+        if (!IsOpen || IsAnySubPanelOpen) return;
         if (Keyboard.current == null) return;
 
         // Avoid closing on the same frame E opened the dialogue

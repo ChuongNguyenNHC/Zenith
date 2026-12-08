@@ -33,7 +33,7 @@ public class ShowcaseHUD : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
         if (Keyboard.current == null) return;
 
         if (Keyboard.current[togglePanelsKey].wasPressedThisFrame)
@@ -122,7 +122,7 @@ public class ShowcaseHUD : MonoBehaviour
 
     private void OnGUI()
     {
-        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen || PlayerController.IsInventoryOpenAny) return;
         if (!showHUD) return;
         InitStyles();
 
@@ -327,7 +327,10 @@ public class ShowcaseHUD : MonoBehaviour
         {
             var s = player.GetSkillSlot(i);
             string key = player.GetBindingDisplay(s.ActionName, $"S{i + 1}");
-            if (s.CooldownRemaining > 0.05f)
+            bool hasSkill = !string.IsNullOrEmpty(s.SkillId) && !string.IsNullOrEmpty(s.AnimStateName);
+            if (!hasSkill)
+                sb.Append($"<color=#5A5E66>[{key}:—]</color> ");
+            else if (s.CooldownRemaining > 0.05f)
                 sb.Append($"<color=#78828E>[{key}:{s.CooldownRemaining:F1}s]</color> ");
             else
                 sb.Append($"<color=#FFD740>[{key}]</color> ");

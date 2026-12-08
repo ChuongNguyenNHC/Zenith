@@ -26,6 +26,7 @@ public sealed class ChestAndInventoryPlayModeTests
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 #endif
         PlayerInventoryService.ResetToDefaults(notify: false);
+        PlayerSkillService.ResetToDefaults(notify: false);
         Time.timeScale = 1f;
     }
 
@@ -36,6 +37,7 @@ public sealed class ChestAndInventoryPlayModeTests
         foreach (var dialogue in Object.FindObjectsByType<MasterNpcDialogueUI>(FindObjectsInactive.Include)) dialogue.CloseDialogue();
         PlayerController.CloseActiveInventory();
         if (PauseMenuController.IsPaused) PauseMenuController.Instance.Resume();
+        PlayerSkillService.ResetToDefaults(notify: false);
         PlayerInventoryService.ResetToDefaults(notify: false);
         InputSystem.settings.backgroundBehavior = previousBackgroundBehavior;
 #if UNITY_EDITOR
@@ -513,6 +515,7 @@ public sealed class ChestAndInventoryPlayModeTests
         Assert.Greater(player.ActionVFX.EffectsPlayedCount, fxBefore, "Herbal Poultice must play 3D healing VFX.");
 
         // [2] Focus Tea: resets skill cooldown + triggers Qi ring VFX
+        Assert.IsTrue(PlayerSkillService.TryLearnSkill("five_inch_punch", out _));
         Assert.IsTrue(player.UseSkill(0));
         Assert.Greater(player.GetSkillSlot(0).CooldownRemaining, 0.5f);
         fxBefore = player.ActionVFX.EffectsPlayedCount;

@@ -26,6 +26,9 @@ public static class ChestSystemSetup
     private const string KeycapPath = "Assets/UI/Art/UI_Keycap_Frame.png";
     private const string SkewFramePath = "Assets/UI/Art/UI_Button_SkewFrame.png";
     private const string BrushDividerPath = "Assets/UI/Art/UI_Brush_Divider.png";
+    private const string BrushHoverPath = "Assets/UI/Art/UI_Brush_Hover.png";
+    private const string InventoryInkBgPath = "Assets/UI/Art/UI_Inventory_InkBrushBg.png";
+    private const string InventoryInkCardPath = "Assets/UI/Art/UI_Inventory_InkCard.png";
     private const string VignettePath = "Assets/UI/Art/UI_Vignette_Ink.png";
     private const string SunCoinPath = "Assets/UI/Art/Icon_SunCoin.png";
     private const string EmberDotPath = "Assets/UI/Art/FX_Ember_SoftDot.png";
@@ -73,6 +76,9 @@ public static class ChestSystemSetup
         Sprite keycap = AssetDatabase.LoadAssetAtPath<Sprite>(KeycapPath);
         Sprite skewFrame = AssetDatabase.LoadAssetAtPath<Sprite>(SkewFramePath);
         Sprite brushDivider = AssetDatabase.LoadAssetAtPath<Sprite>(BrushDividerPath);
+        Sprite brushHover = AssetDatabase.LoadAssetAtPath<Sprite>(BrushHoverPath);
+        Sprite inventoryInkBg = AssetDatabase.LoadAssetAtPath<Sprite>(InventoryInkBgPath);
+        Sprite inventoryInkCard = AssetDatabase.LoadAssetAtPath<Sprite>(InventoryInkCardPath);
         Sprite vignette = AssetDatabase.LoadAssetAtPath<Sprite>(VignettePath);
         Sprite sunCoin = AssetDatabase.LoadAssetAtPath<Sprite>(SunCoinPath);
         Sprite emberDot = AssetDatabase.LoadAssetAtPath<Sprite>(EmberDotPath);
@@ -210,7 +216,7 @@ public static class ChestSystemSetup
 
         GameObject uiRoot = new GameObject("ZenithInventoryUI");
         var invUi = uiRoot.AddComponent<InventoryPanelUI>();
-        invUi.ConfigureAssets(headerFont, bodyFont, panelBevel, brushDivider, vignette, sunCoin, keycap, accessoryArtworks);
+        invUi.ConfigureAssets(headerFont, bodyFont, panelBevel, brushDivider, vignette, sunCoin, keycap, accessoryArtworks, brushHover, inventoryInkBg, inventoryInkCard);
         var toastUi = uiRoot.AddComponent<LootToastUI>();
         toastUi.ConfigureAssets(headerFont, bodyFont, brushDivider, sunCoin, emberDot);
         var hudUi = uiRoot.AddComponent<ZenithGameplayHUD>();

@@ -1251,6 +1251,156 @@ public sealed class PlayerActionVFX : MonoBehaviour
         Destroy(root, 0.45f);
     }
 
+    // =====================================================================
+    // MASTER NPC LEARNABLE SKILL VFX SUITE (Ink & Ember)
+    // =====================================================================
+
+    public void PlayMasterSkillCastVFX(SkillVfxStyle style)
+    {
+        EnsureMaterials();
+        EffectsPlayedCount++;
+
+        Vector3 foot = GetFootPosition();
+        Vector3 chest = GetChestPosition();
+
+        switch (style)
+        {
+            case SkillVfxStyle.FiveInchPunch:
+            {
+                var root = new GameObject("VFX_Skill_FiveInchCast");
+                root.transform.position = boneRightHand != null ? boneRightHand.position : chest + transform.forward * 0.35f;
+                MakeLayer(root.transform, "InkFocus", matInkSplash, 0f, 0.22f, 0.85f, count: 1, expansion: 0.45f, peakAlpha: 0.70f).Play();
+                MakeLayer(root.transform, "GoldFocus", matGoldFlash, 0.04f, 0.18f, 0.92f, count: 1, expansion: 1.6f, peakAlpha: 0.95f).Play();
+                Destroy(root, 0.38f);
+                break;
+            }
+            case SkillVfxStyle.CrescentKick:
+            {
+                PlaySwingArcVFX(5, true, isSkill: true);
+                var root = new GameObject("VFX_Skill_CrescentCast");
+                root.transform.position = foot;
+                var swirl = MakeLayer(root.transform, "GroundSwirl", matGoldSwirl, 0.04f, 0.55f, 2.9f,
+                    count: 1, height: 0.04f, ground: true, expansion: 2.2f, peakAlpha: 0.85f);
+                var rot = swirl.rotationOverLifetime; rot.enabled = true; rot.separateAxes = true; rot.z = 5.2f;
+                swirl.Play();
+                Destroy(root, 0.65f);
+                break;
+            }
+            case SkillVfxStyle.ChargeFist:
+            {
+                var root = new GameObject("VFX_Skill_ChargeFistCast");
+                root.transform.SetParent(boneRightHand != null ? boneRightHand : transform, false);
+                root.transform.localPosition = boneRightHand != null ? Vector3.zero : new Vector3(0.28f, 1.15f, 0.35f);
+                MakeLayer(root.transform, "EmberGather", matEmberFlame, 0f, 0.42f, 0.45f,
+                    count: 8, speed: 0.9f, cone: 40f, radius: 0.08f, expansion: 1.6f, peakAlpha: 0.95f).Play();
+                MakeLayer(root.transform, "GatherSparks", matGoldSpark, 0f, 0.36f, 0.07f,
+                    count: 14, speed: 2.4f, cone: 65f, radius: 0.10f, stretch: 2.6f, peakAlpha: 1.0f).Play();
+                Destroy(root, 0.55f);
+                break;
+            }
+            case SkillVfxStyle.JumpingUppercut:
+            {
+                var root = new GameObject("VFX_Skill_UppercutCast");
+                root.transform.position = foot;
+                Mesh spiral = GetSpiralMesh();
+                var rib = MakeLayer(root.transform, "DragonSpiral", matGoldRibbon, 0f, 0.55f, 0.92f,
+                    count: 1, height: 0.10f, mesh: spiral, expansion: 1.25f, peakAlpha: 0.92f);
+                var rr = rib.rotationOverLifetime; rr.enabled = true; rr.separateAxes = true; rr.y = 6.4f;
+                var rv = rib.velocityOverLifetime; rv.enabled = true; rv.y = 1.4f;
+                rib.Play();
+                MakeLayer(root.transform, "RisingEmbers", matGoldSpark, 0.02f, 0.50f, 0.08f,
+                    count: 18, speed: 3.4f, height: 0.25f, cone: 24f, radius: 0.35f, stretch: 3.0f, peakAlpha: 1.0f).Play();
+                Destroy(root, 0.68f);
+                break;
+            }
+            case SkillVfxStyle.WebsterSideKick:
+            {
+                SpawnMeshAfterimage(new Color(0.24f, 0.78f, 0.98f, 1f), AvoidCyan, 0.42f, 0.72f, 1.9f, 2.4f);
+                var root = new GameObject("VFX_Skill_WebsterCast");
+                root.transform.SetPositionAndRotation(chest, transform.rotation);
+                MakeLayer(root.transform, "FlipStreaks", matDodgeStreak, 0f, 0.32f, 0.08f,
+                    count: 16, speed: 5.2f, cone: 45f, radius: 0.32f, stretch: 4.5f, peakAlpha: 0.92f).Play();
+                Destroy(root, 0.48f);
+                break;
+            }
+            case SkillVfxStyle.SuperBlast:
+            {
+                var root = new GameObject("VFX_Skill_SuperBlastCast");
+                root.transform.position = foot;
+                var seal = MakeLayer(root.transform, "SunSeal", matGoldSwirl, 0f, 1.05f, 2.8f,
+                    count: 1, height: 0.04f, ground: true, expansion: 1.4f, peakAlpha: 0.95f);
+                var sRot = seal.rotationOverLifetime; sRot.enabled = true; sRot.separateAxes = true; sRot.z = -2.6f;
+                seal.Play();
+                MakeLayer(root.transform, "QiInk", matInkSplash, 0.04f, 0.85f, 2.4f,
+                    count: 1, height: 0.03f, ground: true, expansion: 1.8f, peakAlpha: 0.68f).Play();
+                MakeLayer(root.transform, "QiCinders", matEmberSpark, 0.05f, 0.85f, 0.085f,
+                    count: 26, speed: 2.2f, height: 0.2f, cone: 28f, radius: 0.65f, stretch: 2.8f, peakAlpha: 1.0f).Play();
+                SpawnDynamicFlashLight(root.transform, Vector3.up * 1.1f, GoldHot, Vermilion, 5.5f, 4.2f, 0.75f);
+                Destroy(root, 1.15f);
+                break;
+            }
+        }
+    }
+
+    public void PlayMasterSkillImpactVFX(SkillVfxStyle style, Vector3 impactPos, Vector3 hitDir, float aoeRadius, GameObject customPrefab = null)
+    {
+        EnsureMaterials();
+        EffectsPlayedCount++;
+
+        Vector3 dir = hitDir.sqrMagnitude > 0.001f ? hitDir.normalized : transform.forward;
+        if (customPrefab != null)
+        {
+            var inst = Instantiate(customPrefab, impactPos, Quaternion.LookRotation(-dir, Vector3.up));
+            if (style == SkillVfxStyle.SuperBlast)
+            {
+                inst.transform.localScale *= 0.85f;
+            }
+            Destroy(inst, 2.4f);
+        }
+
+        var root = new GameObject($"VFX_SkillImpact_{style}");
+        root.transform.SetPositionAndRotation(impactPos, Quaternion.LookRotation(-dir, Vector3.up));
+
+        float scaleMul = style == SkillVfxStyle.SuperBlast ? 1.65f : (aoeRadius > 0.1f ? 1.25f : 1.10f);
+        MakeLayer(root.transform, "ImpactInk", matInkSplash, 0f, 0.34f, 2.15f * scaleMul,
+            count: 1, expansion: 2.4f, peakAlpha: 0.86f).Play();
+        MakeLayer(root.transform, "ImpactStar", style == SkillVfxStyle.SuperBlast ? matDeathblowFlash : matParryGoldFlash,
+            0f, 0.20f, 2.25f * scaleMul, count: 1, expansion: 2.4f, peakAlpha: 1.0f).Play();
+        MakeLayer(root.transform, "ImpactRing", style == SkillVfxStyle.SuperBlast ? matDeathblowRing : matParryRing,
+            0.01f, 0.30f, (aoeRadius > 0.1f ? aoeRadius * 1.55f : 2.6f), count: 1, expansion: 4.8f, peakAlpha: 0.96f).Play();
+
+        if (matHeatHaze != null && (style == SkillVfxStyle.FiveInchPunch || style == SkillVfxStyle.SuperBlast))
+        {
+            MakeLayer(root.transform, "ShockHaze", matHeatHaze, 0f, 0.24f, 3.0f * scaleMul,
+                count: 1, mesh: GetSphereMesh(), expansion: 2.8f, peakAlpha: 0.92f).Play();
+        }
+
+        if (style == SkillVfxStyle.SuperBlast)
+        {
+            float groundOffset = GetFootPosition().y - impactPos.y + 0.05f;
+            MakeLayer(root.transform, "GroundBlastRing", matDeathblowRing, 0f, 0.42f, Mathf.Max(4.2f, aoeRadius * 1.85f),
+                count: 1, height: groundOffset, ground: true, expansion: 5.5f, peakAlpha: 1.0f).Play();
+        }
+
+        var sparks = MakeLayer(root.transform, "ImpactSparks",
+            style == SkillVfxStyle.SuperBlast ? matDeathblowSparks : matParrySparks,
+            0f, 0.42f, 0.105f, count: style == SkillVfxStyle.SuperBlast ? 36 : 24,
+            speed: style == SkillVfxStyle.SuperBlast ? 10.5f : 8.2f,
+            cone: aoeRadius > 0.1f ? 85f : 56f, radius: 0.12f, stretch: 4.4f, peakAlpha: 1.0f);
+        var sm = sparks.main;
+        sm.gravityModifier = 1.2f;
+        sparks.Play();
+
+        SpawnDynamicFlashLight(root.transform, Vector3.zero,
+            style == SkillVfxStyle.SuperBlast ? DeathblowHot : ParryWhiteHot,
+            style == SkillVfxStyle.SuperBlast ? DeathblowCrimson : ParryAmber,
+            style == SkillVfxStyle.SuperBlast ? 8.0f : 5.2f,
+            style == SkillVfxStyle.SuperBlast ? 7.5f : 5.0f,
+            0.18f);
+
+        Destroy(root, 0.65f);
+    }
+
     private void SpawnDynamicFlashLight(Transform parent, Vector3 localPos, Color startCol, Color endCol, float range, float peakIntensity, float duration)
     {
         var light = AddPointLight(parent, localPos, startCol, range, peakIntensity);

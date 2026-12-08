@@ -197,12 +197,15 @@ public class PlayerController : MonoBehaviour
         public string AnimStateName;
         public float Cooldown;
         public float CooldownRemaining;
+        public string SkillId;
     }
 
     private SkillSlot[] skillSlots;
+    private SkillSlot[] defaultSkillSlots;
     private string lastSkillUsed = "";
     private float lastSkillBannerTimer;
     private string activeSkillStateName = "";
+    private SkillDefinitionSO activeSkillDef;
 
     // Items (1, 2, 3, 4) & Inventory (Tab)
     public struct ItemSlot
@@ -226,6 +229,8 @@ public class PlayerController : MonoBehaviour
     private float tigerShieldTimer;
     private float tigerShieldCooldownTimer;
     private float ironSkinTimer;
+    private float hyperArmorTimer;
+    public bool HasHyperArmor => hyperArmorTimer > 0f;
     public const float IronSkinDuration = 1.5f;
     public const float TigerShieldDuration = 3.0f;
     public const float EmberCounterDuration = 3.0f;
@@ -309,6 +314,12 @@ public class PlayerController : MonoBehaviour
     private float attackTimer = 0f;
     private float hitstopTimer = 0f;
     private bool hasDealtDamage = false;
+    private int skillHitsDelivered = 0;
+    private bool skillCastCritConsumed = false;
+    private bool skillCastWasCritical = false;
+    private float skillCastDamageMultiplier = 1f;
+    private bool skillCastTriggeredEmber = false;
+    private bool skillCastStructureRestored = false;
     private Transform targetEnemy;
 
     // Telemetry / HUD feedback
@@ -453,15 +464,18 @@ public class PlayerController : MonoBehaviour
     {
         GameSettingsService.OnSettingsChanged += HandleSettingsChanged;
         PlayerInventoryService.OnInventoryChanged += RefreshAccessoryModifiers;
+        PlayerSkillService.OnSkillsChanged += SyncSkillSlotsFromService;
         ApplySavedRebinds();
         CacheInputActions();
         RefreshAccessoryModifiers();
+        SyncSkillSlotsFromService();
     }
 
     private void OnDisable()
     {
         GameSettingsService.OnSettingsChanged -= HandleSettingsChanged;
         PlayerInventoryService.OnInventoryChanged -= RefreshAccessoryModifiers;
+        PlayerSkillService.OnSkillsChanged -= SyncSkillSlotsFromService;
         SetGrabbedState(false);
         if (activeInventoryOwner == this)
         {
@@ -566,17 +580,49 @@ public class PlayerController : MonoBehaviour
 
     private void InitializeSkillsAndItems()
     {
-        skillSlots = new SkillSlot[]
+        defaultSkillSlots = new SkillSlot[]
         {
-            new SkillSlot { ActionName = "Skill1", DisplayName = "Knee Strike",    AnimStateName = "knee strike",       Cooldown = 1.8f },
-            new SkillSlot { ActionName = "Skill2", DisplayName = "Spinning Elbow", AnimStateName = "spinning elbow",    Cooldown = 2.2f },
-            new SkillSlot { ActionName = "Skill3", DisplayName = "Front Sweep",    AnimStateName = "front sweep",       Cooldown = 2.6f },
-            new SkillSlot { ActionName = "Skill4", DisplayName = "Axe Kick",       AnimStateName = "spinning axe kick", Cooldown = 3.0f },
-            new SkillSlot { ActionName = "Skill5", DisplayName = "Elbow Chop",     AnimStateName = "elbow chop",        Cooldown = 1.8f },
-            new SkillSlot { ActionName = "Skill6", DisplayName = "Back Fist",      AnimStateName = "back fist",         Cooldown = 1.8f },
-            new SkillSlot { ActionName = "Skill7", DisplayName = "Rising Fang",    AnimStateName = "Atk_P_2",           Cooldown = 2.0f },
-            new SkillSlot { ActionName = "Skill8", DisplayName = "Focus Surge",    AnimStateName = "Atk_P_1",           Cooldown = 3.5f }
+            new SkillSlot { ActionName = "Skill1", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill2", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill3", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill4", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill5", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill6", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill7", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty },
+            new SkillSlot { ActionName = "Skill8", DisplayName = string.Empty, AnimStateName = string.Empty, Cooldown = 0f, SkillId = string.Empty }
         };
+        skillSlots = (SkillSlot[])defaultSkillSlots.Clone();
+        SyncSkillSlotsFromService();
+    }
+
+    public void SyncSkillSlotsFromService()
+    {
+        if (defaultSkillSlots == null || skillSlots == null) return;
+        for (int i = 0; i < skillSlots.Length && i < defaultSkillSlots.Length; i++)
+        {
+            SkillDefinitionSO equipped = PlayerSkillService.GetSkillInSlot(i);
+            string prevId = skillSlots[i].SkillId ?? string.Empty;
+            if (equipped != null)
+            {
+                bool same = string.Equals(prevId, equipped.skillId, System.StringComparison.OrdinalIgnoreCase);
+                skillSlots[i] = new SkillSlot
+                {
+                    ActionName = defaultSkillSlots[i].ActionName,
+                    DisplayName = equipped.displayName,
+                    AnimStateName = equipped.animStateName,
+                    Cooldown = Mathf.Max(0.25f, equipped.cooldown),
+                    CooldownRemaining = same ? skillSlots[i].CooldownRemaining : 0f,
+                    SkillId = equipped.skillId
+                };
+            }
+            else
+            {
+                bool wasStarter = string.IsNullOrEmpty(prevId);
+                float cdRem = wasStarter ? skillSlots[i].CooldownRemaining : 0f;
+                skillSlots[i] = defaultSkillSlots[i];
+                skillSlots[i].CooldownRemaining = cdRem;
+            }
+        }
     }
 
     public string GetBindingDisplay(string actionName, string fallback = "")
@@ -634,9 +680,10 @@ public class PlayerController : MonoBehaviour
         verticalVelocity = 0f;
         currentForwardLean = currentBankLean = 0f;
         isSprinting = isGuarding = isAttacking = isDodging = isAvoiding = false;
+        ResetSkillCastState();
         hasBufferedAttack = testGuardHeld = wasGuardingLastFrame = false;
         currentAvoidDirection = AvoidDirection.None;
-        parryWindowTimer = guardBufferTimer = hitstopTimer = hitReactionTimer = invulnerableTimer = ironSkinTimer = 0f;
+        parryWindowTimer = guardBufferTimer = hitstopTimer = hitReactionTimer = invulnerableTimer = ironSkinTimer = hyperArmorTimer = 0f;
         actionVfx?.UpdateIronSkinVisual(false, 0f);
         attackTimer = comboResetTimer = avoidCounterTimer = 0f;
         comboStep = 0;
@@ -724,7 +771,10 @@ public class PlayerController : MonoBehaviour
             hitstopTimer -= Time.deltaTime;
             if (hitstopTimer <= 0f && animator != null)
             {
-                animator.speed = isAttacking ? GetEffectiveAttackSpeed(currentAttackIsHeavy) : 1.0f;
+                float skillScale = (isAttacking && activeSkillDef != null && activeSkillDef.attackSpeedScale > 0.01f)
+                    ? activeSkillDef.attackSpeedScale
+                    : 1f;
+                animator.speed = isAttacking ? GetEffectiveAttackSpeed(currentAttackIsHeavy) * skillScale : 1.0f;
             }
             return;
         }
@@ -1041,6 +1091,7 @@ public class PlayerController : MonoBehaviour
         if (tigerShieldTimer > 0f) tigerShieldTimer = Mathf.Max(0f, tigerShieldTimer - dt);
         if (tigerShieldCooldownTimer > 0f) tigerShieldCooldownTimer = Mathf.Max(0f, tigerShieldCooldownTimer - dt);
         if (ironSkinTimer > 0f) ironSkinTimer = Mathf.Max(0f, ironSkinTimer - dt);
+        if (hyperArmorTimer > 0f) hyperArmorTimer = Mathf.Max(0f, hyperArmorTimer - dt);
         TryActivateTigerShield();
         if (actionVfx != null)
         {
@@ -1158,7 +1209,18 @@ public class PlayerController : MonoBehaviour
 
         HandleCombatMovement();
 
-        if (!hasDealtDamage)
+        if (activeSkillDef != null)
+        {
+            int totalHits = activeSkillDef.HitCount;
+            while (skillHitsDelivered < totalHits && attackTimer >= currentAttackDuration * activeSkillDef.GetHitTimingRatio(skillHitsDelivered))
+            {
+                int hitIdx = skillHitsDelivered;
+                skillHitsDelivered++;
+                hasDealtDamage = true;
+                ApplyMasterSkillHit(activeSkillDef, hitIdx, totalHits);
+            }
+        }
+        else if (!hasDealtDamage)
         {
             float hitTimingRatio = GetCurrentHitTimingRatio();
             if (attackTimer >= currentAttackDuration * hitTimingRatio)
@@ -1167,8 +1229,12 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // Sifu-style recovery cancel: move out cleanly once the hit has connected.
-        if (hasDealtDamage && !hasBufferedAttack && moveInput.sqrMagnitude >= 0.04f && attackTimer >= currentAttackDuration * recoveryCancelRatio)
+        // Sifu-style recovery cancel: move out cleanly once all hits of the attack have landed.
+        bool allHitsDone = activeSkillDef == null ? hasDealtDamage : (skillHitsDelivered >= activeSkillDef.HitCount);
+        float cancelRatio = activeSkillDef != null
+            ? Mathf.Max(recoveryCancelRatio, activeSkillDef.GetLastHitTimingRatio() + 0.08f)
+            : recoveryCancelRatio;
+        if (allHitsDone && !hasBufferedAttack && moveInput.sqrMagnitude >= 0.04f && attackTimer >= currentAttackDuration * cancelRatio)
         {
             CancelAttackToLocomotion();
             HandleFreeMovement();
@@ -1187,7 +1253,7 @@ public class PlayerController : MonoBehaviour
             {
                 if (animator != null) animator.speed = 1.0f;
                 isAttacking = false;
-                activeSkillStateName = "";
+                ResetSkillCastState();
                 usingLockOnBlendState = false;
                 comboResetTimer = comboWindowTime;
                 RestoreLocomotionOrGuardState();
@@ -1198,7 +1264,7 @@ public class PlayerController : MonoBehaviour
     private void CancelAttackToLocomotion()
     {
         isAttacking = false;
-        activeSkillStateName = "";
+        ResetSkillCastState();
         hasBufferedAttack = false;
         usingLockOnBlendState = false;
         comboResetTimer = comboWindowTime;
@@ -1390,9 +1456,10 @@ public class PlayerController : MonoBehaviour
             float distance = directionToEnemy.magnitude;
             float currentStopDist = GetCurrentStopDistance();
             float remaining = distance - currentStopDist;
+            float effectiveRange = activeSkillDef != null ? Mathf.Max(attackRange, activeSkillDef.lungeRange) : attackRange;
 
-            // Chỉ lướt áp sát khi đứng trong tầm attackRange, ngoài tầm thì chỉ đánh animation tại chỗ
-            if (remaining > 0.02f && distance <= attackRange)
+            // Chỉ lướt áp sát khi đứng trong tầm effectiveRange, ngoài tầm thì chỉ đánh animation tại chỗ
+            if (remaining > 0.02f && distance <= effectiveRange)
             {
                 float step = Mathf.Min(remaining, dashSpeed * Time.deltaTime);
                 moveVector = directionToEnemy.normalized * step;
@@ -1407,13 +1474,14 @@ public class PlayerController : MonoBehaviour
         characterController.Move(moveVector);
     }
 
-    private Transform FindBestTarget()
+    private Transform FindBestTarget(float? rangeOverride = null)
     {
         if (IsLockedOn) return lockedTarget;
 
         GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
         if (enemies == null || enemies.Length == 0) return null;
 
+        float searchRange = rangeOverride ?? attackRange;
         Transform bestTarget = null;
         float highestScore = float.MinValue;
 
@@ -1434,11 +1502,11 @@ public class PlayerController : MonoBehaviour
             directionToEnemy.y = 0f;
 
             float distance = directionToEnemy.magnitude;
-            if (distance <= attackRange)
+            if (distance <= searchRange)
             {
                 float angle = Vector3.Angle(preferredDirection, directionToEnemy);
                 float anglePenalty = angle / 180f;
-                float score = (attackRange - distance) * 2.0f + (1.0f - anglePenalty) * 5.0f;
+                float score = (searchRange - distance) * 2.0f + (1.0f - anglePenalty) * 5.0f;
 
                 if (hasInput && angle < 60f)
                 {
@@ -1883,7 +1951,7 @@ public class PlayerController : MonoBehaviour
         Vector3 direction = away.sqrMagnitude > .001f ? away.normalized : -transform.forward;
         if (hpDamage <= 0)
         {
-            externalKnockback = direction * knockbackForce;
+            if (hyperArmorTimer <= 0f) externalKnockback = direction * knockbackForce;
             if (thirdPersonCamera) thirdPersonCamera.AddImpactShake(.09f, .14f);
             return;
         }
@@ -1893,8 +1961,15 @@ public class PlayerController : MonoBehaviour
     private void ApplyUnblockedHit(Vector3 awayDir, float knockbackForce, float hpDamage)
     {
         combatAudio?.PlayHurt();
-        if (hpDamage > 0) playerHealth?.TakeDamage(ScaleIncomingDamage(hpDamage));
+        float damageScale = hyperArmorTimer > 0f ? 0.5f : 1f;
+        if (hpDamage > 0) playerHealth?.TakeDamage(ScaleIncomingDamage(hpDamage * damageScale));
+        if (hyperArmorTimer > 0f)
+        {
+            hitFlashController.TriggerFlash(new Color(0.98f, 0.72f, 0.22f), 0.22f, pulseHz: 0f, baseBlend: 0.45f, emissionIntensity: 1.5f);
+            return;
+        }
         isAttacking = false;
+        ResetSkillCastState();
         hasBufferedAttack = false;
         hitReactionTimer = 0.42f;
         externalKnockback = awayDir * knockbackForce;
@@ -2005,6 +2080,7 @@ public class PlayerController : MonoBehaviour
     {
         if (skillSlots == null || slotIndex < 0 || slotIndex >= skillSlots.Length) return false;
         if (IsGrabbed || IsCinematicLocked || isInventoryOpen || isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return false;
+        if (string.IsNullOrEmpty(skillSlots[slotIndex].AnimStateName) || string.IsNullOrEmpty(skillSlots[slotIndex].SkillId)) return false;
 
         if (skillSlots[slotIndex].CooldownRemaining > 0f)
         {
@@ -2031,25 +2107,34 @@ public class PlayerController : MonoBehaviour
         lastSkillBannerTimer = 1.2f;
         OnSkillUsedVisual?.Invoke(slotIndex, true);
 
-        // Skill 8 (Focus Surge) restores 25 Structure immediately on cast with subtle Qi flash
-        if (slotIndex == 7)
-        {
-            playerStructure = Mathf.Max(0f, playerStructure - 25f);
-            hitFlashController.TriggerFlash(new Color(0.36f, 0.90f, 1.0f), 0.22f, pulseHz: 0f, baseBlend: 0.40f, emissionIntensity: 1.4f);
-        }
-
-        ExecuteSkillAttack(skillSlots[slotIndex].AnimStateName);
+        SkillDefinitionSO learnedDef = PlayerSkillService.FindSkill(skillSlots[slotIndex].SkillId);
+        ExecuteSkillAttack(skillSlots[slotIndex].AnimStateName, learnedDef);
         return true;
     }
 
-    private void ExecuteSkillAttack(string animStateName)
+    private void ResetSkillCastState()
+    {
+        activeSkillStateName = "";
+        activeSkillDef = null;
+        skillHitsDelivered = 0;
+        skillCastCritConsumed = false;
+        skillCastWasCritical = false;
+        skillCastDamageMultiplier = 1f;
+        skillCastTriggeredEmber = false;
+        skillCastStructureRestored = false;
+    }
+
+    private void ExecuteSkillAttack(string animStateName, SkillDefinitionSO skillDef = null)
     {
         planarVelocity = Vector3.zero;
+        ResetSkillCastState();
         activeSkillStateName = animStateName;
+        activeSkillDef = skillDef;
         currentAttackIsHeavy = true;
         comboStep = Mathf.Clamp(comboStep + 1, 1, MaxComboSteps > 0 ? MaxComboSteps : 1);
 
-        float effectiveSpeed = GetEffectiveAttackSpeed(isHeavy: true);
+        float speedScale = skillDef != null && skillDef.attackSpeedScale > 0.01f ? skillDef.attackSpeedScale : 1f;
+        float effectiveSpeed = GetEffectiveAttackSpeed(isHeavy: true) * speedScale;
         if (animator != null)
         {
             animator.speed = effectiveSpeed;
@@ -2059,15 +2144,46 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        targetEnemy = FindBestTarget();
+        float searchRange = skillDef != null ? Mathf.Max(attackRange, skillDef.lungeRange) : attackRange;
+        targetEnemy = FindBestTarget(searchRange);
         isAttacking = true;
         usingLockOnBlendState = false;
         hasBufferedAttack = false;
         hasDealtDamage = false;
         attackTimer = 0f;
         currentAttackDuration = GetStateDuration(animStateName) / effectiveSpeed;
-        combatAudio?.PlaySwing(5, true);
-        actionVfx?.PlaySwingArcVFX(5, true, isSkill: true);
+
+        if (skillDef != null)
+        {
+            if (skillDef.startupInvulnDuration > 0f)
+            {
+                invulnerableTimer = Mathf.Max(invulnerableTimer, skillDef.startupInvulnDuration);
+            }
+            if (skillDef.grantsHyperArmor)
+            {
+                float minArmor = Mathf.Max(1.5f, currentAttackDuration * skillDef.GetLastHitTimingRatio());
+                hyperArmorTimer = Mathf.Max(hyperArmorTimer, minArmor);
+                hitFlashController.TriggerFlash(new Color(0.95f, 0.72f, 0.25f), 0.45f, pulseHz: 0f, baseBlend: 0.42f, emissionIntensity: 1.4f);
+            }
+            if (skillDef.structureRestoreOnCast > 0f)
+            {
+                playerStructure = Mathf.Max(0f, playerStructure - skillDef.structureRestoreOnCast);
+            }
+            if (skillDef.castSfx != null)
+            {
+                combatAudio?.PlayCustomClip("SkillCast", skillDef.castSfx, 0.92f, 64, Random.Range(0.96f, 1.04f));
+            }
+            else
+            {
+                combatAudio?.PlaySwing(5, true);
+            }
+            actionVfx?.PlayMasterSkillCastVFX(skillDef.vfxStyle);
+        }
+        else
+        {
+            combatAudio?.PlaySwing(5, true);
+            actionVfx?.PlaySwingArcVFX(5, true, isSkill: true);
+        }
     }
 
     public bool UseItem(int slotIndex)
@@ -2512,7 +2628,7 @@ public class PlayerController : MonoBehaviour
     private void ExecuteNextComboStep(bool isHeavy)
     {
         planarVelocity = Vector3.zero;
-        activeSkillStateName = "";
+        ResetSkillCastState();
         string[] activeList = isHeavy ? heavyComboStateNames : comboStateNames;
         if (activeList == null || activeList.Length == 0) return;
 
@@ -2618,6 +2734,12 @@ public class PlayerController : MonoBehaviour
     {
         hasDealtDamage = true;
 
+        if (activeSkillDef != null)
+        {
+            ApplyMasterSkillHit(activeSkillDef);
+            return;
+        }
+
         if (targetEnemy != null)
         {
             Vector3 toTarget = targetEnemy.position - transform.position;
@@ -2638,34 +2760,7 @@ public class PlayerController : MonoBehaviour
                     Vector3 hitDir = distToTarget > 0.001f ? toTarget / distToTarget : transform.forward;
                     if (damageable is LavaBossController lava && !lava.CanReceiveCombatHit) return;
                     bool critical = ConsumeCritCounter();
-                    LastHitWasAccessoryCrit = false;
-                    LastShockwaveHits = 0;
-                    bool triggeredEmberCounter = false;
-                    float dmgMul = activeAccessoryMods.DamageMultiplier;
-                    if (activeAccessoryMods.JadeTier1NormalFinisherDmg)
-                    {
-                        if (isFinisher) dmgMul *= 1.20f;
-                        else if (!currentAttackIsHeavy) dmgMul *= 1.12f;
-                    }
-                    if (HasAvoidCounterWindow)
-                    {
-                        dmgMul *= activeAccessoryMods.AvoidCounterDamageMultiplier;
-                    }
-                    if (activeAccessoryMods.EmberTier2FireCounter && emberParryCounterTimer > 0f)
-                    {
-                        emberParryCounterTimer = 0f;
-                        dmgMul *= 1.30f;
-                        triggeredEmberCounter = true;
-                    }
-                    if (activeAccessoryMods.CritChancePct > 0f)
-                    {
-                        float roll = CritRollOverrideForTests >= 0f ? CritRollOverrideForTests : UnityEngine.Random.value;
-                        if (roll * 100f < activeAccessoryMods.CritChancePct)
-                        {
-                            dmgMul *= 1.35f;
-                            LastHitWasAccessoryCrit = true;
-                        }
-                    }
+                    float dmgMul = ComputeAttackDamageMultiplier(isFinisher, currentAttackIsHeavy, critical, out bool triggeredEmberCounter);
 
                     if (damageable is IBossDamageable boss)
                     {
@@ -2681,13 +2776,11 @@ public class PlayerController : MonoBehaviour
                     }
                     else damageable.TakeHit(hitDir, knockbackForce);
 
-                    // Jade Pendant T2: Finisher restores 14 Structure
                     if (isFinisher && activeAccessoryMods.JadeTier2FinisherStructure)
                     {
                         playerStructure = Mathf.Max(0f, playerStructure - 14f);
                     }
 
-                    // Ember Bracer T2 feedback (diegetic fire burst, zero text spam)
                     if (triggeredEmberCounter)
                     {
                         SpawnContactEffect(hitEffect ? hitEffect : parryEffect, -hitDir);
@@ -2699,7 +2792,6 @@ public class PlayerController : MonoBehaviour
                         SpawnContactEffect(parryEffect ? parryEffect : hitEffect, -hitDir);
                     }
 
-                    // Thunder Ring T2: 5th light combo hit emits a 3.2m shockwave
                     if (!currentAttackIsHeavy && comboStep == 5 && activeAccessoryMods.ThunderTier2FifthHitShock)
                     {
                         TriggerThunderShockwave(targetEnemy.position, targetEnemy, hitDir);
@@ -2730,6 +2822,202 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
+    }
+
+    private float ComputeAttackDamageMultiplier(bool isFinisher, bool isHeavy, bool isCrit, out bool triggeredEmberCounter)
+    {
+        LastHitWasAccessoryCrit = false;
+        LastShockwaveHits = 0;
+        triggeredEmberCounter = false;
+
+        float dmgMul = activeAccessoryMods.DamageMultiplier;
+        if (activeAccessoryMods.JadeTier1NormalFinisherDmg)
+        {
+            if (isFinisher) dmgMul *= 1.20f;
+            else if (!isHeavy) dmgMul *= 1.12f;
+        }
+        if (HasAvoidCounterWindow)
+        {
+            dmgMul *= activeAccessoryMods.AvoidCounterDamageMultiplier;
+        }
+        if (activeAccessoryMods.EmberTier2FireCounter && emberParryCounterTimer > 0f)
+        {
+            emberParryCounterTimer = 0f;
+            dmgMul *= 1.30f;
+            triggeredEmberCounter = true;
+        }
+        if (activeAccessoryMods.CritChancePct > 0f)
+        {
+            float roll = CritRollOverrideForTests >= 0f ? CritRollOverrideForTests : UnityEngine.Random.value;
+            if (roll * 100f < activeAccessoryMods.CritChancePct)
+            {
+                dmgMul *= 1.35f;
+                LastHitWasAccessoryCrit = true;
+            }
+        }
+        return dmgMul;
+    }
+
+    private void ApplyMasterSkillHit(SkillDefinitionSO skill, int hitIndex = 0, int totalHits = 1)
+    {
+        bool isFinalHit = hitIndex >= totalHits - 1;
+        float share = skill.GetHitDamageShare(hitIndex);
+
+        if (!skillCastCritConsumed)
+        {
+            bool hadAvoidOrCritWindow = HasAvoidCounterWindow || HasCritCounterBuff;
+            skillCastWasCritical = ConsumeCritCounter();
+            skillCastDamageMultiplier = ComputeAttackDamageMultiplier(isFinisher: true, isHeavy: true, isCrit: skillCastWasCritical, out skillCastTriggeredEmber);
+            if (hadAvoidOrCritWindow && skill.avoidCounterBonusPct > 0f)
+            {
+                skillCastDamageMultiplier *= 1f + skill.avoidCounterBonusPct * 0.01f;
+            }
+            skillCastCritConsumed = true;
+        }
+
+        bool critical = skillCastWasCritical;
+        bool triggeredEmberCounter = skillCastTriggeredEmber;
+        float hp = skill.hpDamage * share * skillCastDamageMultiplier;
+        float posture = skill.postureDamage * share * activeAccessoryMods.PostureBreakMultiplier;
+        float effectiveKnockback = (totalHits > 1 && !isFinalHit)
+            ? Mathf.Max(2.0f, skill.knockbackForce * skill.multiHitNonFinalKnockbackScale)
+            : skill.knockbackForce;
+
+        int hitsLanded = 0;
+        Vector3 primaryContact = transform.position + transform.forward * 1.15f + Vector3.up * 1.1f;
+        Vector3 primaryDir = transform.forward;
+
+        if (skill.aoeRadius > 0.05f)
+        {
+            Vector3 center = skill.vfxStyle == SkillVfxStyle.SuperBlast
+                ? transform.position + transform.forward * 1.0f
+                : transform.position;
+            GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                GameObject go = enemies[i];
+                if (!go || !go.activeInHierarchy) continue;
+                Vector3 flat = go.transform.position - center;
+                flat.y = 0f;
+                if (flat.magnitude > skill.aoeRadius) continue;
+
+                Vector3 hitDir = flat.sqrMagnitude > 0.001f ? flat.normalized : transform.forward;
+                if (DispatchSkillDamageToTarget(go.transform, hitDir, skill, hp, posture, effectiveKnockback, critical))
+                {
+                    if (hitsLanded == 0)
+                    {
+                        primaryContact = ResolveTargetHitPosition(go.transform, hitDir);
+                        primaryDir = hitDir;
+                    }
+                    hitsLanded++;
+                }
+            }
+        }
+        else if (targetEnemy != null)
+        {
+            Vector3 toTarget = targetEnemy.position - transform.position;
+            toTarget.y = 0f;
+            float distToTarget = toTarget.magnitude;
+            float maxReach = Mathf.Max(GetCurrentStopDistance() + 0.95f, skill.stopDistance + 0.95f);
+            if (distToTarget <= maxReach)
+            {
+                Vector3 hitDir = distToTarget > 0.001f ? toTarget / distToTarget : transform.forward;
+                if (DispatchSkillDamageToTarget(targetEnemy, hitDir, skill, hp, posture, effectiveKnockback, critical))
+                {
+                    primaryContact = ResolveTargetHitPosition(targetEnemy, hitDir);
+                    primaryDir = hitDir;
+                    hitsLanded++;
+                }
+            }
+        }
+
+        if (hitsLanded > 0)
+        {
+            if (!skillCastStructureRestored && skill.structureRestoreOnHit > 0f)
+            {
+                skillCastStructureRestored = true;
+                playerStructure = Mathf.Max(0f, playerStructure - skill.structureRestoreOnHit);
+            }
+            if (isFinalHit && triggeredEmberCounter)
+            {
+                actionVfx?.UpdateEmberFistVisual(false);
+            }
+
+            float pitch = Mathf.Clamp(0.94f + hitIndex * 0.06f, 0.85f, 1.25f);
+            if (isFinalHit && critical)
+            {
+                combatAudio?.PlayCritCounter();
+                ShowCritCounterImpact(primaryContact, primaryDir);
+            }
+            else if (skill.impactSfx != null)
+            {
+                float vol = (totalHits > 1 && !isFinalHit) ? 0.80f : 0.98f;
+                combatAudio?.PlayCustomClip("SkillImpact", skill.impactSfx, vol, 44, pitch);
+            }
+            else
+            {
+                combatAudio?.PlayHeavyHit();
+            }
+
+            float hitstop = (totalHits > 1 && !isFinalHit)
+                ? 0.022f
+                : (critical ? 0.075f : hitstopDuration * 1.35f);
+            if (hitstop > 0f)
+            {
+                hitstopTimer = hitstop;
+                if (animator != null) animator.speed = 0.05f;
+            }
+        }
+        else if (skill.aoeRadius > 0.05f && skill.impactSfx != null)
+        {
+            float pitch = Mathf.Clamp(0.92f + hitIndex * 0.05f, 0.85f, 1.20f);
+            combatAudio?.PlayCustomClip("SkillImpact", skill.impactSfx, isFinalHit ? 0.72f : 0.50f, 58, pitch);
+        }
+
+        if (hitsLanded > 0 || skill.aoeRadius > 0.05f)
+        {
+            actionVfx?.PlayMasterSkillImpactVFX(skill.vfxStyle, primaryContact, primaryDir, skill.aoeRadius, skill.customImpactPrefab);
+            if (thirdPersonCamera != null)
+            {
+                float shake = (totalHits > 1 && !isFinalHit)
+                    ? 0.065f
+                    : (skill.vfxStyle == SkillVfxStyle.SuperBlast ? 0.24f : 0.16f);
+                thirdPersonCamera.AddImpactShake(shake, (totalHits > 1 && !isFinalHit) ? 0.09f : 0.14f);
+                if (isFinalHit && skill.vfxStyle == SkillVfxStyle.SuperBlast) thirdPersonCamera.AddFovPunch(-3.5f, 0.22f);
+            }
+        }
+    }
+
+    private bool DispatchSkillDamageToTarget(Transform target, Vector3 hitDir, SkillDefinitionSO skill, float hp, float posture, float knockbackForce, bool critical)
+    {
+        IDamageable damageable = target.GetComponent<IDamageable>();
+        if (damageable == null) return false;
+        if (damageable is LavaBossController lava && !lava.CanReceiveCombatHit) return false;
+
+        if (damageable is IBossDamageable boss)
+        {
+            boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, true, HasAvoidCounterWindow, critical);
+        }
+        else if (damageable is SparringEnemy sparring)
+        {
+            sparring.TakeHit(hitDir, knockbackForce, false);
+            float basePostureFromHit = knockbackForce * 2.2f;
+            float extraPosture = Mathf.Max(0f, posture - basePostureFromHit);
+            if (extraPosture > 0.01f)
+            {
+                sparring.ApplyBonusStructureDamage(extraPosture, hitDir);
+            }
+        }
+        else
+        {
+            damageable.TakeHit(hitDir, knockbackForce);
+        }
+
+        if (skill.tempoSlowDuration > 0f && target.TryGetComponent(out IAccessoryStatusTarget statusTarget))
+        {
+            statusTarget.ApplyTempoSlow(skill.tempoSlowMultiplier, skill.tempoSlowDuration);
+        }
+        return true;
     }
 
     private void TriggerThunderShockwave(Vector3 center, Transform primaryTarget, Vector3 forwardDir)
@@ -2795,6 +3083,7 @@ public class PlayerController : MonoBehaviour
 
     private float GetCurrentHitTimingRatio()
     {
+        if (activeSkillDef != null) return activeSkillDef.hitTimingRatio;
         float[] table = currentAttackIsHeavy ? heavyHitTimingRatios : hitTimingRatios;
         if (table != null && table.Length >= comboStep && comboStep > 0)
         {
@@ -2805,6 +3094,7 @@ public class PlayerController : MonoBehaviour
 
     private float GetCurrentStopDistance()
     {
+        if (activeSkillDef != null) return activeSkillDef.stopDistance;
         float[] table = currentAttackIsHeavy ? heavyStopDistances : stopDistancesPerHit;
         if (table != null && table.Length >= comboStep && comboStep > 0)
         {

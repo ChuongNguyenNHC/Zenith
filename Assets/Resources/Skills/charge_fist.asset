@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e88fcbc0f9bc4cb370c5f4cdb1589, type: 3}
+  m_Name: charge_fist
+  m_EditorClassIdentifier: Zenith.Runtime::SkillDefinitionSO
+  skillId: charge_fist
+  displayName: "PH\xC1 S\u01A0N QUY\u1EC0N"
+  tierTag: "V\xF5 h\u1ECDc  \u2022  Tinh Th\xF4ng"
+  masterQuote: "T\xEDch k\xECnh v\xE0o h\u1EEFu quy\u1EC1n r\u1ED3i ph\xF3ng ng\u01B0\u1EDDi nh\u01B0 t\xEAn b\u1EAFn, ch\u1EA5n n\xE1t c\u1EA3 n\xFAi \u0111\xE1."
+  description: "L\u01B0\u1EDBt \xE1p s\xE1t tung tr\u1ECDng quy\u1EC1n uy l\u1EF1c cao, ph\xE1 th\u1EBF m\u1EA1nh v\xE0 l\xE0m ch\u1EADm 35% nh\u1ECBp \u0111\xE1nh \u0111\u1ECBch trong 1.5s."
+  effectSummary: "60 S\xE1t th\u01B0\u01A1ng  \u2022  44 Ph\xE1 th\u1EBF  \u2022  L\xE0m ch\u1EADm 35% (1.5s)"
+  icon: {fileID: 21300000, guid: 4e9c9716ddbe42719745b815f9996e9a, type: 3}
+  goldCost: 550
+  prerequisiteSkillIds: []
+  recommendedSlotIndex: 2
+  animStateName: charge fist
+  cooldown: 7
+  hpDamage: 60
+  postureDamage: 44
+  knockbackForce: 17
+  lungeRange: 4.8
+  stopDistance: 1.15
+  aoeRadius: 0
+  hitTimingRatio: 0.61
+  hitTimingRatios:
+  - 0.61
+  hitDamageWeights: []
+  multiHitNonFinalKnockbackScale: 0.2
+  attackSpeedScale: 1.25
+  startupInvulnDuration: 0
+  structureRestoreOnHit: 0
+  structureRestoreOnCast: 0
+  avoidCounterBonusPct: 0
+  tempoSlowMultiplier: 0.65
+  tempoSlowDuration: 1.5
+  grantsHyperArmor: 0
+  piercesGuard: 0
+  vfxStyle: 2
+  customImpactPrefab: {fileID: 8292234404629627894, guid: 2736366a5d142394480890c39e51d6f1, type: 3}
+  castSfx: {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
+  impactSfx: {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}

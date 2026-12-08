@@ -124,4 +124,9 @@ public sealed class CombatAudioController : MonoBehaviour
         deflectStreak = 0;
         Play("Hurt", bank ? bank.playerHurt : null, 0.92f, 72, Random.Range(0.82f, 0.90f), 6800f);
     }
+
+    public void PlayCustomClip(string cue, AudioClip clip, float gain = 0.95f, int priority = 56, float pitch = 1f, float lowPassHz = 22000f)
+    {
+        Play(string.IsNullOrEmpty(cue) ? "Skill" : cue, clip, gain, priority, pitch, lowPassHz);
+    }
 }

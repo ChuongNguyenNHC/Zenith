@@ -209,7 +209,7 @@ public static class PlayerInventoryService
         initialized = true;
         openedChestIds.Clear();
 
-        gold = 600;
+        gold = 5000;
         stoneTier1 = 8;
         stoneTier2 = 2;
         stoneTier3 = 0;
@@ -510,6 +510,16 @@ public static class PlayerInventoryService
         gold -= needGold;
         item.level++;
         message = $"{item.name} đã tăng lên cấp {item.level}.";
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    public static bool TrySpendGold(int amount)
+    {
+        EnsureInitialized();
+        if (amount < 0 || gold < amount) return false;
+        if (amount == 0) return true;
+        gold -= amount;
         OnInventoryChanged?.Invoke();
         return true;
     }

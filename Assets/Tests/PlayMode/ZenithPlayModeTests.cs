@@ -940,14 +940,20 @@ public class ZenithPlayModeTests
             yield return null;
             Assert.IsFalse(player.IsGuarding, "Releasing RMB should exit Guard.");
 
-            // 5. Skill Q (Skill1), H (Skill4 - verify HUD H key conflict is gone), then Item 2 -> Focus Tea resets cooldown
+            // 5. Empty skill slots start inactive; after learning & equipping, Skill Q (Skill1), H (Skill4), then Item 2 -> Focus Tea resets cooldown
             Assert.AreEqual(8, player.SkillCount);
             Assert.AreEqual(4, player.ItemSlotCount);
+            Assert.IsFalse(player.UseSkill(0), "Unlearned Skill 1 slot must start empty.");
+            PlayerInventoryService.AddResources(1000);
+            Assert.IsTrue(PlayerSkillService.TryLearnSkill("five_inch_punch", out _));
+            Assert.IsTrue(PlayerSkillService.TryLearnSkill("crescent_kick", out _));
+            Assert.IsTrue(PlayerSkillService.TryEquipSkillToSlot("crescent_kick", 3, out _));
+
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             Assert.IsTrue(player.IsAttacking, "Pressing Q should trigger Skill 1.");
-            Assert.AreEqual("knee strike", player.CurrentMoveName);
+            Assert.AreEqual("5 inch punch", player.CurrentMoveName);
             Assert.Greater(player.GetSkillSlot(0).CooldownRemaining, 0.5f);
             while (player.IsAttacking) yield return null;
 
@@ -955,7 +961,7 @@ public class ZenithPlayModeTests
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             Assert.IsTrue(player.IsAttacking, "Pressing H should trigger Skill 4 cleanly without HUD conflict.");
-            Assert.AreEqual("spinning axe kick", player.CurrentMoveName);
+            Assert.AreEqual("cressent kick", player.CurrentMoveName);
             while (player.IsAttacking) yield return null;
 
             int teaBefore = player.GetItemSlot(1).Count;
@@ -993,7 +999,7 @@ public class ZenithPlayModeTests
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             Assert.IsTrue(player.IsInventoryOpen, "Pressing Tab should open Inventory.");
-            Assert.IsFalse(player.UseSkill(1), "Skills should be blocked while Inventory is open.");
+            Assert.IsFalse(player.UseSkill(3), "Skills should be blocked while Inventory is open.");
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
             yield return null;
@@ -1005,6 +1011,8 @@ public class ZenithPlayModeTests
         finally
         {
             if (player != null && player.IsInventoryOpen) player.SetInventoryOpen(false);
+            PlayerSkillService.ResetToDefaults(notify: false);
+            PlayerInventoryService.ResetToDefaults(notify: false);
             if (GameSettingsService.Data != null) GameSettingsService.Data.inputRebindsJson = prevRebinds;
             KeybindRebindService.Restore();
             if (GameSettingsService.Data != null) GameSettingsService.Save();

@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 514e88fcbc0f9bc4cb370c5f4cdb1589, type: 3}
+  m_Name: jumping_uppercut
+  m_EditorClassIdentifier: Zenith.Runtime::SkillDefinitionSO
+  skillId: jumping_uppercut
+  displayName: "TH\u0102NG LONG QUY\u1EC0N"
+  tierTag: "V\xF5 h\u1ECDc  \u2022  Tinh Th\xF4ng"
+  masterQuote: "Th\xE2n ph\xE1p nh\u01B0 giao long v\u01B0\u01A1n m\xECnh, chuy\u1EC3n th\u1EE7 th\xE0nh c\xF4ng ngay trong s\xE1t na."
+  description: "M\xF3c ng\u01B0\u1EE3c t\u1EA7m trung h\u1ED3i 18 T\u01B0 Th\u1EBF khi tr\xFAng \u0111\xF2n; t\u0103ng +25% s\xE1t th\u01B0\u01A1ng khi ph\u1EA3n k\xEDch sau N\xE9 ho\u1EB7c Parry."
+  effectSummary: "52 S\xE1t th\u01B0\u01A1ng (+25% Ph\u1EA3n k\xEDch)  \u2022  H\u1ED3i 18 T\u01B0 Th\u1EBF"
+  icon: {fileID: 21300000, guid: 12f45bb6365745deb18958eb55c54fe9, type: 3}
+  goldCost: 650
+  prerequisiteSkillIds: []
+  recommendedSlotIndex: 3
+  animStateName: jumping uppercut
+  cooldown: 6.5
+  hpDamage: 52
+  postureDamage: 32
+  knockbackForce: 13
+  lungeRange: 4.5
+  stopDistance: 1.1
+  aoeRadius: 0
+  hitTimingRatio: 0.45
+  hitTimingRatios:
+  - 0.45
+  hitDamageWeights: []
+  multiHitNonFinalKnockbackScale: 0.2
+  attackSpeedScale: 1.15
+  startupInvulnDuration: 0
+  structureRestoreOnHit: 18
+  structureRestoreOnCast: 0
+  avoidCounterBonusPct: 25
+  tempoSlowMultiplier: 1
+  tempoSlowDuration: 0
+  grantsHyperArmor: 0
+  piercesGuard: 0
+  vfxStyle: 3
+  customImpactPrefab: {fileID: 6293817990562209650, guid: 7c73f8d8423315648817693c25e8dabd, type: 3}
+  castSfx: {fileID: 8300000, guid: 21b1347ea9205a54391d3e8ff7df705b, type: 3}
+  impactSfx: {fileID: 8300000, guid: cce41f844df20804b96e623361fe00a1, type: 3}
