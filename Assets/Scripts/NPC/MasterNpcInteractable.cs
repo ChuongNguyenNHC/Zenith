@@ -104,18 +104,20 @@ public class MasterNpcInteractable : MonoBehaviour
             promptGroup.alpha = 0f;
         }
         promptBlend = 0f;
-        RefreshInteractKeyLabel();
+        RefreshLocalizedTexts();
     }
 
     private void OnEnable()
     {
-        GameSettingsService.OnSettingsChanged += RefreshInteractKeyLabel;
-        RefreshInteractKeyLabel();
+        GameSettingsService.OnSettingsChanged += RefreshLocalizedTexts;
+        LocalizationService.OnLanguageChanged += RefreshLocalizedTexts;
+        RefreshLocalizedTexts();
     }
 
     private void OnDisable()
     {
-        GameSettingsService.OnSettingsChanged -= RefreshInteractKeyLabel;
+        GameSettingsService.OnSettingsChanged -= RefreshLocalizedTexts;
+        LocalizationService.OnLanguageChanged -= RefreshLocalizedTexts;
     }
 
     private void RefreshInteractKeyLabel()
@@ -125,6 +127,18 @@ public class MasterNpcInteractable : MonoBehaviour
         {
             promptKeyLabel.text = display;
         }
+    }
+
+    public void RefreshLocalizedTexts()
+    {
+        string masterName = LocalizationService.TryGet("npcMasterName", out string locName) ? locName : npcTitle;
+        string speakAction = LocalizationService.TryGet("npcSpeak", out string locSpeak) ? locSpeak : promptActionText;
+
+        if (nameplateText != null) nameplateText.text = masterName;
+        if (nameplateShadowText != null) nameplateShadowText.text = masterName;
+        if (promptActionLabel != null) promptActionLabel.text = speakAction;
+        if (promptActionShadowLabel != null) promptActionShadowLabel.text = speakAction;
+        RefreshInteractKeyLabel();
     }
 
     private void Update()
@@ -302,7 +316,8 @@ public class MasterNpcInteractable : MonoBehaviour
         {
             nameplateCanvas = existing.GetComponent<Canvas>();
             nameplateGroup = existing.GetComponent<CanvasGroup>();
-            nameplateText = existing.GetComponentInChildren<TMP_Text>(true);
+            nameplateText = existing.Find("NameText")?.GetComponent<TMP_Text>() ?? existing.GetComponentInChildren<TMP_Text>(true);
+            nameplateShadowText = existing.Find("NameShadow")?.GetComponent<TMP_Text>();
             return;
         }
 
@@ -469,31 +484,34 @@ public class MasterNpcInteractable : MonoBehaviour
 
     private void ApplyVisualAssets()
     {
+        string masterName = LocalizationService.TryGet("npcMasterName", out string locName) ? locName : npcTitle;
+        string speakAction = LocalizationService.TryGet("npcSpeak", out string locSpeak) ? locSpeak : promptActionText;
+
         if (nameplateText != null)
         {
-            nameplateText.text = npcTitle;
+            nameplateText.text = masterName;
             if (headerFont != null) nameplateText.font = headerFont;
         }
         if (nameplateShadowText != null)
         {
-            nameplateShadowText.text = npcTitle;
+            nameplateShadowText.text = masterName;
             if (headerFont != null) nameplateShadowText.font = headerFont;
         }
 
         if (promptKeyLabel != null)
         {
-            promptKeyLabel.text = promptKeyText;
+            promptKeyLabel.text = KeybindRebindService.GetDisplayLabel("Interact", promptKeyText);
             if (bodyFont != null) promptKeyLabel.font = bodyFont;
         }
 
         if (promptActionLabel != null)
         {
-            promptActionLabel.text = promptActionText;
+            promptActionLabel.text = speakAction;
             if (bodyFont != null) promptActionLabel.font = bodyFont;
         }
         if (promptActionShadowLabel != null)
         {
-            promptActionShadowLabel.text = promptActionText;
+            promptActionShadowLabel.text = speakAction;
             if (bodyFont != null) promptActionShadowLabel.font = bodyFont;
         }
     }

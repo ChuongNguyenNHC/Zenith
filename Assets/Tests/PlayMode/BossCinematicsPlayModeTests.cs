@@ -84,7 +84,7 @@ public sealed class BossCinematicsPlayModeTests
         director.PlayEntrance();
         yield return Until(() => director.ActiveMoment == BossCinematicDirector.Moment.None);
         Restored();
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         Assert.AreEqual(BossCinematicDirector.Moment.Awakening, director.ActiveMoment);
         yield return Until(() => director.Elapsed >= .8f);
         Assert.AreEqual(34, cameraRig.CurrentFov, .1f);
@@ -113,7 +113,7 @@ public sealed class BossCinematicsPlayModeTests
     [UnityTest]
     public IEnumerator EscapeDuringAwakeningCompletesPhaseAndUnlocksActors()
     {
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         yield return null;
         var keyboard = InputSystem.AddDevice<Keyboard>();
         try
@@ -138,7 +138,7 @@ public sealed class BossCinematicsPlayModeTests
         boss.transform.rotation = Quaternion.LookRotation(-player.transform.forward);
         body.enabled = true;
         yield return null;
-        boss.TakeCombatHit(Vector3.forward, 0, 0, 100, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, 0, boss.config.maxStructure, true, false);
         Assert.AreEqual(BossCinematicDirector.Moment.StructureBreak, director.ActiveMoment);
         Assert.AreEqual(0, Time.timeScale);
         Assert.IsFalse(player.IsCinematicLocked);
@@ -173,7 +173,7 @@ public sealed class BossCinematicsPlayModeTests
     [UnityTest]
     public IEnumerator LethalHitShowsSealBeforeInteractiveVictory()
     {
-        boss.TakeCombatHit(Vector3.forward, 0, 1001, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP + 1f, 0, true, false);
         Assert.IsTrue(director.outcome.Visible);
         Assert.AreEqual(LocalizationService.Get("bossWin"), director.outcome.title.text);
         Assert.IsTrue(director.FinisherPlaying);
@@ -208,13 +208,13 @@ public sealed class BossCinematicsPlayModeTests
         director.enabled = false;
         Restored();
         director.enabled = true;
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         yield return null;
         director.enabled = false;
         Restored();
         Assert.IsFalse(director.Escalated);
         director.enabled = true;
-        boss.TakeCombatHit(Vector3.forward, 0, 1001, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP + 1f, 0, true, false);
         yield return null;
         director.SkipActiveCinematic();
         Assert.IsFalse(director.FinisherPlaying);
@@ -241,7 +241,7 @@ public sealed class BossCinematicsPlayModeTests
             director.SkipActiveCinematic();
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
-            boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+            boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             InputSystem.Update();
             yield return null;
@@ -262,7 +262,7 @@ public sealed class BossCinematicsPlayModeTests
     {
         var hud = Object.FindAnyObjectByType<BossHUDController>();
         Assert.IsTrue(director.HandlesPhaseBanner);
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         while (director.ActiveMoment != BossCinematicDirector.Moment.None)
         {
             Assert.AreNotEqual(LocalizationService.Get("bossPhase"), hud.banner.text);
@@ -275,7 +275,7 @@ public sealed class BossCinematicsPlayModeTests
         director.BypassForCombatTests();
         Assert.IsFalse(director.HandlesPhaseBanner);
         hud = Object.FindAnyObjectByType<BossHUDController>();
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         yield return null;
         Assert.AreEqual(LocalizationService.Get("bossPhase"), hud.banner.text);
     }
@@ -283,7 +283,7 @@ public sealed class BossCinematicsPlayModeTests
     [UnityTest]
     public IEnumerator AwakeningPullbackStartsFromFinalCloseupOrbit()
     {
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, true, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, true, false);
         boss.animator.speed = 0;
         yield return Until(() => director.Elapsed >= 1.40f);
         var head = boss.animator.GetBoneTransform(HumanBodyBones.Head).position - Vector3.up * .50f;

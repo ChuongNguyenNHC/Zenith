@@ -172,7 +172,7 @@ public sealed class LavaArenaMechanicsPlayModeTests
         Place(boss.gameObject, new Vector3(0, .02f, 5), Quaternion.Euler(0, 180, 0));
         Place(player.gameObject, new Vector3(0, player.transform.position.y, -3), Quaternion.identity);
         yield return Until(() => boss.State == LavaBossController.Mode.Windup && boss.CurrentMove == LavaBossController.Move.Rush);
-        boss.TakeCombatHit(Vector3.forward, 0, 500, 0, false, false);
+        boss.TakeCombatHit(Vector3.forward, 0, boss.config.maxHP * .5f, 0, false, false);
         Assert.IsTrue(boss.PhaseTwo);
         yield return Until(() => boss.State == LavaBossController.Mode.Recovery);
         // A fresh ranged approach must offer a Rush even after the last Phase 1 move was Rush.
@@ -189,9 +189,10 @@ public sealed class LavaArenaMechanicsPlayModeTests
         Assert.IsTrue(player.HasCritCounterBuff);
         Assert.IsTrue(GameObject.Find("Critical counter hand ember").activeSelf);
         player.SetTestInputs(Vector2.zero, false, false);
+        float maxHp = boss.config.maxHP;
         player.TriggerLightAttack();
-        yield return Until(() => boss.HP < 1000);
-        Assert.AreEqual(1000 - 28 * 1.6f, boss.HP, .01f);
+        yield return Until(() => boss.HP < maxHp);
+        Assert.AreEqual(maxHp - 28 * 1.6f, boss.HP, .01f);
         Assert.IsFalse(player.HasCritCounterBuff);
         Assert.IsFalse(player.ConsumeCritCounter());
         yield return null;
@@ -217,9 +218,10 @@ public sealed class LavaArenaMechanicsPlayModeTests
         Assert.AreEqual(1, player.AvoidsLanded);
         Assert.IsTrue(player.HasCritCounterBuff && player.HasAvoidCounterWindow);
         player.SetTestInputs(Vector2.zero, false, false);
+        float maxHp = boss.config.maxHP;
         player.TriggerLightAttack();
-        yield return Until(() => boss.HP < 1000);
-        Assert.AreEqual(1000 - 28 * 1.6f, boss.HP, .01f);
+        yield return Until(() => boss.HP < maxHp);
+        Assert.AreEqual(maxHp - 28 * 1.6f, boss.HP, .01f);
         Assert.IsFalse(player.HasCritCounterBuff);
     }
 

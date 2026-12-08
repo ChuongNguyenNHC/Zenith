@@ -46,6 +46,25 @@ public class PauseMenuController : MonoBehaviour
         settingsButton.onClick.AddListener(() => { menu.SetActive(false); settings.Open(); });
         mainButton.onClick.AddListener(() => { Resume(); SceneManager.LoadScene("MainMenu"); });
         settings.Closed = () => AnimateMenu(true);
+        CenterSkewLabel(resumeButton);
+        CenterSkewLabel(settingsButton);
+        CenterSkewLabel(mainButton);
+    }
+
+    static void CenterSkewLabel(Button btn)
+    {
+        if (btn == null) return;
+        var tmp = btn.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        if (tmp == null) return;
+        tmp.rectTransform.anchorMin = Vector2.zero;
+        tmp.rectTransform.anchorMax = Vector2.one;
+        tmp.rectTransform.offsetMin = new Vector2(28f, 4f);
+        tmp.rectTransform.offsetMax = new Vector2(-18f, -4f);
+        tmp.alignment = TMPro.TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 15f;
+        tmp.fontSizeMax = 22f;
     }
     void Start()
     {
@@ -84,7 +103,8 @@ public class PauseMenuController : MonoBehaviour
     public void Pause()
     {
         if (paused || BossCinematicDirector.BlocksPause) return;
-        priorScale = Time.timeScale;
+        if (PlayerController.IsInventoryOpenAny) PlayerController.CloseActiveInventory();
+        priorScale = Time.timeScale > 0.001f ? Time.timeScale : 1f;
         paused = true;
         previousMap = player ? player.currentActionMap : null;
         previousMap?.Disable();

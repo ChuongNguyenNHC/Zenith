@@ -24,6 +24,24 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         boss.Defeated += Win;
         retry.onClick.AddListener(() => Leave(SceneManager.GetActiveScene().name));
         menu.onClick.AddListener(() => Leave("MainMenu"));
+        CenterSkewLabel(retry);
+        CenterSkewLabel(menu);
+    }
+
+    private static void CenterSkewLabel(Button btn)
+    {
+        if (btn == null) return;
+        var tmp = btn.GetComponentInChildren<TMP_Text>(true);
+        if (tmp == null) return;
+        tmp.rectTransform.anchorMin = Vector2.zero;
+        tmp.rectTransform.anchorMax = Vector2.one;
+        tmp.rectTransform.offsetMin = new Vector2(28f, 4f);
+        tmp.rectTransform.offsetMax = new Vector2(-18f, -4f);
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 15f;
+        tmp.fontSizeMax = 22f;
     }
 
     public BossCinematicDirector cinematic;

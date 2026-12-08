@@ -104,6 +104,11 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private RectTransform canvasRect;
 
     private TMP_Text goldBalanceText;
+    private TMP_Text headerTitleText;
+    private TMP_Text categoryLabelText;
+    private TMP_Text matOwnedHeaderText;
+    private TMP_Text matCostHeaderText;
+    private TMP_Text footerHintsText;
 
     // Grid slots
     private readonly List<Image> slotBorders = new List<Image>();
@@ -253,6 +258,8 @@ public class AccessoryUpgradeUI : MonoBehaviour
         ResetHoldState();
         if (dialogueUI != null) dialogueUI.OnUpgradeAccessorySelected += Open;
         PlayerInventoryService.OnInventoryChanged += HandleSharedInventoryChanged;
+        LocalizationService.OnLanguageChanged += HandleLanguageChanged;
+        RefreshStaticLocalizedLabels();
     }
 
     private void OnDisable()
@@ -260,11 +267,37 @@ public class AccessoryUpgradeUI : MonoBehaviour
         ResetHoldState();
         if (dialogueUI != null) dialogueUI.OnUpgradeAccessorySelected -= Open;
         PlayerInventoryService.OnInventoryChanged -= HandleSharedInventoryChanged;
+        LocalizationService.OnLanguageChanged -= HandleLanguageChanged;
         if (IsOpen)
         {
             IsOpen = false;
             SetVisibleImmediate(false);
         }
+    }
+
+    private void HandleLanguageChanged()
+    {
+        RefreshStaticLocalizedLabels();
+        if (IsOpen && upgradeCanvas != null)
+        {
+            RefreshAllViews(animateShowcase: false);
+        }
+    }
+
+    private void RefreshStaticLocalizedLabels()
+    {
+        if (headerTitleText != null) headerTitleText.text = LocalizationService.Get("upgTitle");
+        if (categoryLabelText != null) categoryLabelText.text = LocalizationService.Get("upgCatHeader");
+        if (matOwnedHeaderText != null) matOwnedHeaderText.text = LocalizationService.Get("upgOwnedHeader");
+        if (matCostHeaderText != null) matCostHeaderText.text = LocalizationService.Get("upgNeedHeader");
+        if (maxLevelBadgeText != null) maxLevelBadgeText.text = LocalizationService.Get("upgMaxTag");
+        if (footerHintsText != null) footerHintsText.text = LocalizationService.Get("upgFooterHint");
+    }
+
+    private static string LocRelic(string id, string suffix, string fallback)
+    {
+        if (string.IsNullOrEmpty(id)) return fallback;
+        return LocalizationService.TryGet($"relic_{id}_{suffix}", out string localized) ? localized : fallback;
     }
 
     private void HandleSharedInventoryChanged()
@@ -469,7 +502,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
             if (statusToastText != null)
             {
                 statusToastText.color = Vermilion;
-                statusToastText.text = "Phụ kiện chưa mở khóa — hãy mở rương trong sân tập.";
+                statusToastText.text = LocalizationService.Get("upgNotOwnedToast");
             }
             return false;
         }
@@ -561,10 +594,20 @@ public class AccessoryUpgradeUI : MonoBehaviour
         RefreshShowcaseVisuals(current, animateShowcase);
         RefreshEquipButton(current);
 
+        string locSlot = LocRelic(current.id, "slot", current.slotTag);
+        string locName = LocRelic(current.id, "name", current.name);
+        string locDesc = LocRelic(current.id, "desc", current.description);
+        string locP1Title = LocRelic(current.id, "p1_title", current.passiveTitle);
+        string locP1Note = LocRelic(current.id, "p1_note", current.passiveNote);
+        string locP2Title = LocRelic(current.id, "p2_title", current.tier2Title);
+        string locP2Note = LocRelic(current.id, "p2_note", current.tier2Note);
+        string locStat1 = LocRelic(current.id, "s1", current.stat1Label);
+        string locStat2 = LocRelic(current.id, "s2", current.stat2Label);
+
         detailSlotText.text = owned
-            ? current.slotTag.ToUpperInvariant()
-            : $"{current.slotTag.ToUpperInvariant()}  •  <color=#E03A24>CHƯA MỞ KHÓA</color>";
-        detailNameText.text = current.name;
+            ? locSlot.ToUpperInvariant()
+            : $"{locSlot.ToUpperInvariant()}  •  <color=#E03A24>{LocalizationService.Get("upgLockedSlotSuffix")}</color>";
+        detailNameText.text = locName;
 
         // Framed level transition ([0] >> [1])
         curLevelBoxNum.text = owned ? current.level.ToString() : "—";
@@ -579,8 +622,8 @@ public class AccessoryUpgradeUI : MonoBehaviour
         }
 
         // Dual stats
-        stat1Text.text = BuildStatLine(current.stat1Label, current.stat1Base, current.stat1PerLevel, current.stat1Suffix, current.level, isMax || !owned);
-        stat2Text.text = BuildStatLine(current.stat2Label, current.stat2Base, current.stat2PerLevel, current.stat2Suffix, current.level, isMax || !owned);
+        stat1Text.text = BuildStatLine(locStat1, current.stat1Base, current.stat1PerLevel, current.stat1Suffix, current.level, isMax || !owned);
+        stat2Text.text = BuildStatLine(locStat2, current.stat2Base, current.stat2PerLevel, current.stat2Suffix, current.level, isMax || !owned);
 
         // Tier 1 passive + description
         bool t1Unlocked = owned && current.level >= current.passiveUnlockLevel;
@@ -588,10 +631,10 @@ public class AccessoryUpgradeUI : MonoBehaviour
         tier1BoxFrame.color = t1Unlocked ? Gold : Dimmed;
         tier1BoxNum.color = t1Unlocked ? Bone : Ash;
         tier1TitleText.text = t1Unlocked
-            ? $"<color={HexGold}>{current.passiveTitle}</color>"
-            : $"<color={HexAsh}>{current.passiveTitle}</color>  <size=14><color={HexDim}>(Mở khóa cấp {current.passiveUnlockLevel})</color></size>";
+            ? $"<color={HexGold}>{locP1Title}</color>"
+            : $"<color={HexAsh}>{locP1Title}</color>  <size=14><color={HexDim}>({string.Format(LocalizationService.Get("upgTierLockedFormat"), current.passiveUnlockLevel)})</color></size>";
 
-        detailDescText.text = $"{current.description}\n<color={HexBone}>{current.passiveNote}</color>";
+        detailDescText.text = $"{locDesc}\n<color={HexBone}>{locP1Note}</color>";
         detailDescText.color = Soft;
 
         // Tier 2 passive
@@ -600,22 +643,22 @@ public class AccessoryUpgradeUI : MonoBehaviour
         tier2BoxFrame.color = t2Unlocked ? Jade : Dimmed;
         tier2BoxNum.color = t2Unlocked ? Bone : Ash;
         tier2TitleText.text = t2Unlocked
-            ? $"<color={HexJade}>{current.tier2Title}</color>"
-            : $"<color={HexDim}>{current.tier2Title}  •  Cấp {current.tier2UnlockLevel}</color>";
-        tier2NoteText.text = current.tier2Note;
+            ? $"<color={HexJade}>{locP2Title}</color>"
+            : $"<color={HexDim}>{locP2Title}  •  {string.Format(LocalizationService.Get("upgTierUnlockedFormat"), current.tier2UnlockLevel)}</color>";
+        tier2NoteText.text = locP2Note;
         tier2NoteText.color = t2Unlocked ? Soft : Dimmed;
 
         if (!owned)
         {
             costSectionObj.SetActive(false);
-            SetUpgradeButtonState(false, "MỞ KHÓA TỪ RƯƠNG", string.Empty, false);
+            SetUpgradeButtonState(false, LocalizationService.Get("upgUnlockFromChest"), string.Empty, false);
             return;
         }
 
         if (isMax)
         {
             costSectionObj.SetActive(false);
-            SetUpgradeButtonState(false, "ĐÃ ĐẠT CẤP TỐI ĐA", string.Empty, false);
+            SetUpgradeButtonState(false, LocalizationService.Get("upgMaxed"), string.Empty, false);
             return;
         }
 
@@ -623,9 +666,9 @@ public class AccessoryUpgradeUI : MonoBehaviour
         GetUpgradeCost(current.level, out int needT1, out int needT2, out int needT3, out int needGold);
 
         var rows = new List<(string name, int owned, int cost, Color tint)>(3);
-        if (needT1 > 0) rows.Add(("Huyền Thiết Thạch (Bậc I)", curT1, needT1, Bone));
-        if (needT2 > 0) rows.Add(("Xích Hỏa Tinh (Bậc II)", curT2, needT2, Vermilion));
-        if (needT3 > 0) rows.Add(("Kim Đỉnh Thạch (Bậc III)", curT3, needT3, Gold));
+        if (needT1 > 0) rows.Add((LocalizationService.Get("upgStone1"), curT1, needT1, Bone));
+        if (needT2 > 0) rows.Add((LocalizationService.Get("upgStone2"), curT2, needT2, Vermilion));
+        if (needT3 > 0) rows.Add((LocalizationService.Get("upgStone3"), curT3, needT3, Gold));
 
         for (int r = 0; r < matRows.Count; r++)
         {
@@ -644,7 +687,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         }
 
         bool hasEnough = curT1 >= needT1 && curT2 >= needT2 && curT3 >= needT3 && curGold >= needGold;
-        SetUpgradeButtonState(hasEnough, hasEnough ? "GIỮ [Space] CƯỜNG HÓA" : "KHÔNG ĐỦ NGUYÊN LIỆU", $"{needGold:N0}", true);
+        SetUpgradeButtonState(hasEnough, hasEnough ? LocalizationService.Get("upgHoldPrompt") : LocalizationService.Get("upgNotEnough"), $"{needGold:N0}", true);
     }
 
     private void RefreshEquipButton(AccessoryEntry current)
@@ -658,7 +701,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
             equipBorder.color = new Color(1f, 1f, 1f, 0.10f);
             equipFill.color = ActionBarDisabled;
             equipLabel.color = Dimmed;
-            equipLabel.text = "CHƯA MỞ";
+            equipLabel.text = LocalizationService.Get("upgNotOwnedShort");
         }
         else if (current.isEquipped)
         {
@@ -666,7 +709,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
             equipBorder.color = Vermilion;
             equipFill.color = new Color(0.24f, 0.08f, 0.07f, 0.96f);
             equipLabel.color = Bone;
-            equipLabel.text = $"THÁO [E] ({eqCount}/{maxEq})";
+            equipLabel.text = string.Format(LocalizationService.Get("upgUnequipFmt"), eqCount, maxEq);
         }
         else
         {
@@ -675,7 +718,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
             equipBorder.color = full ? Ash : Gold;
             equipFill.color = full ? new Color(0.14f, 0.13f, 0.15f, 0.95f) : new Color(0.18f, 0.15f, 0.08f, 0.96f);
             equipLabel.color = full ? Ash : Gold;
-            equipLabel.text = $"ĐEO [E] ({eqCount}/{maxEq})";
+            equipLabel.text = string.Format(LocalizationService.Get("upgEquipFmt"), eqCount, maxEq);
         }
     }
 
@@ -908,6 +951,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         BuildLeftColumn(body);
         BuildCenterShowcase(body);
         BuildRightColumn(body);
+        RefreshStaticLocalizedLabels();
     }
 
     private void BuildHeader(RectTransform parent)
@@ -921,11 +965,11 @@ public class AccessoryUpgradeUI : MonoBehaviour
         accent.rectTransform.anchoredPosition = new Vector2(0f, 2f);
         accent.rectTransform.sizeDelta = new Vector2(4f, 32f);
 
-        TextMeshProUGUI title = MakeText(header, "Title", headerFont, 34f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 5f);
-        title.text = "CƯỜNG HÓA PHỤ KIỆN";
-        Stretch(title.rectTransform);
-        title.rectTransform.offsetMin = new Vector2(20f, 0f);
-        title.rectTransform.offsetMax = new Vector2(-240f, 0f);
+        headerTitleText = MakeText(header, "Title", headerFont, 34f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 5f);
+        headerTitleText.text = "CƯỜNG HÓA PHỤ KIỆN";
+        Stretch(headerTitleText.rectTransform);
+        headerTitleText.rectTransform.offsetMin = new Vector2(20f, 0f);
+        headerTitleText.rectTransform.offsetMax = new Vector2(-240f, 0f);
 
         RectTransform gold = CreateUi("GoldIndicator", header).GetComponent<RectTransform>();
         gold.anchorMin = gold.anchorMax = gold.pivot = new Vector2(1f, 0.5f);
@@ -956,9 +1000,9 @@ public class AccessoryUpgradeUI : MonoBehaviour
         left.offsetMax = new Vector2(408f, 0f);
 
         // Single-category centered header matching Wuchang "All" underline bar
-        TextMeshProUGUI label = MakeText(left, "CategoryLabel", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 4f);
-        label.text = "PHỤ KIỆN";
-        SetTop(label.rectTransform, 6f, 26f);
+        categoryLabelText = MakeText(left, "CategoryLabel", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 4f);
+        categoryLabelText.text = "PHỤ KIỆN";
+        SetTop(categoryLabelText.rectTransform, 6f, 26f);
 
         Image catLine = MakeImage(left, "CategoryRule", new Color(1f, 1f, 1f, 0.16f));
         SetTop(catLine.rectTransform, 38f, 1f);
@@ -1233,9 +1277,9 @@ public class AccessoryUpgradeUI : MonoBehaviour
 
         BuildHoldButton(right);
 
-        TextMeshProUGUI keyHints = MakeText(right, "FooterKeyHints", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        keyHints.text = "[E] Đeo / Tháo    ·    [Space / Chuột] Giữ cường hóa    ·    [A / D] Chuyển món    ·    [ESC] Quay lại";
-        SetBottom(keyHints.rectTransform, 0f, 24f);
+        footerHintsText = MakeText(right, "FooterKeyHints", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
+        footerHintsText.text = "[E] Đeo / Tháo    ·    [Space / Chuột] Giữ cường hóa    ·    [A / D] Chuyển món    ·    [ESC] Quay lại";
+        SetBottom(footerHintsText.rectTransform, 0f, 24f);
     }
 
     private void BuildFramedLevelTransition(RectTransform right)
@@ -1294,15 +1338,15 @@ public class AccessoryUpgradeUI : MonoBehaviour
         RectTransform sec = costSectionObj.GetComponent<RectTransform>();
         SetBottom(sec, 128f, 152f);
 
-        TextMeshProUGUI hOwned = MakeText(sec, "HeadOwned", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
-        hOwned.text = "Hiện có";
-        SetRightCol(hOwned.rectTransform, 118f, 90f);
-        TextMeshProUGUI hCost = MakeText(sec, "HeadCost", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
-        hCost.text = "Cần";
-        SetRightCol(hCost.rectTransform, 14f, 90f);
+        matOwnedHeaderText = MakeText(sec, "HeadOwned", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
+        matOwnedHeaderText.text = "Hiện có";
+        SetRightCol(matOwnedHeaderText.rectTransform, 118f, 90f);
+        matCostHeaderText = MakeText(sec, "HeadCost", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
+        matCostHeaderText.text = "Cần";
+        SetRightCol(matCostHeaderText.rectTransform, 14f, 90f);
 
-        ClampToTop(hOwned.rectTransform, 22f);
-        ClampToTop(hCost.rectTransform, 22f);
+        ClampToTop(matOwnedHeaderText.rectTransform, 22f);
+        ClampToTop(matCostHeaderText.rectTransform, 22f);
 
         Image headLine = MakeImage(sec, "HeadLine", Hair);
         SetTop(headLine.rectTransform, 24f, 1f);

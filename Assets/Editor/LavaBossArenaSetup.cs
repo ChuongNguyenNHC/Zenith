@@ -97,6 +97,8 @@ public static class LavaBossArenaSetup
         if (!EditorSceneManager.SaveScene(scene, Arena, true)) throw new IOException(Arena);
         scene = EditorSceneManager.OpenScene(Arena);
         StripMasterNpcObjects(scene);
+        StripBossArenaPortalObjects(scene);
+        foreach (var e in Object.FindObjectsByType<LootChest>(FindObjectsInactive.Include)) Object.DestroyImmediate(e.gameObject);
         foreach (var e in Object.FindObjectsByType<DummyEnemy>()) Object.DestroyImmediate(e.gameObject);
         foreach (var e in Object.FindObjectsByType<SparringEnemy>()) Object.DestroyImmediate(e.gameObject);
         var oldHud = Object.FindAnyObjectByType<ShowcaseHUD>();
@@ -152,6 +154,27 @@ public static class LavaBossArenaSetup
             removed++;
         }
         Debug.Log($"Removed {removed} Master NPC owners from the arena copy.");
+    }
+
+    static void StripBossArenaPortalObjects(UnityEngine.SceneManagement.Scene scene)
+    {
+        var targets = new HashSet<GameObject>();
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            foreach (var portal in root.GetComponentsInChildren<BossArenaPortalInteractable>(true)) targets.Add(portal.gameObject);
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == "BossArenaPortal") targets.Add(child.gameObject);
+        }
+        int removed = 0;
+        foreach (var target in targets)
+        {
+            if (!target) continue;
+            if (target.GetComponentInChildren<PlayerController>(true))
+                throw new InvalidOperationException("Cannot strip a BossArenaPortal sharing the player hierarchy: " + target.name);
+            Object.DestroyImmediate(target);
+            removed++;
+        }
+        Debug.Log($"Removed {removed} BossArenaPortal owners from the arena copy.");
     }
 
     static void SetupCinematics(LavaBossController boss, PlayerController player)

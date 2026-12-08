@@ -11,10 +11,56 @@ public sealed class BossHUDController : MonoBehaviour
     float remaining, trailStart, trailTime, previous=1;
     string message;
     Color ordinaryBannerColor;
-    void Awake() { ordinaryBannerColor = banner.color; }
+    RectTransform playerVitalityRect;
+    bool playerVitalityPivotAnchored;
+    void Awake()
+    {
+        ordinaryBannerColor = banner.color;
+        ApplyHudScale();
+    }
     void ShowCritical() => Display("critCounter");
-    void OnEnable() { boss.Banner+=Display; player.CritCounterLanded+=ShowCritical; }
-    void OnDisable() { boss.Banner-=Display; player.CritCounterLanded-=ShowCritical; }
+    void OnEnable()
+    {
+        boss.Banner += Display;
+        player.CritCounterLanded += ShowCritical;
+        GameSettingsService.OnSettingsChanged += ApplyHudScale;
+        ApplyHudScale();
+    }
+    void OnDisable()
+    {
+        boss.Banner -= Display;
+        player.CritCounterLanded -= ShowCritical;
+        GameSettingsService.OnSettingsChanged -= ApplyHudScale;
+    }
+    public RectTransform PlayerVitalityRect => ResolvePlayerVitalityRect();
+    RectTransform ResolvePlayerVitalityRect()
+    {
+        if (playerVitalityRect == null && playerHP != null)
+        {
+            playerVitalityRect = playerHP.rectTransform.parent as RectTransform;
+        }
+        if (playerVitalityRect != null && !playerVitalityPivotAnchored)
+        {
+            playerVitalityPivotAnchored = true;
+            Vector2 p = playerVitalityRect.pivot;
+            if (p != Vector2.zero)
+            {
+                playerVitalityRect.anchoredPosition -= new Vector2(
+                    playerVitalityRect.sizeDelta.x * p.x,
+                    playerVitalityRect.sizeDelta.y * p.y);
+                playerVitalityRect.pivot = Vector2.zero;
+            }
+        }
+        return playerVitalityRect;
+    }
+    public void ApplyHudScale()
+    {
+        var rect = ResolvePlayerVitalityRect();
+        if (rect == null) return;
+        float raw = GameSettingsService.Data != null ? GameSettingsService.Data.hudScale : 1f;
+        float scale = Mathf.Clamp(raw <= 0.01f ? 1f : raw, 0.7f, 1.35f);
+        rect.localScale = Vector3.one * scale;
+    }
     void Display(string key)
     {
         if (key == "bossPhase")
@@ -39,5 +85,9 @@ public sealed class BossHUDController : MonoBehaviour
         bool ended = boss.State == LavaBossController.Mode.Dead || (health && health.IsDead);
         banner.text = (!ended && remaining > 0) ? LocalizationService.Get(message) : "";
     }
-    void Start() { trailStart=1; }
+    void Start()
+    {
+        trailStart = 1;
+        ApplyHudScale();
+    }
 }

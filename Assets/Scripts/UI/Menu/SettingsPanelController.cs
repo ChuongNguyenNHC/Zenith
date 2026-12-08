@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,8 +19,14 @@ public class SettingsPanelController : MonoBehaviour
     public Action Closed;
     int tab;
     bool closing;
+    bool skewLayoutsInitialized;
+    RectTransform[] tabContentRows;
+    Image[] tabIcons;
+    TextMeshProUGUI[] tabLabels;
+
     void Awake()
     {
+        EnsureCenteredSkewLayouts();
         for (int i = 0; i < tabs.Length; i++)
         {
             int index = i;
@@ -29,12 +36,21 @@ public class SettingsPanelController : MonoBehaviour
         confirm.onClick.AddListener(() => { UIAudioHooks.Play(UISound.Confirm); Close(); });
         reset.onClick.AddListener(() => { KeybindRebindService.Reset(); ShowTab(1); });
     }
+
+    void OnEnable()
+    {
+        EnsureCenteredSkewLayouts();
+        LocalizationService.OnLanguageChanged += RebuildTabLayouts;
+        RebuildTabLayouts();
+    }
+
     public void Open()
     {
         gameObject.SetActive(true);
         closing = false;
         StopAllCoroutines();
         ShowTab(0);
+        RebuildTabLayouts();
         StartCoroutine(Motion(true));
     }
     public void Close()
@@ -64,7 +80,146 @@ public class SettingsPanelController : MonoBehaviour
         group.interactable = open;
         if (!open) { gameObject.SetActive(false); Closed?.Invoke(); }
     }
-    void OnDisable() => KeybindRebindService.Cancel();
+    void OnDisable()
+    {
+        LocalizationService.OnLanguageChanged -= RebuildTabLayouts;
+        KeybindRebindService.Cancel();
+    }
+
+    void EnsureCenteredSkewLayouts()
+    {
+        if (skewLayoutsInitialized) return;
+        skewLayoutsInitialized = true;
+
+        if (tabs != null)
+        {
+            tabContentRows = new RectTransform[tabs.Length];
+            tabIcons = new Image[tabs.Length];
+            tabLabels = new TextMeshProUGUI[tabs.Length];
+
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                if (tabs[i] == null) continue;
+                Transform tabTr = tabs[i].transform;
+
+                Transform existingRow = tabTr.Find("ContentRow");
+                RectTransform rowRect;
+                if (existingRow != null)
+                {
+                    rowRect = (RectTransform)existingRow;
+                }
+                else
+                {
+                    var rowGo = new GameObject("ContentRow", typeof(RectTransform));
+                    rowGo.transform.SetParent(tabTr, false);
+                    rowRect = (RectTransform)rowGo.transform;
+                }
+
+                rowRect.anchorMin = Vector2.zero;
+                rowRect.anchorMax = Vector2.one;
+                rowRect.offsetMin = new Vector2(28f, 4f);
+                rowRect.offsetMax = new Vector2(-16f, -4f);
+
+                if (!rowRect.TryGetComponent(out HorizontalLayoutGroup hlg))
+                {
+                    hlg = rowRect.gameObject.AddComponent<HorizontalLayoutGroup>();
+                }
+                hlg.childAlignment = TextAnchor.MiddleCenter;
+                hlg.spacing = 8f;
+                hlg.childControlWidth = true;
+                hlg.childForceExpandWidth = false;
+                hlg.childControlHeight = true;
+                hlg.childForceExpandHeight = false;
+
+                Transform iconTr = tabTr.Find("Icon") ?? rowRect.Find("Icon");
+                if (iconTr != null)
+                {
+                    if (iconTr.parent != rowRect) iconTr.SetParent(rowRect, false);
+                    iconTr.SetSiblingIndex(0);
+                    var iconRect = (RectTransform)iconTr;
+                    iconRect.anchoredPosition = Vector2.zero;
+                    iconRect.sizeDelta = new Vector2(20f, 20f);
+                    if (!iconTr.TryGetComponent(out LayoutElement iconLe))
+                        iconLe = iconTr.gameObject.AddComponent<LayoutElement>();
+                    iconLe.preferredWidth = 20f;
+                    iconLe.preferredHeight = 20f;
+                    iconLe.minWidth = 20f;
+                    iconLe.minHeight = 20f;
+                    iconLe.flexibleWidth = 0f;
+                    if (iconTr.TryGetComponent(out Image iconImg))
+                    {
+                        iconImg.preserveAspect = true;
+                        iconImg.raycastTarget = false;
+                        tabIcons[i] = iconImg;
+                    }
+                }
+
+                var tmp = tabTr.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (tmp != null)
+                {
+                    if (tmp.transform.parent != rowRect) tmp.transform.SetParent(rowRect, false);
+                    tmp.transform.SetAsLastSibling();
+                    tmp.rectTransform.anchoredPosition = Vector2.zero;
+                    tmp.alignment = TextAlignmentOptions.MidlineLeft;
+                    tmp.textWrappingMode = TextWrappingModes.NoWrap;
+                    tmp.enableAutoSizing = true;
+                    tmp.fontSizeMin = 13f;
+                    tmp.fontSizeMax = 17.5f;
+                    if (!tmp.TryGetComponent(out LayoutElement labelLe))
+                        labelLe = tmp.gameObject.AddComponent<LayoutElement>();
+                    labelLe.flexibleWidth = 0f;
+                    labelLe.preferredHeight = 36f;
+                    tabLabels[i] = tmp;
+                }
+
+                if (underlines != null && i < underlines.Length && underlines[i] != null)
+                {
+                    Vector2 uPos = underlines[i].rectTransform.anchoredPosition;
+                    underlines[i].rectTransform.anchoredPosition = new Vector2(5f, uPos.y);
+                }
+
+                tabContentRows[i] = rowRect;
+            }
+        }
+
+        CenterSlantedButtonLabel(back);
+        CenterSlantedButtonLabel(reset);
+        CenterSlantedButtonLabel(confirm);
+        RebuildTabLayouts();
+    }
+
+    static void CenterSlantedButtonLabel(Button btn)
+    {
+        if (btn == null) return;
+        var tmp = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (tmp == null) return;
+        tmp.rectTransform.anchorMin = Vector2.zero;
+        tmp.rectTransform.anchorMax = Vector2.one;
+        tmp.rectTransform.offsetMin = new Vector2(26f, 4f);
+        tmp.rectTransform.offsetMax = new Vector2(-16f, -4f);
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 14f;
+        tmp.fontSizeMax = 20f;
+    }
+
+    void RebuildTabLayouts()
+    {
+        if (tabContentRows == null) return;
+        for (int i = 0; i < tabContentRows.Length; i++)
+        {
+            if (tabLabels != null && i < tabLabels.Length && tabLabels[i] != null &&
+                tabLabels[i].TryGetComponent(out LocalizedTMPText loc))
+            {
+                loc.Refresh();
+            }
+            if (tabContentRows[i] != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(tabContentRows[i]);
+            }
+        }
+    }
 
     T Row<T>(T prefab, string key) where T : Component
     {
@@ -89,15 +244,22 @@ public class SettingsPanelController : MonoBehaviour
                     ? Color.white
                     : new Color(0.68f, 0.66f, 0.64f, 0.62f);
             }
-            var tabLabel = tabs[i].GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+            var tabLabel = (tabLabels != null && i < tabLabels.Length && tabLabels[i] != null)
+                ? tabLabels[i]
+                : tabs[i].GetComponentInChildren<TextMeshProUGUI>(true);
             if (tabLabel)
             {
                 tabLabel.color = active
                     ? new Color32(255, 247, 234, 255)
                     : new Color32(142, 136, 126, 255);
             }
-            var iconTransform = tabs[i].transform.Find("Icon");
-            if (iconTransform && iconTransform.TryGetComponent(out Image tabIcon))
+            Image tabIcon = (tabIcons != null && i < tabIcons.Length) ? tabIcons[i] : null;
+            if (!tabIcon)
+            {
+                var iconTransform = tabs[i].transform.Find("ContentRow/Icon") ?? tabs[i].transform.Find("Icon");
+                if (iconTransform) iconTransform.TryGetComponent(out tabIcon);
+            }
+            if (tabIcon)
             {
                 tabIcon.color = active
                     ? new Color32(229, 169, 60, 255)
@@ -139,6 +301,7 @@ public class SettingsPanelController : MonoBehaviour
                 var levels = QualitySettings.names;
                 Row(selectorPrefab,"quality").Bind(d.qualityLevel,levels.Length,i => levels[i],i => d.qualityLevel = i);
                 Row(togglePrefab,"vsync").Bind(d.vSyncEnabled,v => d.vSyncEnabled = v);
+                Row(sliderPrefab,"hudScale").Bind(d.hudScale,0.7f,1.35f,true,v => d.hudScale = v);
                 break;
         }
         Canvas.ForceUpdateCanvases();

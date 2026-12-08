@@ -190,7 +190,7 @@ public sealed class BossGrabAttackPlayModeTests
         yield return Until(() => director.GrabPlaying && player.transform.position.y > 2.5f);
         Assert.IsFalse(playerBody.enabled);
         AssertHumanoidState(player.GrabAnimator, "Grab_Throw_B");
-        yield return Until(() => director.GrabShotsFired >= 2 && director.GrabElapsed >= 1.48f);
+        yield return Until(() => director.GrabShotsFired >= 2 && director.GrabElapsed >= director.GrabHoldDuration + .93f);
         Assert.AreEqual(.45f, Time.timeScale, .001f);
         AssertHumanoidState(boss.animator, "super blast");
         if (Capturing)
@@ -246,7 +246,7 @@ public sealed class BossGrabAttackPlayModeTests
         AssertActorVisible(victimChest ? victimChest.position : player.transform.position + Vector3.up * .45f);
         Capture("Grab_NearPillar_Unobstructed");
 
-        yield return Until(() => director.GrabPlaying && director.GrabElapsed >= 1.40f);
+        yield return Until(() => director.GrabPlaying && director.GrabElapsed >= director.GrabHoldDuration + .85f);
         yield return null;
         Assert.IsFalse(pillar.IsBroken);
         Assert.Less(Vector3.Dot(Camera.main.transform.position - boss.transform.position, Vector3.right), 0,
@@ -466,6 +466,125 @@ public sealed class BossGrabAttackPlayModeTests
         Assert.AreEqual(64, health.HP, .01f);
         Assert.Greater(player.transform.position.x, 9, "The throw must travel toward the boundary rather than teleport to arena center.");
         Assert.Greater(player.transform.position.z, 9);
+    }
+
+    [UnityTest]
+    public IEnumerator GrabExtendsNeckHoldWithStrugglingLegsAndThreeFireballRecoilKicks()
+    {
+        FaceOff();
+        boss.ForceMove(LavaBossController.Move.Grab);
+        yield return Until(() => director.GrabPlaying && director.GrabElapsed >= .25f);
+        yield return null;
+
+        Assert.That(director.GrabHoldDuration, Is.InRange(2.0f, 3.0f),
+            "The choke/neck-hold window must last between 2.0 and 3.0 seconds.");
+        Assert.AreEqual(2.30f, director.GrabHoldDuration, .01f);
+
+        var leftUpperLeg = player.GrabAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+        var rightUpperLeg = player.GrabAnimator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+        var leftLowerLeg = player.GrabAnimator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+        var rightLowerLeg = player.GrabAnimator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+        Assert.IsTrue(leftUpperLeg && rightUpperLeg && leftLowerLeg && rightLowerLeg,
+            "MC humanoid avatar must expose upper/lower leg bones for procedural struggle motion.");
+
+        float earlyCameraDist = Vector3.Distance(Camera.main.transform.position, boss.transform.position);
+        float earlyFov = cameraRig.CurrentFov;
+        float lateCameraDist = earlyCameraDist;
+        float lateFov = earlyFov;
+        bool sampledLateHold = false;
+        bool capturedBaselineLegs = false;
+        Quaternion baselineLeftLeg = Quaternion.identity;
+        Quaternion baselineRightLeg = Quaternion.identity;
+        float maxLeftLegSwing = 0f;
+        float maxRightLegSwing = 0f;
+        float peakStruggle = 0f;
+        float peakStruggleAngle = 0f;
+
+        float holdDeadline = Time.realtimeSinceStartup + 12f;
+        while (director.GrabPlaying && director.GrabElapsed < director.GrabHoldDuration - .12f && Time.realtimeSinceStartup < holdDeadline)
+        {
+            yield return null;
+            if (!director.GrabPlaying || director.GrabElapsed >= director.GrabHoldDuration) break;
+
+            peakStruggle = Mathf.Max(peakStruggle, director.GrabVictimStruggleAmount);
+            peakStruggleAngle = Mathf.Max(peakStruggleAngle, director.GrabVictimStruggleBoneAngle);
+
+            if (director.GrabElapsed >= .45f)
+            {
+                if (!capturedBaselineLegs)
+                {
+                    capturedBaselineLegs = true;
+                    baselineLeftLeg = leftUpperLeg.localRotation;
+                    baselineRightLeg = rightUpperLeg.localRotation;
+                }
+                else
+                {
+                    maxLeftLegSwing = Mathf.Max(maxLeftLegSwing, Quaternion.Angle(baselineLeftLeg, leftUpperLeg.localRotation));
+                    maxRightLegSwing = Mathf.Max(maxRightLegSwing, Quaternion.Angle(baselineRightLeg, rightUpperLeg.localRotation));
+                }
+            }
+
+            if (director.GrabElapsed >= 1.20f)
+            {
+                Assert.Less(player.transform.position.y, 2.2f,
+                    "MC must remain held in the neck-hold past 1.2s rather than being thrown at the old 0.55s timing.");
+                Assert.AreEqual(0, director.GrabShotsFired);
+                Assert.AreEqual(0, director.GrabRecoilCount);
+            }
+
+            if (!sampledLateHold && director.GrabElapsed >= 1.95f)
+            {
+                sampledLateHold = true;
+                AssertHumanoidState(boss.animator, "Grab_Idle_A");
+                AssertHumanoidState(player.GrabAnimator, "Grab_Idle_B");
+                lateCameraDist = Vector3.Distance(Camera.main.transform.position, boss.transform.position);
+                lateFov = cameraRig.CurrentFov;
+            }
+        }
+
+        Assert.IsTrue(sampledLateHold, "The extended neck-hold must remain active through at least 1.95 seconds.");
+        Assert.Greater(peakStruggle, .85f, "MC struggle intensity must ramp up cleanly during neck-hold.");
+        Assert.Greater(peakStruggleAngle, 15f, "Procedural leg struggle must rotate MC leg bones during neck-hold.");
+        Assert.Greater(maxLeftLegSwing, 10f, "Left leg must visibly kick/dangle while suspended by the neck.");
+        Assert.Greater(maxRightLegSwing, 10f, "Right leg must visibly kick/dangle while suspended by the neck.");
+        Assert.Less(lateCameraDist, earlyCameraDist - .45f, "Camera must slowly push in closer during the choke-hold.");
+        Assert.Less(lateFov, earlyFov - 2.5f, "Camera FOV must tighten during the slow choke push-in.");
+
+        yield return Until(() => director.GrabPlaying && director.GrabElapsed >= director.GrabHoldDuration + .12f);
+        yield return null;
+        Assert.AreEqual(0f, director.GrabVictimStruggleAmount, .001f,
+            "Procedural leg struggle must stop cleanly once the skyward throw begins.");
+        Assert.AreEqual(0f, director.GrabVictimStruggleBoneAngle, .001f);
+
+        int recoilShotObservedMask = 0;
+        float peakRecoilAmount = 0f;
+        float peakRecoilAngle = 0f;
+        float finishDeadline = Time.realtimeSinceStartup + 12f;
+        while (director.GrabPlaying && Time.realtimeSinceStartup < finishDeadline)
+        {
+            if (director.GrabRecoilActive && director.GrabRecoilCount >= 1 && director.GrabRecoilCount <= 3 &&
+                director.GrabBossRecoilBoneAngle > 5f)
+            {
+                recoilShotObservedMask |= 1 << (director.GrabRecoilCount - 1);
+            }
+            peakRecoilAmount = Mathf.Max(peakRecoilAmount, director.GrabRecoilAmount);
+            peakRecoilAngle = Mathf.Max(peakRecoilAngle, director.GrabBossRecoilBoneAngle);
+            yield return null;
+        }
+
+        Assert.IsFalse(director.GrabPlaying, "Grab sequence must finish within timeout.");
+        Assert.AreEqual(3, director.GrabShotsFired);
+        Assert.AreEqual(3, director.GrabHitsLanded);
+        Assert.AreEqual(3, director.GrabRecoilCount, "Each of the 3 fireball launches must trigger a boss recoil impulse.");
+        Assert.AreEqual(7, recoilShotObservedMask, "All 3 fireball launch beats must produce observable casting arm/upper-body recoil.");
+        Assert.Greater(peakRecoilAmount, .5f);
+        Assert.Greater(peakRecoilAngle, 14f);
+        Assert.AreEqual(64f, health.HP, .01f, "Total grab damage must remain 36 HP across 3 hits.");
+        Assert.IsFalse(director.GrabRecoilActive);
+        Assert.AreEqual(0f, director.GrabRecoilAmount, .001f);
+        Assert.AreEqual(0f, director.GrabVictimStruggleAmount, .001f);
+        Assert.AreEqual(0f, director.GrabBossRecoilBoneAngle, .001f);
+        AssertReleased();
     }
 
     bool HasVisibleFireball()

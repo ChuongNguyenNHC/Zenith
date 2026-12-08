@@ -12,6 +12,7 @@ public class GameSettingsData
     public int resolutionWidth = 0, resolutionHeight = 0;
     public int qualityLevel = -1;
     public bool vSyncEnabled = true;
+    public float hudScale = 1f;
     public string inputRebindsJson = "";
 
     public void Validate()
@@ -22,6 +23,7 @@ public class GameSettingsData
         masterVolume = Mathf.Clamp01(masterVolume);
         bgmVolume = Mathf.Clamp01(bgmVolume);
         sfxVolume = Mathf.Clamp01(sfxVolume);
+        hudScale = Mathf.Clamp(hudScale <= 0.01f ? 1f : hudScale, 0.7f, 1.35f);
 
         int maxQuality = Mathf.Max(0, QualitySettings.names.Length - 1);
         qualityLevel = qualityLevel < 0
