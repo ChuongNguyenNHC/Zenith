@@ -141,6 +141,14 @@ public class PlayerController : MonoBehaviour
     [Header("Gravity & Grounding")]
     [SerializeField] private float gravity = -19.62f;
 
+    [Header("Jump Settings")]
+    [SerializeField] private float jumpHeight = 1.65f;
+    [SerializeField] private float airControlMultiplier = 0.65f;
+    [SerializeField] private float coyoteTime = 0.12f;
+    [SerializeField] private float jumpBufferTime = 0.12f;
+    [SerializeField] private float jumpLandDuration = 0.16f;
+    [SerializeField] private float jumpCooldown = 0.12f;
+
     [Header("References")]
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private Animator animator;
@@ -151,6 +159,7 @@ public class PlayerController : MonoBehaviour
     private InputAction sprintAction;
     private InputAction sprintToggleAction;
     private InputAction dodgeAction;
+    private InputAction jumpAction;
     private InputAction parryGuardAction;
     private InputAction attackAction;
     private InputAction lockOnAction;
@@ -302,6 +311,14 @@ public class PlayerController : MonoBehaviour
     private float dodgeTimer;
     private float dodgeCooldownTimer;
     private Vector3 dodgeDirection;
+    private bool isJumping;
+    private bool isAirAnimPlaying;
+    private float coyoteTimer;
+    private float jumpBufferTimer;
+    private float jumpCooldownTimer;
+    private float jumpLandTimer;
+    private float fallAirTime;
+    private bool wasGroundedLastFrame = true;
     private bool isAvoiding;
     private float avoidTimer;
     private float avoidCooldownTimer;
@@ -356,6 +373,9 @@ public class PlayerController : MonoBehaviour
     public bool HasDealtDamage => hasDealtDamage;
     public float AttackProgress => isAttacking && currentAttackDuration > 0.001f ? Mathf.Clamp01(attackTimer / currentAttackDuration) : 0f;
     public bool IsDodging => isDodging;
+    public bool IsGrounded => characterController != null && characterController.isGrounded;
+    public bool IsJumping => isJumping;
+    public bool IsAirborne => !IsGrounded && (isJumping || fallAirTime > 0.14f);
     public bool IsAvoiding => isAvoiding;
     public AvoidDirection CurrentAvoidDirection => currentAvoidDirection;
     public AvoidDirection LastAvoidDirectionUsed => lastAvoidDirectionUsed;
@@ -366,8 +386,8 @@ public class PlayerController : MonoBehaviour
     public bool IsStructureBroken => guardBreakStunTimer > 0f;
     public Transform LockedTarget => lockedTarget;
     public bool IsLockedOn => lockedTarget != null && lockedTarget.gameObject.activeInHierarchy;
-    public bool IsActivelyLockOnStrafing => IsLockedOn && !IsSprinting && !isAttacking && !isDodging && !isAvoiding && !IsGuarding && hitReactionTimer <= 0f;
-    public bool IsSprinting => isSprinting && !isGuarding && !isAttacking && !isDodging && !isAvoiding && moveInput.sqrMagnitude >= 0.01f;
+    public bool IsActivelyLockOnStrafing => IsLockedOn && !IsSprinting && !isAttacking && !isDodging && !isAvoiding && !IsGuarding && !isJumping && !isAirAnimPlaying && hitReactionTimer <= 0f;
+    public bool IsSprinting => isSprinting && !isGuarding && !isAttacking && !isDodging && !isAvoiding && !isJumping && !isAirAnimPlaying && moveInput.sqrMagnitude >= 0.01f;
     public bool IsGuarding => isGuarding && !isAttacking && !isDodging && !isAvoiding && guardBreakStunTimer <= 0f && hitReactionTimer <= 0f;
     public bool IsParryWindowActive => IsGuarding && parryWindowTimer > 0f;
     public bool IsInvulnerable => invulnerableTimer > 0f || ironSkinTimer > 0f;
@@ -415,6 +435,9 @@ public class PlayerController : MonoBehaviour
     private static readonly int QuickstepBackwardHash = Animator.StringToHash("Quickstep_B");
     private static readonly int QuickstepLeftHash = Animator.StringToHash("Quickstep_L");
     private static readonly int QuickstepRightHash = Animator.StringToHash("Quickstep_R");
+    private static readonly int JumpBeginHash = Animator.StringToHash("Jump_Begin");
+    private static readonly int JumpFallHash = Animator.StringToHash("Jump_Fall");
+    private static readonly int JumpLandHash = Animator.StringToHash("Jump_Land");
     private static readonly int AvoidLeftHash = Animator.StringToHash("Avoid_Left");
     private static readonly int AvoidRightHash = Animator.StringToHash("Avoid_Right");
     private static readonly int AvoidDuckHash = Animator.StringToHash("Avoid_Duck");
@@ -597,6 +620,7 @@ public class PlayerController : MonoBehaviour
         sprintAction = asset.FindAction("Player/Sprint", false);
         sprintToggleAction = asset.FindAction("Player/SprintToggle", false);
         dodgeAction = asset.FindAction("Player/Dodge", false);
+        jumpAction = asset.FindAction("Player/Jump", false);
         parryGuardAction = asset.FindAction("Player/ParryGuard", false);
         attackAction = asset.FindAction("Player/Attack", false);
         lockOnAction = asset.FindAction("Player/LockOn", false);
@@ -716,11 +740,13 @@ public class PlayerController : MonoBehaviour
         planarVelocity = externalKnockback = Vector3.zero;
         verticalVelocity = 0f;
         currentForwardLean = currentBankLean = 0f;
-        isSprinting = isGuarding = isAttacking = isDodging = isAvoiding = false;
+        isSprinting = isGuarding = isAttacking = isDodging = isAvoiding = isJumping = isAirAnimPlaying = false;
         ResetSkillCastState();
         hasBufferedAttack = testGuardHeld = wasGuardingLastFrame = false;
         currentAvoidDirection = AvoidDirection.None;
         parryWindowTimer = guardBufferTimer = hitstopTimer = hitReactionTimer = invulnerableTimer = ironSkinTimer = hyperArmorTimer = 0f;
+        jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
+        wasGroundedLastFrame = true;
         actionVfx?.UpdateIronSkinVisual(false, 0f);
         attackTimer = comboResetTimer = avoidCounterTimer = 0f;
         comboStep = 0;
@@ -798,6 +824,9 @@ public class PlayerController : MonoBehaviour
             planarVelocity = Vector3.zero;
             moveInput = Vector2.zero;
             isSprinting = false;
+            isJumping = false;
+            isAirAnimPlaying = false;
+            jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
             ApplyGravity();
             UpdateAnimator();
             return;
@@ -808,6 +837,7 @@ public class PlayerController : MonoBehaviour
         if (isInventoryOpen) return;
         UpdateTimers();
         ValidateLockOnTarget();
+        UpdateJumpAndAirState();
         ApplyGravity();
 
         if (hitstopTimer > 0f)
@@ -902,6 +932,11 @@ public class PlayerController : MonoBehaviour
         }
 
         PollSprintAndDodgeInputs(Time.deltaTime);
+
+        if (jumpAction != null && jumpAction.WasPressedThisFrame() && !isDodging && !ActionsSharePrimaryBinding(dodgeAction, jumpAction))
+        {
+            QueueJump();
+        }
 
         // Manual Target Lock-On toggle (default: MMB, rebindable)
         if (lockOnAction != null && lockOnAction.WasPressedThisFrame())
@@ -1144,6 +1179,16 @@ public class PlayerController : MonoBehaviour
             actionVfx.UpdateEmberFistVisual(emberParryCounterTimer > 0f);
         }
         if (dodgeCooldownTimer > 0f) dodgeCooldownTimer -= dt;
+        if (jumpCooldownTimer > 0f) jumpCooldownTimer -= dt;
+        if (jumpBufferTimer > 0f) jumpBufferTimer -= dt;
+        if (jumpLandTimer > 0f)
+        {
+            jumpLandTimer -= dt;
+            if (jumpLandTimer <= 0f && IsGrounded && !isAttacking && !isDodging && !isAvoiding && !IsGuarding && !isJumping && hitReactionTimer <= 0f)
+            {
+                RestoreLocomotionOrGuardState();
+            }
+        }
         if (avoidCooldownTimer > 0f) avoidCooldownTimer -= dt;
         if (avoidCounterTimer > 0f) avoidCounterTimer -= dt;
         if (invulnerableTimer > 0f) invulnerableTimer -= dt;
@@ -1196,7 +1241,7 @@ public class PlayerController : MonoBehaviour
 
     private bool BeginGuard(bool grantParryWindow = true)
     {
-        if (IsGrabbed || IsCinematicLocked || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
+        if (IsGrabbed || IsCinematicLocked || IsAirborne || isDodging || isAvoiding || guardBreakStunTimer > 0f || hitReactionTimer > 0f) return false;
         if (isAttacking && attackTimer < currentAttackDuration * .15f) return false;
 
         if (isAttacking)
@@ -1308,6 +1353,9 @@ public class PlayerController : MonoBehaviour
     private void CancelAttackToLocomotion()
     {
         isAttacking = false;
+        isJumping = false;
+        isAirAnimPlaying = false;
+        jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
         ResetSkillCastState();
         hasBufferedAttack = false;
         usingLockOnBlendState = false;
@@ -1354,7 +1402,7 @@ public class PlayerController : MonoBehaviour
         {
             FaceTransformPlanar(lockedTarget, lockOnRotationSpeed);
             Vector3 targetVelocity = hasInput ? desiredDir * lockOnStrafeSpeed : Vector3.zero;
-            float rate = hasInput ? acceleration : deceleration;
+            float rate = (hasInput ? acceleration : deceleration) * (IsGrounded ? 1f : airControlMultiplier);
             planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, rate * Time.deltaTime);
         }
         else if (hasInput)
@@ -1369,11 +1417,13 @@ public class PlayerController : MonoBehaviour
             float targetSpeed = isSprinting ? sprintSpeed : walkSpeed;
             float alignment = Mathf.Lerp(0.45f, 1.0f, Mathf.Clamp01(1.0f - (angleDiff / 180f)));
             Vector3 targetVelocity = desiredDir * (targetSpeed * alignment);
-            planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, acceleration * Time.deltaTime);
+            float accelRate = acceleration * (IsGrounded ? 1f : airControlMultiplier);
+            planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, accelRate * Time.deltaTime);
         }
         else
         {
-            planarVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, deceleration * Time.deltaTime);
+            float decelRate = deceleration * (IsGrounded ? 1f : airControlMultiplier);
+            planarVelocity = Vector3.MoveTowards(planarVelocity, Vector3.zero, decelRate * Time.deltaTime);
         }
 
         Vector3 moveVector = new Vector3(planarVelocity.x, verticalVelocity, planarVelocity.z) * Time.deltaTime;
@@ -1470,11 +1520,106 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void QueueJump()
+    {
+        jumpBufferTimer = jumpBufferTime;
+    }
+
+    private bool CanStartJump()
+    {
+        return !IsGrabbed && !IsCinematicLocked && !isInventoryOpen &&
+               !isAttacking && !isDodging && !isAvoiding &&
+               hitReactionTimer <= 0f && guardBreakStunTimer <= 0f;
+    }
+
+    private void UpdateJumpAndAirState()
+    {
+        if (characterController == null) return;
+
+        bool isGroundedNow = characterController.isGrounded;
+        if (isGroundedNow)
+        {
+            coyoteTimer = coyoteTime;
+            fallAirTime = 0f;
+
+            if ((isJumping || isAirAnimPlaying) && verticalVelocity <= 0.1f)
+            {
+                OnLanded();
+            }
+        }
+        else
+        {
+            if (coyoteTimer > 0f) coyoteTimer -= Time.deltaTime;
+            fallAirTime += Time.deltaTime;
+
+            if (!isJumping && !isAirAnimPlaying && fallAirTime > 0.18f &&
+                !isAttacking && !isDodging && !isAvoiding && !IsGuarding && hitReactionTimer <= 0f)
+            {
+                isAirAnimPlaying = true;
+                usingLockOnBlendState = false;
+                if (animator != null && animator.HasState(0, JumpFallHash))
+                {
+                    animator.speed = 1.0f;
+                    animator.CrossFadeInFixedTime(JumpFallHash, 0.12f);
+                }
+            }
+        }
+
+        wasGroundedLastFrame = isGroundedNow;
+
+        if (jumpBufferTimer > 0f && coyoteTimer > 0f && jumpCooldownTimer <= 0f && CanStartJump())
+        {
+            if (isGuarding)
+            {
+                isGuarding = false;
+                parryWindowTimer = 0f;
+            }
+
+            verticalVelocity = Mathf.Sqrt(2f * Mathf.Abs(gravity) * Mathf.Max(0.2f, jumpHeight));
+            isJumping = true;
+            isAirAnimPlaying = true;
+            usingLockOnBlendState = false;
+            coyoteTimer = 0f;
+            jumpBufferTimer = 0f;
+            jumpCooldownTimer = jumpCooldown;
+            jumpLandTimer = 0f;
+            fallAirTime = 0f;
+
+            if (animator != null && animator.HasState(0, JumpBeginHash))
+            {
+                animator.speed = 1.0f;
+                animator.CrossFadeInFixedTime(JumpBeginHash, 0.06f, 0, 0f);
+            }
+        }
+    }
+
+    private void OnLanded()
+    {
+        isJumping = false;
+        isAirAnimPlaying = false;
+
+        if (isAttacking || isDodging || isAvoiding || IsGuarding || hitReactionTimer > 0f || jumpBufferTimer > 0f)
+        {
+            return;
+        }
+
+        if (animator != null && CurrentPlanarSpeed <= walkSpeed * 0.75f && animator.HasState(0, JumpLandHash))
+        {
+            jumpLandTimer = jumpLandDuration;
+            animator.speed = 1.0f;
+            animator.CrossFadeInFixedTime(JumpLandHash, 0.06f, 0, 0f);
+        }
+        else
+        {
+            RestoreLocomotionOrGuardState();
+        }
+    }
+
     private void ApplyGravity()
     {
-        if (characterController.isGrounded)
+        if (characterController.isGrounded && verticalVelocity <= 0.0f)
         {
-            if (verticalVelocity < 0.0f) verticalVelocity = -0.5f;
+            verticalVelocity = -0.5f;
         }
         else
         {
@@ -1706,7 +1851,7 @@ public class PlayerController : MonoBehaviour
         float planarSpeed = CurrentPlanarSpeed;
         float animTarget = 0f;
 
-        if (!isAttacking && !isDodging && !isAvoiding && !IsGuarding && hitReactionTimer <= 0f)
+        if (!isAttacking && !isDodging && !isAvoiding && !IsGuarding && !isJumping && !isAirAnimPlaying && jumpLandTimer <= 0f && hitReactionTimer <= 0f)
         {
             if (planarSpeed > 0.1f)
             {
@@ -1724,7 +1869,7 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat(MoveXHash, Mathf.Clamp(localVel.x / maxStrafeRef, -1f, 1f), 0.08f, Time.deltaTime);
         animator.SetFloat(MoveZHash, Mathf.Clamp(localVel.z / maxStrafeRef, -1f, 1f), 0.08f, Time.deltaTime);
 
-        if (!isAttacking && !isDodging && !isAvoiding && !IsGuarding && hitReactionTimer <= 0f && hitstopTimer <= 0f)
+        if (!isAttacking && !isDodging && !isAvoiding && !IsGuarding && !isJumping && !isAirAnimPlaying && jumpLandTimer <= 0f && hitReactionTimer <= 0f && hitstopTimer <= 0f)
         {
             // Dedicated Run_F clip plays at natural 1.0x cadence instead of accelerating Walk_F!
             animator.speed = 1.0f;
@@ -1749,7 +1894,7 @@ public class PlayerController : MonoBehaviour
             bool isLockOnSideWalking = IsActivelyLockOnStrafing 
                                        && !IsSprinting 
                                        && Mathf.Abs(moveInput.x) > 0.2f
-                                       && !isAttacking && !isDodging && !isAvoiding
+                                       && !isAttacking && !isDodging && !isAvoiding && !isJumping && !isAirAnimPlaying
                                        && !IsGuarding && hitReactionTimer <= 0f;
 
             float targetWeight = isLockOnSideWalking ? 1.0f : 0.0f;
@@ -1920,6 +2065,9 @@ public class PlayerController : MonoBehaviour
             {
                 playerStructure = 0f;
                 isGuarding = false;
+                isJumping = false;
+                isAirAnimPlaying = false;
+                jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
                 guardBreakStunTimer = guardBreakDuration;
                 hitReactionTimer = 0.55f;
                 externalKnockback = ironHeavyReflect ? Vector3.zero : awayDir * (knockbackForce * 1.15f);
@@ -2013,6 +2161,9 @@ public class PlayerController : MonoBehaviour
             return;
         }
         isAttacking = false;
+        isJumping = false;
+        isAirAnimPlaying = false;
+        jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
         ResetSkillCastState();
         hasBufferedAttack = false;
         hitReactionTimer = 0.42f;
@@ -2509,11 +2660,12 @@ public class PlayerController : MonoBehaviour
     public void TriggerLightAttack() => HandleAttackRequest(false);
     public void TriggerHeavyAttack() => HandleAttackRequest(true);
     public void TriggerDodge() => TryStartDodge();
+    public void TriggerJump() => QueueJump();
     public void TriggerAvoid(AvoidDirection direction) => TryStartAvoid(direction);
 
     private void HandleAttackRequest(bool isHeavy)
     {
-        if (IsGrabbed || IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked || IsAirborne) return;
         if (isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         if (isAvoiding)
@@ -2544,7 +2696,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartDodge()
     {
-        if (IsGrabbed || IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked || IsAirborne) return;
         if (isDodging || dodgeCooldownTimer > 0f || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
 
         isAttacking = false;
@@ -2638,7 +2790,7 @@ public class PlayerController : MonoBehaviour
 
     private void TryStartAvoid(AvoidDirection direction)
     {
-        if (IsGrabbed || IsCinematicLocked) return;
+        if (IsGrabbed || IsCinematicLocked || IsAirborne) return;
         bool canChainAvoid = isAvoiding && avoidCounterTimer > 0f && avoidTimer >= 0.12f;
         if (direction == AvoidDirection.None || isDodging || (isAvoiding && !canChainAvoid) || (!canChainAvoid && avoidCooldownTimer > 0f) || hitReactionTimer > 0f || guardBreakStunTimer > 0f)
         {

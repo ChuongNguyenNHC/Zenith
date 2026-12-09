@@ -1,0 +1,274 @@
+{
+  "samples": [
+    {
+      "id": "A04",
+      "format": "FBX",
+      "dimensions_m": [
+        1.6654337644577026,
+        0.16750040650367737,
+        2.4500000608802903
+      ],
+      "dimension_max_error_m": 3.7644577026707537e-06,
+      "triangles": 1864,
+      "triangles_match": true,
+      "materials": [
+        "TH_brass",
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "sha256": "c410a83093c74ade30b19feb4a73669d89154172f6670b74245b353b688219e5",
+      "pass": true
+    },
+    {
+      "id": "A04",
+      "format": "OBJ",
+      "dimensions_m": [
+        1.6654340028762817,
+        0.16750018298625946,
+        2.450000053799046
+      ],
+      "dimension_max_error_m": 4.002876281772316e-06,
+      "triangles": 1864,
+      "triangles_match": true,
+      "materials": [
+        "TH_brass",
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "sha256": "9b37eb804d23efaac3d56c8be37248eadc728375425172e57a80e78c1f378f94",
+      "pass": true
+    },
+    {
+      "id": "A05",
+      "format": "FBX",
+      "dimensions_m": [
+        2.799999952316284,
+        0.2940005213022232,
+        3.000000031399921
+      ],
+      "dimension_max_error_m": 5.213022232219977e-07,
+      "triangles": 1316,
+      "triangles_match": true,
+      "materials": [
+        "TH_darkwood",
+        "TH_plaster",
+        "TH_stone",
+        "TH_wood"
+      ],
+      "sha256": "77b8b1d148a51a28c4bdeb8dbe6eba153c408e059c94c82e633ba7ad613d9b0f",
+      "pass": true
+    },
+    {
+      "id": "A05",
+      "format": "OBJ",
+      "dimensions_m": [
+        2.799999952316284,
+        0.29400022327899933,
+        3.0000000110981917
+      ],
+      "dimension_max_error_m": 2.2327899934504458e-07,
+      "triangles": 1316,
+      "triangles_match": true,
+      "materials": [
+        "TH_darkwood",
+        "TH_plaster",
+        "TH_stone",
+        "TH_wood"
+      ],
+      "sha256": "ebbacb32af40f8aa96394d9b75625cc3b5f3186a29ba76d57a37cb929d291882",
+      "pass": true
+    },
+    {
+      "id": "A19",
+      "format": "FBX",
+      "dimensions_m": [
+        2.0199999809265137,
+        0.9040001034736633,
+        0.4620001295012468
+      ],
+      "dimension_max_error_m": 1.295012467816825e-07,
+      "triangles": 224,
+      "triangles_match": true,
+      "materials": [
+        "TH_stone"
+      ],
+      "sha256": "d4bf3104c866985fa7bd6d47ee4c410fc00bf5e4c0bfe8abe99893d5cbf526f7",
+      "pass": true
+    },
+    {
+      "id": "A19",
+      "format": "OBJ",
+      "dimensions_m": [
+        2.0199999809265137,
+        0.9040000587701797,
+        0.46200008483705446
+      ],
+      "dimension_max_error_m": 8.483705443707024e-08,
+      "triangles": 224,
+      "triangles_match": true,
+      "materials": [
+        "TH_stone"
+      ],
+      "sha256": "825022ef71f2b6774003b8011f6f226618345652d99aca629b4cfd3a6968015d",
+      "pass": true
+    },
+    {
+      "id": "B06",
+      "format": "FBX",
+      "dimensions_m": [
+        0.5699999928474426,
+        0.5453699678182602,
+        0.9495001326366186
+      ],
+      "dimension_max_error_m": 1.3263661857720876e-07,
+      "triangles": 768,
+      "triangles_match": true,
+      "materials": [
+        "TH_bamboo",
+        "TH_brass",
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "sha256": "41938499ebd2b864b85511a4cfbe9e3385680f1f620a0b6cd728fb02c4f39dec",
+      "pass": true
+    },
+    {
+      "id": "B06",
+      "format": "OBJ",
+      "dimensions_m": [
+        0.5699999928474426,
+        0.5453700572252274,
+        0.9495000468925667
+      ],
+      "dimension_max_error_m": 5.722522733453417e-08,
+      "triangles": 768,
+      "triangles_match": true,
+      "materials": [
+        "TH_bamboo",
+        "TH_brass",
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "sha256": "d108e60cb3ea4e4d12058c7fa9b26df10602a6f4fe72245003349945ea08ccda",
+      "pass": true
+    },
+    {
+      "id": "C01",
+      "format": "FBX",
+      "dimensions_m": [
+        0.34026549756526947,
+        0.18400003015995026,
+        0.20700003215483953
+      ],
+      "dimension_max_error_m": 4.502434730546678e-06,
+      "triangles": 1308,
+      "triangles_match": true,
+      "materials": [
+        "TH_celadon"
+      ],
+      "sha256": "02b7b00ee196432e096f8e8b672f940dc8428846fe3546778484d322e6c02c4b",
+      "pass": true
+    },
+    {
+      "id": "C01",
+      "format": "OBJ",
+      "dimensions_m": [
+        0.34026598930358887,
+        0.18400001525878906,
+        0.20700000921078354
+      ],
+      "dimension_max_error_m": 4.010696411149706e-06,
+      "triangles": 1308,
+      "triangles_match": true,
+      "materials": [
+        "TH_celadon"
+      ],
+      "sha256": "649e47cd40d1bcd296481fc181c5fc07eee9719f4bbc4f46b6d330893feb67ae",
+      "pass": true
+    },
+    {
+      "id": "D10",
+      "format": "FBX",
+      "dimensions_m": [
+        0.3240000009536743,
+        0.3240000158548355,
+        0.2220000431778093
+      ],
+      "dimension_max_error_m": 4.3177809300187775e-08,
+      "triangles": 1932,
+      "triangles_match": true,
+      "materials": [
+        "TH_bamboo",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "sha256": "9f45229b5610a6fb294f423733f11af12e0a58a06d753c1d466f1d847f619502",
+      "pass": true
+    },
+    {
+      "id": "D10",
+      "format": "OBJ",
+      "dimensions_m": [
+        0.3240000009536743,
+        0.3240000009536743,
+        0.2220000295398572
+      ],
+      "dimension_max_error_m": 2.9539857199223363e-08,
+      "triangles": 1932,
+      "triangles_match": true,
+      "materials": [
+        "TH_bamboo",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "sha256": "cb12f70bab155022e5d6019d4aa6081d63c26789f45b3c6237829827ad1ff386",
+      "pass": true
+    },
+    {
+      "id": "E01",
+      "format": "FBX",
+      "dimensions_m": [
+        1.7000000476837158,
+        0.11350008472800255,
+        0.5000000069241284
+      ],
+      "dimension_max_error_m": 8.472800254455404e-08,
+      "triangles": 748,
+      "triangles_match": true,
+      "materials": [
+        "TH_brass",
+        "TH_darkwood",
+        "TH_paper",
+        "TH_wood"
+      ],
+      "sha256": "93dc7be892c104bd3a256f803eb15bf7ce8e838b8b3175a7d13470f6e7bb7616",
+      "pass": true
+    },
+    {
+      "id": "E01",
+      "format": "OBJ",
+      "dimensions_m": [
+        1.7000000476837158,
+        0.11350004002451897,
+        0.5000000032086609
+      ],
+      "dimension_max_error_m": 4.768371586472142e-08,
+      "triangles": 748,
+      "triangles_match": true,
+      "materials": [
+        "TH_brass",
+        "TH_darkwood",
+        "TH_paper",
+        "TH_wood"
+      ],
+      "sha256": "8fd6240769116a57aaf84e189a144a0b7962413042aa930cc0a8fd106a1d8725",
+      "pass": true
+    }
+  ],
+  "automated_pass": true,
+  "scope": "7 representative assets each in FBX and OBJ, including revised A05/A19. All 77 files in each format separately checked for presence."
+}

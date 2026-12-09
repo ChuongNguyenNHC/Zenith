@@ -1,0 +1,296 @@
+{
+  "provenance": "D:\\Games\\asset_store_research\\2026-09-18\\teahouse_coplanar_audit.json",
+  "review_report_sha256": "fbd3d3fdffb390385eac94c901775d58da848bf4c3566a76ca73c5e745c424d4",
+  "prior_architecture_sha256_from_door_audit": "e34f0404cbea5da47d0a5e6009eb78a63ebcbb1f5a0463070cbbb5c97b0aa0aa",
+  "method": "Triangle-polygon clipping of final exported GLB; exact piecewise-linear union area for axis-aligned coplanar face overlaps. No source geometry generation. Plane grouping rounds to 1 micrometre. Same-facing outward surfaces distinguished from opposite-facing butt joints.",
+  "assets": [
+    {
+      "file": "E:\\3D\\Chinese_Teahouse\\exports\\glb\\A05_Moon_Gate_Partition.glb",
+      "sha256": "c5752c37a7bb2d79a2b3a57ec2d74e34a70e824b886b940bdac8e3e3d4ed3b5f",
+      "triangle_count": 1316,
+      "coordinate_convention": "Blender X/Y/Z in metres, converted from final GLB Y-up data; node transforms applied",
+      "plane_tolerance_m": 1e-06,
+      "minimum_overlap_area_m2": 1e-08,
+      "asset_id": "A05",
+      "coplanar_overlap_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.4,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 58,
+          "union_overlap_area_m2": 0.538176053775221,
+          "pairwise_area_sum_m2": 0.5727360392227183,
+          "overlap_projected_min_m": [
+            -0.10300000011920929,
+            0.011999964714050291
+          ],
+          "overlap_projected_max_m": [
+            0.10300000011920929,
+            2.9880001544952393
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.5356800126724693
+            },
+            {
+              "pair": "TH_plaster / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.0172800357101223
+            },
+            {
+              "pair": "TH_darkwood / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.01977599098218217
+            }
+          ]
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.4,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 58,
+          "union_overlap_area_m2": 0.5381760537752212,
+          "pairwise_area_sum_m2": 0.5727360392227184,
+          "overlap_projected_min_m": [
+            -0.10300000011920929,
+            0.011999964714050293
+          ],
+          "overlap_projected_max_m": [
+            0.10300000011920929,
+            2.9880001544952393
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.5356800126724693
+            },
+            {
+              "pair": "TH_plaster / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.0172800357101223
+            },
+            {
+              "pair": "TH_darkwood / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.01977599098218217
+            }
+          ]
+        },
+        {
+          "axis": "Z",
+          "plane_coordinate_m": 0.0,
+          "projected_axes": [
+            "X",
+            "Y"
+          ],
+          "overlap_triangle_pairs": 8,
+          "union_overlap_area_m2": 0.034559985569290394,
+          "pairwise_area_sum_m2": 0.03455998558044374,
+          "overlap_projected_min_m": [
+            -1.3880000114440918,
+            -0.09000000357627869
+          ],
+          "overlap_projected_max_m": [
+            1.3880000114440918,
+            0.09000000357627869
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.034559985569290394
+            }
+          ]
+        },
+        {
+          "axis": "Z",
+          "plane_coordinate_m": 3.0,
+          "projected_axes": [
+            "X",
+            "Y"
+          ],
+          "overlap_triangle_pairs": 66,
+          "union_overlap_area_m2": 0.5046720203491853,
+          "pairwise_area_sum_m2": 0.573791991527557,
+          "overlap_projected_min_m": [
+            -1.3880000114440918,
+            -0.10300000011920929
+          ],
+          "overlap_projected_max_m": [
+            1.3880000114440918,
+            0.10300000011920929
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.034559985569290394
+            },
+            {
+              "pair": "TH_plaster / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.49968002395949945
+            },
+            {
+              "pair": "TH_darkwood / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.03955198195897635
+            }
+          ]
+        }
+      ],
+      "bounds_min_m": [
+        -1.399999976158142,
+        -0.1470000147819519,
+        -7.450580596923828e-09
+      ],
+      "bounds_max_m": [
+        1.399999976158142,
+        0.1470000147819519,
+        3.0
+      ]
+    },
+    {
+      "file": "E:\\3D\\Chinese_Teahouse\\exports\\glb\\A19_Entrance_Steps.glb",
+      "sha256": "224c33d37935f3f6704ff9686e603f702baae69addfd6b628186698dc8b9fe14",
+      "triangle_count": 264,
+      "coordinate_convention": "Blender X/Y/Z in metres, converted from final GLB Y-up data; node transforms applied",
+      "plane_tolerance_m": 1e-06,
+      "minimum_overlap_area_m2": 1e-08,
+      "asset_id": "A19",
+      "coplanar_overlap_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.0,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 12,
+          "union_overlap_area_m2": 0.11397601474490661,
+          "pairwise_area_sum_m2": 0.18352801412057929,
+          "overlap_projected_min_m": [
+            -0.4180000126361847,
+            0.01199999451637268
+          ],
+          "overlap_projected_max_m": [
+            0.15800002217292786,
+            0.2880000174045563
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_stone / TH_stone",
+              "same_facing": true,
+              "union_area_m2": 0.11397601474490661
+            }
+          ]
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.0,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 9,
+          "union_overlap_area_m2": 0.11397601474490661,
+          "pairwise_area_sum_m2": 0.18352801412057929,
+          "overlap_projected_min_m": [
+            -0.4180000126361847,
+            0.01199999451637268
+          ],
+          "overlap_projected_max_m": [
+            0.15800002217292786,
+            0.2880000174045563
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_stone / TH_stone",
+              "same_facing": true,
+              "union_area_m2": 0.11397601474490661
+            }
+          ]
+        },
+        {
+          "axis": "Y",
+          "plane_coordinate_m": 0.17,
+          "projected_axes": [
+            "X",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 9,
+          "union_overlap_area_m2": 0.5453760318134496,
+          "pairwise_area_sum_m2": 1.0433280275554642,
+          "overlap_projected_min_m": [
+            -0.9879999756813049,
+            0.01199999451637268
+          ],
+          "overlap_projected_max_m": [
+            0.9879999756813049,
+            0.2880000174045563
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_stone / TH_stone",
+              "same_facing": true,
+              "union_area_m2": 0.5453760318134496
+            }
+          ]
+        },
+        {
+          "axis": "Z",
+          "plane_coordinate_m": 0.0,
+          "projected_axes": [
+            "X",
+            "Y"
+          ],
+          "overlap_triangle_pairs": 9,
+          "union_overlap_area_m2": 1.1381760407892048,
+          "pairwise_area_sum_m2": 2.228927986595153,
+          "overlap_projected_min_m": [
+            -0.9879999756813049,
+            -0.4180000126361847
+          ],
+          "overlap_projected_max_m": [
+            0.9879999756813049,
+            0.15800002217292786
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_stone / TH_stone",
+              "same_facing": true,
+              "union_area_m2": 1.1381760407892048
+            }
+          ]
+        }
+      ],
+      "bounds_min_m": [
+        -1.0099999904632568,
+        -0.734000027179718,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0099999904632568,
+        0.17000001668930054,
+        0.46199996769428253
+      ]
+    }
+  ]
+}

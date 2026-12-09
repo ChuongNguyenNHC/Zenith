@@ -1,0 +1,82 @@
+{
+  "reviewer": "Codex team actual view_image inspection",
+  "date": "2026-09-18",
+  "source_blend_sha256": "b2053cd47ce206cf513aee904c22d893e000fc6b00e9d756be1a98d9aa80dacf",
+  "source_scene_sha256": "25b313456ca9f67cde808545f7b87f42fb38aa6d80c81824ceafb88dfe219afd",
+  "status": "pass_for_reviewed_views",
+  "previews": [
+    {
+      "file": "previews/00_asset_overview.png",
+      "sha256": "aa725f02bbfc88d0d836e0f4b514f9146188c1afd59917b5c26ae9b94505a63c",
+      "reviewed": true
+    },
+    {
+      "file": "previews/01_exterior.png",
+      "sha256": "3360ea430119f33bca8032d60d959cce4618795cb313132e14e7b3003686e91d",
+      "reviewed": true
+    },
+    {
+      "file": "previews/02_interior.png",
+      "sha256": "1ec3b5e80eb821dbf49402b6dda4ed013d73739b05b7c51bac01a2792dd89343",
+      "reviewed": true
+    },
+    {
+      "file": "previews/03_counter_detail.png",
+      "sha256": "2d4a8d6a5a55ab65be310573880a39964bb5c8564909b0c5c15a5d24fb99bdb6",
+      "reviewed": true
+    },
+    {
+      "file": "previews/04_top_layout.png",
+      "sha256": "d7f0b42355b11349ee2d5a535065c65080f73d97407dd12aac193f8c6547ad52",
+      "reviewed": true
+    },
+    {
+      "file": "previews/05_reimport_scene.png",
+      "sha256": "c8872bc8761508d2700af9780089aaafef0d386451a8910f5b78339d114c4153",
+      "reviewed": true
+    },
+    {
+      "file": "previews/06_reimport_samples.png",
+      "sha256": "c3ffa6af51b31b50e952f5f4022318cd60ed2faeee5f957c6234bdfe9db46c43",
+      "reviewed": true
+    },
+    {
+      "file": "previews/07_godot_runtime.png",
+      "sha256": "2016acd9bd37bbd3b6080cde794cb84c35681839e32d30ef1461c1623c3ab43c",
+      "reviewed": true
+    },
+    {
+      "file": "previews/08_inside_eye_level.png",
+      "sha256": "83c5d8baa641113f34c4f2a0100b534898dba3b1b4244f5e6f94880e18930d7f",
+      "reviewed": true
+    },
+    {
+      "file": "previews/09_column_base_revision.png",
+      "sha256": "2b6e9de55240f55e05a1a609755b407e2a0558c20fa6510f7a9d8889fb376af2",
+      "reviewed": true
+    },
+    {
+      "file": "previews/10_door_pull_revision.png",
+      "sha256": "527797416771a2bd869946f3b2a5f1bd93b4aa3ea5f9725376521aaa2656175f",
+      "reviewed": true
+    },
+    {
+      "file": "previews/11_stool_revision.png",
+      "sha256": "1053827268cb41763e2d282aba67d1ed270a23b4d87c631b564a590478faa72a",
+      "reviewed": true
+    },
+    {
+      "file": "qa/cover_review.png",
+      "sha256": "5cb3286db43cb5588b8c3f23a9b4f9ec05cef9f689b4fada17e545b054499028",
+      "reviewed": true
+    }
+  ],
+  "notes": [
+    "All 12 final previews plus the actual-render 1260x1000 cover opened and checked after the final build.",
+    "Overview inspected using the 1650x1200 QA thumbnail; original 3300x2400 preserved.",
+    "Column/base connection, mounted door pull, wooden stool stretchers and two-character plaque checked in final views.",
+    "Engine output, independent GLB reimport, tea service contacts and table placements inspected.",
+    "Same cameras as before: moon-gate edge/top and stair side no longer show the reviewed black triangles or blocks.",
+    "Known E10 glyph contact-edge topology is documented separately."
+  ]
+}

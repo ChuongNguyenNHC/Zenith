@@ -1,0 +1,695 @@
+[
+  {
+    "id": "A01",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A02",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A03",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A04",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 2,
+    "uv_objects": 2,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A05",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A06",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A07",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A08",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A09",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A10",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A11",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A12",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A13",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A14",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A15",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A16",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A17",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A18",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A19",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "A20",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B01",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B02",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B03",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B04",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B05",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B06",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B07",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B08",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B09",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B10",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 3,
+    "uv_objects": 3,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B11",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 5,
+    "uv_objects": 5,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "B12",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 3,
+    "uv_objects": 3,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C01",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 2,
+    "uv_objects": 2,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C02",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 2,
+    "uv_objects": 2,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C03",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C04",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C05",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C06",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C07",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C08",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C09",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C10",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 2,
+    "uv_objects": 2,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C11",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C12",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C13",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C14",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C15",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "C16",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D01",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 2,
+    "uv_objects": 2,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D02",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D03",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D04",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D05",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D06",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D07",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D08",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D09",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D10",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 2,
+    "uv_objects": 2,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D11",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "D12",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E01",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E02",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E03",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E04",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E05",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E06",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E07",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E08",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E09",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E10",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 12,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E11",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E12",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E13",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E14",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E15",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E16",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  },
+  {
+    "id": "E17",
+    "degenerate_faces": 0,
+    "nonmanifold_edges": 0,
+    "mesh_objects": 1,
+    "uv_objects": 1,
+    "negative_scale_objects": 0,
+    "external_texture_dependencies": 0
+  }
+]

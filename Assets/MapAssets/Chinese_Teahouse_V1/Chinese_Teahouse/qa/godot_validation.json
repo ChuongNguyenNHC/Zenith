@@ -1,0 +1,331 @@
+{
+  "camera": {
+    "orthographic_size": 16.8,
+    "position": [
+      13,
+      11,
+      18
+    ],
+    "target": [
+      0,
+      1.6,
+      0
+    ]
+  },
+  "completed": true,
+  "display_server": "Windows",
+  "engine": {
+    "build": "steam",
+    "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+    "hex": 263938,
+    "major": 4,
+    "minor": 7,
+    "patch": 2,
+    "status": "stable",
+    "string": "4.7.2-stable (steam)",
+    "timestamp": 0
+  },
+  "errors": [],
+  "finished_utc": "2026-09-18T11:11:51",
+  "headless_capture": false,
+  "rendering_method": "gl_compatibility",
+  "runtime_frames_before_capture": 35,
+  "samples": [
+    {
+      "bounds_position_metres": [
+        -1.0,
+        0.0,
+        -0.109999999403954
+      ],
+      "bounds_size_metres": [
+        2.0,
+        3.0,
+        0.310000002384186
+      ],
+      "id": "A02",
+      "material_names": [
+        "TH_stone",
+        "TH_plaster",
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "mesh_instances": 1,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/A02_Lattice_Window_Wall.glb",
+      "root_name": "01_Asset_Library",
+      "source_sha256": "45DEDB3CA311E49D66DBC8CDB7272B27A8B28B8B3844641937EB40ED91C6E086",
+      "triangles": 1100
+    },
+    {
+      "bounds_position_metres": [
+        -0.832716882228851,
+        0.0,
+        -0.0810000002384186
+      ],
+      "bounds_size_metres": [
+        1.6654337644577,
+        2.45000004768372,
+        0.167500004172325
+      ],
+      "id": "A04",
+      "material_names": [
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light",
+        "TH_brass"
+      ],
+      "mesh_instances": 2,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/A04_Double_Wooden_Doors.glb",
+      "root_name": "@Node3D@2",
+      "source_sha256": "75DEF488E5F6CB5E058CE85881FBC2981311CB7A60F6B8E00E7BA391E9C23501",
+      "triangles": 1864
+    },
+    {
+      "bounds_position_metres": [
+        -0.284999996423721,
+        0.0,
+        -0.29899999499321
+      ],
+      "bounds_size_metres": [
+        0.569999992847443,
+        0.94950008392334,
+        0.545369863510132
+      ],
+      "id": "B06",
+      "material_names": [
+        "TH_wood",
+        "TH_bamboo",
+        "TH_darkwood",
+        "TH_wood_light",
+        "TH_brass"
+      ],
+      "mesh_instances": 1,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/B06_Armchair.glb",
+      "root_name": "@Node3D@3",
+      "source_sha256": "5D870474A57C7519C5F0846C029D3638D7B28DAF33FA190094EA4F5AE025A8E1",
+      "triangles": 768
+    },
+    {
+      "bounds_position_metres": [
+        -1.0,
+        0.0,
+        -0.324999988079071
+      ],
+      "bounds_size_metres": [
+        2.0,
+        1.04999995231628,
+        0.689499974250793
+      ],
+      "id": "B07",
+      "material_names": [
+        "TH_darkwood",
+        "TH_wood",
+        "TH_wood_light",
+        "TH_brass"
+      ],
+      "mesh_instances": 1,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/B07_Straight_Service_Counter.glb",
+      "root_name": "@Node3D@4",
+      "source_sha256": "4BC1AECF2C60F7F4BCCF96EF67FB144F85F72995E6D99D299B9D426C756A2AE3",
+      "triangles": 924
+    },
+    {
+      "bounds_position_metres": [
+        -0.16599990427494,
+        0.0,
+        -0.0920000001788139
+      ],
+      "bounds_size_metres": [
+        0.340265512466431,
+        0.207000002264977,
+        0.184000000357628
+      ],
+      "id": "C01",
+      "material_names": [
+        "TH_celadon"
+      ],
+      "mesh_instances": 2,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/C01_Teapot.glb",
+      "root_name": "@Node3D@5",
+      "source_sha256": "4BD5E6384A61B414E32947E22AF7882166E3DFEC1844A8DBBDD2E93AE58F3603",
+      "triangles": 1308
+    },
+    {
+      "bounds_position_metres": [
+        -0.0649999976158142,
+        0.0,
+        -0.0649999976158142
+      ],
+      "bounds_size_metres": [
+        0.129999995231628,
+        0.112999998033047,
+        0.129999995231628
+      ],
+      "id": "C02",
+      "material_names": [
+        "TH_porcelain",
+        "TH_celadon"
+      ],
+      "mesh_instances": 2,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/C02_Gaiwan.glb",
+      "root_name": "@Node3D@6",
+      "source_sha256": "05CE683E8BBC8DAA9C89620BBBFCB30427FC3CB690F9937CB43981593935C354",
+      "triangles": 992
+    },
+    {
+      "bounds_position_metres": [
+        -0.204499989748001,
+        0.0,
+        -0.135000005364418
+      ],
+      "bounds_size_metres": [
+        0.408999979496002,
+        0.0439999997615814,
+        0.270000010728836
+      ],
+      "id": "C09",
+      "material_names": [
+        "TH_darkwood",
+        "TH_wood",
+        "TH_bamboo"
+      ],
+      "mesh_instances": 1,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/C09_Tea_Tray.glb",
+      "root_name": "@Node3D@7",
+      "source_sha256": "9EB8F41FBCF56E9A58709E88FE2265C38FD1A01DC6563001BE0788CBCA01AEB9",
+      "triangles": 748
+    },
+    {
+      "bounds_position_metres": [
+        -0.162000000476837,
+        0.0,
+        -0.162000000476837
+      ],
+      "bounds_size_metres": [
+        0.324000000953674,
+        0.222000002861023,
+        0.324000000953674
+      ],
+      "id": "D10",
+      "material_names": [
+        "TH_bamboo",
+        "TH_wood_light",
+        "TH_wood"
+      ],
+      "mesh_instances": 2,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/D10_Bamboo_Steamer.glb",
+      "root_name": "@Node3D@8",
+      "source_sha256": "4CC503179497407049A080A5C3BB980C858FE68FE193264787AE1FF0A4DEF6C5",
+      "triangles": 1932
+    },
+    {
+      "bounds_position_metres": [
+        -0.850000023841858,
+        0.0,
+        -0.0425000004470348
+      ],
+      "bounds_size_metres": [
+        1.70000004768372,
+        0.5,
+        0.113499999046326
+      ],
+      "id": "E01",
+      "material_names": [
+        "TH_darkwood",
+        "TH_wood",
+        "TH_brass",
+        "TH_paper"
+      ],
+      "mesh_instances": 1,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/E01_Teahouse_Horizontal_Plaque.glb",
+      "root_name": "@Node3D@9",
+      "source_sha256": "57B34FBC560A0AEC373E4CF7C78458D661C1461E0704D59C3FDF274B1E1AE906",
+      "triangles": 748
+    },
+    {
+      "bounds_position_metres": [
+        -0.240830600261688,
+        2.55052000284195E-05,
+        -0.240830600261688
+      ],
+      "bounds_size_metres": [
+        0.481661200523376,
+        0.725080788135529,
+        0.481661200523376
+      ],
+      "id": "E05",
+      "material_names": [
+        "TH_red",
+        "TH_brass",
+        "TH_darkwood"
+      ],
+      "mesh_instances": 1,
+      "missing_material_surfaces": 0,
+      "path": "res://imports/E05_Round_Lantern.glb",
+      "root_name": "@Node3D@10",
+      "source_sha256": "001F1B38BAFA27058B51CBB9C389B1D899DD10509ADB0B7051AFB3F0C26A0B8F",
+      "triangles": 1172
+    }
+  ],
+  "scene": {
+    "bounds_position_metres": [
+      -5.58547067642212,
+      -0.385583341121674,
+      -5.5
+    ],
+    "bounds_size_metres": [
+      10.5742530822754,
+      6.07608318328857,
+      11.6440000534058
+    ],
+    "material_names": [
+      "TH_plaster",
+      "TH_stone",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_charcoal",
+      "TH_brass",
+      "TH_brick",
+      "TH_red",
+      "TH_bamboo",
+      "TH_celadon",
+      "TH_water",
+      "TH_wood_light",
+      "TH_porcelain",
+      "TH_steel",
+      "TH_paper",
+      "TH_cloth",
+      "TH_ink",
+      "TH_tea",
+      "TH_leaf",
+      "TH_tile"
+    ],
+    "mesh_instances": 274,
+    "missing_material_surfaces": 0,
+    "path": "res://imports/Chinese_Teahouse_Example.glb",
+    "root_name": "02_Teahouse_Example",
+    "triangles": 169762
+  },
+  "screenshot": "E:/3D/Chinese_Teahouse/previews/07_godot_runtime.png",
+  "screenshot_save_error": 0,
+  "screenshot_size": [
+    1600,
+    1200
+  ],
+  "source_scene_sha256": "25B313456CA9F67CDE808545F7B87F42FB38AA6D80C81824CEAFB88DFE219AFD",
+  "started_utc": "2026-09-18T11:11:50",
+  "test": "Independent Godot GL Compatibility import and graphical runtime",
+  "host_startup_diagnostics": [
+    "ERROR: Failed to read the root certificate store."
+  ],
+  "validation_scope": "Actual Windows GL Compatibility load, render, materials, bounds and ten samples; no gameplay, collision or navigation certification."
+}

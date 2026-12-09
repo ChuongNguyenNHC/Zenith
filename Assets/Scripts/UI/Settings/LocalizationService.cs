@@ -75,7 +75,7 @@ public static class LocalizationService
         ["Item2"] = ("Vật phẩm 2 (Trà định thần)", "Item 2 (Focus Tea)"),
         ["Item3"] = ("Vật phẩm 3 (Thiết bố sam)", "Item 3 (Iron Tonic)"),
         ["Item4"] = ("Vật phẩm 4 (Phi tiêu)", "Item 4 (Kunai)"),
-        ["Jump"] = ("Né đòn", "Step-Dodge"),
+        ["Jump"] = ("Nhảy", "Jump"),
         ["Next"] = ("Kế tiếp", "Next"),
         ["Previous"] = ("Trước đó", "Previous"),
         ["Crouch"] = ("Né đòn (Phụ)", "Dodge (Alt)"),

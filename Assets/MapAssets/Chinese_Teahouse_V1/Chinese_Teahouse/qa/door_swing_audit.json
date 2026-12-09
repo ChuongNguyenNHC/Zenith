@@ -1,0 +1,204 @@
+{
+  "test": "Source-generated A04 door leaves versus A03 frame and A20 threshold",
+  "generated_at_local": "2026-09-18T19:11:41.897868+08:00",
+  "blender_version": "5.2.1 LTS",
+  "source_files": [
+    {
+      "path": "scripts/architecture.py",
+      "sha256": "235e5535217f89f9ab01b858fa720c2b9dd55d142273fc220125d326ec60de09"
+    },
+    {
+      "path": "scripts/shared.py",
+      "sha256": "4db9c6f00fa265f86461e0df9a7be6a744b1d3ed3269b043d6d16d3af70bf83e"
+    },
+    {
+      "path": "scripts/qa/validate_door_swing.py",
+      "sha256": "ba7dcd430c796b760363af8be99ef10072a6aed3cac3810baaa6166f2869cc63"
+    }
+  ],
+  "source_generated": true,
+  "exported_glb_validation": false,
+  "editable_delivery_blend_modified": false,
+  "method": "BVHTree overlap of actual transformed vertices and triangulated polygon surfaces; epsilon=0 metres",
+  "angles_degrees": [
+    0,
+    10,
+    20,
+    30,
+    40,
+    45,
+    50,
+    60,
+    68,
+    70,
+    80,
+    90
+  ],
+  "rotation_convention": "Left hinge +angle, right hinge -angle; hinges retained from source asset",
+  "example_scene_positions_m": {
+    "A03_frame": [
+      0,
+      -5,
+      0.12
+    ],
+    "A04_door": [
+      0,
+      -5,
+      0.12
+    ],
+    "A20_threshold": [
+      0,
+      -5.21,
+      0.12
+    ]
+  },
+  "test_coordinate_translation_m": [
+    0,
+    5,
+    -0.12
+  ],
+  "excluded_objects": [
+    "Door hinge pin",
+    "Door hinge pin.001",
+    "Door hinge pin.002",
+    "Door hinge pin.003",
+    "Door hinge pin.004",
+    "Door hinge pin.005"
+  ],
+  "exclusion_reason": "Six hinge attachment pins intentionally engage both frame and door leaf as mounting hardware. No wooden part, panel, lattice bar, handle plate, handle support pin, or pull ring is excluded.",
+  "moving_mesh_count": 34,
+  "fixed_mesh_count": 16,
+  "limitations": "Checks discrete listed poses and triangle-surface intersections. This is not a continuous swept-volume collision proof and does not independently detect a mesh completely enclosed within another solid. Full exported-scene review and engine import are separate checks.",
+  "poses": [
+    {
+      "angle_degrees": 0,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 10,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 20,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 30,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 40,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 45,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 50,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 60,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 68,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 70,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 80,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    },
+    {
+      "angle_degrees": 90,
+      "tested_object_pairs": 544,
+      "colliding_object_pairs": 0,
+      "collisions": [],
+      "pass": true
+    }
+  ],
+  "related_source_geometry": [
+    {
+      "asset_id": "A01",
+      "triangles": 264,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "asset_id": "A02",
+      "triangles": 1100,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "asset_id": "A03",
+      "triangles": 528,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "asset_id": "A04",
+      "triangles": 1864,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "asset_id": "A06",
+      "triangles": 308,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "asset_id": "A08",
+      "triangles": 140,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    },
+    {
+      "asset_id": "A13",
+      "triangles": 1628,
+      "degenerate_faces": 0,
+      "nonmanifold_edges": 0
+    }
+  ],
+  "pass": true,
+  "elapsed_seconds": 5.322
+}
