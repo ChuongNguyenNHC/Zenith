@@ -1,0 +1,1322 @@
+{
+  "axes": "metres; Blender Z up; GLB +Y up",
+  "assets": [
+    {
+      "name": "Wall",
+      "zh": "灰泥墙段",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 252,
+      "materials": [
+        "QI_cream",
+        "QI_timber",
+        "QI_walnut"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.244,
+        3.32
+      ],
+      "placed": 20,
+      "classification": "original",
+      "glb": "Exports/GLB/Wall.glb",
+      "fbx": "Exports/FBX/Wall.fbx",
+      "obj": "Exports/OBJ/Wall.obj"
+    },
+    {
+      "name": "WindowBay",
+      "zh": "格窗墙洞",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 528,
+      "materials": [
+        "QI_cream",
+        "QI_walnut",
+        "QI_oak",
+        "QI_ash",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.29,
+        3.32
+      ],
+      "placed": 24,
+      "classification": "original",
+      "glb": "Exports/GLB/WindowBay.glb",
+      "fbx": "Exports/FBX/WindowBay.fbx",
+      "obj": "Exports/OBJ/WindowBay.obj"
+    },
+    {
+      "name": "StreetPortal",
+      "zh": "门脸",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 516,
+      "materials": [
+        "QI_cream",
+        "QI_timber",
+        "QI_ash",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.34,
+        3.32
+      ],
+      "placed": 3,
+      "classification": "original",
+      "glb": "Exports/GLB/StreetPortal.glb",
+      "fbx": "Exports/FBX/StreetPortal.fbx",
+      "obj": "Exports/OBJ/StreetPortal.obj"
+    },
+    {
+      "name": "RoomPortal",
+      "zh": "客房门洞",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 576,
+      "materials": [
+        "QI_cream",
+        "QI_timber",
+        "QI_ash",
+        "QI_honey",
+        "QI_oak"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.34,
+        3.32
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/RoomPortal.glb",
+      "fbx": "Exports/FBX/RoomPortal.fbx",
+      "obj": "Exports/OBJ/RoomPortal.obj"
+    },
+    {
+      "name": "ServiceHatch",
+      "zh": "传菜口",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 528,
+      "materials": [
+        "QI_cream",
+        "QI_walnut",
+        "QI_oak",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.54,
+        3.32
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/ServiceHatch.glb",
+      "fbx": "Exports/FBX/ServiceHatch.fbx",
+      "obj": "Exports/OBJ/ServiceHatch.obj"
+    },
+    {
+      "name": "StonePaving",
+      "zh": "错缝青石地坪",
+      "source": "Original",
+      "pivot": "top centre",
+      "triangles": 1032,
+      "materials": [
+        "QI_ash",
+        "QI_paver",
+        "QI_sand"
+      ],
+      "dimensions_m": [
+        3.0,
+        2.5,
+        0.112
+      ],
+      "placed": 24,
+      "classification": "original",
+      "glb": "Exports/GLB/StonePaving.glb",
+      "fbx": "Exports/FBX/StonePaving.fbx",
+      "obj": "Exports/OBJ/StonePaving.obj"
+    },
+    {
+      "name": "PlankFloor",
+      "zh": "木楼板",
+      "source": "Original",
+      "pivot": "top centre",
+      "triangles": 840,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        3.0,
+        2.5,
+        0.325
+      ],
+      "placed": 8,
+      "classification": "original",
+      "glb": "Exports/GLB/PlankFloor.glb",
+      "fbx": "Exports/FBX/PlankFloor.fbx",
+      "obj": "Exports/OBJ/PlankFloor.obj"
+    },
+    {
+      "name": "TimberPost",
+      "zh": "柱础木柱",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 300,
+      "materials": [
+        "QI_ash",
+        "QI_paver",
+        "QI_timber",
+        "QI_oak",
+        "QI_walnut"
+      ],
+      "dimensions_m": [
+        0.38,
+        0.38,
+        3.32
+      ],
+      "placed": 17,
+      "classification": "original",
+      "glb": "Exports/GLB/TimberPost.glb",
+      "fbx": "Exports/FBX/TimberPost.fbx",
+      "obj": "Exports/OBJ/TimberPost.obj"
+    },
+    {
+      "name": "Lintel",
+      "zh": "榫头横梁",
+      "source": "Original",
+      "pivot": "beam underside centre",
+      "triangles": 180,
+      "materials": [
+        "QI_timber",
+        "QI_oak"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.21,
+        0.2
+      ],
+      "placed": 11,
+      "classification": "original",
+      "glb": "Exports/GLB/Lintel.glb",
+      "fbx": "Exports/FBX/Lintel.fbx",
+      "obj": "Exports/OBJ/Lintel.obj"
+    },
+    {
+      "name": "CarvedBracket",
+      "zh": "挑檐雀替",
+      "source": "Original",
+      "pivot": "upper beam attachment",
+      "triangles": 360,
+      "materials": [
+        "QI_walnut",
+        "QI_honey",
+        "QI_oak"
+      ],
+      "dimensions_m": [
+        1.0211,
+        0.17,
+        0.4733
+      ],
+      "placed": 5,
+      "classification": "original",
+      "glb": "Exports/GLB/CarvedBracket.glb",
+      "fbx": "Exports/FBX/CarvedBracket.fbx",
+      "obj": "Exports/OBJ/CarvedBracket.obj"
+    },
+    {
+      "name": "StairFlight",
+      "zh": "十级木梯",
+      "source": "Original",
+      "pivot": "first riser centre at floor",
+      "triangles": 1264,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        3.0,
+        1.4,
+        2.685
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/StairFlight.glb",
+      "fbx": "Exports/FBX/StairFlight.fbx",
+      "obj": "Exports/OBJ/StairFlight.obj"
+    },
+    {
+      "name": "Landing",
+      "zh": "折返木平台",
+      "source": "Original",
+      "pivot": "deck top centre",
+      "triangles": 480,
+      "materials": [
+        "QI_oak",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        1.5,
+        2.96,
+        0.27
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/Landing.glb",
+      "fbx": "Exports/FBX/Landing.fbx",
+      "obj": "Exports/OBJ/Landing.obj"
+    },
+    {
+      "name": "LandingGuard",
+      "zh": "折返平台连续护栏",
+      "source": "Original",
+      "pivot": "deck top centre",
+      "triangles": 1200,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        1.475,
+        2.846,
+        1.025
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/LandingGuard.glb",
+      "fbx": "Exports/FBX/LandingGuard.fbx",
+      "obj": "Exports/OBJ/LandingGuard.obj"
+    },
+    {
+      "name": "Balustrade",
+      "zh": "回廊栏杆",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 660,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        2.0,
+        0.12,
+        1.025
+      ],
+      "placed": 4,
+      "classification": "original",
+      "glb": "Exports/GLB/Balustrade.glb",
+      "fbx": "Exports/FBX/Balustrade.fbx",
+      "obj": "Exports/OBJ/Balustrade.obj"
+    },
+    {
+      "name": "GalleryReturn",
+      "zh": "梯口扶手转角",
+      "source": "Original",
+      "pivot": "upper flight meeting plane",
+      "triangles": 60,
+      "materials": [
+        "QI_oak"
+      ],
+      "dimensions_m": [
+        0.118,
+        0.096,
+        0.088
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/GalleryReturn.glb",
+      "fbx": "Exports/FBX/GalleryReturn.fbx",
+      "obj": "Exports/OBJ/GalleryReturn.obj"
+    },
+    {
+      "name": "Porch",
+      "zh": "石座檐廊",
+      "source": "Original",
+      "pivot": "top centre",
+      "triangles": 540,
+      "materials": [
+        "QI_ash",
+        "QI_paver"
+      ],
+      "dimensions_m": [
+        3.0,
+        1.6,
+        0.222
+      ],
+      "placed": 4,
+      "classification": "original",
+      "glb": "Exports/GLB/Porch.glb",
+      "fbx": "Exports/FBX/Porch.fbx",
+      "obj": "Exports/OBJ/Porch.obj"
+    },
+    {
+      "name": "TileSlope",
+      "zh": "灰瓦木椽坡顶",
+      "source": "Original",
+      "pivot": "eave centre; rises toward +Y",
+      "triangles": 7096,
+      "materials": [
+        "QI_shadow",
+        "QI_deck_brown",
+        "QI_deck_warm",
+        "QI_deck_umber",
+        "QI_walnut",
+        "QI_timber",
+        "QI_slate",
+        "QI_tile_mid",
+        "QI_tile_sun"
+      ],
+      "dimensions_m": [
+        3.0,
+        5.5975,
+        2.4779
+      ],
+      "placed": 12,
+      "classification": "original",
+      "glb": "Exports/GLB/TileSlope.glb",
+      "fbx": "Exports/FBX/TileSlope.fbx",
+      "obj": "Exports/OBJ/TileSlope.obj"
+    },
+    {
+      "name": "Ridge",
+      "zh": "筒瓦正脊",
+      "source": "Original",
+      "pivot": "ridge axis centre",
+      "triangles": 276,
+      "materials": [
+        "QI_slatelight",
+        "QI_tile_mid"
+      ],
+      "dimensions_m": [
+        3.0,
+        0.294,
+        0.147
+      ],
+      "placed": 4,
+      "classification": "original",
+      "glb": "Exports/GLB/Ridge.glb",
+      "fbx": "Exports/FBX/Ridge.fbx",
+      "obj": "Exports/OBJ/Ridge.obj"
+    },
+    {
+      "name": "Gable",
+      "zh": "山墙与脊梁",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 588,
+      "materials": [
+        "QI_cream",
+        "QI_walnut",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        10.0,
+        0.21,
+        2.1364
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/Gable.glb",
+      "fbx": "Exports/FBX/Gable.fbx",
+      "obj": "Exports/OBJ/Gable.obj"
+    },
+    {
+      "name": "CourtyardGate",
+      "zh": "院门架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 360,
+      "materials": [
+        "QI_walnut",
+        "QI_ash",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        2.7,
+        0.35,
+        2.62
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/CourtyardGate.glb",
+      "fbx": "Exports/FBX/CourtyardGate.fbx",
+      "obj": "Exports/OBJ/CourtyardGate.obj"
+    },
+    {
+      "name": "GuestLeaf",
+      "zh": "客房门扇",
+      "source": "Chinese_Doors_Windows_Screens/Exports/LOD1/D01.glb",
+      "pivot": "vertical hinge along left edge",
+      "triangles": 756,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_brass",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        0.955,
+        0.1655,
+        2.145
+      ],
+      "placed": 2,
+      "classification": "adapted",
+      "glb": "Exports/GLB/GuestLeaf.glb",
+      "fbx": "Exports/FBX/GuestLeaf.fbx",
+      "obj": "Exports/OBJ/GuestLeaf.obj",
+      "source_triangles": 876,
+      "adaptation": "aligned, shared palette, merged meshes; welded and planar-dissolved; moving leaf extracted, hinge origin"
+    },
+    {
+      "name": "Lattice",
+      "zh": "格窗",
+      "source": "Chinese_Doors_Windows_Screens/Exports/LOD1/W01.glb",
+      "pivot": "base centre",
+      "triangles": 324,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        1.2,
+        0.151,
+        1.2
+      ],
+      "placed": 24,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Lattice.glb",
+      "fbx": "Exports/FBX/Lattice.fbx",
+      "obj": "Exports/OBJ/Lattice.obj",
+      "source_triangles": 336,
+      "adaptation": "aligned, shared palette, merged meshes; welded and planar-dissolved"
+    },
+    {
+      "name": "Screen",
+      "zh": "折屏",
+      "source": "Chinese_Doors_Windows_Screens/Exports/LOD1/S03.glb",
+      "pivot": "base centre",
+      "triangles": 4680,
+      "materials": [
+        "QI_timber",
+        "QI_brass",
+        "QI_walnut",
+        "QI_oak"
+      ],
+      "dimensions_m": [
+        2.3937,
+        0.2378,
+        1.8
+      ],
+      "placed": 1,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Screen.glb",
+      "fbx": "Exports/FBX/Screen.fbx",
+      "obj": "Exports/OBJ/Screen.obj",
+      "source_triangles": 4680,
+      "adaptation": "aligned, shared palette, merged meshes; welded and planar-dissolved"
+    },
+    {
+      "name": "InnPlaque",
+      "zh": "客栈匾",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 1032,
+      "materials": [
+        "QI_timber",
+        "QI_glaze",
+        "QI_brass",
+        "QI_walnut",
+        "QI_rice"
+      ],
+      "dimensions_m": [
+        1.65,
+        0.307,
+        0.7
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/InnPlaque.glb",
+      "fbx": "Exports/FBX/InnPlaque.fbx",
+      "obj": "Exports/OBJ/InnPlaque.obj"
+    },
+    {
+      "name": "TavernBanner",
+      "zh": "渡口酒旗",
+      "source": "Original",
+      "pivot": "foot of pole",
+      "triangles": 1008,
+      "materials": [
+        "QI_well_basalt",
+        "QI_timber",
+        "QI_oak",
+        "QI_walnut",
+        "QI_red",
+        "QI_indigo",
+        "QI_linen",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        1.07,
+        0.36,
+        3.315
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/TavernBanner.glb",
+      "fbx": "Exports/FBX/TavernBanner.fbx",
+      "obj": "Exports/OBJ/TavernBanner.obj"
+    },
+    {
+      "name": "KeyCounter",
+      "zh": "挂钥账台",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 708,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey",
+        "QI_brass",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        2.77,
+        0.81,
+        1.0175
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/KeyCounter.glb",
+      "fbx": "Exports/FBX/KeyCounter.fbx",
+      "obj": "Exports/OBJ/KeyCounter.obj"
+    },
+    {
+      "name": "KeyRack",
+      "zh": "钥牌架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 948,
+      "materials": [
+        "QI_timber",
+        "QI_oak",
+        "QI_brass",
+        "QI_linen",
+        "QI_red",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        1.53,
+        0.2505,
+        0.753
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/KeyRack.glb",
+      "fbx": "Exports/FBX/KeyRack.fbx",
+      "obj": "Exports/OBJ/KeyRack.obj"
+    },
+    {
+      "name": "Ledger",
+      "zh": "线装账簿",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 300,
+      "materials": [
+        "QI_linen",
+        "QI_indigo",
+        "QI_cream"
+      ],
+      "dimensions_m": [
+        0.32,
+        0.23,
+        0.117
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/Ledger.glb",
+      "fbx": "Exports/FBX/Ledger.fbx",
+      "obj": "Exports/OBJ/Ledger.obj"
+    },
+    {
+      "name": "WineUrn",
+      "zh": "封泥酒瓮",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 424,
+      "materials": [
+        "QI_glaze",
+        "QI_red",
+        "QI_honey",
+        "QI_terra"
+      ],
+      "dimensions_m": [
+        0.7,
+        0.7035,
+        0.77
+      ],
+      "placed": 14,
+      "classification": "original",
+      "glb": "Exports/GLB/WineUrn.glb",
+      "fbx": "Exports/FBX/WineUrn.fbx",
+      "obj": "Exports/OBJ/WineUrn.obj"
+    },
+    {
+      "name": "DiningTable",
+      "zh": "拼板饭桌",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 960,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_timber",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        2.04,
+        0.957,
+        0.86
+      ],
+      "placed": 3,
+      "classification": "original",
+      "glb": "Exports/GLB/DiningTable.glb",
+      "fbx": "Exports/FBX/DiningTable.fbx",
+      "obj": "Exports/OBJ/DiningTable.obj"
+    },
+    {
+      "name": "LongBench",
+      "zh": "条凳",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 600,
+      "materials": [
+        "QI_walnut",
+        "QI_oak"
+      ],
+      "dimensions_m": [
+        1.72,
+        0.33,
+        0.4865
+      ],
+      "placed": 7,
+      "classification": "original",
+      "glb": "Exports/GLB/LongBench.glb",
+      "fbx": "Exports/FBX/LongBench.fbx",
+      "obj": "Exports/OBJ/LongBench.obj"
+    },
+    {
+      "name": "MealTray",
+      "zh": "饭菜托盘",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 452,
+      "materials": [
+        "QI_walnut",
+        "QI_jade",
+        "QI_rice",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        0.58,
+        0.34,
+        0.123
+      ],
+      "placed": 3,
+      "classification": "original",
+      "glb": "Exports/GLB/MealTray.glb",
+      "fbx": "Exports/FBX/MealTray.fbx",
+      "obj": "Exports/OBJ/MealTray.obj"
+    },
+    {
+      "name": "OilLamp",
+      "zh": "豆形油灯",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 236,
+      "materials": [
+        "QI_brass",
+        "QI_rice"
+      ],
+      "dimensions_m": [
+        0.214,
+        0.2086,
+        0.317
+      ],
+      "placed": 3,
+      "classification": "original",
+      "glb": "Exports/GLB/OilLamp.glb",
+      "fbx": "Exports/FBX/OilLamp.fbx",
+      "obj": "Exports/OBJ/OilLamp.obj"
+    },
+    {
+      "name": "CanopyBed",
+      "zh": "架子客床",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 2280,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_blue",
+        "QI_indigo",
+        "QI_linen",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        1.46,
+        2.1,
+        1.985
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/CanopyBed.glb",
+      "fbx": "Exports/FBX/CanopyBed.fbx",
+      "obj": "Exports/OBJ/CanopyBed.obj"
+    },
+    {
+      "name": "Quilt",
+      "zh": "靛蓝铺盖",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 1500,
+      "materials": [
+        "QI_linen",
+        "QI_indigo",
+        "QI_blue",
+        "QI_cream"
+      ],
+      "dimensions_m": [
+        1.25,
+        1.85,
+        0.295
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/Quilt.glb",
+      "fbx": "Exports/FBX/Quilt.fbx",
+      "obj": "Exports/OBJ/Quilt.obj"
+    },
+    {
+      "name": "DormBed",
+      "zh": "通铺床台",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 3540,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_linen",
+        "QI_indigo",
+        "QI_blue",
+        "QI_cream"
+      ],
+      "dimensions_m": [
+        2.12,
+        2.09,
+        0.715
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/DormBed.glb",
+      "fbx": "Exports/FBX/DormBed.fbx",
+      "obj": "Exports/OBJ/DormBed.obj"
+    },
+    {
+      "name": "TravelChest",
+      "zh": "铜包角旅行箱",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 420,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_brass"
+      ],
+      "dimensions_m": [
+        0.78,
+        0.5075,
+        0.512
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/TravelChest.glb",
+      "fbx": "Exports/FBX/TravelChest.fbx",
+      "obj": "Exports/OBJ/TravelChest.obj"
+    },
+    {
+      "name": "Rack",
+      "zh": "行李衣架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 480,
+      "materials": [
+        "QI_oak",
+        "QI_walnut",
+        "QI_blue",
+        "QI_linen"
+      ],
+      "dimensions_m": [
+        1.44,
+        0.54,
+        1.6525
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/Rack.glb",
+      "fbx": "Exports/FBX/Rack.fbx",
+      "obj": "Exports/OBJ/Rack.obj"
+    },
+    {
+      "name": "Bundle",
+      "zh": "布包袱",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 206,
+      "materials": [
+        "QI_indigo",
+        "QI_blue"
+      ],
+      "dimensions_m": [
+        0.5431,
+        0.5515,
+        0.4183
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/Bundle.glb",
+      "fbx": "Exports/FBX/Bundle.fbx",
+      "obj": "Exports/OBJ/Bundle.obj"
+    },
+    {
+      "name": "Washstand",
+      "zh": "脸盆架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 724,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_jade",
+        "QI_linen"
+      ],
+      "dimensions_m": [
+        0.67,
+        0.55,
+        0.863
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/Washstand.glb",
+      "fbx": "Exports/FBX/Washstand.fbx",
+      "obj": "Exports/OBJ/Washstand.obj"
+    },
+    {
+      "name": "Hearth",
+      "zh": "砖砌灶台",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 2024,
+      "materials": [
+        "QI_ash",
+        "QI_coal",
+        "QI_paver",
+        "QI_walnut",
+        "QI_timber",
+        "QI_cream"
+      ],
+      "dimensions_m": [
+        1.73,
+        0.9822,
+        1.275
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/Hearth.glb",
+      "fbx": "Exports/FBX/Hearth.fbx",
+      "obj": "Exports/OBJ/Hearth.obj"
+    },
+    {
+      "name": "PrepShelf",
+      "zh": "备菜架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 1104,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_jade",
+        "QI_linen"
+      ],
+      "dimensions_m": [
+        1.68,
+        0.639,
+        1.64
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/PrepShelf.glb",
+      "fbx": "Exports/FBX/PrepShelf.fbx",
+      "obj": "Exports/OBJ/PrepShelf.obj"
+    },
+    {
+      "name": "StoneWell",
+      "zh": "汲水井",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 1256,
+      "materials": [
+        "QI_well_basalt",
+        "QI_well_wet",
+        "QI_well_blue",
+        "QI_well_lichen",
+        "QI_well_coping",
+        "QI_water",
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey",
+        "QI_linen"
+      ],
+      "dimensions_m": [
+        1.85,
+        1.44,
+        1.945
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/StoneWell.glb",
+      "fbx": "Exports/FBX/StoneWell.fbx",
+      "obj": "Exports/OBJ/StoneWell.obj"
+    },
+    {
+      "name": "Woodpile",
+      "zh": "柴垛",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 720,
+      "materials": [
+        "QI_oak",
+        "QI_walnut"
+      ],
+      "dimensions_m": [
+        0.811,
+        0.8181,
+        0.456
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/Woodpile.glb",
+      "fbx": "Exports/FBX/Woodpile.fbx",
+      "obj": "Exports/OBJ/Woodpile.obj"
+    },
+    {
+      "name": "Lantern",
+      "zh": "陶红灯笼",
+      "source": "Chinese_Teahouse/exports/glb/E05_Round_Lantern.glb",
+      "pivot": "base centre",
+      "triangles": 1172,
+      "materials": [
+        "QI_red",
+        "QI_brass",
+        "QI_timber"
+      ],
+      "dimensions_m": [
+        0.4817,
+        0.4817,
+        0.7251
+      ],
+      "placed": 8,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Lantern.glb",
+      "fbx": "Exports/FBX/Lantern.fbx",
+      "obj": "Exports/OBJ/Lantern.obj",
+      "source_triangles": 1172,
+      "adaptation": "aligned, shared palette, merged meshes"
+    },
+    {
+      "name": "Teapot",
+      "zh": "青瓷茶壶",
+      "source": "Chinese_Teahouse/exports/glb/C01_Teapot.glb",
+      "pivot": "base centre",
+      "triangles": 1308,
+      "materials": [
+        "QI_jade"
+      ],
+      "dimensions_m": [
+        0.3403,
+        0.184,
+        0.207
+      ],
+      "placed": 3,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Teapot.glb",
+      "fbx": "Exports/FBX/Teapot.fbx",
+      "obj": "Exports/OBJ/Teapot.obj",
+      "source_triangles": 1308,
+      "adaptation": "aligned, shared palette, merged meshes"
+    },
+    {
+      "name": "Abacus",
+      "zh": "算盘",
+      "source": "Chinese_Teahouse/exports/glb/E11_Abacus.glb",
+      "pivot": "base centre",
+      "triangles": 1480,
+      "materials": [
+        "QI_timber",
+        "QI_walnut",
+        "QI_honey",
+        "QI_brass"
+      ],
+      "dimensions_m": [
+        0.436,
+        0.241,
+        0.052
+      ],
+      "placed": 1,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Abacus.glb",
+      "fbx": "Exports/FBX/Abacus.fbx",
+      "obj": "Exports/OBJ/Abacus.obj",
+      "source_triangles": 1480,
+      "adaptation": "aligned, shared palette, merged meshes"
+    },
+    {
+      "name": "Bucket",
+      "zh": "木桶",
+      "source": "Chinese_Teahouse/exports/glb/D05_Wooden_Bucket.glb",
+      "pivot": "base centre",
+      "triangles": 620,
+      "materials": [
+        "QI_walnut",
+        "QI_honey",
+        "QI_coal"
+      ],
+      "dimensions_m": [
+        0.3979,
+        0.324,
+        0.511
+      ],
+      "placed": 4,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Bucket.glb",
+      "fbx": "Exports/FBX/Bucket.fbx",
+      "obj": "Exports/OBJ/Bucket.obj",
+      "source_triangles": 620,
+      "adaptation": "aligned, shared palette, merged meshes"
+    },
+    {
+      "name": "Bamboo",
+      "zh": "盆竹",
+      "source": "Chinese_Teahouse/exports/glb/E17_Bamboo_Cluster.glb",
+      "pivot": "base centre",
+      "triangles": 1714,
+      "materials": [
+        "QI_honey",
+        "QI_leaf",
+        "QI_glaze"
+      ],
+      "dimensions_m": [
+        1.4489,
+        1.0959,
+        2.2342
+      ],
+      "placed": 4,
+      "classification": "adapted",
+      "glb": "Exports/GLB/Bamboo.glb",
+      "fbx": "Exports/FBX/Bamboo.fbx",
+      "obj": "Exports/OBJ/Bamboo.obj",
+      "source_triangles": 1714,
+      "adaptation": "aligned, shared palette, merged meshes"
+    },
+    {
+      "name": "HeronTag",
+      "zh": "鹭字房牌",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 512,
+      "materials": [
+        "QI_tag_face",
+        "QI_carved_floor",
+        "QI_carved_wall"
+      ],
+      "dimensions_m": [
+        0.32,
+        0.055,
+        0.36
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/HeronTag.glb",
+      "fbx": "Exports/FBX/HeronTag.fbx",
+      "obj": "Exports/OBJ/HeronTag.obj"
+    },
+    {
+      "name": "ReedTag",
+      "zh": "苇字房牌",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 280,
+      "materials": [
+        "QI_tag_face",
+        "QI_carved_floor",
+        "QI_carved_wall"
+      ],
+      "dimensions_m": [
+        0.32,
+        0.055,
+        0.36
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/ReedTag.glb",
+      "fbx": "Exports/FBX/ReedTag.fbx",
+      "obj": "Exports/OBJ/ReedTag.obj"
+    },
+    {
+      "name": "WineShelf",
+      "zh": "靠墙酒架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 420,
+      "materials": [
+        "QI_walnut",
+        "QI_oak",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        1.89,
+        0.4,
+        1.82
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/WineShelf.glb",
+      "fbx": "Exports/FBX/WineShelf.fbx",
+      "obj": "Exports/OBJ/WineShelf.obj"
+    },
+    {
+      "name": "ReedScroll",
+      "zh": "苇岸小景挂轴",
+      "source": "Original",
+      "pivot": "base of hanging scroll",
+      "triangles": 612,
+      "materials": [
+        "QI_linen",
+        "QI_timber",
+        "QI_glaze",
+        "QI_red"
+      ],
+      "dimensions_m": [
+        0.61,
+        0.052,
+        0.99
+      ],
+      "placed": 3,
+      "classification": "original",
+      "glb": "Exports/GLB/ReedScroll.glb",
+      "fbx": "Exports/FBX/ReedScroll.fbx",
+      "obj": "Exports/OBJ/ReedScroll.obj"
+    },
+    {
+      "name": "IndigoValance",
+      "zh": "靛青檐帘",
+      "source": "Original",
+      "pivot": "curtain rod centre",
+      "triangles": 741,
+      "materials": [
+        "QI_indigo",
+        "QI_linen",
+        "QI_oak",
+        "QI_brass"
+      ],
+      "dimensions_m": [
+        2.18,
+        0.356,
+        0.496
+      ],
+      "placed": 3,
+      "classification": "original",
+      "glb": "Exports/GLB/IndigoValance.glb",
+      "fbx": "Exports/FBX/IndigoValance.fbx",
+      "obj": "Exports/OBJ/IndigoValance.obj"
+    },
+    {
+      "name": "LanternArm",
+      "zh": "灯笼挑杆",
+      "source": "Original",
+      "pivot": "wall attachment",
+      "triangles": 120,
+      "materials": [
+        "QI_walnut",
+        "QI_honey"
+      ],
+      "dimensions_m": [
+        0.4255,
+        0.045,
+        0.1911
+      ],
+      "placed": 8,
+      "classification": "original",
+      "glb": "Exports/GLB/LanternArm.glb",
+      "fbx": "Exports/FBX/LanternArm.fbx",
+      "obj": "Exports/OBJ/LanternArm.obj"
+    },
+    {
+      "name": "KitchenRail",
+      "zh": "灶间吊架",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 1080,
+      "materials": [
+        "QI_oak",
+        "QI_brass",
+        "QI_honey",
+        "QI_walnut",
+        "QI_terra"
+      ],
+      "dimensions_m": [
+        1.32,
+        0.151,
+        0.411
+      ],
+      "placed": 1,
+      "classification": "original",
+      "glb": "Exports/GLB/KitchenRail.glb",
+      "fbx": "Exports/FBX/KitchenRail.fbx",
+      "obj": "Exports/OBJ/KitchenRail.obj"
+    },
+    {
+      "name": "Basket",
+      "zh": "竹编菜篮",
+      "source": "Original",
+      "pivot": "base centre",
+      "triangles": 696,
+      "materials": [
+        "QI_honey",
+        "QI_terra",
+        "QI_leaf"
+      ],
+      "dimensions_m": [
+        0.46,
+        0.46,
+        0.262
+      ],
+      "placed": 2,
+      "classification": "original",
+      "glb": "Exports/GLB/Basket.glb",
+      "fbx": "Exports/FBX/Basket.fbx",
+      "obj": "Exports/OBJ/Basket.obj"
+    }
+  ],
+  "scene_instances": 264,
+  "scene_triangles": 240317,
+  "unique_triangles": 55073
+}

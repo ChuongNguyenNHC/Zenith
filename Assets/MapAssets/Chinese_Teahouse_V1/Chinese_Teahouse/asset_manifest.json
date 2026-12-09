@@ -1,0 +1,2463 @@
+[
+  {
+    "id": "A01",
+    "name_en": "Solid Wall",
+    "name_zh": "实墙",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A01_Solid_Wall",
+    "dimensions_m": [
+      2.0,
+      0.245,
+      3.0
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.135,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.11,
+      3.0
+    ],
+    "triangles": 264,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_plaster",
+      "TH_stone",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A02",
+    "name_en": "Lattice Window Wall",
+    "name_zh": "格窗墙",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A02_Lattice_Window_Wall",
+    "dimensions_m": [
+      2.0,
+      0.31,
+      3.0
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.2,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.11,
+      3.0
+    ],
+    "triangles": 1100,
+    "material_count": 5,
+    "materials": [
+      "TH_darkwood",
+      "TH_plaster",
+      "TH_stone",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A03",
+    "name_en": "Entrance Door Frame",
+    "name_zh": "入口门框",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A03_Entrance_Door_Frame",
+    "dimensions_m": [
+      2.0,
+      0.28,
+      3.0
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.14,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.14,
+      3.0
+    ],
+    "triangles": 528,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_plaster",
+      "TH_stone",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A04",
+    "name_en": "Double Wooden Doors",
+    "name_zh": "双扇木门",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A04_Double_Wooden_Doors",
+    "dimensions_m": [
+      1.66543,
+      0.1675,
+      2.45
+    ],
+    "bounds_min_m": [
+      -0.83272,
+      -0.0865,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.83272,
+      0.081,
+      2.45
+    ],
+    "triangles": 1864,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "Left door hinge; Right door hinge",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A05",
+    "name_en": "Moon Gate Partition",
+    "name_zh": "月洞门隔断",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A05_Moon_Gate_Partition",
+    "dimensions_m": [
+      2.8,
+      0.294,
+      3.0
+    ],
+    "bounds_min_m": [
+      -1.4,
+      -0.147,
+      -0.0
+    ],
+    "bounds_max_m": [
+      1.4,
+      0.147,
+      3.0
+    ],
+    "triangles": 1316,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_plaster",
+      "TH_stone",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A06",
+    "name_en": "Wall Corner Module",
+    "name_zh": "墙角模块",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A06_Wall_Corner_Module",
+    "dimensions_m": [
+      1.05,
+      1.05,
+      3.0
+    ],
+    "bounds_min_m": [
+      -0.55,
+      -0.5,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.5,
+      0.55,
+      3.0
+    ],
+    "triangles": 308,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_plaster",
+      "TH_stone",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A07",
+    "name_en": "Timber Column",
+    "name_zh": "立柱",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A07_Timber_Column",
+    "dimensions_m": [
+      0.29,
+      0.242,
+      3.02
+    ],
+    "bounds_min_m": [
+      -0.145,
+      -0.121,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.145,
+      0.121,
+      3.02
+    ],
+    "triangles": 176,
+    "material_count": 2,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A08",
+    "name_en": "Stone Column Base",
+    "name_zh": "柱础",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A08_Stone_Column_Base",
+    "dimensions_m": [
+      0.36,
+      0.36,
+      0.34
+    ],
+    "bounds_min_m": [
+      -0.18,
+      -0.18,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.18,
+      0.18,
+      0.34
+    ],
+    "triangles": 140,
+    "material_count": 1,
+    "materials": [
+      "TH_stone"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A09",
+    "name_en": "Cross Beam",
+    "name_zh": "横梁",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A09_Cross_Beam",
+    "dimensions_m": [
+      2.0,
+      0.253,
+      0.3
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.1305,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.1225,
+      0.3
+    ],
+    "triangles": 176,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A10",
+    "name_en": "Timber Corbel Bracket",
+    "name_zh": "简化斗拱承托",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A10_Timber_Corbel_Bracket",
+    "dimensions_m": [
+      0.74,
+      0.35,
+      0.46
+    ],
+    "bounds_min_m": [
+      -0.37,
+      -0.175,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.37,
+      0.175,
+      0.46
+    ],
+    "triangles": 264,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A11",
+    "name_en": "Straight Railing",
+    "name_zh": "直栏杆",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A11_Straight_Railing",
+    "dimensions_m": [
+      2.0,
+      0.14,
+      1.125
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.07,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.07,
+      1.125
+    ],
+    "triangles": 528,
+    "material_count": 2,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A12",
+    "name_en": "Corner Railing",
+    "name_zh": "转角栏杆",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A12_Corner_Railing",
+    "dimensions_m": [
+      1.08,
+      1.08,
+      1.125
+    ],
+    "bounds_min_m": [
+      -0.54,
+      -0.54,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.54,
+      0.54,
+      1.125
+    ],
+    "triangles": 616,
+    "material_count": 2,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A13",
+    "name_en": "Brick Floor Module",
+    "name_zh": "砖地板",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A13_Brick_Floor_Module",
+    "dimensions_m": [
+      2.0,
+      2.0,
+      0.12
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -1.0,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      1.0,
+      0.12
+    ],
+    "triangles": 1628,
+    "material_count": 2,
+    "materials": [
+      "TH_brick",
+      "TH_stone"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A14",
+    "name_en": "Wood Floor Module",
+    "name_zh": "木地板",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A14_Wood_Floor_Module",
+    "dimensions_m": [
+      2.0,
+      2.0,
+      0.1225
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -1.0,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      1.0,
+      0.1225
+    ],
+    "triangles": 716,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A15",
+    "name_en": "Ceiling Panel",
+    "name_zh": "顶棚",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A15_Ceiling_Panel",
+    "dimensions_m": [
+      2.0,
+      2.0,
+      0.125
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -1.0,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      1.0,
+      0.125
+    ],
+    "triangles": 396,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A16",
+    "name_en": "Straight Tiled Roof Slope",
+    "name_zh": "直段坡屋顶",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A16_Straight_Tiled_Roof_Slope",
+    "dimensions_m": [
+      2.0,
+      2.632,
+      1.46157
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -2.632,
+      -0.09
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.0,
+      1.37157
+    ],
+    "triangles": 1672,
+    "material_count": 2,
+    "materials": [
+      "TH_darkwood",
+      "TH_tile"
+    ],
+    "movable_parts": "",
+    "origin": "ridge-side module anchor: eave y=-2.6, ridge y=0, ridge z=1.3"
+  },
+  {
+    "id": "A17",
+    "name_en": "Hipped Roof Corner",
+    "name_zh": "屋顶转角",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A17_Hipped_Roof_Corner",
+    "dimensions_m": [
+      2.69278,
+      2.69278,
+      1.52767
+    ],
+    "bounds_min_m": [
+      -0.04457,
+      -0.04457,
+      -0.09
+    ],
+    "bounds_max_m": [
+      2.64821,
+      2.64821,
+      1.43767
+    ],
+    "triangles": 2560,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_stone",
+      "TH_tile"
+    ],
+    "movable_parts": "",
+    "origin": "outside hip corner installation anchor; positive X/Y slope inward"
+  },
+  {
+    "id": "A18",
+    "name_en": "Roof Ridge Cap",
+    "name_zh": "屋脊",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A18_Roof_Ridge_Cap",
+    "dimensions_m": [
+      2.0,
+      0.27,
+      0.2605
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.135,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.135,
+      0.2605
+    ],
+    "triangles": 304,
+    "material_count": 2,
+    "materials": [
+      "TH_stone",
+      "TH_tile"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A19",
+    "name_en": "Entrance Steps",
+    "name_zh": "台阶",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A19_Entrance_Steps",
+    "dimensions_m": [
+      2.02,
+      0.904,
+      0.462
+    ],
+    "bounds_min_m": [
+      -1.01,
+      -0.734,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.01,
+      0.17,
+      0.462
+    ],
+    "triangles": 224,
+    "material_count": 1,
+    "materials": [
+      "TH_stone"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "A20",
+    "name_en": "Door Threshold",
+    "name_zh": "门槛",
+    "category": "Architecture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "A20_Door_Threshold",
+    "dimensions_m": [
+      1.72,
+      0.3,
+      0.194
+    ],
+    "bounds_min_m": [
+      -0.86,
+      -0.15,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.86,
+      0.15,
+      0.194
+    ],
+    "triangles": 176,
+    "material_count": 3,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_stone"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B01",
+    "name_en": "Square Tea Table",
+    "name_zh": "方茶桌",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B01_Square_Tea_Table",
+    "dimensions_m": [
+      1.05,
+      1.05,
+      0.7725
+    ],
+    "bounds_min_m": [
+      -0.525,
+      -0.525,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.525,
+      0.525,
+      0.7725
+    ],
+    "triangles": 888,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B02",
+    "name_en": "Round Tea Table",
+    "name_zh": "圆茶桌",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B02_Round_Tea_Table",
+    "dimensions_m": [
+      1.15,
+      1.15,
+      0.769
+    ],
+    "bounds_min_m": [
+      -0.575,
+      -0.575,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.575,
+      0.575,
+      0.769
+    ],
+    "triangles": 976,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B03",
+    "name_en": "Long Tea Table",
+    "name_zh": "长茶桌",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B03_Long_Tea_Table",
+    "dimensions_m": [
+      1.8,
+      0.75,
+      0.767
+    ],
+    "bounds_min_m": [
+      -0.9,
+      -0.375,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.9,
+      0.375,
+      0.767
+    ],
+    "triangles": 932,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B04",
+    "name_en": "Long Bench",
+    "name_zh": "长凳",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B04_Long_Bench",
+    "dimensions_m": [
+      1.2,
+      0.34,
+      0.43
+    ],
+    "bounds_min_m": [
+      -0.6,
+      -0.17,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.6,
+      0.17,
+      0.43
+    ],
+    "triangles": 440,
+    "material_count": 2,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B05",
+    "name_en": "Round Stool",
+    "name_zh": "圆凳",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B05_Round_Stool",
+    "dimensions_m": [
+      0.43,
+      0.43,
+      0.435
+    ],
+    "bounds_min_m": [
+      -0.215,
+      -0.215,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.215,
+      0.215,
+      0.435
+    ],
+    "triangles": 416,
+    "material_count": 2,
+    "materials": [
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B06",
+    "name_en": "Armchair",
+    "name_zh": "扶手椅",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B06_Armchair",
+    "dimensions_m": [
+      0.57,
+      0.54537,
+      0.9495
+    ],
+    "bounds_min_m": [
+      -0.285,
+      -0.24637,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.285,
+      0.299,
+      0.9495
+    ],
+    "triangles": 768,
+    "material_count": 5,
+    "materials": [
+      "TH_bamboo",
+      "TH_brass",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B07",
+    "name_en": "Straight Service Counter",
+    "name_zh": "直柜台",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B07_Straight_Service_Counter",
+    "dimensions_m": [
+      2.0,
+      0.6895,
+      1.05
+    ],
+    "bounds_min_m": [
+      -1.0,
+      -0.3645,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.0,
+      0.325,
+      1.05
+    ],
+    "triangles": 924,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B08",
+    "name_en": "Corner Service Counter",
+    "name_zh": "转角柜台",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B08_Corner_Service_Counter",
+    "dimensions_m": [
+      1.011,
+      1.0605,
+      1.05
+    ],
+    "bounds_min_m": [
+      -0.511,
+      -0.5305,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.5,
+      0.53,
+      1.05
+    ],
+    "triangles": 572,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B09",
+    "name_en": "Wall Shelf",
+    "name_zh": "壁架",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B09_Wall_Shelf",
+    "dimensions_m": [
+      1.1,
+      0.3125,
+      0.94
+    ],
+    "bounds_min_m": [
+      -0.55,
+      -0.15,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.55,
+      0.1625,
+      0.94
+    ],
+    "triangles": 528,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B10",
+    "name_en": "Tea Display Cabinet",
+    "name_zh": "茶叶展示柜",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B10_Tea_Display_Cabinet",
+    "dimensions_m": [
+      1.31,
+      0.4755,
+      1.9225
+    ],
+    "bounds_min_m": [
+      -0.655,
+      -0.2605,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.655,
+      0.215,
+      1.9225
+    ],
+    "triangles": 688,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "Display_lower_door_hinge (2 hinged lower cabinet doors)",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B11",
+    "name_en": "Low Storage Cabinet",
+    "name_zh": "矮储物柜",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B11_Low_Storage_Cabinet",
+    "dimensions_m": [
+      1.2,
+      0.5465,
+      0.8625
+    ],
+    "bounds_min_m": [
+      -0.6,
+      -0.2915,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.6,
+      0.255,
+      0.8625
+    ],
+    "triangles": 820,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "Storage_door_hinge (2 doors), Storage_drawer_slide (2 drawers; slide toward -Y)",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "B12",
+    "name_en": "Folding Screen",
+    "name_zh": "折屏",
+    "category": "Furniture",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "B12_Folding_Screen",
+    "dimensions_m": [
+      1.56498,
+      0.1539,
+      1.7
+    ],
+    "bounds_min_m": [
+      -0.78249,
+      -0.025,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.78249,
+      0.1289,
+      1.7
+    ],
+    "triangles": 1212,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_paper",
+      "TH_wood"
+    ],
+    "movable_parts": "Screen_leaf_0, Screen_leaf_1, Screen_leaf_2 (poseable leaves)",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C01",
+    "name_en": "Teapot",
+    "name_zh": "茶壶",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C01_Teapot",
+    "dimensions_m": [
+      0.34027,
+      0.184,
+      0.207
+    ],
+    "bounds_min_m": [
+      -0.166,
+      -0.092,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.17427,
+      0.092,
+      0.207
+    ],
+    "triangles": 1308,
+    "material_count": 1,
+    "materials": [
+      "TH_celadon"
+    ],
+    "movable_parts": "Teapot lid lift pivot: vertical lift, lid and knob",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C02",
+    "name_en": "Gaiwan",
+    "name_zh": "盖碗",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C02_Gaiwan",
+    "dimensions_m": [
+      0.13,
+      0.13,
+      0.113
+    ],
+    "bounds_min_m": [
+      -0.065,
+      -0.065,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.065,
+      0.065,
+      0.113
+    ],
+    "triangles": 992,
+    "material_count": 2,
+    "materials": [
+      "TH_celadon",
+      "TH_porcelain"
+    ],
+    "movable_parts": "Gaiwan lid lift pivot: vertical lift",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C03",
+    "name_en": "Fairness_Pitcher",
+    "name_zh": "公道杯",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C03_Fairness_Pitcher",
+    "dimensions_m": [
+      0.17429,
+      0.112,
+      0.12826
+    ],
+    "bounds_min_m": [
+      -0.08996,
+      -0.056,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.08433,
+      0.056,
+      0.12826
+    ],
+    "triangles": 820,
+    "material_count": 2,
+    "materials": [
+      "TH_celadon",
+      "TH_porcelain"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C04",
+    "name_en": "Tea_Strainer",
+    "name_zh": "茶滤",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C04_Tea_Strainer",
+    "dimensions_m": [
+      0.1575,
+      0.082,
+      0.025
+    ],
+    "bounds_min_m": [
+      -0.041,
+      -0.041,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.1165,
+      0.041,
+      0.025
+    ],
+    "triangles": 944,
+    "material_count": 2,
+    "materials": [
+      "TH_bamboo",
+      "TH_brass"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C05",
+    "name_en": "Strainer_Stand",
+    "name_zh": "茶滤架",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C05_Strainer_Stand",
+    "dimensions_m": [
+      0.096,
+      0.096,
+      0.091
+    ],
+    "bounds_min_m": [
+      -0.048,
+      -0.048,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.048,
+      0.048,
+      0.091
+    ],
+    "triangles": 448,
+    "material_count": 2,
+    "materials": [
+      "TH_bamboo",
+      "TH_celadon"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C06",
+    "name_en": "Small_Teacup",
+    "name_zh": "小茶杯",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C06_Small_Teacup",
+    "dimensions_m": [
+      0.082,
+      0.082,
+      0.062
+    ],
+    "bounds_min_m": [
+      -0.041,
+      -0.041,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.041,
+      0.041,
+      0.062
+    ],
+    "triangles": 560,
+    "material_count": 1,
+    "materials": [
+      "TH_celadon"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C07",
+    "name_en": "Tall_Cup",
+    "name_zh": "高杯",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C07_Tall_Cup",
+    "dimensions_m": [
+      0.076,
+      0.076,
+      0.108
+    ],
+    "bounds_min_m": [
+      -0.038,
+      -0.038,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.038,
+      0.038,
+      0.108
+    ],
+    "triangles": 520,
+    "material_count": 2,
+    "materials": [
+      "TH_celadon",
+      "TH_porcelain"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C08",
+    "name_en": "Cup_Saucer",
+    "name_zh": "杯托",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C08_Cup_Saucer",
+    "dimensions_m": [
+      0.122,
+      0.122,
+      0.018
+    ],
+    "bounds_min_m": [
+      -0.061,
+      -0.061,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.061,
+      0.061,
+      0.018
+    ],
+    "triangles": 448,
+    "material_count": 1,
+    "materials": [
+      "TH_celadon"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C09",
+    "name_en": "Tea_Tray",
+    "name_zh": "茶盘",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C09_Tea_Tray",
+    "dimensions_m": [
+      0.409,
+      0.27,
+      0.044
+    ],
+    "bounds_min_m": [
+      -0.2045,
+      -0.135,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.2045,
+      0.135,
+      0.044
+    ],
+    "triangles": 748,
+    "material_count": 3,
+    "materials": [
+      "TH_bamboo",
+      "TH_darkwood",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C10",
+    "name_en": "Tea_Caddy",
+    "name_zh": "茶叶罐",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C10_Tea_Caddy",
+    "dimensions_m": [
+      0.12,
+      0.12225,
+      0.176
+    ],
+    "bounds_min_m": [
+      -0.06,
+      -0.06225,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.06,
+      0.06,
+      0.176
+    ],
+    "triangles": 748,
+    "material_count": 2,
+    "materials": [
+      "TH_brass",
+      "TH_celadon"
+    ],
+    "movable_parts": "Tea caddy lid lift pivot: vertical lift",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C11",
+    "name_en": "Tea_Scoop",
+    "name_zh": "茶则",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C11_Tea_Scoop",
+    "dimensions_m": [
+      0.158,
+      0.05324,
+      0.01988
+    ],
+    "bounds_min_m": [
+      -0.083,
+      -0.02662,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.075,
+      0.02662,
+      0.01988
+    ],
+    "triangles": 252,
+    "material_count": 2,
+    "materials": [
+      "TH_bamboo",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C12",
+    "name_en": "Tea_Tongs",
+    "name_zh": "茶夹",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C12_Tea_Tongs",
+    "dimensions_m": [
+      0.17396,
+      0.06476,
+      0.012
+    ],
+    "bounds_min_m": [
+      -0.08577,
+      -0.02556,
+      -0.0
+    ],
+    "bounds_max_m": [
+      0.08818,
+      0.0392,
+      0.012
+    ],
+    "triangles": 308,
+    "material_count": 2,
+    "materials": [
+      "TH_bamboo",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C13",
+    "name_en": "Tea_Brush",
+    "name_zh": "茶刷",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C13_Tea_Brush",
+    "dimensions_m": [
+      0.17366,
+      0.03337,
+      0.028
+    ],
+    "bounds_min_m": [
+      -0.0885,
+      -0.01669,
+      -0.0
+    ],
+    "bounds_max_m": [
+      0.08516,
+      0.01669,
+      0.028
+    ],
+    "triangles": 704,
+    "material_count": 3,
+    "materials": [
+      "TH_bamboo",
+      "TH_brass",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C14",
+    "name_en": "Tea_Towel",
+    "name_zh": "茶巾",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C14_Tea_Towel",
+    "dimensions_m": [
+      0.25,
+      0.167,
+      0.0104
+    ],
+    "bounds_min_m": [
+      -0.125,
+      -0.081,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.125,
+      0.086,
+      0.0104
+    ],
+    "triangles": 496,
+    "material_count": 2,
+    "materials": [
+      "TH_bamboo",
+      "TH_cloth"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C15",
+    "name_en": "Pressed_Tea_Cake",
+    "name_zh": "茶饼",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C15_Pressed_Tea_Cake",
+    "dimensions_m": [
+      0.168,
+      0.168,
+      0.029
+    ],
+    "bounds_min_m": [
+      -0.084,
+      -0.084,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.084,
+      0.084,
+      0.029
+    ],
+    "triangles": 464,
+    "material_count": 2,
+    "materials": [
+      "TH_tea",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "C16",
+    "name_en": "Bamboo_Utensil_Holder",
+    "name_zh": "竹制收纳筒",
+    "category": "Teaware",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "C16_Bamboo_Utensil_Holder",
+    "dimensions_m": [
+      0.09,
+      0.09,
+      0.133
+    ],
+    "bounds_min_m": [
+      -0.045,
+      -0.045,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.045,
+      0.045,
+      0.133
+    ],
+    "triangles": 1088,
+    "material_count": 3,
+    "materials": [
+      "TH_bamboo",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D01",
+    "name_en": "Boiling_Kettle",
+    "name_zh": "烧水壶",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D01_Boiling_Kettle",
+    "dimensions_m": [
+      0.37954,
+      0.278,
+      0.38
+    ],
+    "bounds_min_m": [
+      -0.15895,
+      -0.139,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.22059,
+      0.139,
+      0.38
+    ],
+    "triangles": 1160,
+    "material_count": 3,
+    "materials": [
+      "TH_brass",
+      "TH_charcoal",
+      "TH_wood"
+    ],
+    "movable_parts": "Kettle lid lift pivot: vertical lift",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D02",
+    "name_en": "Tea_Brazier",
+    "name_zh": "煮茶炉",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D02_Tea_Brazier",
+    "dimensions_m": [
+      0.288,
+      0.288,
+      0.2305
+    ],
+    "bounds_min_m": [
+      -0.144,
+      -0.144,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.144,
+      0.144,
+      0.2305
+    ],
+    "triangles": 1280,
+    "material_count": 3,
+    "materials": [
+      "TH_brick",
+      "TH_charcoal",
+      "TH_red"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D03",
+    "name_en": "Charcoal_Basket",
+    "name_zh": "炭筐",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D03_Charcoal_Basket",
+    "dimensions_m": [
+      0.40504,
+      0.32567,
+      0.28052
+    ],
+    "bounds_min_m": [
+      -0.20252,
+      -0.16284,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.20252,
+      0.16284,
+      0.28052
+    ],
+    "triangles": 1356,
+    "material_count": 3,
+    "materials": [
+      "TH_bamboo",
+      "TH_charcoal",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D04",
+    "name_en": "Water_Jar",
+    "name_zh": "水缸",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D04_Water_Jar",
+    "dimensions_m": [
+      0.53,
+      0.53,
+      0.607
+    ],
+    "bounds_min_m": [
+      -0.265,
+      -0.265,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.265,
+      0.265,
+      0.607
+    ],
+    "triangles": 1052,
+    "material_count": 3,
+    "materials": [
+      "TH_celadon",
+      "TH_water",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D05",
+    "name_en": "Wooden_Bucket",
+    "name_zh": "木桶",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D05_Wooden_Bucket",
+    "dimensions_m": [
+      0.39792,
+      0.32404,
+      0.511
+    ],
+    "bounds_min_m": [
+      -0.19896,
+      -0.16202,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.19896,
+      0.16202,
+      0.511
+    ],
+    "triangles": 620,
+    "material_count": 3,
+    "materials": [
+      "TH_charcoal",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D06",
+    "name_en": "Wash_Basin",
+    "name_zh": "洗盆",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D06_Wash_Basin",
+    "dimensions_m": [
+      0.46,
+      0.46,
+      0.12
+    ],
+    "bounds_min_m": [
+      -0.23,
+      -0.23,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.23,
+      0.23,
+      0.12
+    ],
+    "triangles": 624,
+    "material_count": 2,
+    "materials": [
+      "TH_celadon",
+      "TH_porcelain"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D07",
+    "name_en": "Preparation_Table",
+    "name_zh": "备餐工作台",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D07_Preparation_Table",
+    "dimensions_m": [
+      1.22,
+      0.675,
+      1.001
+    ],
+    "bounds_min_m": [
+      -0.61,
+      -0.3375,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.61,
+      0.3375,
+      1.001
+    ],
+    "triangles": 924,
+    "material_count": 4,
+    "materials": [
+      "TH_charcoal",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D08",
+    "name_en": "Cutting_Board",
+    "name_zh": "砧板",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D08_Cutting_Board",
+    "dimensions_m": [
+      0.44,
+      0.238,
+      0.02515
+    ],
+    "bounds_min_m": [
+      -0.188,
+      -0.119,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.252,
+      0.119,
+      0.02515
+    ],
+    "triangles": 348,
+    "material_count": 2,
+    "materials": [
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D09",
+    "name_en": "Kitchen_Cleaver",
+    "name_zh": "厨房刀",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D09_Kitchen_Cleaver",
+    "dimensions_m": [
+      0.324,
+      0.089,
+      0.016
+    ],
+    "bounds_min_m": [
+      -0.177,
+      -0.044,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.147,
+      0.045,
+      0.016
+    ],
+    "triangles": 184,
+    "material_count": 3,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_steel"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D10",
+    "name_en": "Bamboo_Steamer",
+    "name_zh": "竹蒸笼",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D10_Bamboo_Steamer",
+    "dimensions_m": [
+      0.324,
+      0.324,
+      0.222
+    ],
+    "bounds_min_m": [
+      -0.162,
+      -0.162,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.162,
+      0.162,
+      0.222
+    ],
+    "triangles": 1932,
+    "material_count": 3,
+    "materials": [
+      "TH_bamboo",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "Steamer lid lift pivot: vertical lift with lid weave and handle",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D11",
+    "name_en": "Dim_Sum_Plate",
+    "name_zh": "茶点盘",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D11_Dim_Sum_Plate",
+    "dimensions_m": [
+      0.278,
+      0.278,
+      0.0407
+    ],
+    "bounds_min_m": [
+      -0.139,
+      -0.139,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.139,
+      0.139,
+      0.0407
+    ],
+    "triangles": 1236,
+    "material_count": 5,
+    "materials": [
+      "TH_bamboo",
+      "TH_celadon",
+      "TH_porcelain",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "D12",
+    "name_en": "Lotus_Pastry",
+    "name_zh": "独立糕点",
+    "category": "Backroom",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "D12_Lotus_Pastry",
+    "dimensions_m": [
+      0.088,
+      0.088,
+      0.0277
+    ],
+    "bounds_min_m": [
+      -0.044,
+      -0.044,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.044,
+      0.044,
+      0.0277
+    ],
+    "triangles": 252,
+    "material_count": 3,
+    "materials": [
+      "TH_bamboo",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E01",
+    "name_en": "Teahouse Horizontal Plaque",
+    "name_zh": "横匾",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E01_Teahouse_Horizontal_Plaque",
+    "dimensions_m": [
+      1.7,
+      0.1135,
+      0.5
+    ],
+    "bounds_min_m": [
+      -0.85,
+      -0.071,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.85,
+      0.0425,
+      0.5
+    ],
+    "triangles": 748,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_paper",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E02",
+    "name_en": "Vertical Tea Sign",
+    "name_zh": "竖招牌",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E02_Vertical_Tea_Sign",
+    "dimensions_m": [
+      0.35,
+      0.0875,
+      1.08649
+    ],
+    "bounds_min_m": [
+      -0.175,
+      -0.0525,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.175,
+      0.035,
+      1.08649
+    ],
+    "triangles": 604,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_paper",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E03",
+    "name_en": "Standing Menu Board",
+    "name_zh": "落地菜单牌",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E03_Standing_Menu_Board",
+    "dimensions_m": [
+      0.548,
+      0.552,
+      1.13401
+    ],
+    "bounds_min_m": [
+      -0.274,
+      -0.266,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.274,
+      0.286,
+      1.13401
+    ],
+    "triangles": 1844,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_paper",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E04",
+    "name_en": "Table Menu",
+    "name_zh": "桌面菜单",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E04_Table_Menu",
+    "dimensions_m": [
+      0.225,
+      0.115,
+      0.309
+    ],
+    "bounds_min_m": [
+      -0.1125,
+      -0.0575,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.1125,
+      0.0575,
+      0.309
+    ],
+    "triangles": 1068,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_ink",
+      "TH_paper",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E05",
+    "name_en": "Round Lantern",
+    "name_zh": "圆灯笼",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E05_Round_Lantern",
+    "dimensions_m": [
+      0.48166,
+      0.48166,
+      0.72508
+    ],
+    "bounds_min_m": [
+      -0.24083,
+      -0.24083,
+      3e-05
+    ],
+    "bounds_max_m": [
+      0.24083,
+      0.24083,
+      0.72511
+    ],
+    "triangles": 1172,
+    "material_count": 3,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_red"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E06",
+    "name_en": "Long Lantern",
+    "name_zh": "长灯笼",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E06_Long_Lantern",
+    "dimensions_m": [
+      0.32009,
+      0.32009,
+      0.86508
+    ],
+    "bounds_min_m": [
+      -0.16005,
+      -0.16005,
+      3e-05
+    ],
+    "bounds_max_m": [
+      0.16005,
+      0.16005,
+      0.86511
+    ],
+    "triangles": 1172,
+    "material_count": 3,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_red"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E07",
+    "name_en": "Wall Lamp",
+    "name_zh": "壁灯",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E07_Wall_Lamp",
+    "dimensions_m": [
+      0.29,
+      0.4105,
+      0.415
+    ],
+    "bounds_min_m": [
+      -0.145,
+      -0.305,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.145,
+      0.1055,
+      0.415
+    ],
+    "triangles": 556,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_paper",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E08",
+    "name_en": "Gathered Cloth Curtain",
+    "name_zh": "布帘",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E08_Gathered_Cloth_Curtain",
+    "dimensions_m": [
+      0.92,
+      0.1122,
+      1.88064
+    ],
+    "bounds_min_m": [
+      -0.46,
+      -0.07681,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.46,
+      0.03538,
+      1.88064
+    ],
+    "triangles": 668,
+    "material_count": 3,
+    "materials": [
+      "TH_brass",
+      "TH_cloth",
+      "TH_darkwood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E09",
+    "name_en": "Ink Bamboo Hanging Painting",
+    "name_zh": "挂画",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E09_Ink_Bamboo_Hanging_Painting",
+    "dimensions_m": [
+      0.67,
+      0.053,
+      1.192
+    ],
+    "bounds_min_m": [
+      -0.335,
+      -0.029,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.335,
+      0.024,
+      1.192
+    ],
+    "triangles": 1036,
+    "material_count": 4,
+    "materials": [
+      "TH_darkwood",
+      "TH_ink",
+      "TH_paper",
+      "TH_red"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E10",
+    "name_en": "Paired Couplets",
+    "name_zh": "成对楹联",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E10_Paired_Couplets",
+    "dimensions_m": [
+      2.062,
+      0.0321,
+      1.34
+    ],
+    "bounds_min_m": [
+      -1.031,
+      -0.0216,
+      0.0
+    ],
+    "bounds_max_m": [
+      1.031,
+      0.0105,
+      1.34
+    ],
+    "triangles": 2400,
+    "material_count": 3,
+    "materials": [
+      "TH_darkwood",
+      "TH_ink",
+      "TH_red"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E11",
+    "name_en": "Abacus",
+    "name_zh": "算盘",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E11_Abacus",
+    "dimensions_m": [
+      0.436,
+      0.241,
+      0.052
+    ],
+    "bounds_min_m": [
+      -0.218,
+      -0.1205,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.218,
+      0.1205,
+      0.052
+    ],
+    "triangles": 1480,
+    "material_count": 4,
+    "materials": [
+      "TH_brass",
+      "TH_darkwood",
+      "TH_wood",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E12",
+    "name_en": "String of Copper Coins",
+    "name_zh": "铜钱串",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E12_String_of_Copper_Coins",
+    "dimensions_m": [
+      0.12597,
+      0.03314,
+      0.68146
+    ],
+    "bounds_min_m": [
+      -0.06205,
+      -0.008,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.06391,
+      0.02514,
+      0.68146
+    ],
+    "triangles": 892,
+    "material_count": 2,
+    "materials": [
+      "TH_brass",
+      "TH_red"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E13",
+    "name_en": "Brush and Ink Set",
+    "name_zh": "笔墨组合",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E13_Brush_and_Ink_Set",
+    "dimensions_m": [
+      0.39,
+      0.315,
+      0.0975
+    ],
+    "bounds_min_m": [
+      -0.195,
+      -0.17,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.195,
+      0.145,
+      0.0975
+    ],
+    "triangles": 384,
+    "material_count": 7,
+    "materials": [
+      "TH_bamboo",
+      "TH_brass",
+      "TH_celadon",
+      "TH_charcoal",
+      "TH_darkwood",
+      "TH_ink",
+      "TH_wood"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E14",
+    "name_en": "Stack of Stitched Books",
+    "name_zh": "书卷堆",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E14_Stack_of_Stitched_Books",
+    "dimensions_m": [
+      0.311,
+      0.238,
+      0.1365
+    ],
+    "bounds_min_m": [
+      -0.156,
+      -0.115,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.155,
+      0.123,
+      0.1365
+    ],
+    "triangles": 1056,
+    "material_count": 4,
+    "materials": [
+      "TH_celadon",
+      "TH_cloth",
+      "TH_darkwood",
+      "TH_paper"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E15",
+    "name_en": "Celadon Flower Vase",
+    "name_zh": "花瓶",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E15_Celadon_Flower_Vase",
+    "dimensions_m": [
+      0.236,
+      0.236,
+      0.387
+    ],
+    "bounds_min_m": [
+      -0.118,
+      -0.118,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.118,
+      0.118,
+      0.387
+    ],
+    "triangles": 800,
+    "material_count": 2,
+    "materials": [
+      "TH_brass",
+      "TH_celadon"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E16",
+    "name_en": "Potted Plant",
+    "name_zh": "盆栽",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E16_Potted_Plant",
+    "dimensions_m": [
+      0.53145,
+      0.51406,
+      0.72071
+    ],
+    "bounds_min_m": [
+      -0.26267,
+      -0.24736,
+      0.0
+    ],
+    "bounds_max_m": [
+      0.26878,
+      0.2667,
+      0.72071
+    ],
+    "triangles": 688,
+    "material_count": 4,
+    "materials": [
+      "TH_bamboo",
+      "TH_celadon",
+      "TH_leaf",
+      "TH_tea"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  },
+  {
+    "id": "E17",
+    "name_en": "Bamboo Cluster",
+    "name_zh": "竹丛",
+    "category": "Decoration",
+    "formats": "GLB;FBX;OBJ",
+    "file_stem": "E17_Bamboo_Cluster",
+    "dimensions_m": [
+      1.76564,
+      1.21663,
+      2.37327
+    ],
+    "bounds_min_m": [
+      -0.86547,
+      -0.65224,
+      -0.08558
+    ],
+    "bounds_max_m": [
+      0.90017,
+      0.56439,
+      2.28769
+    ],
+    "triangles": 1714,
+    "material_count": 4,
+    "materials": [
+      "TH_bamboo",
+      "TH_leaf",
+      "TH_tea",
+      "TH_wood_light"
+    ],
+    "movable_parts": "",
+    "origin": "base centre / module anchor"
+  }
+]

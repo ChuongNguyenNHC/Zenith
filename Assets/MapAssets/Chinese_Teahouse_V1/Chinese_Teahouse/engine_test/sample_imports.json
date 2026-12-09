@@ -1,0 +1,56 @@
+{
+  "scene": "res://imports/Chinese_Teahouse_Example.glb",
+  "samples": [
+    {
+      "path": "res://imports/A02_Lattice_Window_Wall.glb",
+      "sha256": "45DEDB3CA311E49D66DBC8CDB7272B27A8B28B8B3844641937EB40ED91C6E086",
+      "id": "A02"
+    },
+    {
+      "path": "res://imports/A04_Double_Wooden_Doors.glb",
+      "sha256": "75DEF488E5F6CB5E058CE85881FBC2981311CB7A60F6B8E00E7BA391E9C23501",
+      "id": "A04"
+    },
+    {
+      "path": "res://imports/B06_Armchair.glb",
+      "sha256": "5D870474A57C7519C5F0846C029D3638D7B28DAF33FA190094EA4F5AE025A8E1",
+      "id": "B06"
+    },
+    {
+      "path": "res://imports/B07_Straight_Service_Counter.glb",
+      "sha256": "4BC1AECF2C60F7F4BCCF96EF67FB144F85F72995E6D99D299B9D426C756A2AE3",
+      "id": "B07"
+    },
+    {
+      "path": "res://imports/C01_Teapot.glb",
+      "sha256": "4BD5E6384A61B414E32947E22AF7882166E3DFEC1844A8DBBDD2E93AE58F3603",
+      "id": "C01"
+    },
+    {
+      "path": "res://imports/C02_Gaiwan.glb",
+      "sha256": "05CE683E8BBC8DAA9C89620BBBFCB30427FC3CB690F9937CB43981593935C354",
+      "id": "C02"
+    },
+    {
+      "path": "res://imports/C09_Tea_Tray.glb",
+      "sha256": "9EB8F41FBCF56E9A58709E88FE2265C38FD1A01DC6563001BE0788CBCA01AEB9",
+      "id": "C09"
+    },
+    {
+      "path": "res://imports/D10_Bamboo_Steamer.glb",
+      "sha256": "4CC503179497407049A080A5C3BB980C858FE68FE193264787AE1FF0A4DEF6C5",
+      "id": "D10"
+    },
+    {
+      "path": "res://imports/E01_Teahouse_Horizontal_Plaque.glb",
+      "sha256": "57B34FBC560A0AEC373E4CF7C78458D661C1461E0704D59C3FDF274B1E1AE906",
+      "id": "E01"
+    },
+    {
+      "path": "res://imports/E05_Round_Lantern.glb",
+      "sha256": "001F1B38BAFA27058B51CBB9C389B1D899DD10509ADB0B7051AFB3F0C26A0B8F",
+      "id": "E05"
+    }
+  ],
+  "scene_sha256": "25B313456CA9F67CDE808545F7B87F42FB38AA6D80C81824CEAFB88DFE219AFD"
+}

@@ -1,0 +1,10 @@
+{
+  "asset_count": 77,
+  "unique_asset_triangles": 64218,
+  "materials": 20,
+  "texture_images": 0,
+  "scene_mesh_objects": 274,
+  "scene_triangles": 169762,
+  "elapsed_seconds": 238.3,
+  "blender_version": "5.2.1 LTS"
+}

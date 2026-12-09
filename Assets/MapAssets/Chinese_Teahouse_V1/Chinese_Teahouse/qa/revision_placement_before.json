@@ -1,0 +1,4436 @@
+{
+  "source_blend": "E:\\3D\\Chinese_Teahouse\\Chinese_Teahouse.blend",
+  "source_blend_sha256": "3ac97530936307225de34ddabe6ee715ee275e3372f21c1d46ee1e592cf34962",
+  "scene": "02_Teahouse_Example",
+  "method": "world transformed evaluated vertices; actual mesh triangle BVH intersection; 3-direction parity solid test with 1 mm threshold; downward base-vertex support rays",
+  "limitations": [
+    "Joined, intersecting assembly shells can make parity tests ambiguous at intentional joints.",
+    "Surface intersections and AABB overlap alone are not automatically defects.",
+    "Support-ray misses can indicate overhang; only a positive minimum gap is reported.",
+    "This is a read-only pre-revision audit, not a final acceptance report."
+  ],
+  "objects": [
+    {
+      "name": "A04__A04_Double_Wooden_Doors",
+      "id": "A04",
+      "collection": "Walls_Front",
+      "root_world_position_m": [
+        0.0,
+        -5.0,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -0.875493,
+        -5.021301,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        0.875493,
+        -4.226856,
+        2.57
+      ]
+    },
+    {
+      "name": "Seating_1__B01_Square_Tea_Table",
+      "id": "B01",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.3,
+        -2.6,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.825,
+        -3.125,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.775,
+        -2.075,
+        0.8925
+      ]
+    },
+    {
+      "name": "B06__B06_Armchair",
+      "id": "B06",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.3,
+        -3.55,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.587099,
+        -3.849,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.012901,
+        -3.295542,
+        1.0695
+      ]
+    },
+    {
+      "name": "B06__B06_Armchair.001",
+      "id": "B06",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.3,
+        -1.65,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.587099,
+        -1.904458,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.012901,
+        -1.351,
+        1.0695
+      ]
+    },
+    {
+      "name": "Seating_2__B01_Square_Tea_Table",
+      "id": "B01",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.3,
+        0.25,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.825,
+        -0.275,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.775,
+        0.775,
+        0.8925
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.3,
+        -0.7,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.515,
+        -0.915,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.085,
+        -0.485,
+        0.555
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.001",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.3,
+        1.2,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.515,
+        0.985,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.085,
+        1.415,
+        0.555
+      ]
+    },
+    {
+      "name": "Seating_3__B02_Round_Tea_Table",
+      "id": "B02",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        2.0,
+        -2.7,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        1.425,
+        -3.275,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        2.575,
+        -2.125,
+        0.889
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.002",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        2.0,
+        -3.65,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        1.785,
+        -3.865,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        2.215,
+        -3.435,
+        0.555
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.003",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        2.0,
+        -1.75,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        1.785,
+        -1.965,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        2.215,
+        -1.535,
+        0.555
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.004",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        1.05,
+        -2.7,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        0.835,
+        -2.915,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        1.265,
+        -2.485,
+        0.555
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.005",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        2.95,
+        -2.7,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        2.735,
+        -2.915,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.165,
+        -2.485,
+        0.555
+      ]
+    },
+    {
+      "name": "Seating_4__B03_Long_Tea_Table",
+      "id": "B03",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.0,
+        2.8,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.9,
+        2.425,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.1,
+        3.175,
+        0.887
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.006",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.0,
+        1.85,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.215,
+        1.635,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.785,
+        2.065,
+        0.555
+      ]
+    },
+    {
+      "name": "B05__B05_Round_Stool.007",
+      "id": "B05",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.0,
+        3.75,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.215,
+        3.535,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.785,
+        3.965,
+        0.555
+      ]
+    },
+    {
+      "name": "B04__B04_Long_Bench",
+      "id": "B04",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -2.98,
+        2.8,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.15,
+        2.2,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.81,
+        3.4,
+        0.55
+      ]
+    },
+    {
+      "name": "B07__B07_Straight_Service_Counter",
+      "id": "B07",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        1.925,
+        1.55,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        1.0,
+        1.1855,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        2.85,
+        1.875,
+        1.17
+      ]
+    },
+    {
+      "name": "B08__B08_Corner_Service_Counter",
+      "id": "B08",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        3.35,
+        1.75,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        2.839,
+        1.2195,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.85,
+        2.28,
+        1.17
+      ]
+    },
+    {
+      "name": "B10__B10_Tea_Display_Cabinet",
+      "id": "B10",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        2.7,
+        4.5,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        2.045,
+        4.2395,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.355,
+        4.715,
+        2.0425
+      ]
+    },
+    {
+      "name": "B11__B11_Low_Storage_Cabinet",
+      "id": "B11",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        1.35,
+        4.55,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        0.75,
+        4.2585,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        1.95,
+        4.805,
+        0.9825
+      ]
+    },
+    {
+      "name": "B09__B09_Wall_Shelf",
+      "id": "B09",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        2.5,
+        4.82,
+        2.0
+      ],
+      "world_vertex_bounds_min_m": [
+        1.95,
+        4.67,
+        2.0
+      ],
+      "world_vertex_bounds_max_m": [
+        3.05,
+        4.9825,
+        2.94
+      ]
+    },
+    {
+      "name": "B12__B12_Folding_Screen",
+      "id": "B12",
+      "collection": "Furniture",
+      "root_world_position_m": [
+        -3.05,
+        4.37,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.8313,
+        4.345,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.2687,
+        4.49771,
+        1.82
+      ]
+    },
+    {
+      "name": "C09__C09_Tea_Tray",
+      "id": "C09",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.3,
+        -2.6,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.6272,
+        -2.816,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.9728,
+        -2.384,
+        0.9365
+      ]
+    },
+    {
+      "name": "C01__C01_Teapot",
+      "id": "C01",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.43,
+        -2.535,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.596,
+        -2.627,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.255734,
+        -2.443,
+        1.1325
+      ]
+    },
+    {
+      "name": "C03__C03_Fairness_Pitcher",
+      "id": "C03",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.13,
+        -2.535,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.219961,
+        -2.591,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.045673,
+        -2.479,
+        1.053759
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.47,
+        -2.73,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.511,
+        -2.771,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.429,
+        -2.689,
+        0.9875
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.001",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.13,
+        -2.73,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.171,
+        -2.771,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.089,
+        -2.689,
+        0.9875
+      ]
+    },
+    {
+      "name": "E04__E04_Table_Menu",
+      "id": "E04",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -1.98,
+        -2.29,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.0925,
+        -2.3475,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.8675,
+        -2.2325,
+        1.2015
+      ]
+    },
+    {
+      "name": "D11__D11_Dim_Sum_Plate",
+      "id": "D11",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.63,
+        -2.33,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.769,
+        -2.469,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.491,
+        -2.191,
+        0.9332
+      ]
+    },
+    {
+      "name": "C09__C09_Tea_Tray.001",
+      "id": "C09",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.3,
+        0.25,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.6272,
+        0.034,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.9728,
+        0.466,
+        0.9365
+      ]
+    },
+    {
+      "name": "C01__C01_Teapot.001",
+      "id": "C01",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.43,
+        0.315,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.596,
+        0.223,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.255734,
+        0.407,
+        1.1325
+      ]
+    },
+    {
+      "name": "C03__C03_Fairness_Pitcher.001",
+      "id": "C03",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.13,
+        0.315,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.219961,
+        0.259,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.045673,
+        0.371,
+        1.053759
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.002",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.47,
+        0.12,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.511,
+        0.079,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.429,
+        0.161,
+        0.9875
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.003",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.13,
+        0.12,
+        0.9255
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.171,
+        0.079,
+        0.9255
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.089,
+        0.161,
+        0.9875
+      ]
+    },
+    {
+      "name": "E04__E04_Table_Menu.001",
+      "id": "E04",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -1.98,
+        0.56,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.0925,
+        0.5025,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.8675,
+        0.6175,
+        1.2015
+      ]
+    },
+    {
+      "name": "C09__C09_Tea_Tray.002",
+      "id": "C09",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.0,
+        -2.7,
+        0.889
+      ],
+      "world_vertex_bounds_min_m": [
+        1.6728,
+        -2.916,
+        0.889
+      ],
+      "world_vertex_bounds_max_m": [
+        2.3272,
+        -2.484,
+        0.933
+      ]
+    },
+    {
+      "name": "C01__C01_Teapot.002",
+      "id": "C01",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.87,
+        -2.635,
+        0.922
+      ],
+      "world_vertex_bounds_min_m": [
+        1.704,
+        -2.727,
+        0.922
+      ],
+      "world_vertex_bounds_max_m": [
+        2.044266,
+        -2.543,
+        1.129
+      ]
+    },
+    {
+      "name": "C03__C03_Fairness_Pitcher.002",
+      "id": "C03",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.17,
+        -2.635,
+        0.922
+      ],
+      "world_vertex_bounds_min_m": [
+        2.080039,
+        -2.691,
+        0.922
+      ],
+      "world_vertex_bounds_max_m": [
+        2.254327,
+        -2.579,
+        1.050259
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.004",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.83,
+        -2.83,
+        0.922
+      ],
+      "world_vertex_bounds_min_m": [
+        1.789,
+        -2.871,
+        0.922
+      ],
+      "world_vertex_bounds_max_m": [
+        1.871,
+        -2.789,
+        0.984
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.005",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.17,
+        -2.83,
+        0.922
+      ],
+      "world_vertex_bounds_min_m": [
+        2.129,
+        -2.871,
+        0.922
+      ],
+      "world_vertex_bounds_max_m": [
+        2.211,
+        -2.789,
+        0.984
+      ]
+    },
+    {
+      "name": "E04__E04_Table_Menu.002",
+      "id": "E04",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.32,
+        -2.39,
+        0.889
+      ],
+      "world_vertex_bounds_min_m": [
+        2.2075,
+        -2.4475,
+        0.889
+      ],
+      "world_vertex_bounds_max_m": [
+        2.4325,
+        -2.3325,
+        1.198
+      ]
+    },
+    {
+      "name": "C09__C09_Tea_Tray.003",
+      "id": "C09",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.0,
+        2.8,
+        0.887
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.3272,
+        2.584,
+        0.887
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.6728,
+        3.016,
+        0.931
+      ]
+    },
+    {
+      "name": "C01__C01_Teapot.003",
+      "id": "C01",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.13,
+        2.865,
+        0.92
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.296,
+        2.773,
+        0.92
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.955734,
+        2.957,
+        1.127
+      ]
+    },
+    {
+      "name": "C03__C03_Fairness_Pitcher.003",
+      "id": "C03",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -1.83,
+        2.865,
+        0.92
+      ],
+      "world_vertex_bounds_min_m": [
+        -1.919961,
+        2.809,
+        0.92
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.745673,
+        2.921,
+        1.048259
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.006",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.17,
+        2.67,
+        0.92
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.211,
+        2.629,
+        0.92
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.129,
+        2.711,
+        0.982
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.007",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -1.83,
+        2.67,
+        0.92
+      ],
+      "world_vertex_bounds_min_m": [
+        -1.871,
+        2.629,
+        0.92
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.789,
+        2.711,
+        0.982
+      ]
+    },
+    {
+      "name": "E04__E04_Table_Menu.003",
+      "id": "E04",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -1.68,
+        3.11,
+        0.887
+      ],
+      "world_vertex_bounds_min_m": [
+        -1.7925,
+        3.0525,
+        0.887
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.5675,
+        3.1675,
+        1.196
+      ]
+    },
+    {
+      "name": "D11__D11_Dim_Sum_Plate.001",
+      "id": "D11",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        -2.33,
+        3.07,
+        0.887
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.469,
+        2.931,
+        0.887
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.191,
+        3.209,
+        0.9277
+      ]
+    },
+    {
+      "name": "C09__C09_Tea_Tray.004",
+      "id": "C09",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.85,
+        1.55,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        1.46145,
+        1.3205,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        2.23855,
+        1.7795,
+        1.214
+      ]
+    },
+    {
+      "name": "C02__C02_Gaiwan",
+      "id": "C02",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.61,
+        1.63,
+        1.203
+      ],
+      "world_vertex_bounds_min_m": [
+        1.545,
+        1.565,
+        1.203
+      ],
+      "world_vertex_bounds_max_m": [
+        1.675,
+        1.695,
+        1.316
+      ]
+    },
+    {
+      "name": "C01__C01_Teapot.004",
+      "id": "C01",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.89,
+        1.63,
+        1.203
+      ],
+      "world_vertex_bounds_min_m": [
+        1.724,
+        1.538,
+        1.203
+      ],
+      "world_vertex_bounds_max_m": [
+        2.064265,
+        1.722,
+        1.41
+      ]
+    },
+    {
+      "name": "C03__C03_Fairness_Pitcher.004",
+      "id": "C03",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.16,
+        1.63,
+        1.203
+      ],
+      "world_vertex_bounds_min_m": [
+        2.070039,
+        1.574,
+        1.203
+      ],
+      "world_vertex_bounds_max_m": [
+        2.244327,
+        1.686,
+        1.331259
+      ]
+    },
+    {
+      "name": "C05__C05_Strainer_Stand",
+      "id": "C05",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.24,
+        1.54,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        1.192,
+        1.492,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        1.288,
+        1.588,
+        1.261
+      ]
+    },
+    {
+      "name": "C04__C04_Tea_Strainer",
+      "id": "C04",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.24,
+        1.54,
+        1.243
+      ],
+      "world_vertex_bounds_min_m": [
+        1.199,
+        1.499,
+        1.243
+      ],
+      "world_vertex_bounds_max_m": [
+        1.3565,
+        1.581,
+        1.268
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.53,
+        1.72,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        2.47,
+        1.65775,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        2.59,
+        1.78,
+        1.346
+      ]
+    },
+    {
+      "name": "C11__C11_Tea_Scoop",
+      "id": "C11",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.39,
+        1.36,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        2.307,
+        1.333381,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        2.465,
+        1.386619,
+        1.189875
+      ]
+    },
+    {
+      "name": "C12__C12_Tea_Tongs",
+      "id": "C12",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.5,
+        1.48,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        2.4155,
+        1.4555,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        2.584,
+        1.5045,
+        1.182
+      ]
+    },
+    {
+      "name": "C13__C13_Tea_Brush",
+      "id": "C13",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.72,
+        1.41,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        2.6315,
+        1.393314,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        2.805161,
+        1.426686,
+        1.198
+      ]
+    },
+    {
+      "name": "C14__C14_Tea_Towel",
+      "id": "C14",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.74,
+        1.73,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        2.615,
+        1.649,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        2.865,
+        1.816,
+        1.1804
+      ]
+    },
+    {
+      "name": "C16__C16_Bamboo_Utensil_Holder",
+      "id": "C16",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.07,
+        1.57,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        1.025,
+        1.525,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        1.115,
+        1.615,
+        1.303
+      ]
+    },
+    {
+      "name": "C15__C15_Pressed_Tea_Cake",
+      "id": "C15",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        3.55,
+        1.5,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        3.466,
+        1.416,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        3.634,
+        1.584,
+        1.199
+      ]
+    },
+    {
+      "name": "C07__C07_Tall_Cup",
+      "id": "C07",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        3.12,
+        2.04,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        3.082,
+        2.002,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        3.158,
+        2.078,
+        1.278
+      ]
+    },
+    {
+      "name": "E11__E11_Abacus",
+      "id": "E11",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        3.11,
+        1.55,
+        1.17
+      ],
+      "world_vertex_bounds_min_m": [
+        2.892,
+        1.4295,
+        1.17
+      ],
+      "world_vertex_bounds_max_m": [
+        3.328,
+        1.6705,
+        1.222
+      ]
+    },
+    {
+      "name": "C08__C08_Cup_Saucer",
+      "id": "C08",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.66,
+        1.39,
+        1.203
+      ],
+      "world_vertex_bounds_min_m": [
+        1.599,
+        1.329,
+        1.203
+      ],
+      "world_vertex_bounds_max_m": [
+        1.721,
+        1.451,
+        1.221
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.008",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.66,
+        1.39,
+        1.21
+      ],
+      "world_vertex_bounds_min_m": [
+        1.619,
+        1.349,
+        1.21
+      ],
+      "world_vertex_bounds_max_m": [
+        1.701,
+        1.431,
+        1.272
+      ]
+    },
+    {
+      "name": "C08__C08_Cup_Saucer.001",
+      "id": "C08",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.85,
+        1.39,
+        1.203
+      ],
+      "world_vertex_bounds_min_m": [
+        1.789,
+        1.329,
+        1.203
+      ],
+      "world_vertex_bounds_max_m": [
+        1.911,
+        1.451,
+        1.221
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.009",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        1.85,
+        1.39,
+        1.21
+      ],
+      "world_vertex_bounds_min_m": [
+        1.809,
+        1.349,
+        1.21
+      ],
+      "world_vertex_bounds_max_m": [
+        1.891,
+        1.431,
+        1.272
+      ]
+    },
+    {
+      "name": "C08__C08_Cup_Saucer.002",
+      "id": "C08",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.04,
+        1.39,
+        1.203
+      ],
+      "world_vertex_bounds_min_m": [
+        1.979,
+        1.329,
+        1.203
+      ],
+      "world_vertex_bounds_max_m": [
+        2.101,
+        1.451,
+        1.221
+      ]
+    },
+    {
+      "name": "C06__C06_Small_Teacup.010",
+      "id": "C06",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.04,
+        1.39,
+        1.21
+      ],
+      "world_vertex_bounds_min_m": [
+        1.999,
+        1.349,
+        1.21
+      ],
+      "world_vertex_bounds_max_m": [
+        2.081,
+        1.431,
+        1.272
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.001",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.1,
+        4.76,
+        2.1175
+      ],
+      "world_vertex_bounds_min_m": [
+        2.04,
+        4.69775,
+        2.1175
+      ],
+      "world_vertex_bounds_max_m": [
+        2.16,
+        4.82,
+        2.2935
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.002",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.3,
+        4.76,
+        2.1175
+      ],
+      "world_vertex_bounds_min_m": [
+        2.24,
+        4.69775,
+        2.1175
+      ],
+      "world_vertex_bounds_max_m": [
+        2.36,
+        4.82,
+        2.2935
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.003",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.5,
+        4.76,
+        2.1175
+      ],
+      "world_vertex_bounds_min_m": [
+        2.44,
+        4.69775,
+        2.1175
+      ],
+      "world_vertex_bounds_max_m": [
+        2.56,
+        4.82,
+        2.2935
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.004",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.7,
+        4.76,
+        2.1175
+      ],
+      "world_vertex_bounds_min_m": [
+        2.64,
+        4.69775,
+        2.1175
+      ],
+      "world_vertex_bounds_max_m": [
+        2.76,
+        4.82,
+        2.2935
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.005",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.9,
+        4.76,
+        2.1175
+      ],
+      "world_vertex_bounds_min_m": [
+        2.84,
+        4.69775,
+        2.1175
+      ],
+      "world_vertex_bounds_max_m": [
+        2.96,
+        4.82,
+        2.2935
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.006",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.3,
+        4.49,
+        1.5725
+      ],
+      "world_vertex_bounds_min_m": [
+        2.24,
+        4.42775,
+        1.5725
+      ],
+      "world_vertex_bounds_max_m": [
+        2.36,
+        4.55,
+        1.7485
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.007",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.6,
+        4.49,
+        1.5725
+      ],
+      "world_vertex_bounds_min_m": [
+        2.54,
+        4.42775,
+        1.5725
+      ],
+      "world_vertex_bounds_max_m": [
+        2.66,
+        4.55,
+        1.7485
+      ]
+    },
+    {
+      "name": "C10__C10_Tea_Caddy.008",
+      "id": "C10",
+      "collection": "Tea_Service",
+      "root_world_position_m": [
+        2.9,
+        4.49,
+        1.5725
+      ],
+      "world_vertex_bounds_min_m": [
+        2.84,
+        4.42775,
+        1.5725
+      ],
+      "world_vertex_bounds_max_m": [
+        2.96,
+        4.55,
+        1.7485
+      ]
+    },
+    {
+      "name": "E01__E01_Teahouse_Horizontal_Plaque",
+      "id": "E01",
+      "collection": "Decor",
+      "root_world_position_m": [
+        0.0,
+        -5.18,
+        2.55
+      ],
+      "world_vertex_bounds_min_m": [
+        -0.85,
+        -5.251,
+        2.55
+      ],
+      "world_vertex_bounds_max_m": [
+        0.85,
+        -5.1375,
+        3.05
+      ]
+    },
+    {
+      "name": "E02__E02_Vertical_Tea_Sign",
+      "id": "E02",
+      "collection": "Decor",
+      "root_world_position_m": [
+        3.55,
+        -5.22,
+        1.18
+      ],
+      "world_vertex_bounds_min_m": [
+        3.375,
+        -5.2725,
+        1.18
+      ],
+      "world_vertex_bounds_max_m": [
+        3.725,
+        -5.185,
+        2.266485
+      ]
+    },
+    {
+      "name": "E10__E10_Paired_Couplets",
+      "id": "E10",
+      "collection": "Decor",
+      "root_world_position_m": [
+        0.0,
+        -5.145,
+        0.52
+      ],
+      "world_vertex_bounds_min_m": [
+        -1.031,
+        -5.1666,
+        0.52
+      ],
+      "world_vertex_bounds_max_m": [
+        1.031,
+        -5.1345,
+        1.86
+      ]
+    },
+    {
+      "name": "E03__E03_Standing_Menu_Board",
+      "id": "E03",
+      "collection": "Decor",
+      "root_world_position_m": [
+        1.88,
+        -5.72,
+        -0.3
+      ],
+      "world_vertex_bounds_min_m": [
+        1.569924,
+        -6.023361,
+        -0.3
+      ],
+      "world_vertex_bounds_max_m": [
+        2.193065,
+        -5.396863,
+        0.834014
+      ]
+    },
+    {
+      "name": "E05__E05_Round_Lantern",
+      "id": "E05",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -1.45,
+        -5.47,
+        2.47
+      ],
+      "world_vertex_bounds_min_m": [
+        -1.690831,
+        -5.71083,
+        2.470026
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.209169,
+        -5.229169,
+        3.195106
+      ]
+    },
+    {
+      "name": "E05__E05_Round_Lantern.001",
+      "id": "E05",
+      "collection": "Decor",
+      "root_world_position_m": [
+        1.45,
+        -5.47,
+        2.47
+      ],
+      "world_vertex_bounds_min_m": [
+        1.209169,
+        -5.71083,
+        2.470026
+      ],
+      "world_vertex_bounds_max_m": [
+        1.690831,
+        -5.229169,
+        3.195106
+      ]
+    },
+    {
+      "name": "E06__E06_Long_Lantern",
+      "id": "E06",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -2.4,
+        -1.1,
+        2.3
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.560045,
+        -1.260045,
+        2.300025
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.239955,
+        -0.939955,
+        3.165106
+      ]
+    },
+    {
+      "name": "E06__E06_Long_Lantern.001",
+      "id": "E06",
+      "collection": "Decor",
+      "root_world_position_m": [
+        2.3,
+        -1.2,
+        2.3
+      ],
+      "world_vertex_bounds_min_m": [
+        2.139955,
+        -1.360045,
+        2.300025
+      ],
+      "world_vertex_bounds_max_m": [
+        2.460045,
+        -1.039955,
+        3.165106
+      ]
+    },
+    {
+      "name": "E06__E06_Long_Lantern.002",
+      "id": "E06",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -2.2,
+        1.8,
+        2.3
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.360045,
+        1.639955,
+        2.300025
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.039955,
+        1.960045,
+        3.165106
+      ]
+    },
+    {
+      "name": "E07__E07_Wall_Lamp",
+      "id": "E07",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -3.86,
+        0.4,
+        1.8
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.9655,
+        0.255,
+        1.8
+      ],
+      "world_vertex_bounds_max_m": [
+        -3.555,
+        0.545,
+        2.215
+      ]
+    },
+    {
+      "name": "E08__E08_Gathered_Cloth_Curtain",
+      "id": "E08",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -3.5,
+        4.8,
+        1.1
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.96,
+        4.723187,
+        1.1
+      ],
+      "world_vertex_bounds_max_m": [
+        -3.04,
+        4.835383,
+        2.980644
+      ]
+    },
+    {
+      "name": "E09__E09_Ink_Bamboo_Hanging_Painting",
+      "id": "E09",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -3.88,
+        1.6,
+        1.05
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.904,
+        1.265,
+        1.05
+      ],
+      "world_vertex_bounds_max_m": [
+        -3.851,
+        1.935,
+        2.242
+      ]
+    },
+    {
+      "name": "E12__E12_String_of_Copper_Coins",
+      "id": "E12",
+      "collection": "Decor",
+      "root_world_position_m": [
+        2.7,
+        1.22,
+        0.48854
+      ],
+      "world_vertex_bounds_min_m": [
+        2.637946,
+        1.212,
+        0.48854
+      ],
+      "world_vertex_bounds_max_m": [
+        2.763915,
+        1.245145,
+        1.170003
+      ]
+    },
+    {
+      "name": "E13__E13_Brush_and_Ink_Set",
+      "id": "E13",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -2.57,
+        2.8,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -2.765,
+        2.63,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -2.375,
+        2.945,
+        0.99
+      ]
+    },
+    {
+      "name": "E14__E14_Stack_of_Stitched_Books",
+      "id": "E14",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -1.45,
+        2.8,
+        0.8925
+      ],
+      "world_vertex_bounds_min_m": [
+        -1.606,
+        2.685,
+        0.8925
+      ],
+      "world_vertex_bounds_max_m": [
+        -1.295,
+        2.923,
+        1.029
+      ]
+    },
+    {
+      "name": "E15__E15_Celadon_Flower_Vase",
+      "id": "E15",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -3.3,
+        3.9,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.418,
+        3.782,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -3.182,
+        4.018,
+        0.507
+      ]
+    },
+    {
+      "name": "E16__E16_Potted_Plant",
+      "id": "E16",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -3.33,
+        -4.35,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        -3.592671,
+        -4.597356,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        -3.061218,
+        -4.083296,
+        0.840708
+      ]
+    },
+    {
+      "name": "E17__E17_Bamboo_Cluster",
+      "id": "E17",
+      "collection": "Decor",
+      "root_world_position_m": [
+        -4.72,
+        -4.7,
+        -0.3
+      ],
+      "world_vertex_bounds_min_m": [
+        -5.4548,
+        -5.282277,
+        -0.3
+      ],
+      "world_vertex_bounds_max_m": [
+        -4.005946,
+        -4.18637,
+        1.934238
+      ]
+    },
+    {
+      "name": "E16__E16_Potted_Plant.001",
+      "id": "E16",
+      "collection": "Decor",
+      "root_world_position_m": [
+        4.72,
+        -4.7,
+        -0.3
+      ],
+      "world_vertex_bounds_min_m": [
+        4.457329,
+        -4.947356,
+        -0.3
+      ],
+      "world_vertex_bounds_max_m": [
+        4.988782,
+        -4.433296,
+        0.420708
+      ]
+    },
+    {
+      "name": "A05__A05_Moon_Gate_Partition",
+      "id": "A05",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        0.55,
+        3.0,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        0.403,
+        1.6,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        0.697,
+        4.4,
+        3.12
+      ]
+    },
+    {
+      "name": "D07__D07_Preparation_Table",
+      "id": "D07",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        2.45,
+        3.45,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        1.84,
+        3.1125,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.06,
+        3.7875,
+        1.121
+      ]
+    },
+    {
+      "name": "D04__D04_Water_Jar",
+      "id": "D04",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        3.45,
+        2.55,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        3.185,
+        2.285,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.715,
+        2.815,
+        0.727
+      ]
+    },
+    {
+      "name": "D05__D05_Wooden_Bucket",
+      "id": "D05",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        3.5,
+        3.6,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        3.301038,
+        3.43798,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.698962,
+        3.76202,
+        0.631
+      ]
+    },
+    {
+      "name": "D03__D03_Charcoal_Basket",
+      "id": "D03",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        3.55,
+        4.5,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        3.347479,
+        4.337163,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        3.752521,
+        4.662837,
+        0.400521
+      ]
+    },
+    {
+      "name": "D02__D02_Tea_Brazier",
+      "id": "D02",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        1.17,
+        2.9,
+        0.12
+      ],
+      "world_vertex_bounds_min_m": [
+        1.026,
+        2.756,
+        0.12
+      ],
+      "world_vertex_bounds_max_m": [
+        1.314,
+        3.044,
+        0.3505
+      ]
+    },
+    {
+      "name": "D01__D01_Boiling_Kettle",
+      "id": "D01",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        1.17,
+        2.9,
+        0.351
+      ],
+      "world_vertex_bounds_min_m": [
+        1.011047,
+        2.761,
+        0.351
+      ],
+      "world_vertex_bounds_max_m": [
+        1.390588,
+        3.039,
+        0.731
+      ]
+    },
+    {
+      "name": "D06__D06_Wash_Basin",
+      "id": "D06",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        2.83,
+        3.39,
+        0.998
+      ],
+      "world_vertex_bounds_min_m": [
+        2.6,
+        3.16,
+        0.998
+      ],
+      "world_vertex_bounds_max_m": [
+        3.06,
+        3.62,
+        1.118
+      ]
+    },
+    {
+      "name": "D08__D08_Cutting_Board",
+      "id": "D08",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        2.2,
+        3.4,
+        0.998
+      ],
+      "world_vertex_bounds_min_m": [
+        2.012,
+        3.281,
+        0.998
+      ],
+      "world_vertex_bounds_max_m": [
+        2.452,
+        3.519,
+        1.02315
+      ]
+    },
+    {
+      "name": "D10__D10_Bamboo_Steamer",
+      "id": "D10",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        1.35,
+        4.5,
+        0.983
+      ],
+      "world_vertex_bounds_min_m": [
+        1.188,
+        4.338,
+        0.983
+      ],
+      "world_vertex_bounds_max_m": [
+        1.512,
+        4.662,
+        1.205
+      ]
+    },
+    {
+      "name": "D09__D09_Kitchen_Cleaver",
+      "id": "D09",
+      "collection": "Backroom",
+      "root_world_position_m": [
+        2.2,
+        3.41,
+        1.022
+      ],
+      "world_vertex_bounds_min_m": [
+        2.021197,
+        3.351363,
+        1.022
+      ],
+      "world_vertex_bounds_max_m": [
+        2.341562,
+        3.504134,
+        1.038
+      ]
+    }
+  ],
+  "surface_crossing_candidates": [
+    {
+      "a": "Seating_3__B02_Round_Tea_Table",
+      "b": "C09__C09_Tea_Tray.002",
+      "a_id": "B02",
+      "b_id": "C09",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.6544,
+        0.432,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        1.6728,
+        -2.916,
+        0.889
+      ],
+      "aabb_overlap_max_m": [
+        2.3272,
+        -2.484,
+        0.889
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "Seating_3__B02_Round_Tea_Table",
+      "b": "E04__E04_Table_Menu.002",
+      "a_id": "B02",
+      "b_id": "E04",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.225,
+        0.115,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.2075,
+        -2.4475,
+        0.889
+      ],
+      "aabb_overlap_max_m": [
+        2.4325,
+        -2.3325,
+        0.889
+      ],
+      "surface_triangle_crossings": 13,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "Seating_4__B03_Long_Tea_Table",
+      "b": "B04__B04_Long_Bench",
+      "a_id": "B03",
+      "b_id": "B04",
+      "semantic_relation": "independent objects: review confirmed deep penetration as potentially unintended",
+      "aabb_overlap_extent_m": [
+        0.09,
+        0.75,
+        0.43
+      ],
+      "aabb_overlap_min_m": [
+        -2.9,
+        2.425,
+        0.12
+      ],
+      "aabb_overlap_max_m": [
+        -2.81,
+        3.175,
+        0.55
+      ],
+      "surface_triangle_crossings": 52,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "Seating_4__B03_Long_Tea_Table",
+      "b": "C09__C09_Tea_Tray.003",
+      "a_id": "B03",
+      "b_id": "C09",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.6544,
+        0.432,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        -2.3272,
+        2.584,
+        0.887
+      ],
+      "aabb_overlap_max_m": [
+        -1.6728,
+        3.016,
+        0.887
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "Seating_4__B03_Long_Tea_Table",
+      "b": "E04__E04_Table_Menu.003",
+      "a_id": "B03",
+      "b_id": "E04",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.225,
+        0.115,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        -1.7925,
+        3.0525,
+        0.887
+      ],
+      "aabb_overlap_max_m": [
+        -1.5675,
+        3.1675,
+        0.887
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "Seating_4__B03_Long_Tea_Table",
+      "b": "D11__D11_Dim_Sum_Plate.001",
+      "a_id": "B03",
+      "b_id": "D11",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.278,
+        0.244,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        -2.469,
+        2.931,
+        0.887
+      ],
+      "aabb_overlap_max_m": [
+        -2.191,
+        3.175,
+        0.887
+      ],
+      "surface_triangle_crossings": 38,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "B08__B08_Corner_Service_Counter",
+      "a_id": "B07",
+      "b_id": "B08",
+      "semantic_relation": "independent objects: review confirmed deep penetration as potentially unintended",
+      "aabb_overlap_extent_m": [
+        0.011,
+        0.6555,
+        1.05
+      ],
+      "aabb_overlap_min_m": [
+        2.839,
+        1.2195,
+        0.12
+      ],
+      "aabb_overlap_max_m": [
+        2.85,
+        1.875,
+        1.17
+      ],
+      "surface_triangle_crossings": 4,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C09__C09_Tea_Tray.004",
+      "a_id": "B07",
+      "b_id": "C09",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.7771,
+        0.459,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        1.46145,
+        1.3205,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        2.23855,
+        1.7795,
+        1.17
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C05__C05_Strainer_Stand",
+      "a_id": "B07",
+      "b_id": "C05",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.096,
+        0.096,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        1.192,
+        1.492,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        1.288,
+        1.588,
+        1.17
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C10__C10_Tea_Caddy",
+      "a_id": "B07",
+      "b_id": "C10",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.12,
+        0.12225,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.47,
+        1.65775,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        2.59,
+        1.78,
+        1.17
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C11__C11_Tea_Scoop",
+      "a_id": "B07",
+      "b_id": "C11",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.158,
+        0.053238,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.307,
+        1.333381,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        2.465,
+        1.386619,
+        1.17
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C12__C12_Tea_Tongs",
+      "a_id": "B07",
+      "b_id": "C12",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.1685,
+        0.049,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.4155,
+        1.4555,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        2.584,
+        1.5045,
+        1.17
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C13__C13_Tea_Brush",
+      "a_id": "B07",
+      "b_id": "C13",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.173661,
+        0.033373,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.6315,
+        1.393314,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        2.805161,
+        1.426686,
+        1.17
+      ],
+      "surface_triangle_crossings": 10,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C14__C14_Tea_Towel",
+      "a_id": "B07",
+      "b_id": "C14",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.235,
+        0.167,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.615,
+        1.649,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        2.85,
+        1.816,
+        1.17
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "C16__C16_Bamboo_Utensil_Holder",
+      "a_id": "B07",
+      "b_id": "C16",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.09,
+        0.09,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        1.025,
+        1.525,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        1.115,
+        1.615,
+        1.17
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B07__B07_Straight_Service_Counter",
+      "b": "E12__E12_String_of_Copper_Coins",
+      "a_id": "B07",
+      "b_id": "E12",
+      "semantic_relation": "independent objects: review confirmed deep penetration as potentially unintended",
+      "aabb_overlap_extent_m": [
+        0.125969,
+        0.033145,
+        0.68146
+      ],
+      "aabb_overlap_min_m": [
+        2.637946,
+        1.212,
+        0.48854
+      ],
+      "aabb_overlap_max_m": [
+        2.763915,
+        1.245145,
+        1.17
+      ],
+      "surface_triangle_crossings": 10,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B08__B08_Corner_Service_Counter",
+      "b": "C15__C15_Pressed_Tea_Cake",
+      "a_id": "B08",
+      "b_id": "C15",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.168,
+        0.168,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        3.466,
+        1.416,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        3.634,
+        1.584,
+        1.17
+      ],
+      "surface_triangle_crossings": 48,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B08__B08_Corner_Service_Counter",
+      "b": "C07__C07_Tall_Cup",
+      "a_id": "B08",
+      "b_id": "C07",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.076,
+        0.076,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        3.082,
+        2.002,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        3.158,
+        2.078,
+        1.17
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B08__B08_Corner_Service_Counter",
+      "b": "E11__E11_Abacus",
+      "a_id": "B08",
+      "b_id": "E11",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.436,
+        0.241,
+        0.0
+      ],
+      "aabb_overlap_min_m": [
+        2.892,
+        1.4295,
+        1.17
+      ],
+      "aabb_overlap_max_m": [
+        3.328,
+        1.6705,
+        1.17
+      ],
+      "surface_triangle_crossings": 48,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B10__B10_Tea_Display_Cabinet",
+      "b": "C10__C10_Tea_Caddy.006",
+      "a_id": "B10",
+      "b_id": "C10",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.12,
+        0.12225,
+        0.176
+      ],
+      "aabb_overlap_min_m": [
+        2.24,
+        4.42775,
+        1.5725
+      ],
+      "aabb_overlap_max_m": [
+        2.36,
+        4.55,
+        1.7485
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B10__B10_Tea_Display_Cabinet",
+      "b": "C10__C10_Tea_Caddy.007",
+      "a_id": "B10",
+      "b_id": "C10",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.12,
+        0.12225,
+        0.176
+      ],
+      "aabb_overlap_min_m": [
+        2.54,
+        4.42775,
+        1.5725
+      ],
+      "aabb_overlap_max_m": [
+        2.66,
+        4.55,
+        1.7485
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "B10__B10_Tea_Display_Cabinet",
+      "b": "C10__C10_Tea_Caddy.008",
+      "a_id": "B10",
+      "b_id": "C10",
+      "semantic_relation": "expected furniture-top support; assess gap or surface penetration",
+      "aabb_overlap_extent_m": [
+        0.12,
+        0.12225,
+        0.176
+      ],
+      "aabb_overlap_min_m": [
+        2.84,
+        4.42775,
+        1.5725
+      ],
+      "aabb_overlap_max_m": [
+        2.96,
+        4.55,
+        1.7485
+      ],
+      "surface_triangle_crossings": 40,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray",
+      "b": "C01__C01_Teapot",
+      "a_id": "C09",
+      "b_id": "C01",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.340266,
+        0.184,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.596,
+        -2.627,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.255734,
+        -2.443,
+        0.9365
+      ],
+      "surface_triangle_crossings": 94,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray",
+      "b": "C03__C03_Fairness_Pitcher",
+      "a_id": "C09",
+      "b_id": "C03",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.174288,
+        0.112,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.219961,
+        -2.591,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.045673,
+        -2.479,
+        0.9365
+      ],
+      "surface_triangle_crossings": 56,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray",
+      "b": "C06__C06_Small_Teacup",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.511,
+        -2.771,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.429,
+        -2.689,
+        0.9365
+      ],
+      "surface_triangle_crossings": 64,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray",
+      "b": "C06__C06_Small_Teacup.001",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.171,
+        -2.771,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.089,
+        -2.689,
+        0.9365
+      ],
+      "surface_triangle_crossings": 65,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray",
+      "b": "D11__D11_Dim_Sum_Plate",
+      "a_id": "C09",
+      "b_id": "D11",
+      "semantic_relation": "independent objects: review confirmed deep penetration as potentially unintended",
+      "aabb_overlap_extent_m": [
+        0.1362,
+        0.085,
+        0.0407
+      ],
+      "aabb_overlap_min_m": [
+        -2.6272,
+        -2.469,
+        0.8925
+      ],
+      "aabb_overlap_max_m": [
+        -2.491,
+        -2.384,
+        0.9332
+      ],
+      "surface_triangle_crossings": 382,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 13,
+        "maximum_surface_depth_m": 0.00396,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.00396,
+            "point_m": [
+              -2.624,
+              -2.391936,
+              0.89646
+            ]
+          },
+          {
+            "depth_m": 0.00396,
+            "point_m": [
+              -2.617664,
+              -2.3856,
+              0.89646
+            ]
+          },
+          {
+            "depth_m": 0.003,
+            "point_m": [
+              -2.617664,
+              -2.391936,
+              0.9105
+            ]
+          },
+          {
+            "depth_m": 0.002818,
+            "point_m": [
+              -2.5488,
+              -2.4184,
+              0.9155
+            ]
+          },
+          {
+            "depth_m": 0.00274,
+            "point_m": [
+              -2.6272,
+              -2.389984,
+              0.91024
+            ]
+          },
+          {
+            "depth_m": 0.00274,
+            "point_m": [
+              -2.621216,
+              -2.384,
+              0.91024
+            ]
+          }
+        ]
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 38,
+        "maximum_surface_depth_m": 0.0099,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.0099,
+            "point_m": [
+              -2.514819,
+              -2.3965,
+              0.9245
+            ]
+          },
+          {
+            "depth_m": 0.009828,
+            "point_m": [
+              -2.617372,
+              -2.415488,
+              0.9231
+            ]
+          },
+          {
+            "depth_m": 0.0095,
+            "point_m": [
+              -2.520015,
+              -2.3935,
+              0.9235
+            ]
+          },
+          {
+            "depth_m": 0.008,
+            "point_m": [
+              -2.599201,
+              -2.444945,
+              0.9005
+            ]
+          },
+          {
+            "depth_m": 0.008,
+            "point_m": [
+              -2.5705,
+              -2.433057,
+              0.9005
+            ]
+          },
+          {
+            "depth_m": 0.008,
+            "point_m": [
+              -2.545854,
+              -2.414146,
+              0.9005
+            ]
+          }
+        ]
+      },
+      "has_depth_above_1mm": true
+    },
+    {
+      "a": "C09__C09_Tea_Tray.001",
+      "b": "C01__C01_Teapot.001",
+      "a_id": "C09",
+      "b_id": "C01",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.340266,
+        0.184,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.596,
+        0.223,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.255734,
+        0.407,
+        0.9365
+      ],
+      "surface_triangle_crossings": 94,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.001",
+      "b": "C03__C03_Fairness_Pitcher.001",
+      "a_id": "C09",
+      "b_id": "C03",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.174288,
+        0.112,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.219961,
+        0.259,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.045673,
+        0.371,
+        0.9365
+      ],
+      "surface_triangle_crossings": 56,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.001",
+      "b": "C06__C06_Small_Teacup.002",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.511,
+        0.079,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.429,
+        0.161,
+        0.9365
+      ],
+      "surface_triangle_crossings": 64,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.001",
+      "b": "C06__C06_Small_Teacup.003",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.171,
+        0.079,
+        0.9255
+      ],
+      "aabb_overlap_max_m": [
+        -2.089,
+        0.161,
+        0.9365
+      ],
+      "surface_triangle_crossings": 64,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.002",
+      "b": "C01__C01_Teapot.002",
+      "a_id": "C09",
+      "b_id": "C01",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.340265,
+        0.184,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.704,
+        -2.727,
+        0.922
+      ],
+      "aabb_overlap_max_m": [
+        2.044266,
+        -2.543,
+        0.933
+      ],
+      "surface_triangle_crossings": 96,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.002",
+      "b": "C03__C03_Fairness_Pitcher.002",
+      "a_id": "C09",
+      "b_id": "C03",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.174288,
+        0.112,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        2.080039,
+        -2.691,
+        0.922
+      ],
+      "aabb_overlap_max_m": [
+        2.254327,
+        -2.579,
+        0.933
+      ],
+      "surface_triangle_crossings": 56,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.002",
+      "b": "C06__C06_Small_Teacup.004",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.789,
+        -2.871,
+        0.922
+      ],
+      "aabb_overlap_max_m": [
+        1.871,
+        -2.789,
+        0.933
+      ],
+      "surface_triangle_crossings": 65,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.002",
+      "b": "C06__C06_Small_Teacup.005",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        2.129,
+        -2.871,
+        0.922
+      ],
+      "aabb_overlap_max_m": [
+        2.211,
+        -2.789,
+        0.933
+      ],
+      "surface_triangle_crossings": 65,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.003",
+      "b": "C01__C01_Teapot.003",
+      "a_id": "C09",
+      "b_id": "C01",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.340266,
+        0.184,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.296,
+        2.773,
+        0.92
+      ],
+      "aabb_overlap_max_m": [
+        -1.955734,
+        2.957,
+        0.931
+      ],
+      "surface_triangle_crossings": 94,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.003",
+      "b": "C03__C03_Fairness_Pitcher.003",
+      "a_id": "C09",
+      "b_id": "C03",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.174288,
+        0.112,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -1.919961,
+        2.809,
+        0.92
+      ],
+      "aabb_overlap_max_m": [
+        -1.745673,
+        2.921,
+        0.931
+      ],
+      "surface_triangle_crossings": 57,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.003",
+      "b": "C06__C06_Small_Teacup.006",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -2.211,
+        2.629,
+        0.92
+      ],
+      "aabb_overlap_max_m": [
+        -2.129,
+        2.711,
+        0.931
+      ],
+      "surface_triangle_crossings": 64,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.003",
+      "b": "C06__C06_Small_Teacup.007",
+      "a_id": "C09",
+      "b_id": "C06",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.082,
+        0.082,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        -1.871,
+        2.629,
+        0.92
+      ],
+      "aabb_overlap_max_m": [
+        -1.789,
+        2.711,
+        0.931
+      ],
+      "surface_triangle_crossings": 64,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.003",
+      "b": "D11__D11_Dim_Sum_Plate.001",
+      "a_id": "C09",
+      "b_id": "D11",
+      "semantic_relation": "independent objects: review confirmed deep penetration as potentially unintended",
+      "aabb_overlap_extent_m": [
+        0.1362,
+        0.085,
+        0.0407
+      ],
+      "aabb_overlap_min_m": [
+        -2.3272,
+        2.931,
+        0.887
+      ],
+      "aabb_overlap_max_m": [
+        -2.191,
+        3.016,
+        0.9277
+      ],
+      "surface_triangle_crossings": 382,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 13,
+        "maximum_surface_depth_m": 0.00396,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.00396,
+            "point_m": [
+              -2.324,
+              3.008064,
+              0.89096
+            ]
+          },
+          {
+            "depth_m": 0.00396,
+            "point_m": [
+              -2.317664,
+              3.0144,
+              0.89096
+            ]
+          },
+          {
+            "depth_m": 0.003,
+            "point_m": [
+              -2.317664,
+              3.008064,
+              0.905
+            ]
+          },
+          {
+            "depth_m": 0.002818,
+            "point_m": [
+              -2.2488,
+              2.9816,
+              0.91
+            ]
+          },
+          {
+            "depth_m": 0.00274,
+            "point_m": [
+              -2.3272,
+              3.010016,
+              0.90474
+            ]
+          },
+          {
+            "depth_m": 0.00274,
+            "point_m": [
+              -2.321216,
+              3.016,
+              0.90474
+            ]
+          }
+        ]
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 38,
+        "maximum_surface_depth_m": 0.0099,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.0099,
+            "point_m": [
+              -2.214818,
+              3.0035,
+              0.919
+            ]
+          },
+          {
+            "depth_m": 0.009829,
+            "point_m": [
+              -2.317371,
+              2.984512,
+              0.9176
+            ]
+          },
+          {
+            "depth_m": 0.0095,
+            "point_m": [
+              -2.220015,
+              3.0065,
+              0.918
+            ]
+          },
+          {
+            "depth_m": 0.008,
+            "point_m": [
+              -2.299201,
+              2.955055,
+              0.895
+            ]
+          },
+          {
+            "depth_m": 0.008,
+            "point_m": [
+              -2.2705,
+              2.966943,
+              0.895
+            ]
+          },
+          {
+            "depth_m": 0.008,
+            "point_m": [
+              -2.245854,
+              2.985854,
+              0.895
+            ]
+          }
+        ]
+      },
+      "has_depth_above_1mm": true
+    },
+    {
+      "a": "D11__D11_Dim_Sum_Plate.001",
+      "b": "E13__E13_Brush_and_Ink_Set",
+      "a_id": "D11",
+      "b_id": "E13",
+      "semantic_relation": "independent objects: review confirmed deep penetration as potentially unintended",
+      "aabb_overlap_extent_m": [
+        0.094,
+        0.014,
+        0.0352
+      ],
+      "aabb_overlap_min_m": [
+        -2.469,
+        2.931,
+        0.8925
+      ],
+      "aabb_overlap_max_m": [
+        -2.375,
+        2.945,
+        0.9277
+      ],
+      "surface_triangle_crossings": 12,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.004",
+      "b": "C02__C02_Gaiwan",
+      "a_id": "C09",
+      "b_id": "C02",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.13,
+        0.13,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.545,
+        1.565,
+        1.203
+      ],
+      "aabb_overlap_max_m": [
+        1.675,
+        1.695,
+        1.214
+      ],
+      "surface_triangle_crossings": 30,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.004",
+      "b": "C01__C01_Teapot.004",
+      "a_id": "C09",
+      "b_id": "C01",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.340265,
+        0.184,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.724,
+        1.538,
+        1.203
+      ],
+      "aabb_overlap_max_m": [
+        2.064265,
+        1.722,
+        1.214
+      ],
+      "surface_triangle_crossings": 80,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.004",
+      "b": "C03__C03_Fairness_Pitcher.004",
+      "a_id": "C09",
+      "b_id": "C03",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.168511,
+        0.112,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        2.070039,
+        1.574,
+        1.203
+      ],
+      "aabb_overlap_max_m": [
+        2.23855,
+        1.686,
+        1.214
+      ],
+      "surface_triangle_crossings": 48,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    },
+    {
+      "a": "C09__C09_Tea_Tray.004",
+      "b": "C08__C08_Cup_Saucer",
+      "a_id": "C09",
+      "b_id": "C08",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.122,
+        0.122,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.599,
+        1.329,
+        1.203
+      ],
+      "aabb_overlap_max_m": [
+        1.721,
+        1.451,
+        1.214
+      ],
+      "surface_triangle_crossings": 49,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 5,
+        "maximum_surface_depth_m": 0.007,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.007,
+            "point_m": [
+              1.66,
+              1.336,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.00646,
+            "point_m": [
+              1.646024,
+              1.33784,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.00646,
+            "point_m": [
+              1.673976,
+              1.33784,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.001065,
+            "point_m": [
+              1.633,
+              1.343235,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.001065,
+            "point_m": [
+              1.687,
+              1.343235,
+              1.207
+            ]
+          }
+        ]
+      },
+      "has_depth_above_1mm": true
+    },
+    {
+      "a": "C09__C09_Tea_Tray.004",
+      "b": "C08__C08_Cup_Saucer.001",
+      "a_id": "C09",
+      "b_id": "C08",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.122,
+        0.122,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.789,
+        1.329,
+        1.203
+      ],
+      "aabb_overlap_max_m": [
+        1.911,
+        1.451,
+        1.214
+      ],
+      "surface_triangle_crossings": 70,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 5,
+        "maximum_surface_depth_m": 0.007,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.007,
+            "point_m": [
+              1.85,
+              1.336,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.00646,
+            "point_m": [
+              1.836024,
+              1.33784,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.00646,
+            "point_m": [
+              1.863976,
+              1.33784,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.001065,
+            "point_m": [
+              1.823,
+              1.343235,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.001065,
+            "point_m": [
+              1.877,
+              1.343235,
+              1.207
+            ]
+          }
+        ]
+      },
+      "has_depth_above_1mm": true
+    },
+    {
+      "a": "C09__C09_Tea_Tray.004",
+      "b": "C08__C08_Cup_Saucer.002",
+      "a_id": "C09",
+      "b_id": "C08",
+      "semantic_relation": "expected tray-floor contact, but raised rail penetration is not expected",
+      "aabb_overlap_extent_m": [
+        0.122,
+        0.122,
+        0.011
+      ],
+      "aabb_overlap_min_m": [
+        1.979,
+        1.329,
+        1.203
+      ],
+      "aabb_overlap_max_m": [
+        2.101,
+        1.451,
+        1.214
+      ],
+      "surface_triangle_crossings": 54,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 5,
+        "maximum_surface_depth_m": 0.007,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.007,
+            "point_m": [
+              2.04,
+              1.336,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.00646,
+            "point_m": [
+              2.026024,
+              1.33784,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.00646,
+            "point_m": [
+              2.053976,
+              1.33784,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.001065,
+            "point_m": [
+              2.013,
+              1.343235,
+              1.207
+            ]
+          },
+          {
+            "depth_m": 0.001065,
+            "point_m": [
+              2.067,
+              1.343235,
+              1.207
+            ]
+          }
+        ]
+      },
+      "has_depth_above_1mm": true
+    },
+    {
+      "a": "C05__C05_Strainer_Stand",
+      "b": "C04__C04_Tea_Strainer",
+      "a_id": "C05",
+      "b_id": "C04",
+      "semantic_relation": "expected strainer supported in stand ring",
+      "aabb_overlap_extent_m": [
+        0.089,
+        0.082,
+        0.018
+      ],
+      "aabb_overlap_min_m": [
+        1.199,
+        1.499,
+        1.243
+      ],
+      "aabb_overlap_max_m": [
+        1.288,
+        1.581,
+        1.261
+      ],
+      "surface_triangle_crossings": 146,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 20,
+        "maximum_surface_depth_m": 0.002,
+        "deepest_world_points": [
+          {
+            "depth_m": 0.002,
+            "point_m": [
+              1.282,
+              1.54,
+              1.261
+            ]
+          },
+          {
+            "depth_m": 0.001838,
+            "point_m": [
+              1.274238,
+              1.551125,
+              1.261
+            ]
+          },
+          {
+            "depth_m": 0.001838,
+            "point_m": [
+              1.251125,
+              1.574238,
+              1.261
+            ]
+          },
+          {
+            "depth_m": 0.001838,
+            "point_m": [
+              1.228875,
+              1.574238,
+              1.261
+            ]
+          },
+          {
+            "depth_m": 0.001838,
+            "point_m": [
+              1.205762,
+              1.551125,
+              1.261
+            ]
+          },
+          {
+            "depth_m": 0.001838,
+            "point_m": [
+              1.205762,
+              1.528875,
+              1.261
+            ]
+          }
+        ]
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": true
+    },
+    {
+      "a": "D08__D08_Cutting_Board",
+      "b": "D09__D09_Kitchen_Cleaver",
+      "a_id": "D08",
+      "b_id": "D09",
+      "semantic_relation": "expected cleaver resting on cutting board",
+      "aabb_overlap_extent_m": [
+        0.320365,
+        0.152771,
+        0.00115
+      ],
+      "aabb_overlap_min_m": [
+        2.021197,
+        3.351363,
+        1.022
+      ],
+      "aabb_overlap_max_m": [
+        2.341562,
+        3.504134,
+        1.02315
+      ],
+      "surface_triangle_crossings": 22,
+      "a_vertices_in_b": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "b_vertices_in_a": {
+        "vertices_inside_beyond_1mm": 0,
+        "maximum_surface_depth_m": 0,
+        "deepest_world_points": []
+      },
+      "has_depth_above_1mm": false
+    }
+  ],
+  "base_support_gap_candidates": [
+    {
+      "name": "C09__C09_Tea_Tray",
+      "id": "C09",
+      "base_z_m": 0.8925,
+      "minimum_downward_support_gap_m": 0.0055,
+      "maximum_downward_support_gap_m": 0.0055,
+      "support_objects": [
+        "Seating_1__B01_Square_Tea_Table"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    },
+    {
+      "name": "E04__E04_Table_Menu",
+      "id": "E04",
+      "base_z_m": 0.8925,
+      "minimum_downward_support_gap_m": 0.0055,
+      "maximum_downward_support_gap_m": 0.0055,
+      "support_objects": [
+        "Seating_1__B01_Square_Tea_Table"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    },
+    {
+      "name": "C09__C09_Tea_Tray.001",
+      "id": "C09",
+      "base_z_m": 0.8925,
+      "minimum_downward_support_gap_m": 0.0055,
+      "maximum_downward_support_gap_m": 0.0055,
+      "support_objects": [
+        "Seating_2__B01_Square_Tea_Table"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    },
+    {
+      "name": "E04__E04_Table_Menu.001",
+      "id": "E04",
+      "base_z_m": 0.8925,
+      "minimum_downward_support_gap_m": 0.0055,
+      "maximum_downward_support_gap_m": 0.0055,
+      "support_objects": [
+        "Seating_2__B01_Square_Tea_Table"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    },
+    {
+      "name": "C04__C04_Tea_Strainer",
+      "id": "C04",
+      "base_z_m": 1.243,
+      "minimum_downward_support_gap_m": 0.066,
+      "maximum_downward_support_gap_m": 0.066,
+      "support_objects": [
+        "C05__C05_Strainer_Stand"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    },
+    {
+      "name": "E13__E13_Brush_and_Ink_Set",
+      "id": "E13",
+      "base_z_m": 0.8925,
+      "minimum_downward_support_gap_m": 0.0055,
+      "maximum_downward_support_gap_m": 0.0055,
+      "support_objects": [
+        "Seating_4__B03_Long_Tea_Table"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    },
+    {
+      "name": "E14__E14_Stack_of_Stitched_Books",
+      "id": "E14",
+      "base_z_m": 0.8925,
+      "minimum_downward_support_gap_m": 0.0055,
+      "maximum_downward_support_gap_m": 0.00724,
+      "support_objects": [
+        "Seating_4__B03_Long_Tea_Table"
+      ],
+      "interpretation": "all tested base vertices are above their closest support; manual review required"
+    }
+  ],
+  "reviewed_findings": [
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray",
+        "D11__D11_Dim_Sum_Plate"
+      ],
+      "finding": "糕点盘与茶盘边框真实相交；不是正常支承或茶具内部装配。",
+      "maximum_measured_depth_m": 0.0099,
+      "suggestion": "第一方桌糕点盘可缩放0.85并置于桌中心(-0.18,+0.34)；长桌盘可移至(-2.64,3.00,0.887)，笔墨同步移至(-2.57,2.65,0.887)。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray.003",
+        "D11__D11_Dim_Sum_Plate.001"
+      ],
+      "finding": "糕点盘与茶盘边框真实相交；不是正常支承或茶具内部装配。",
+      "maximum_measured_depth_m": 0.0099,
+      "suggestion": "第一方桌糕点盘可缩放0.85并置于桌中心(-0.18,+0.34)；长桌盘可移至(-2.64,3.00,0.887)，笔墨同步移至(-2.57,2.65,0.887)。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray.004",
+        "C08__C08_Cup_Saucer"
+      ],
+      "finding": "柜台杯托下沿穿入茶盘前侧加高边框。",
+      "maximum_measured_depth_m": 0.007,
+      "suggestion": "三只杯托及其杯子一起从Y=1.390移至1.410，Z不变。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray.004",
+        "C08__C08_Cup_Saucer.001"
+      ],
+      "finding": "柜台杯托下沿穿入茶盘前侧加高边框。",
+      "maximum_measured_depth_m": 0.007,
+      "suggestion": "三只杯托及其杯子一起从Y=1.390移至1.410，Z不变。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray.004",
+        "C08__C08_Cup_Saucer.002"
+      ],
+      "finding": "柜台杯托下沿穿入茶盘前侧加高边框。",
+      "maximum_measured_depth_m": 0.007,
+      "suggestion": "三只杯托及其杯子一起从Y=1.390移至1.410，Z不变。"
+    },
+    {
+      "severity": "minor_fix",
+      "objects": [
+        "C05__C05_Strainer_Stand",
+        "C04__C04_Tea_Strainer"
+      ],
+      "finding": "茶滤依靠外围架环支承，中央基底的66mm垂直空隙属于空心结构，不能标成悬空；但架环和茶滤颈/斜壁确有约2mm相交。",
+      "suggestion": "茶滤可上调约3mm，再确认杯口架环接触。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray"
+      ],
+      "finding": "真实基底顶点向下支承射线显示底面高于其支承面，属于放置高度误差。",
+      "measured_minimum_gap_m": 0.0055,
+      "suggestion": "两方桌中央实心台板顶面为Z=0.887，而外侧装饰条顶面为0.8925；方桌茶盘与桌牌整组下调5.5mm。长桌笔墨及书卷也下调5.5mm。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "E04__E04_Table_Menu"
+      ],
+      "finding": "真实基底顶点向下支承射线显示底面高于其支承面，属于放置高度误差。",
+      "measured_minimum_gap_m": 0.0055,
+      "suggestion": "两方桌中央实心台板顶面为Z=0.887，而外侧装饰条顶面为0.8925；方桌茶盘与桌牌整组下调5.5mm。长桌笔墨及书卷也下调5.5mm。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "C09__C09_Tea_Tray.001"
+      ],
+      "finding": "真实基底顶点向下支承射线显示底面高于其支承面，属于放置高度误差。",
+      "measured_minimum_gap_m": 0.0055,
+      "suggestion": "两方桌中央实心台板顶面为Z=0.887，而外侧装饰条顶面为0.8925；方桌茶盘与桌牌整组下调5.5mm。长桌笔墨及书卷也下调5.5mm。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "E04__E04_Table_Menu.001"
+      ],
+      "finding": "真实基底顶点向下支承射线显示底面高于其支承面，属于放置高度误差。",
+      "measured_minimum_gap_m": 0.0055,
+      "suggestion": "两方桌中央实心台板顶面为Z=0.887，而外侧装饰条顶面为0.8925；方桌茶盘与桌牌整组下调5.5mm。长桌笔墨及书卷也下调5.5mm。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "E13__E13_Brush_and_Ink_Set"
+      ],
+      "finding": "真实基底顶点向下支承射线显示底面高于其支承面，属于放置高度误差。",
+      "measured_minimum_gap_m": 0.0055,
+      "suggestion": "两方桌中央实心台板顶面为Z=0.887，而外侧装饰条顶面为0.8925；方桌茶盘与桌牌整组下调5.5mm。长桌笔墨及书卷也下调5.5mm。"
+    },
+    {
+      "severity": "fix",
+      "objects": [
+        "E14__E14_Stack_of_Stitched_Books"
+      ],
+      "finding": "真实基底顶点向下支承射线显示底面高于其支承面，属于放置高度误差。",
+      "measured_minimum_gap_m": 0.0055,
+      "suggestion": "两方桌中央实心台板顶面为Z=0.887，而外侧装饰条顶面为0.8925；方桌茶盘与桌牌整组下调5.5mm。长桌笔墨及书卷也下调5.5mm。"
+    },
+    {
+      "severity": "layout_review",
+      "objects": [
+        "D07__D07_Preparation_Table",
+        "B10__B10_Tea_Display_Cabinet"
+      ],
+      "finding": "备餐台后侧到展示柜前侧仅约45cm，未发现实体相交，但后场操作与柜门使用空间偏窄。",
+      "measured_clearance_m": 0.452,
+      "suggestion": "备餐台及其砧板/刀/洗盆整体Y减0.25，后通道约0.702m；炉及壶可从(1.17,2.9)移约(1.15,2.35)腾出月洞出口中心。"
+    }
+  ],
+  "backroom_clearance_m": 0.452,
+  "accepted_contacts": [
+    {
+      "objects": [
+        "B07",
+        "B08"
+      ],
+      "decision": "柜台接头虽有11mm AABB重叠，但无超过1mm的实心穿入证据；台面邻接不作为错误。"
+    },
+    {
+      "objects": [
+        "C06",
+        "C08"
+      ],
+      "decision": "茶杯放在杯托内属于预期支承，当前未检出超过1mm的实心穿入。"
+    },
+    {
+      "objects": [
+        "D01",
+        "D02"
+      ],
+      "decision": "烧水壶支承在炉顶格栅属于预期装配。"
+    },
+    {
+      "objects": [
+        "B10",
+        "C10"
+      ],
+      "decision": "茶罐位于开放展示柜内，AABB包容不代表穿柜。"
+    },
+    {
+      "objects": [
+        "B10",
+        "B11",
+        "D07",
+        "D03",
+        "D04",
+        "D05"
+      ],
+      "decision": "当前静态摆放未检出这些后场家具和器具之间的实际BVH表面穿插；操作通道另行报告。"
+    }
+  ]
+}

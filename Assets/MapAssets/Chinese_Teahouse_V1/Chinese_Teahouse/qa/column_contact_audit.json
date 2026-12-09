@@ -1,0 +1,216 @@
+{
+  "test": "Source-generated column and wall-base contact measurements",
+  "generated_at_local": "2026-09-18T19:11:41.956796+08:00",
+  "blender_version": "5.2.1 LTS",
+  "source_generated": true,
+  "delivery_blend_modified": false,
+  "tolerance_m": 1e-05,
+  "placement_source": "Live build.py example_scene AST; repeated X/Y column positions are translated together to (0,0) without changing contact",
+  "floor_level_m": 0.12,
+  "parsed_placement_call_sites": [
+    {
+      "asset_id": "A07",
+      "source_line": 141,
+      "location_at_common_xy_origin_m": [
+        0.0,
+        0.0,
+        0.46
+      ],
+      "scale": [
+        1,
+        1,
+        0.8874172185430464
+      ]
+    },
+    {
+      "asset_id": "A08",
+      "source_line": 141,
+      "location_at_common_xy_origin_m": [
+        0.0,
+        0.0,
+        0.12
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "asset_id": "A07",
+      "source_line": 144,
+      "location_at_common_xy_origin_m": [
+        0.0,
+        0.0,
+        0.46
+      ],
+      "scale": [
+        1,
+        1,
+        0.8874172185430464
+      ]
+    },
+    {
+      "asset_id": "A08",
+      "source_line": 144,
+      "location_at_common_xy_origin_m": [
+        0.0,
+        0.0,
+        0.12
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "source_files": [
+    {
+      "path": "scripts/architecture.py",
+      "sha256": "235e5535217f89f9ab01b858fa720c2b9dd55d142273fc220125d326ec60de09"
+    },
+    {
+      "path": "scripts/shared.py",
+      "sha256": "4db9c6f00fa265f86461e0df9a7be6a744b1d3ed3269b043d6d16d3af70bf83e"
+    },
+    {
+      "path": "scripts/build.py",
+      "sha256": "ffdae897dcb4921b63c3c0c33de6a13d05d06f87df7bbb7b81281642482f90d8"
+    },
+    {
+      "path": "scripts/qa/validate_column_contacts.py",
+      "sha256": "78fe64356af7fccf2ba3fea948d4013ca46f2a08e89c4ee78bb92fdd3da2a5c2"
+    }
+  ],
+  "column_contacts": [
+    {
+      "supported_bottom_z_m": 0.46000003814697266,
+      "support_top_z_m": 0.46000000834465027,
+      "vertical_gap_m": 2.9802322387695312e-08,
+      "bottom_vertices_checked": 12,
+      "unsupported_bottom_vertices": [],
+      "pass": true,
+      "placement_call_pair": 0,
+      "column_top_z_m": 3.140000104904175
+    },
+    {
+      "supported_bottom_z_m": 0.46000003814697266,
+      "support_top_z_m": 0.46000000834465027,
+      "vertical_gap_m": 2.9802322387695312e-08,
+      "bottom_vertices_checked": 12,
+      "unsupported_bottom_vertices": [],
+      "pass": true,
+      "placement_call_pair": 1,
+      "column_top_z_m": 3.140000104904175
+    }
+  ],
+  "wall_contact_planes": [
+    {
+      "asset_id": "A01",
+      "part": "Timber upright",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3399999141693115,
+      "vertical_gap_m": -8.940696716308594e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A01",
+      "part": "Timber upright.001",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3399999141693115,
+      "vertical_gap_m": -8.940696716308594e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A01",
+      "part": "Warm lime plaster wall",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3399999141693115,
+      "vertical_gap_m": -8.940696716308594e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A01",
+      "part": "Wall timber rail",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3400000035762787,
+      "vertical_gap_m": 0.0,
+      "pass": true
+    },
+    {
+      "asset_id": "A02",
+      "part": "Window jamb",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3399999141693115,
+      "vertical_gap_m": -8.940696716308594e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A02",
+      "part": "Window jamb.001",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3399999141693115,
+      "vertical_gap_m": -8.940696716308594e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A02",
+      "part": "Plaster apron",
+      "stone_top_z_m": 0.3400000035762787,
+      "part_bottom_z_m": 0.3400000333786011,
+      "vertical_gap_m": 2.9802322387695312e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A03",
+      "part": "Door frame upright",
+      "stone_top_z_m": 0.23999999463558197,
+      "part_bottom_z_m": 0.24000000953674316,
+      "vertical_gap_m": 1.4901161193847656e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A03",
+      "part": "Door frame upright.001",
+      "stone_top_z_m": 0.23999999463558197,
+      "part_bottom_z_m": 0.24000000953674316,
+      "vertical_gap_m": 1.4901161193847656e-08,
+      "pass": true
+    },
+    {
+      "asset_id": "A06",
+      "part": "Corner upright",
+      "stone_top_z_m": 0.25999999046325684,
+      "part_bottom_z_m": 0.25999999046325684,
+      "vertical_gap_m": 0.0,
+      "pass": true
+    },
+    {
+      "asset_id": "A06",
+      "part": "Corner wall X",
+      "stone_top_z_m": 0.25999999046325684,
+      "part_bottom_z_m": 0.25999999046325684,
+      "vertical_gap_m": 0.0,
+      "pass": true
+    },
+    {
+      "asset_id": "A06",
+      "part": "Corner wall Y",
+      "stone_top_z_m": 0.25999999046325684,
+      "part_bottom_z_m": 0.25999999046325684,
+      "vertical_gap_m": 0.0,
+      "pass": true
+    }
+  ],
+  "corner_column_footprint": {
+    "supported_bottom_z_m": 0.25999999046325684,
+    "support_top_z_m": 0.25999999046325684,
+    "vertical_gap_m": 0.0,
+    "bottom_vertices_checked": 4,
+    "unsupported_bottom_vertices": [],
+    "pass": true
+  },
+  "pass": true,
+  "scope_limit": "Measures named support planes and column bottom-vertex support on actual top-face triangles. Hidden construction joints and unrelated scene collisions are outside this focused check."
+}

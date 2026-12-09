@@ -1,0 +1,5454 @@
+{
+  "blender_version": "5.2.1 LTS",
+  "manifest_sha256": "21f172265f0d8dcb276f9c2062194bd48bd2174de0e6345129d08182039ec279",
+  "method": "Factory-empty independent glTF reimports; source construction modules are not imported",
+  "expected_asset_count": 77,
+  "assets": [
+    {
+      "id": "A01",
+      "file": "exports/glb/A01_Solid_Wall.glb",
+      "pass": true,
+      "sha256": "f135fe40787ac44f3622ea10e3f7abb404594c09adc85c559a995100962c1558",
+      "bytes": 22984,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 264,
+        "dimensions_m": [
+          2.0,
+          0.24500000476837158,
+          3.0
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.13500000536441803,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.10999999940395355,
+          3.0
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          4.768371586472142e-09,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.00030000000000000003
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 264,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A02",
+      "file": "exports/glb/A02_Lattice_Window_Wall.glb",
+      "pass": true,
+      "sha256": "45dedb3ca311e49d66dbc8cdb7272b27a8b28b8b3844641937eb40ed91c6e086",
+      "bytes": 87732,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1100,
+        "dimensions_m": [
+          2.0,
+          0.3100000023841858,
+          3.0
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.20000000298023224,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.10999999940395355,
+          3.0
+        ],
+        "material_count": 5,
+        "materials": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 2,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          2.384185793236071e-09,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.00030000000000000003
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1100,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A03",
+      "file": "exports/glb/A03_Entrance_Door_Frame.glb",
+      "pass": true,
+      "sha256": "daaf89ac3bb5275ff8abe4423c2a8168d063a2d5c3f600e429b37e52bfd87df7",
+      "bytes": 43812,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 528,
+        "dimensions_m": [
+          2.0,
+          0.2800000011920929,
+          3.0
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.14000000059604645,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.14000000059604645,
+          3.0
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          1.19209286886246e-09,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.00030000000000000003
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 528,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A04",
+      "file": "exports/glb/A04_Double_Wooden_Doors.glb",
+      "pass": true,
+      "sha256": "75def488e5f6cb5e058ce85881fbc2981311cb7a60f6b8e00e7ba391e9c23501",
+      "bytes": 124056,
+      "inspection": {
+        "objects": 5,
+        "mesh_objects": 2,
+        "empty_objects": 3,
+        "triangles": 1864,
+        "dimensions_m": [
+          1.6654337644577026,
+          0.16750000417232513,
+          2.450000047683716
+        ],
+        "bounds_min_m": [
+          -0.8327168822288513,
+          -0.08650000393390656,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.8327168822288513,
+          0.08100000023841858,
+          2.450000047683716
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          3.7644577026707537e-06,
+          4.1723251242853365e-09,
+          4.7683715642676816e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.000166543,
+          0.0001,
+          0.00024500000000000005
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1864,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A05",
+      "file": "exports/glb/A05_Moon_Gate_Partition.glb",
+      "pass": true,
+      "sha256": "da2b3960f127677bff48c5d6b8ccfc8367053b839177d3414277823a49dd925d",
+      "bytes": 64804,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1316,
+        "dimensions_m": [
+          2.799999952316284,
+          0.2940000295639038,
+          3.0000000074505806
+        ],
+        "bounds_min_m": [
+          -1.399999976158142,
+          -0.1470000147819519,
+          -7.450580596923828e-09
+        ],
+        "bounds_max_m": [
+          1.399999976158142,
+          0.1470000147819519,
+          3.0
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.7683715642676816e-08,
+          2.956390382502505e-08,
+          7.450580596923828e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.00028,
+          0.0001,
+          0.00030000000000000003
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1316,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A06",
+      "file": "exports/glb/A06_Wall_Corner_Module.glb",
+      "pass": true,
+      "sha256": "de800b6927e4c17aefb405cdac765be5015eeffcf82711aec9565d4e5f199782",
+      "bytes": 26156,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 308,
+        "dimensions_m": [
+          1.050000011920929,
+          1.0499999821186066,
+          3.0
+        ],
+        "bounds_min_m": [
+          -0.550000011920929,
+          -0.4999999701976776,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.5,
+          0.550000011920929,
+          3.0
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 1,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.1920928910669204e-08,
+          1.788139347702611e-08,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.000105,
+          0.000105,
+          0.00030000000000000003
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 308,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_plaster",
+          "TH_stone",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A07",
+      "file": "exports/glb/A07_Timber_Column.glb",
+      "pass": true,
+      "sha256": "1c8e353a2f4020951bc78cec9dfc6dad01468fb6c311bae6e3f1f547f9e9a6bd",
+      "bytes": 13268,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 176,
+        "dimensions_m": [
+          0.28999999165534973,
+          0.24199999868869781,
+          3.0199999809265137
+        ],
+        "bounds_min_m": [
+          -0.14499999582767487,
+          -0.12099999934434891,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.14499999582767487,
+          0.12099999934434891,
+          3.0199999809265137
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          8.344650248570673e-09,
+          1.3113021779531664e-09,
+          1.907348634588857e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.000302
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 176,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A08",
+      "file": "exports/glb/A08_Stone_Column_Base.glb",
+      "pass": true,
+      "sha256": "70f5f63a5793ae8e1c01e98d88108cd7f20b3ec0ff92790d6487bfa4f710d1a6",
+      "bytes": 13288,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 140,
+        "dimensions_m": [
+          0.36000001430511475,
+          0.36000001430511475,
+          0.3400000333786011
+        ],
+        "bounds_min_m": [
+          -0.18000000715255737,
+          -0.18000000715255737,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.18000000715255737,
+          0.18000000715255737,
+          0.3400000333786011
+        ],
+        "material_count": 1,
+        "materials": [
+          "TH_stone"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.4305114759416426e-08,
+          1.4305114759416426e-08,
+          3.3378601049793843e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 140,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_stone"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A09",
+      "file": "exports/glb/A09_Cross_Beam.glb",
+      "pass": true,
+      "sha256": "ce5191e3b4e4e17033012f430d28b2e8cf7bab856bc6e1c4e0e3ef903b2fa62d",
+      "bytes": 16124,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 176,
+        "dimensions_m": [
+          2.0,
+          0.25300000607967377,
+          0.30000001192092896
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.13050000369548798,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.12250000238418579,
+          0.30000001192092896
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          6.0796737644253085e-09,
+          1.1920928966180355e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 176,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A10",
+      "file": "exports/glb/A10_Timber_Corbel_Bracket.glb",
+      "pass": true,
+      "sha256": "1db7edbc56ee7950eefdcf3729b9d942e70ab682292dca39024b27ea6308b6d0",
+      "bytes": 22584,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 264,
+        "dimensions_m": [
+          0.7400000095367432,
+          0.3499999940395355,
+          0.46000000834465027
+        ],
+        "bounds_min_m": [
+          -0.3700000047683716,
+          -0.17499999701976776,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.3700000047683716,
+          0.17499999701976776,
+          0.46000000834465027
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          9.536743172944284e-09,
+          5.960464455334602e-09,
+          8.344650248570673e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 264,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A11",
+      "file": "exports/glb/A11_Straight_Railing.glb",
+      "pass": true,
+      "sha256": "0aaba10c87a6f5be402c17ca937598b38d3893ed5240662fbdf57f75f8bef08f",
+      "bytes": 42336,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 528,
+        "dimensions_m": [
+          2.0,
+          0.14000000059604645,
+          1.125
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.07000000029802322,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.07000000029802322,
+          1.125
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          5.9604643443123e-10,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.00011250000000000001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 528,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A12",
+      "file": "exports/glb/A12_Corner_Railing.glb",
+      "pass": true,
+      "sha256": "3a293ee266190aebf40ad9d4bd581657d9ffb1f4c80aae594967a3d87ec66bb4",
+      "bytes": 49024,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 616,
+        "dimensions_m": [
+          1.0799999833106995,
+          1.0799999833106995,
+          1.125
+        ],
+        "bounds_min_m": [
+          -0.5400000214576721,
+          -0.5399999618530273,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.5399999618530273,
+          0.5400000214576721,
+          1.125
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.668930060816365e-08,
+          1.668930060816365e-08,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.00010800000000000001,
+          0.00010800000000000001,
+          0.00011250000000000001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 616,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A13",
+      "file": "exports/glb/A13_Brick_Floor_Module.glb",
+      "pass": true,
+      "sha256": "2ba8a9306d38563f3582e70c7acc0ae3d72e73476d4203acbe15018ed4a06273",
+      "bytes": 125644,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1628,
+        "dimensions_m": [
+          2.0,
+          2.0,
+          0.12000000476837158
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -1.0,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          1.0,
+          0.12000000476837158
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_brick",
+          "TH_stone"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          0.0,
+          4.768371586472142e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0002,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1628,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brick",
+          "TH_stone"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A14",
+      "file": "exports/glb/A14_Wood_Floor_Module.glb",
+      "pass": true,
+      "sha256": "ba1260677a3c474f5be56e0806be237d6d535f85621dbd3bd43516522bd849ec",
+      "bytes": 53464,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 716,
+        "dimensions_m": [
+          2.0,
+          2.0,
+          0.12250000238418579
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -1.0,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          1.0,
+          0.12250000238418579
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          0.0,
+          2.384185793236071e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0002,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 716,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A15",
+      "file": "exports/glb/A15_Ceiling_Panel.glb",
+      "pass": true,
+      "sha256": "ea7aad2174ade7aa474a8095c092b6790eb6e89b60d4f987bda77beb3ac0e64e",
+      "bytes": 31920,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 396,
+        "dimensions_m": [
+          2.0,
+          2.0,
+          0.125
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -1.0,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          1.0,
+          0.125
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 4,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0002,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 396,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A16",
+      "file": "exports/glb/A16_Straight_Tiled_Roof_Slope.glb",
+      "pass": true,
+      "sha256": "669ec3eac76a6c10a73284fe3a24cf45f3cb864540d31a40222c5ce3cca0af55",
+      "bytes": 131076,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1672,
+        "dimensions_m": [
+          2.0,
+          2.631999969482422,
+          1.4615652188658714
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -2.631999969482422,
+          -0.08999999612569809
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.0,
+          1.3715652227401733
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_darkwood",
+          "TH_tile"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          3.051757824223955e-08,
+          4.781134128606368e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0002632,
+          0.000146157
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1672,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_tile"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A17",
+      "file": "exports/glb/A17_Hipped_Roof_Corner.glb",
+      "pass": true,
+      "sha256": "1475999d7f8a19c9ff48937b5499c680636433313cd0a1f2e7f63df00e2aa35f",
+      "bytes": 198196,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 2560,
+        "dimensions_m": [
+          2.69278447329998,
+          2.69278447329998,
+          1.527674876153469
+        ],
+        "bounds_min_m": [
+          -0.04457251727581024,
+          -0.04457251727581024,
+          -0.08999999612569809
+        ],
+        "bounds_max_m": [
+          2.64821195602417,
+          2.64821195602417,
+          1.437674880027771
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_stone",
+          "TH_tile"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 1,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.473299980212175e-06,
+          4.473299980212175e-06,
+          4.876153469002276e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.000269278,
+          0.000269278,
+          0.00015276700000000002
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 2560,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_stone",
+          "TH_tile"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A18",
+      "file": "exports/glb/A18_Roof_Ridge_Cap.glb",
+      "pass": true,
+      "sha256": "c66a1883464b551c702c54926781238e89a5967a4baac594879f13977ebdf405",
+      "bytes": 21692,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 304,
+        "dimensions_m": [
+          2.0,
+          0.27000001072883606,
+          0.2605000138282776
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.13500000536441803,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.13500000536441803,
+          0.2605000138282776
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_stone",
+          "TH_tile"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          1.0728836041806744e-08,
+          1.3828277578564752e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 304,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_stone",
+          "TH_tile"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A19",
+      "file": "exports/glb/A19_Entrance_Steps.glb",
+      "pass": true,
+      "sha256": "c7e0d508a4bb6c289950abf7681053bbf5ff00dc4265ae183c74873048ed2547",
+      "bytes": 21988,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 224,
+        "dimensions_m": [
+          2.0199999809265137,
+          0.9040000289678574,
+          0.4619999825954437
+        ],
+        "bounds_min_m": [
+          -1.0099999904632568,
+          -0.734000027179718,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0099999904632568,
+          0.17000000178813934,
+          0.4619999825954437
+        ],
+        "material_count": 1,
+        "materials": [
+          "TH_stone"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.907348634588857e-08,
+          2.896785733508267e-08,
+          1.7404556296174434e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.000202,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 224,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_stone"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "A20",
+      "file": "exports/glb/A20_Door_Threshold.glb",
+      "pass": true,
+      "sha256": "a00d0f81d8a1a2e01b957593a29019b5f2b96407925fbeb3d4c8a63defa62471",
+      "bytes": 16172,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 176,
+        "dimensions_m": [
+          1.7200000286102295,
+          0.30000001192092896,
+          0.1939999759197235
+        ],
+        "bounds_min_m": [
+          -0.8600000143051147,
+          -0.15000000596046448,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.8600000143051147,
+          0.15000000596046448,
+          0.1939999759197235
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_stone"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.8610229518832853e-08,
+          1.1920928966180355e-08,
+          2.4080276495030972e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.000172,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 176,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_stone"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B01",
+      "file": "exports/glb/B01_Square_Tea_Table.glb",
+      "pass": true,
+      "sha256": "6c9000ae6cbd5194a2b2a376b42911b2d0ab474b485581c8233e2dfb5856087f",
+      "bytes": 80936,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 888,
+        "dimensions_m": [
+          1.0499999523162842,
+          1.0499999523162842,
+          0.7724999785423279
+        ],
+        "bounds_min_m": [
+          -0.5249999761581421,
+          -0.5249999761581421,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.5249999761581421,
+          0.5249999761581421,
+          0.7724999785423279
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371586472142e-08,
+          4.768371586472142e-08,
+          2.1457672083613488e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.000105,
+          0.000105,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 888,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B02",
+      "file": "exports/glb/B02_Round_Tea_Table.glb",
+      "pass": true,
+      "sha256": "512058e4bb193cbae5ea956a92bcb8686331e96f5e8c5d03d797970997ec49a7",
+      "bytes": 77688,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 976,
+        "dimensions_m": [
+          1.149999976158142,
+          1.149999976158142,
+          0.7689999938011169
+        ],
+        "bounds_min_m": [
+          -0.574999988079071,
+          -0.574999988079071,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.574999988079071,
+          0.574999988079071,
+          0.7689999938011169
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.3841857821338408e-08,
+          2.3841857821338408e-08,
+          6.198883073516015e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.00011499999999999999,
+          0.00011499999999999999,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 976,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B03",
+      "file": "exports/glb/B03_Long_Tea_Table.glb",
+      "pass": true,
+      "sha256": "e008969e73225eb4c74d131ec90fd9e06542128fa1cd3290282f15ac34b7f215",
+      "bytes": 85016,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 932,
+        "dimensions_m": [
+          1.7999999523162842,
+          0.75,
+          0.7670000195503235
+        ],
+        "bounds_min_m": [
+          -0.8999999761581421,
+          -0.375,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.8999999761581421,
+          0.375,
+          0.7670000195503235
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371586472142e-08,
+          0.0,
+          1.9550323471229092e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.00018,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 932,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B04",
+      "file": "exports/glb/B04_Long_Bench.glb",
+      "pass": true,
+      "sha256": "5d64b724b9854cc5ffcf9f6f414e06e3c3c881e7c73082327b00e7bbc1114c47",
+      "bytes": 43612,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 440,
+        "dimensions_m": [
+          1.2000000476837158,
+          0.3400000035762787,
+          0.4300000071525574
+        ],
+        "bounds_min_m": [
+          -0.6000000238418579,
+          -0.17000000178813934,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.6000000238418579,
+          0.17000000178813934,
+          0.4300000071525574
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371586472142e-08,
+          3.576278662098531e-09,
+          7.152557379708213e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.00012,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 440,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B05",
+      "file": "exports/glb/B05_Round_Stool.glb",
+      "pass": true,
+      "sha256": "77cd985528d1653f0f4c45b4ea8d2301edf26f378cba2827e19d02eb3e1f76a1",
+      "bytes": 37704,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 416,
+        "dimensions_m": [
+          0.4300000071525574,
+          0.4300000071525574,
+          0.4350000023841858
+        ],
+        "bounds_min_m": [
+          -0.2150000035762787,
+          -0.2150000035762787,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.2150000035762787,
+          0.2150000035762787,
+          0.4350000023841858
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          7.152557379708213e-09,
+          7.152557379708213e-09,
+          2.384185793236071e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 416,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B06",
+      "file": "exports/glb/B06_Armchair.glb",
+      "pass": true,
+      "sha256": "5d870474a57c7519c5f0846c029d3638d7b28daf33fa190094ea4f5ae025a8e1",
+      "bytes": 76784,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 768,
+        "dimensions_m": [
+          0.5699999928474426,
+          0.5453698188066483,
+          0.9495000243186951
+        ],
+        "bounds_min_m": [
+          -0.2849999964237213,
+          -0.24636982381343842,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.2849999964237213,
+          0.29899999499320984,
+          0.9495000243186951
+        ],
+        "material_count": 5,
+        "materials": [
+          "TH_bamboo",
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          7.152557324197062e-09,
+          1.8119335176702833e-07,
+          2.4318695057701234e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 768,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B07",
+      "file": "exports/glb/B07_Straight_Service_Counter.glb",
+      "pass": true,
+      "sha256": "4bc1aecf2c60f7f4bccf96ef67fb144f85f72995e6d99d299b9d426c756a2ae3",
+      "bytes": 73820,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 924,
+        "dimensions_m": [
+          2.0,
+          0.6895000040531158,
+          1.0499999523162842
+        ],
+        "bounds_min_m": [
+          -1.0,
+          -0.3645000159740448,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.0,
+          0.32499998807907104,
+          1.0499999523162842
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          4.053115842950206e-09,
+          4.768371586472142e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0002,
+          0.0001,
+          0.000105
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 924,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B08",
+      "file": "exports/glb/B08_Corner_Service_Counter.glb",
+      "pass": true,
+      "sha256": "8a94c50810720b90a9c3d4b53b252d302ada84635aa1f734659a72633533b5a7",
+      "bytes": 46568,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 572,
+        "dimensions_m": [
+          1.0109999775886536,
+          1.0604999661445618,
+          1.0499999523162842
+        ],
+        "bounds_min_m": [
+          -0.5109999775886536,
+          -0.5304999947547913,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.5,
+          0.5299999713897705,
+          1.0499999523162842
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 3,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.2411346334294535e-08,
+          3.385543823064552e-08,
+          4.768371586472142e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.00010109999999999999,
+          0.00010605,
+          0.000105
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 572,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B09",
+      "file": "exports/glb/B09_Wall_Shelf.glb",
+      "pass": true,
+      "sha256": "0a15f0625138489109d5ef213c5f17cfec0d093c0497c2c5e23eb149eb5ae37e",
+      "bytes": 43256,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 528,
+        "dimensions_m": [
+          1.100000023841858,
+          0.3125000149011612,
+          0.9400000497698784
+        ],
+        "bounds_min_m": [
+          -0.550000011920929,
+          -0.15000000596046448,
+          7.450580596923828e-09
+        ],
+        "bounds_max_m": [
+          0.550000011920929,
+          0.16250000894069672,
+          0.940000057220459
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.3841857821338408e-08,
+          1.4901161193847656e-08,
+          4.976987844074188e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.00011000000000000002,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 528,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B10",
+      "file": "exports/glb/B10_Tea_Display_Cabinet.glb",
+      "pass": true,
+      "sha256": "2abb71a9a258e2dcecffcdf6acfce0961c2a0cca9108a139388f417b24cd8df8",
+      "bytes": 57472,
+      "inspection": {
+        "objects": 6,
+        "mesh_objects": 3,
+        "empty_objects": 3,
+        "triangles": 688,
+        "dimensions_m": [
+          1.309999942779541,
+          0.4754999876022339,
+          1.9225001335144043
+        ],
+        "bounds_min_m": [
+          -0.6549999713897705,
+          -0.2604999840259552,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.6549999713897705,
+          0.2150000035762787,
+          1.9225001335144043
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          5.7220459037665705e-08,
+          1.2397766091520879e-08,
+          1.3351440419917537e-07
+        ],
+        "dimensions_tolerance_m": [
+          0.000131,
+          0.0001,
+          0.00019225
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 688,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B11",
+      "file": "exports/glb/B11_Low_Storage_Cabinet.glb",
+      "pass": true,
+      "sha256": "e1e2d059b8ce0e0fdba969efb0ba20ff84d1f893fde36e04e114d1697622cf06",
+      "bytes": 69164,
+      "inspection": {
+        "objects": 10,
+        "mesh_objects": 5,
+        "empty_objects": 5,
+        "triangles": 820,
+        "dimensions_m": [
+          1.2000000476837158,
+          0.5464999675750732,
+          0.8624999523162842
+        ],
+        "bounds_min_m": [
+          -0.6000000238418579,
+          -0.2914999723434448,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.6000000238418579,
+          0.2549999952316284,
+          0.8624999523162842
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371586472142e-08,
+          3.2424926743601645e-08,
+          4.768371586472142e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.00012,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 820,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "B12",
+      "file": "exports/glb/B12_Folding_Screen.glb",
+      "pass": true,
+      "sha256": "4c1543d3ce2f0cd4539cb24ffc388197e622f02e9a4a7d09c7214b1fac4fbb4c",
+      "bytes": 92884,
+      "inspection": {
+        "objects": 7,
+        "mesh_objects": 3,
+        "empty_objects": 4,
+        "triangles": 1212,
+        "dimensions_m": [
+          1.5649833679199219,
+          0.15390239097177982,
+          1.7000000476837158
+        ],
+        "bounds_min_m": [
+          -0.7824916839599609,
+          -0.02500000037252903,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.7824916839599609,
+          0.1289023905992508,
+          1.7000000476837158
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          3.36791992183727e-06,
+          2.390971779814288e-06,
+          4.768371586472142e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.000156498,
+          0.0001,
+          0.00017
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1212,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C01",
+      "file": "exports/glb/C01_Teapot.glb",
+      "pass": true,
+      "sha256": "4bd5e6384a61b414e32947e22af7882166e3dfec1844a8dbbdd2e93ae58f3603",
+      "bytes": 97912,
+      "inspection": {
+        "objects": 4,
+        "mesh_objects": 2,
+        "empty_objects": 2,
+        "triangles": 1308,
+        "dimensions_m": [
+          0.34026549756526947,
+          0.18400000035762787,
+          0.2070000022649765
+        ],
+        "bounds_min_m": [
+          -0.1659999042749405,
+          -0.09200000017881393,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.17426559329032898,
+          0.09200000017881393,
+          0.2070000022649765
+        ],
+        "material_count": 1,
+        "materials": [
+          "TH_celadon"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.502434730546678e-06,
+          3.576278717609682e-10,
+          2.26497651190094e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1308,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C02",
+      "file": "exports/glb/C02_Gaiwan.glb",
+      "pass": true,
+      "sha256": "05ce683e8bbc8daa9c89620bbbfcb30427fc3cb690f9937cb43981593935c354",
+      "bytes": 65716,
+      "inspection": {
+        "objects": 4,
+        "mesh_objects": 2,
+        "empty_objects": 2,
+        "triangles": 992,
+        "dimensions_m": [
+          0.12999999523162842,
+          0.12999999523162842,
+          0.11299999803304672
+        ],
+        "bounds_min_m": [
+          -0.06499999761581421,
+          -0.06499999761581421,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.06499999761581421,
+          0.06499999761581421,
+          0.11299999803304672
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371586472142e-09,
+          4.768371586472142e-09,
+          1.9669532808075374e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 992,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C03",
+      "file": "exports/glb/C03_Fairness_Pitcher.glb",
+      "pass": true,
+      "sha256": "5a7dcc630dd76e2462111ce12cb858df1b7af3e0131509dbf11dceb47903f134",
+      "bytes": 62540,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 820,
+        "dimensions_m": [
+          0.17428778111934662,
+          0.1120000034570694,
+          0.1282588690519333
+        ],
+        "bounds_min_m": [
+          -0.08996111899614334,
+          -0.0560000017285347,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.08432666212320328,
+          0.0560000017285347,
+          0.1282588690519333
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.2188806533818273e-06,
+          3.457069394641188e-09,
+          1.1309480667243133e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 820,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C04",
+      "file": "exports/glb/C04_Tea_Strainer.glb",
+      "pass": true,
+      "sha256": "5943877babe5e8c2c379c21786fb3a21820b425b2518ee5676c99032bf863383",
+      "bytes": 88920,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 944,
+        "dimensions_m": [
+          0.1574999988079071,
+          0.0820000022649765,
+          0.02499999850988388
+        ],
+        "bounds_min_m": [
+          -0.04100000113248825,
+          -0.04100000113248825,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.11649999767541885,
+          0.04100000113248825,
+          0.02499999850988388
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_bamboo",
+          "TH_brass"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.1920928966180355e-09,
+          2.2649764980231524e-09,
+          1.4901161207725444e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 944,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_brass"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C05",
+      "file": "exports/glb/C05_Strainer_Stand.glb",
+      "pass": true,
+      "sha256": "930ecd75501d01c388d3987b65c6953d78f04889533bbaf573d6b31da2a5b76c",
+      "bytes": 35372,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 448,
+        "dimensions_m": [
+          0.09600000083446503,
+          0.09600000083446503,
+          0.09099999815225601
+        ],
+        "bounds_min_m": [
+          -0.04800000041723251,
+          -0.04800000041723251,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.04800000041723251,
+          0.04800000041723251,
+          0.09099999815225601
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_bamboo",
+          "TH_celadon"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          8.344650248570673e-10,
+          8.344650248570673e-10,
+          1.8477439855946187e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 448,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_celadon"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C06",
+      "file": "exports/glb/C06_Small_Teacup.glb",
+      "pass": true,
+      "sha256": "b2dad9dcb3414aef51d88c4f35d0a7cea042ba2f4f3278c6ad3e3470ed316b83",
+      "bytes": 35432,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 560,
+        "dimensions_m": [
+          0.0820000022649765,
+          0.0820000022649765,
+          0.06199999898672104
+        ],
+        "bounds_min_m": [
+          -0.04100000113248825,
+          -0.04100000113248825,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.04100000113248825,
+          0.04100000113248825,
+          0.06199999898672104
+        ],
+        "material_count": 1,
+        "materials": [
+          "TH_celadon"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 20,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.2649764980231524e-09,
+          2.2649764980231524e-09,
+          1.0132789607375514e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 560,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C07",
+      "file": "exports/glb/C07_Tall_Cup.glb",
+      "pass": true,
+      "sha256": "936ca3140ad89b7551345b2c2e229e79d679725274659700d8827297d9504c32",
+      "bytes": 33560,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 520,
+        "dimensions_m": [
+          0.07599999755620956,
+          0.07599999755620956,
+          0.1080000028014183
+        ],
+        "bounds_min_m": [
+          -0.03799999877810478,
+          -0.03799999877810478,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.03799999877810478,
+          0.03799999877810478,
+          0.1080000028014183
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.4437904339036365e-09,
+          2.4437904339036365e-09,
+          2.8014183056646047e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 520,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C08",
+      "file": "exports/glb/C08_Cup_Saucer.glb",
+      "pass": true,
+      "sha256": "5e7a820b4d50c2c3e8e717e89953ca85f5fe04de1228571c7c69e37236e48866",
+      "bytes": 28612,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 448,
+        "dimensions_m": [
+          0.12200000137090683,
+          0.12200000137090683,
+          0.017999999225139618
+        ],
+        "bounds_min_m": [
+          -0.061000000685453415,
+          -0.061000000685453415,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.061000000685453415,
+          0.061000000685453415,
+          0.017999999225139618
+        ],
+        "material_count": 1,
+        "materials": [
+          "TH_celadon"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.3709068324985196e-09,
+          1.3709068324985196e-09,
+          7.748603807200549e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 448,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C09",
+      "file": "exports/glb/C09_Tea_Tray.glb",
+      "pass": true,
+      "sha256": "9eb8f41fbcf56e9a58709e88fe2265c38fd1a01dc6563001be0788cbca01aeb9",
+      "bytes": 59940,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 748,
+        "dimensions_m": [
+          0.4089999794960022,
+          0.27000001072883606,
+          0.04399999976158142
+        ],
+        "bounds_min_m": [
+          -0.2044999897480011,
+          -0.13500000536441803,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.2044999897480011,
+          0.13500000536441803,
+          0.04399999976158142
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_bamboo",
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.050399777742129e-08,
+          1.0728836041806744e-08,
+          2.3841857654804954e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 748,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_darkwood",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C10",
+      "file": "exports/glb/C10_Tea_Caddy.glb",
+      "pass": true,
+      "sha256": "2358edffc29dc20547e5a784ae2b5e50ae05cfe98fbb54ae7905c5ae894ecf18",
+      "bytes": 54088,
+      "inspection": {
+        "objects": 4,
+        "mesh_objects": 2,
+        "empty_objects": 2,
+        "triangles": 748,
+        "dimensions_m": [
+          0.11999999731779099,
+          0.12224999815225601,
+          0.17599999904632568
+        ],
+        "bounds_min_m": [
+          -0.05999999865889549,
+          -0.06224999949336052,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.05999999865889549,
+          0.05999999865889549,
+          0.17599999904632568
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_brass",
+          "TH_celadon"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.682209010451686e-09,
+          1.8477439855946187e-09,
+          9.536743061921982e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 748,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_celadon"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C11",
+      "file": "exports/glb/C11_Tea_Scoop.glb",
+      "pass": true,
+      "sha256": "608867f6de7192e630c2d15364aa767717ccac9e64524980a5d1fba926545c98",
+      "bytes": 14316,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 252,
+        "dimensions_m": [
+          0.15799999982118607,
+          0.053238220512866974,
+          0.019875556230545044
+        ],
+        "bounds_min_m": [
+          -0.08299999684095383,
+          -0.026619110256433487,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.07500000298023224,
+          0.026619110256433487,
+          0.019875556230545044
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_bamboo",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.788139358804841e-10,
+          1.7794871330287232e-06,
+          4.4437694549544215e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 252,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C12",
+      "file": "exports/glb/C12_Tea_Tongs.glb",
+      "pass": true,
+      "sha256": "8698b1d29321a1cb17571bec443137f1a4ad5bb89403329fe2f5c65c26fb40ca",
+      "bytes": 25768,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 308,
+        "dimensions_m": [
+          0.1739564910531044,
+          0.06475772708654404,
+          0.012000020528912358
+        ],
+        "bounds_min_m": [
+          -0.08577460050582886,
+          -0.02555719017982483,
+          -1.576799135705187e-08
+        ],
+        "bounds_max_m": [
+          0.08818189054727554,
+          0.03920053690671921,
+          0.012000004760921001
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_bamboo",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          3.5089468956028824e-06,
+          2.2729134559612563e-06,
+          2.0528912358236395e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 308,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C13",
+      "file": "exports/glb/C13_Tea_Brush.glb",
+      "pass": true,
+      "sha256": "6985561dd9d7c52748e3e74776047708d1a9005453ff9a124d7dfe5617b90963",
+      "bytes": 54760,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 704,
+        "dimensions_m": [
+          0.17366060614585876,
+          0.03337298333644867,
+          0.028000027772509206
+        ],
+        "bounds_min_m": [
+          -0.088500015437603,
+          -0.016686491668224335,
+          -1.3869725812298839e-08
+        ],
+        "bounds_max_m": [
+          0.08516059070825577,
+          0.016686491668224335,
+          0.028000013902783394
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_bamboo",
+          "TH_brass",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          6.061458587558466e-07,
+          2.9833364486725467e-06,
+          2.7772509205575835e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 704,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_brass",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C14",
+      "file": "exports/glb/C14_Tea_Towel.glb",
+      "pass": true,
+      "sha256": "88b590a2ed5465d1313d549981acf30d9e9a33bbe6f2a3a6d035d52c13a2cd33",
+      "bytes": 38484,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 496,
+        "dimensions_m": [
+          0.25,
+          0.16700000315904617,
+          0.010400000028312206
+        ],
+        "bounds_min_m": [
+          -0.125,
+          -0.08100000023841858,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.125,
+          0.0860000029206276,
+          0.010400000028312206
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_bamboo",
+          "TH_cloth"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          0.0,
+          3.159046163547785e-09,
+          2.8312206745706447e-11
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 496,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_cloth"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C15",
+      "file": "exports/glb/C15_Pressed_Tea_Cake.glb",
+      "pass": true,
+      "sha256": "2a84cf887a7c6a27d75662a2b8cbda618be0301c9fd0d51d99775dcc80577c8f",
+      "bytes": 40384,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 464,
+        "dimensions_m": [
+          0.1679999977350235,
+          0.1679999977350235,
+          0.028999999165534973
+        ],
+        "bounds_min_m": [
+          -0.08399999886751175,
+          -0.08399999886751175,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.08399999886751175,
+          0.08399999886751175,
+          0.028999999165534973
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_tea",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.26497651190094e-09,
+          2.26497651190094e-09,
+          8.344650283265143e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 464,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_tea",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "C16",
+      "file": "exports/glb/C16_Bamboo_Utensil_Holder.glb",
+      "pass": true,
+      "sha256": "21b9cbd0f4292e0037646faa4d9c12130ced86d5043d4f1498e817069dc4e563",
+      "bytes": 93120,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1088,
+        "dimensions_m": [
+          0.09000000357627869,
+          0.09000000357627869,
+          0.13300000131130219
+        ],
+        "bounds_min_m": [
+          -0.04500000178813934,
+          -0.04500000178813934,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.04500000178813934,
+          0.04500000178813934,
+          0.13300000131130219
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_bamboo",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          3.5762786898541066e-09,
+          3.5762786898541066e-09,
+          1.3113021779531664e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1088,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D01",
+      "file": "exports/glb/D01_Boiling_Kettle.glb",
+      "pass": true,
+      "sha256": "8a720a3a5476c6ca88117fbcd9aa95348fd132fc1a6b537d182d64712b395b82",
+      "bytes": 91716,
+      "inspection": {
+        "objects": 4,
+        "mesh_objects": 2,
+        "empty_objects": 2,
+        "triangles": 1160,
+        "dimensions_m": [
+          0.37954118847846985,
+          0.27799999713897705,
+          0.3799999952316284
+        ],
+        "bounds_min_m": [
+          -0.15895302593708038,
+          -0.13899999856948853,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.22058816254138947,
+          0.13899999856948853,
+          0.3799999952316284
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brass",
+          "TH_charcoal",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.1884784698601436e-06,
+          2.8610229740877458e-09,
+          4.768371586472142e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1160,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_charcoal",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D02",
+      "file": "exports/glb/D02_Tea_Brazier.glb",
+      "pass": true,
+      "sha256": "9b4f673bfa0328f0d74c13a476705b5c6b9b6aa787297e3bbc0eaaa8d6b9a47c",
+      "bytes": 91692,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1280,
+        "dimensions_m": [
+          0.2879999876022339,
+          0.2879999876022339,
+          0.2305000126361847
+        ],
+        "bounds_min_m": [
+          -0.14399999380111694,
+          -0.14399999380111694,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.14399999380111694,
+          0.14399999380111694,
+          0.2305000126361847
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brick",
+          "TH_charcoal",
+          "TH_red"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.2397766091520879e-08,
+          1.2397766091520879e-08,
+          1.2636184681946716e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1280,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brick",
+          "TH_charcoal",
+          "TH_red"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D03",
+      "file": "exports/glb/D03_Charcoal_Basket.glb",
+      "pass": true,
+      "sha256": "c53ca4a70c9b69630c2003880354c1a76c85b302d9ed8538579002daef24ef85",
+      "bytes": 99336,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1356,
+        "dimensions_m": [
+          0.40504100918769836,
+          0.3256742060184479,
+          0.2805205285549164
+        ],
+        "bounds_min_m": [
+          -0.20252050459384918,
+          -0.16283710300922394,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.20252050459384918,
+          0.16283710300922394,
+          0.2805205285549164
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_bamboo",
+          "TH_charcoal",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.00918769835312e-06,
+          4.206018447860949e-06,
+          5.285549163902559e-07
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1356,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_charcoal",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D04",
+      "file": "exports/glb/D04_Water_Jar.glb",
+      "pass": true,
+      "sha256": "5deef145053e739b3f9b685207877a31131ec19d7eea32936d799f75b0518e39",
+      "bytes": 86780,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1052,
+        "dimensions_m": [
+          0.5299999713897705,
+          0.5299999713897705,
+          0.6069999933242798
+        ],
+        "bounds_min_m": [
+          -0.26499998569488525,
+          -0.26499998569488525,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.26499998569488525,
+          0.26499998569488525,
+          0.6069999933242798
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_celadon",
+          "TH_water",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.8610229518832853e-08,
+          2.8610229518832853e-08,
+          6.6757201988565384e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1052,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon",
+          "TH_water",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D05",
+      "file": "exports/glb/D05_Wooden_Bucket.glb",
+      "pass": true,
+      "sha256": "8a5d4e765f55aa85fe5bbbb4ec559165f3b0fa2a163756f95d6b183df7bb415f",
+      "bytes": 46912,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 620,
+        "dimensions_m": [
+          0.3979233503341675,
+          0.3240395784378052,
+          0.5110000371932983
+        ],
+        "bounds_min_m": [
+          -0.19896167516708374,
+          -0.1620197892189026,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.19896167516708374,
+          0.1620197892189026,
+          0.5110000371932983
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_charcoal",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          3.3503341674845366e-06,
+          4.215621948189252e-07,
+          3.719329833007379e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 620,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_charcoal",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D06",
+      "file": "exports/glb/D06_Wash_Basin.glb",
+      "pass": true,
+      "sha256": "899088040442a8e9141466cb5cbe1e534e1dd5637f64ba9d4c05d05a51c68ff5",
+      "bytes": 41356,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 624,
+        "dimensions_m": [
+          0.46000000834465027,
+          0.46000000834465027,
+          0.11999999731779099
+        ],
+        "bounds_min_m": [
+          -0.23000000417232513,
+          -0.23000000417232513,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.23000000417232513,
+          0.23000000417232513,
+          0.11999999731779099
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 24,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          8.344650248570673e-09,
+          8.344650248570673e-09,
+          2.682209010451686e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 624,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon",
+          "TH_porcelain"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D07",
+      "file": "exports/glb/D07_Preparation_Table.glb",
+      "pass": true,
+      "sha256": "27e827749d1ee774a7f540a36a49d0de28ccf90b7cb39a4cd7ef4b9948b5b3f5",
+      "bytes": 74256,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 924,
+        "dimensions_m": [
+          1.2200000286102295,
+          0.6749999821186066,
+          1.000999927520752
+        ],
+        "bounds_min_m": [
+          -0.6100000143051147,
+          -0.3375000059604645,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.6100000143051147,
+          0.3374999761581421,
+          1.000999927520752
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_charcoal",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.8610229518832853e-08,
+          1.788139347702611e-08,
+          7.247924793674088e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.000122,
+          0.0001,
+          0.0001001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 924,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_charcoal",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D08",
+      "file": "exports/glb/D08_Cutting_Board.glb",
+      "pass": true,
+      "sha256": "08e63398bb47945b668cd51208fbc257ce02d9f4d97c9dbffdf4a16c4a0103e2",
+      "bytes": 22476,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 348,
+        "dimensions_m": [
+          0.4400000125169754,
+          0.23800000548362732,
+          0.025150012224912643
+        ],
+        "bounds_min_m": [
+          -0.18800000846385956,
+          -0.11900000274181366,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.25200000405311584,
+          0.11900000274181366,
+          0.025150012224912643
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.2516975400611585e-08,
+          5.4836273299940785e-09,
+          1.222491264468717e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 348,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D09",
+      "file": "exports/glb/D09_Kitchen_Cleaver.glb",
+      "pass": true,
+      "sha256": "78821a4ce1e11f7be37f47daa864ed87923c6843aa6655e4a2a46a1279c1c147",
+      "bytes": 19216,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 184,
+        "dimensions_m": [
+          0.3240000009536743,
+          0.08900000154972076,
+          0.01600000075995922
+        ],
+        "bounds_min_m": [
+          -0.1770000010728836,
+          -0.04399999976158142,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.1469999998807907,
+          0.04500000178813934,
+          0.01600000075995922
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_steel"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          9.536743061921982e-10,
+          1.5497207683790037e-09,
+          7.599592205531636e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 184,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_steel"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D10",
+      "file": "exports/glb/D10_Bamboo_Steamer.glb",
+      "pass": true,
+      "sha256": "4cc503179497407049a080a5c3bb980c858fe68fe193264787ae1ff0a4def6c5",
+      "bytes": 121100,
+      "inspection": {
+        "objects": 4,
+        "mesh_objects": 2,
+        "empty_objects": 2,
+        "triangles": 1932,
+        "dimensions_m": [
+          0.3240000009536743,
+          0.3240000009536743,
+          0.22200000286102295
+        ],
+        "bounds_min_m": [
+          -0.16200000047683716,
+          -0.16200000047683716,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.16200000047683716,
+          0.16200000047683716,
+          0.22200000286102295
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_bamboo",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          9.536743061921982e-10,
+          9.536743061921982e-10,
+          2.86102294633217e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1932,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D11",
+      "file": "exports/glb/D11_Dim_Sum_Plate.glb",
+      "pass": true,
+      "sha256": "dc5ee70fe18c967bac726b0ec9a4d8a51fae027f0643e96cc3308813e583afd6",
+      "bytes": 111428,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1236,
+        "dimensions_m": [
+          0.27799999713897705,
+          0.27799999713897705,
+          0.040699999779462814
+        ],
+        "bounds_min_m": [
+          -0.13899999856948853,
+          -0.13899999856948853,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.13899999856948853,
+          0.13899999856948853,
+          0.040699999779462814
+        ],
+        "material_count": 5,
+        "materials": [
+          "TH_bamboo",
+          "TH_celadon",
+          "TH_porcelain",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.8610229740877458e-09,
+          2.8610229740877458e-09,
+          2.205371857355587e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1236,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_celadon",
+          "TH_porcelain",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "D12",
+      "file": "exports/glb/D12_Lotus_Pastry.glb",
+      "pass": true,
+      "sha256": "8df1e36c01bef677de855aa8f385f6692340bf4f4ace095fdf2b2ba01eb406cd",
+      "bytes": 26340,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 252,
+        "dimensions_m": [
+          0.08799999952316284,
+          0.08799999952316284,
+          0.027700001373887062
+        ],
+        "bounds_min_m": [
+          -0.04399999976158142,
+          -0.04399999976158142,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.04399999976158142,
+          0.04399999976158142,
+          0.027700001373887062
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_bamboo",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371530960991e-10,
+          4.768371530960991e-10,
+          1.3738870631441191e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 252,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E01",
+      "file": "exports/glb/E01_Teahouse_Horizontal_Plaque.glb",
+      "pass": true,
+      "sha256": "57b34fbc560a0aec373e4cf7c78458d661c1461e0704d59c3fdf274b1e1ae906",
+      "bytes": 46892,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 748,
+        "dimensions_m": [
+          1.7000000476837158,
+          0.11350000277161598,
+          0.5
+        ],
+        "bounds_min_m": [
+          -0.8500000238418579,
+          -0.07100000232458115,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.8500000238418579,
+          0.042500000447034836,
+          0.5
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 24,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.768371586472142e-08,
+          2.771615978391928e-09,
+          0.0
+        ],
+        "dimensions_tolerance_m": [
+          0.00017,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 748,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E02",
+      "file": "exports/glb/E02_Vertical_Tea_Sign.glb",
+      "pass": true,
+      "sha256": "da729c7c1c69955d6ed4386d3166c53de276dc6feca999597cf3ad303634b177",
+      "bytes": 35548,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 604,
+        "dimensions_m": [
+          0.3499999940395355,
+          0.08749999850988388,
+          1.0864851474761963
+        ],
+        "bounds_min_m": [
+          -0.17499999701976776,
+          -0.05249999836087227,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.17499999701976776,
+          0.03500000014901161,
+          1.0864851474761963
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          5.960464455334602e-09,
+          1.4901161138336505e-09,
+          4.852523803666742e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.000108649
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 604,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E03",
+      "file": "exports/glb/E03_Standing_Menu_Board.glb",
+      "pass": true,
+      "sha256": "15369f7e57a7a987550a7b07f18c0392bab1c07cac49cb6c613101fb30eabdef",
+      "bytes": 105004,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1844,
+        "dimensions_m": [
+          0.5479999780654907,
+          0.5520000159740448,
+          1.1340140104293823
+        ],
+        "bounds_min_m": [
+          -0.27399998903274536,
+          -0.26600000262260437,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.27399998903274536,
+          0.28600001335144043,
+          1.1340140104293823
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          2.1934509319976314e-08,
+          1.597404475361941e-08,
+          4.010429382361735e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.00011340100000000001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1844,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E04",
+      "file": "exports/glb/E04_Table_Menu.glb",
+      "pass": true,
+      "sha256": "59d0b0c313f6ed3d55176b1fae489d370df42a2749c51f6e5ab956eb5839017f",
+      "bytes": 53872,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1068,
+        "dimensions_m": [
+          0.22499999403953552,
+          0.11500000208616257,
+          0.30900001525878906
+        ],
+        "bounds_min_m": [
+          -0.11249999701976776,
+          -0.057500001043081284,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.11249999701976776,
+          0.057500001043081284,
+          0.30900001525878906
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_ink",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          5.960464483090178e-09,
+          2.0861625621426683e-09,
+          1.5258789065608624e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1068,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_ink",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E05",
+      "file": "exports/glb/E05_Round_Lantern.glb",
+      "pass": true,
+      "sha256": "001f1b38bafa27058b51cbb9c389b1d899dd10509adb0b7051afb3f0c26a0b8f",
+      "bytes": 85192,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1172,
+        "dimensions_m": [
+          0.48166120052337646,
+          0.48166120052337646,
+          0.725080793723464
+        ],
+        "bounds_min_m": [
+          -0.24083060026168823,
+          -0.24083060026168823,
+          2.5505200028419495e-05
+        ],
+        "bounds_max_m": [
+          0.24083060026168823,
+          0.24083060026168823,
+          0.7251062989234924
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_red"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.2005233764877943e-06,
+          1.2005233764877943e-06,
+          7.937234640653656e-07
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1172,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_red"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E06",
+      "file": "exports/glb/E06_Long_Lantern.glb",
+      "pass": true,
+      "sha256": "6c65a175c1ae745e2ed95c87ea12231ca97e3b9b3162aaeb3440583acce797c1",
+      "bytes": 85212,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1172,
+        "dimensions_m": [
+          0.320090115070343,
+          0.320090115070343,
+          0.8650807794183493
+        ],
+        "bounds_min_m": [
+          -0.1600450575351715,
+          -0.1600450575351715,
+          2.5505200028419495e-05
+        ],
+        "bounds_max_m": [
+          0.1600450575351715,
+          0.1600450575351715,
+          0.8651062846183777
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_red"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.1507034303193109e-07,
+          1.1507034303193109e-07,
+          7.794183493059492e-07
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1172,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_red"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E07",
+      "file": "exports/glb/E07_Wall_Lamp.glb",
+      "pass": true,
+      "sha256": "983ee201cfe19ad813b637794fcb4db153266ac5498aa8ba008babb648e29c56",
+      "bytes": 54864,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 556,
+        "dimensions_m": [
+          0.28999999165534973,
+          0.41050000488758087,
+          0.41499999165534973
+        ],
+        "bounds_min_m": [
+          -0.14499999582767487,
+          -0.3050000071525574,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.14499999582767487,
+          0.1054999977350235,
+          0.41499999165534973
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          8.344650248570673e-09,
+          4.8875808955628486e-09,
+          8.344650248570673e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 556,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_paper",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E08",
+      "file": "exports/glb/E08_Gathered_Cloth_Curtain.glb",
+      "pass": true,
+      "sha256": "56667173f91f9dac97c6fcf315c3179e4f5ee198d175f5f70420f188d54bc5dc",
+      "bytes": 52132,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 668,
+        "dimensions_m": [
+          0.9200000166893005,
+          0.11219550296664238,
+          1.8806440830230713
+        ],
+        "bounds_min_m": [
+          -0.46000000834465027,
+          -0.07681281864643097,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.46000000834465027,
+          0.03538268432021141,
+          1.8806440830230713
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_brass",
+          "TH_cloth",
+          "TH_darkwood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.6689300497141346e-08,
+          4.497033357614422e-06,
+          4.083023071199676e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.00018806400000000002
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 668,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_cloth",
+          "TH_darkwood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E09",
+      "file": "exports/glb/E09_Ink_Bamboo_Hanging_Painting.glb",
+      "pass": true,
+      "sha256": "f249279cbf734b12be91d41727ac34fc0404eb5c5519cddbe89551f75a691da0",
+      "bytes": 91620,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1036,
+        "dimensions_m": [
+          0.6700000166893005,
+          0.05299999937415123,
+          1.192000150680542
+        ],
+        "bounds_min_m": [
+          -0.33500000834465027,
+          -0.028999999165534973,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.33500000834465027,
+          0.024000000208616257,
+          1.192000150680542
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_darkwood",
+          "TH_ink",
+          "TH_paper",
+          "TH_red"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 9,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.6689300497141346e-08,
+          6.258487686428005e-10,
+          1.5068054204370185e-07
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001192
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1036,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_ink",
+          "TH_paper",
+          "TH_red"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E10",
+      "file": "exports/glb/E10_Paired_Couplets.glb",
+      "pass": true,
+      "sha256": "fbb03096f4c9e2a702a2e00b2f1256a5bd7aa9ba064c6eb457824596e8e5f97a",
+      "bytes": 108056,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 2400,
+        "dimensions_m": [
+          2.0619999170303345,
+          0.03210000228136778,
+          1.340000033378601
+        ],
+        "bounds_min_m": [
+          -1.0309998989105225,
+          -0.02160000242292881,
+          0.0
+        ],
+        "bounds_max_m": [
+          1.031000018119812,
+          0.010499999858438969,
+          1.340000033378601
+        ],
+        "material_count": 3,
+        "materials": [
+          "TH_darkwood",
+          "TH_ink",
+          "TH_red"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 12,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          8.296966536036621e-08,
+          2.281367782186461e-09,
+          3.337860099428269e-08
+        ],
+        "dimensions_tolerance_m": [
+          0.0002062,
+          0.0001,
+          0.000134
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 2400,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_darkwood",
+          "TH_ink",
+          "TH_red"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E11",
+      "file": "exports/glb/E11_Abacus.glb",
+      "pass": true,
+      "sha256": "4392ff122b9b25221e49af5044818d3afb3480b0dd9b20913148fd4bcececd41",
+      "bytes": 153864,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1480,
+        "dimensions_m": [
+          0.4360000044107437,
+          0.2410000115633011,
+          0.052000001072883606
+        ],
+        "bounds_min_m": [
+          -0.21799999475479126,
+          -0.12050000578165054,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.21800000965595245,
+          0.12050000578165054,
+          0.052000001072883606
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.410743714711174e-09,
+          1.1563301094419387e-08,
+          1.0728836083440108e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1480,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_darkwood",
+          "TH_wood",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E12",
+      "file": "exports/glb/E12_String_of_Copper_Coins.glb",
+      "pass": true,
+      "sha256": "8901dcf18789d551fd1ce78419e9c5065b7e96829e04ab38420e3ee057fe090b",
+      "bytes": 57236,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 892,
+        "dimensions_m": [
+          0.1259692870080471,
+          0.03314495924860239,
+          0.6814634799957275
+        ],
+        "bounds_min_m": [
+          -0.06205442175269127,
+          -0.00800000037997961,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.06391486525535583,
+          0.02514495886862278,
+          0.6814634799957275
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_brass",
+          "TH_red"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          7.129919528947593e-07,
+          4.9592486023875004e-06,
+          3.479995727584395e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 892,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_red"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E13",
+      "file": "exports/glb/E13_Brush_and_Ink_Set.glb",
+      "pass": true,
+      "sha256": "abae9a3dc92f9b089ca6502de80a115c1a317133b302dea3679e66fcc263f6df",
+      "bytes": 43088,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 384,
+        "dimensions_m": [
+          0.38999998569488525,
+          0.3149999976158142,
+          0.09750000387430191
+        ],
+        "bounds_min_m": [
+          -0.19499999284744263,
+          -0.17000000178813934,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.19499999284744263,
+          0.14499999582767487,
+          0.09750000387430191
+        ],
+        "material_count": 7,
+        "materials": [
+          "TH_bamboo",
+          "TH_brass",
+          "TH_celadon",
+          "TH_charcoal",
+          "TH_darkwood",
+          "TH_ink",
+          "TH_wood"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.4305114759416426e-08,
+          2.384185793236071e-09,
+          3.8743019070697216e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 384,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_brass",
+          "TH_celadon",
+          "TH_charcoal",
+          "TH_darkwood",
+          "TH_ink",
+          "TH_wood"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E14",
+      "file": "exports/glb/E14_Stack_of_Stitched_Books.glb",
+      "pass": true,
+      "sha256": "2dc5619a37979931507316162fd9e4f3e204e8e11b205e44c553d260374dd3bc",
+      "bytes": 84232,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1056,
+        "dimensions_m": [
+          0.3110000044107437,
+          0.23799999803304672,
+          0.13650000095367432
+        ],
+        "bounds_min_m": [
+          -0.15600000321865082,
+          -0.11500000208616257,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.1550000011920929,
+          0.12299999594688416,
+          0.13650000095367432
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_celadon",
+          "TH_cloth",
+          "TH_darkwood",
+          "TH_paper"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.410743714711174e-09,
+          1.9669532669297496e-09,
+          9.536743061921982e-10
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1056,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_celadon",
+          "TH_cloth",
+          "TH_darkwood",
+          "TH_paper"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E15",
+      "file": "exports/glb/E15_Celadon_Flower_Vase.glb",
+      "pass": true,
+      "sha256": "0056e4852244c8323660465293f6a1f022cb703af059e86c39a64b9f7ed8052d",
+      "bytes": 54468,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 800,
+        "dimensions_m": [
+          0.23600000143051147,
+          0.23600000143051147,
+          0.3869999945163727
+        ],
+        "bounds_min_m": [
+          -0.11800000071525574,
+          -0.11800000071525574,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.11800000071525574,
+          0.11800000071525574,
+          0.3869999945163727
+        ],
+        "material_count": 2,
+        "materials": [
+          "TH_brass",
+          "TH_celadon"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          1.4305114870438729e-09,
+          1.4305114870438729e-09,
+          5.4836273299940785e-09
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 800,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_brass",
+          "TH_celadon"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E16",
+      "file": "exports/glb/E16_Potted_Plant.glb",
+      "pass": true,
+      "sha256": "44ebd8af241693001f870d73d81381f9acc0d5c748e1f4604b294141edc23a75",
+      "bytes": 65196,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 688,
+        "dimensions_m": [
+          0.5314532518386841,
+          0.514059990644455,
+          0.7207078337669373
+        ],
+        "bounds_min_m": [
+          -0.2626709043979645,
+          -0.2473565936088562,
+          0.0
+        ],
+        "bounds_max_m": [
+          0.2687823474407196,
+          0.26670339703559875,
+          0.7207078337669373
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_bamboo",
+          "TH_celadon",
+          "TH_leaf",
+          "TH_tea"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 0,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          3.251838684104058e-06,
+          9.355545005362842e-09,
+          2.1662330627059134e-06
+        ],
+        "dimensions_tolerance_m": [
+          0.0001,
+          0.0001,
+          0.0001
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 688,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_celadon",
+          "TH_leaf",
+          "TH_tea"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "E17",
+      "file": "exports/glb/E17_Bamboo_Cluster.glb",
+      "pass": true,
+      "sha256": "2c070f17acf8ea15f1b329e8c37dde8e67d0c62bd61fbe01c0324016681eedbb",
+      "bytes": 150144,
+      "inspection": {
+        "objects": 2,
+        "mesh_objects": 1,
+        "empty_objects": 1,
+        "triangles": 1714,
+        "dimensions_m": [
+          1.7656404972076416,
+          1.2166252136230469,
+          2.3732701539993286
+        ],
+        "bounds_min_m": [
+          -0.8654707074165344,
+          -0.6522361636161804,
+          -0.08558332920074463
+        ],
+        "bounds_max_m": [
+          0.9001697897911072,
+          0.5643890500068665,
+          2.287686824798584
+        ],
+        "material_count": 4,
+        "materials": [
+          "TH_bamboo",
+          "TH_leaf",
+          "TH_tea",
+          "TH_wood_light"
+        ],
+        "missing_images": [],
+        "meshes_without_materials": [],
+        "invalid_material_indices": 0,
+        "degenerate_faces": 0,
+        "invalid_face_normals": 0,
+        "nonfinite_vertices": 0,
+        "nonmanifold_edges_after_positional_weld": 114,
+        "negative_signed_volume_meshes": [],
+        "negative_world_scale_objects": []
+      },
+      "manifest_comparison": {
+        "dimensions_error_m": [
+          4.972076415032944e-07,
+          4.786376953225258e-06,
+          1.5399932840054475e-07
+        ],
+        "dimensions_tolerance_m": [
+          0.000176564,
+          0.00012166300000000002,
+          0.00023732700000000004
+        ],
+        "dimensions_match": true,
+        "origin_bounds_match": true,
+        "triangles_expected": 1714,
+        "triangles_difference": 0,
+        "triangles_match": true,
+        "materials_expected": [
+          "TH_bamboo",
+          "TH_leaf",
+          "TH_tea",
+          "TH_wood_light"
+        ],
+        "materials_match": true,
+        "material_count_match": true,
+        "pass": true
+      }
+    }
+  ],
+  "previews": [
+    {
+      "path": "previews/05_reimport_scene.png",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 2367355,
+      "sha256": "c8872bc8761508d2700af9780089aaafef0d386451a8910f5b78339d114c4153",
+      "visual_review": "pending_actual_image_inspection"
+    },
+    {
+      "path": "previews/06_reimport_samples.png",
+      "width": 1600,
+      "height": 1200,
+      "bytes": 2176642,
+      "sha256": "c3ffa6af51b31b50e952f5f4022318cd60ed2faeee5f957c6234bdfe9db46c43",
+      "visual_review": "pending_actual_image_inspection"
+    }
+  ],
+  "engine_validation": "not performed by this Blender validation script",
+  "visual_acceptance": "05 and 06 actually opened and visually checked after final reimport; see hash-bound qa/visual_review.json",
+  "completed": true,
+  "assets_passed": 77,
+  "assets_failed": [],
+  "full_scene": {
+    "file": "exports/Chinese_Teahouse_Example.glb",
+    "sha256": "25b313456ca9f67cde808545f7b87f42fb38aa6d80c81824ceafb88dfe219afd",
+    "bytes": 4430964,
+    "inspection": {
+      "objects": 551,
+      "mesh_objects": 274,
+      "empty_objects": 277,
+      "triangles": 169762,
+      "dimensions_m": [
+        10.574252128601074,
+        11.644001007080078,
+        6.076083123683929
+      ],
+      "bounds_min_m": [
+        -5.585470199584961,
+        -6.144000053405762,
+        -0.3855833411216736
+      ],
+      "bounds_max_m": [
+        4.988781929016113,
+        5.500000953674316,
+        5.690499782562256
+      ],
+      "material_count": 20,
+      "materials": [
+        "TH_bamboo",
+        "TH_brass",
+        "TH_brick",
+        "TH_celadon",
+        "TH_charcoal",
+        "TH_cloth",
+        "TH_darkwood",
+        "TH_ink",
+        "TH_leaf",
+        "TH_paper",
+        "TH_plaster",
+        "TH_porcelain",
+        "TH_red",
+        "TH_steel",
+        "TH_stone",
+        "TH_tea",
+        "TH_tile",
+        "TH_water",
+        "TH_wood",
+        "TH_wood_light"
+      ],
+      "missing_images": [],
+      "meshes_without_materials": [],
+      "invalid_material_indices": 0,
+      "degenerate_faces": 0,
+      "invalid_face_normals": 0,
+      "nonfinite_vertices": 0,
+      "nonmanifold_edges_after_positional_weld": null,
+      "negative_signed_volume_meshes": null,
+      "negative_world_scale_objects": []
+    },
+    "scene_import_diagnostics": {
+      "raw_glb": {
+        "scene_count": 1,
+        "default_scene_index": 0,
+        "default_scene": {
+          "index": 0,
+          "name": "02_Teahouse_Example",
+          "node_count": 551,
+          "mesh_objects": 274,
+          "triangles": 169762,
+          "root_node_names": [
+            "Backroom",
+            "Ceiling_HIDE_FOR_INTERIOR",
+            "Decor",
+            "Floor",
+            "Furniture",
+            "Roof_HIDE_FOR_INTERIOR",
+            "Structure",
+            "Tea_Service",
+            "Walls_Back",
+            "Walls_Front",
+            "Walls_Left",
+            "Walls_Right"
+          ]
+        },
+        "scenes": [
+          {
+            "index": 0,
+            "name": "02_Teahouse_Example",
+            "node_count": 551,
+            "mesh_objects": 274,
+            "triangles": 169762,
+            "root_node_names": [
+              "Backroom",
+              "Ceiling_HIDE_FOR_INTERIOR",
+              "Decor",
+              "Floor",
+              "Furniture",
+              "Roof_HIDE_FOR_INTERIOR",
+              "Structure",
+              "Tea_Service",
+              "Walls_Back",
+              "Walls_Front",
+              "Walls_Left",
+              "Walls_Right"
+            ]
+          }
+        ]
+      },
+      "excluded_nondefault_scene_objects": []
+    },
+    "source": "imported deliverable GLB only; no source asset meshes loaded",
+    "pass": true,
+    "raw_default_scene_matches_import": true
+  },
+  "representative_samples": [
+    {
+      "id": "A02",
+      "file": "exports/glb/A02_Lattice_Window_Wall.glb",
+      "sha256": "45dedb3ca311e49d66dbc8cdb7272b27a8b28b8b3844641937eb40ed91c6e086",
+      "display_scale": 0.6333333333333333,
+      "delivered_dimensions_m": [
+        2.0,
+        0.3100000023841858,
+        3.0
+      ],
+      "mesh_objects": 1
+    },
+    {
+      "id": "B06",
+      "file": "exports/glb/B06_Armchair.glb",
+      "sha256": "5d870474a57c7519c5f0846c029d3638d7b28daf33fa190094ea4f5ae025a8e1",
+      "display_scale": 2.0010531346361233,
+      "delivered_dimensions_m": [
+        0.5699999928474426,
+        0.5453698188066483,
+        0.9495000243186951
+      ],
+      "mesh_objects": 1
+    },
+    {
+      "id": "C01",
+      "file": "exports/glb/C01_Teapot.glb",
+      "sha256": "4bd5e6384a61b414e32947e22af7882166e3dfec1844a8dbbdd2e93ae58f3603",
+      "display_scale": 6.906371691561895,
+      "delivered_dimensions_m": [
+        0.34026549756526947,
+        0.18400000035762787,
+        0.2070000022649765
+      ],
+      "mesh_objects": 2
+    },
+    {
+      "id": "C02",
+      "file": "exports/glb/C02_Gaiwan.glb",
+      "sha256": "05ce683e8bbc8daa9c89620bbbfcb30427fc3cb690f9937cb43981593935c354",
+      "display_scale": 13.076923556581773,
+      "delivered_dimensions_m": [
+        0.12999999523162842,
+        0.12999999523162842,
+        0.11299999803304672
+      ],
+      "mesh_objects": 2
+    },
+    {
+      "id": "D10",
+      "file": "exports/glb/D10_Bamboo_Steamer.glb",
+      "sha256": "4cc503179497407049a080a5c3bb980c858fe68fe193264787ae1ff0a4def6c5",
+      "display_scale": 5.246913564802942,
+      "delivered_dimensions_m": [
+        0.3240000009536743,
+        0.3240000009536743,
+        0.22200000286102295
+      ],
+      "mesh_objects": 2
+    },
+    {
+      "id": "E01",
+      "file": "exports/glb/E01_Teahouse_Horizontal_Plaque.glb",
+      "sha256": "57b34fbc560a0aec373e4cf7c78458d661c1461e0704d59c3fdf274b1e1ae906",
+      "display_scale": 1.3823529024025158,
+      "delivered_dimensions_m": [
+        1.7000000476837158,
+        0.11350000277161598,
+        0.5
+      ],
+      "mesh_objects": 1
+    }
+  ],
+  "validation_blend": {
+    "path": "qa/Reimport_Validation.blend",
+    "bytes": 1527618,
+    "sha256": "e43c17bfe1cb17d398a080726719859452621f2b373db2759464311d53b6a677"
+  },
+  "automated_pass": true,
+  "elapsed_seconds": 25.28
+}

@@ -1,0 +1,1702 @@
+{
+  "files": [
+    {
+      "path": "Chinese_Teahouse.blend",
+      "bytes": 993316,
+      "sha256": "b2053cd47ce206cf513aee904c22d893e000fc6b00e9d756be1a98d9aa80dacf"
+    },
+    {
+      "path": "exports\\Chinese_Teahouse_Example.glb",
+      "bytes": 4430964,
+      "sha256": "25b313456ca9f67cde808545f7b87f42fb38aa6d80c81824ceafb88dfe219afd"
+    },
+    {
+      "path": "exports\\Chinese_Teahouse_Interior.glb",
+      "bytes": 4231488,
+      "sha256": "f5dad7bd397c02ec852ed4b2bc8e5eebc3e009da920392cab3933112b47476c5"
+    },
+    {
+      "path": "previews\\00_asset_overview.png",
+      "bytes": 8605734,
+      "sha256": "aa725f02bbfc88d0d836e0f4b514f9146188c1afd59917b5c26ae9b94505a63c"
+    },
+    {
+      "path": "previews\\01_exterior.png",
+      "bytes": 3044303,
+      "sha256": "3360ea430119f33bca8032d60d959cce4618795cb313132e14e7b3003686e91d"
+    },
+    {
+      "path": "previews\\02_interior.png",
+      "bytes": 3376030,
+      "sha256": "1ec3b5e80eb821dbf49402b6dda4ed013d73739b05b7c51bac01a2792dd89343"
+    },
+    {
+      "path": "previews\\03_counter_detail.png",
+      "bytes": 2783317,
+      "sha256": "2d4a8d6a5a55ab65be310573880a39964bb5c8564909b0c5c15a5d24fb99bdb6"
+    },
+    {
+      "path": "previews\\04_top_layout.png",
+      "bytes": 2848174,
+      "sha256": "d7f0b42355b11349ee2d5a535065c65080f73d97407dd12aac193f8c6547ad52"
+    },
+    {
+      "path": "previews\\05_reimport_scene.png",
+      "bytes": 2367355,
+      "sha256": "c8872bc8761508d2700af9780089aaafef0d386451a8910f5b78339d114c4153"
+    },
+    {
+      "path": "previews\\06_reimport_samples.png",
+      "bytes": 2176642,
+      "sha256": "c3ffa6af51b31b50e952f5f4022318cd60ed2faeee5f957c6234bdfe9db46c43"
+    },
+    {
+      "path": "previews\\07_godot_runtime.png",
+      "bytes": 423548,
+      "sha256": "2016acd9bd37bbd3b6080cde794cb84c35681839e32d30ef1461c1623c3ab43c"
+    },
+    {
+      "path": "previews\\08_inside_eye_level.png",
+      "bytes": 2793912,
+      "sha256": "83c5d8baa641113f34c4f2a0100b534898dba3b1b4244f5e6f94880e18930d7f"
+    },
+    {
+      "path": "previews\\09_column_base_revision.png",
+      "bytes": 1764052,
+      "sha256": "2b6e9de55240f55e05a1a609755b407e2a0558c20fa6510f7a9d8889fb376af2"
+    },
+    {
+      "path": "previews\\10_door_pull_revision.png",
+      "bytes": 1932223,
+      "sha256": "527797416771a2bd869946f3b2a5f1bd93b4aa3ea5f9725376521aaa2656175f"
+    },
+    {
+      "path": "previews\\11_stool_revision.png",
+      "bytes": 2076479,
+      "sha256": "1053827268cb41763e2d282aba67d1ed270a23b4d87c631b564a590478faa72a"
+    },
+    {
+      "path": "docs\\README_ZH.md",
+      "bytes": 5942,
+      "sha256": "7d133d00bc4a148eae912fc52c641f0335e5290a088ceda3dca80f3bf28dbdff"
+    },
+    {
+      "path": "docs\\README_EN.md",
+      "bytes": 6830,
+      "sha256": "40cf140e8f756c68b7963a50aabc2c55ea46dc77e3f7d54a3efa177ff9e4312d"
+    },
+    {
+      "path": "docs\\LICENSE.md",
+      "bytes": 8004,
+      "sha256": "ac71669274c41fd7bf4d084e5d2aff4e2a36be40db72bfad1a09a6cb5b4531ce"
+    },
+    {
+      "path": "docs\\THIRD_PARTY_NOTICES.md",
+      "bytes": 2963,
+      "sha256": "a89602b601864f91284c2d0739089e876f713699541907799dba451df96fc7c4"
+    },
+    {
+      "path": "docs\\THIRD_PARTY_NOTICES_SAMPLE.md",
+      "bytes": 2621,
+      "sha256": "f71fd80437486bca21d181fece8bda321a4047f0fbd8a6269a0d809e2070c525"
+    },
+    {
+      "path": "docs\\QA_REPORT.md",
+      "bytes": 9667,
+      "sha256": "7d52d78742aba29b6979665ac49d0a3987fcbea003ee53836affa8e72f82ccf1"
+    },
+    {
+      "path": "docs\\STORE_REVIEW_FIXES.md",
+      "bytes": 4448,
+      "sha256": "0bddedef1910d671b09ecb9a54b22003096138567f37c0bb7c83f5776ae1f9e7"
+    },
+    {
+      "path": "qa\\geometry_audit.json",
+      "bytes": 15866,
+      "sha256": "4c611a3b9a531e75738ea08af975a6fe5aa3869dab06276c61af4c5c87e55d4b"
+    },
+    {
+      "path": "qa\\reimport_validation.json",
+      "bytes": 153686,
+      "sha256": "90e091a3c419bcd4c557e4e350add2d621195ee11718965d8a54ab6d0312b131"
+    },
+    {
+      "path": "qa\\godot_validation.json",
+      "bytes": 8677,
+      "sha256": "92be5d6edc0ffb47ae2f0d2a25a7f8d09607283796aceb3bc00129cc6fc8b704"
+    },
+    {
+      "path": "qa\\revision_placement_audit.json",
+      "bytes": 91446,
+      "sha256": "c98fa7d5f0eb79763805674e9513038754a130b8a0e288ec29736686ae417270"
+    },
+    {
+      "path": "qa\\door_swing_audit.json",
+      "bytes": 5039,
+      "sha256": "dca5130e900bedb5b3c6e26d3b2046b8ac0e68f6da6cc651e986d5af52bf288e"
+    },
+    {
+      "path": "qa\\column_contact_audit.json",
+      "bytes": 5971,
+      "sha256": "c85e587e8f2c995dd0cc763cc7e3804bbf050b0a102c3f70fcfbe2bdee3d4e7e"
+    },
+    {
+      "path": "qa\\glb_uv_audit.json",
+      "bytes": 913426,
+      "sha256": "1b1472f6537ce0bc702d25a213616bb53056a241fc0a135d74932a3ab439cacb"
+    },
+    {
+      "path": "qa\\exposed_coplanar_validation.json",
+      "bytes": 148947,
+      "sha256": "e9cb0add3f151efb762abf62f55c650310073b413d2ee86fcf38fe4d7bab8fca"
+    },
+    {
+      "path": "qa\\cover_review.png",
+      "bytes": 1571021,
+      "sha256": "5cb3286db43cb5588b8c3f23a9b4f9ec05cef9f689b4fada17e545b054499028"
+    },
+    {
+      "path": "exports\\glb\\A01_Solid_Wall.glb",
+      "bytes": 22984,
+      "sha256": "f135fe40787ac44f3622ea10e3f7abb404594c09adc85c559a995100962c1558"
+    },
+    {
+      "path": "exports\\fbx\\A01_Solid_Wall.fbx",
+      "bytes": 23708,
+      "sha256": "87c7f3100106a0619e0800ff2369a1c592f4b248d3c72bdb2281e3bab4c29182"
+    },
+    {
+      "path": "exports\\obj\\A01_Solid_Wall.obj",
+      "bytes": 15790,
+      "sha256": "f9f43805a994a49c254b68d8e22e74881ddc9e75f26bf4eead177be948de9e44"
+    },
+    {
+      "path": "exports\\obj\\A01_Solid_Wall.mtl",
+      "bytes": 783,
+      "sha256": "0ee2e4f0c9cdbde7af0a4de9badf23ea9660cbdd7cb647e902fa0ba16f363151"
+    },
+    {
+      "path": "exports\\glb\\A02_Lattice_Window_Wall.glb",
+      "bytes": 87732,
+      "sha256": "45dedb3ca311e49d66dbc8cdb7272b27a8b28b8b3844641937eb40ed91c6e086"
+    },
+    {
+      "path": "exports\\fbx\\A02_Lattice_Window_Wall.fbx",
+      "bytes": 38316,
+      "sha256": "4416b753f316355fd55c1224eaddebd330907a0ef1cd11543347c9ae358c83cc"
+    },
+    {
+      "path": "exports\\obj\\A02_Lattice_Window_Wall.obj",
+      "bytes": 64127,
+      "sha256": "2ecb82f709b20f3c055f36c188605d5381c029652dd0091867b5e055123b6d62"
+    },
+    {
+      "path": "exports\\obj\\A02_Lattice_Window_Wall.mtl",
+      "bytes": 970,
+      "sha256": "f2275ae97f0d72ebaf35903186b2ce797b85f9d94e45eacbc27ab1d5f838f9bd"
+    },
+    {
+      "path": "exports\\glb\\A03_Entrance_Door_Frame.glb",
+      "bytes": 43812,
+      "sha256": "daaf89ac3bb5275ff8abe4423c2a8168d063a2d5c3f600e429b37e52bfd87df7"
+    },
+    {
+      "path": "exports\\fbx\\A03_Entrance_Door_Frame.fbx",
+      "bytes": 28188,
+      "sha256": "fe0fb826626ff937dd2575c546ed254c536e4058dc40d61bb3013456b45bca01"
+    },
+    {
+      "path": "exports\\obj\\A03_Entrance_Door_Frame.obj",
+      "bytes": 31382,
+      "sha256": "b5178645bbcbabe68448a68cf04f1749f031fcbacf5a008c5227e98c75dedceb"
+    },
+    {
+      "path": "exports\\obj\\A03_Entrance_Door_Frame.mtl",
+      "bytes": 783,
+      "sha256": "0ee2e4f0c9cdbde7af0a4de9badf23ea9660cbdd7cb647e902fa0ba16f363151"
+    },
+    {
+      "path": "exports\\glb\\A04_Double_Wooden_Doors.glb",
+      "bytes": 124056,
+      "sha256": "75def488e5f6cb5e058ce85881fbc2981311cb7a60f6b8e00e7ba391e9c23501"
+    },
+    {
+      "path": "exports\\fbx\\A04_Double_Wooden_Doors.fbx",
+      "bytes": 54572,
+      "sha256": "c410a83093c74ade30b19feb4a73669d89154172f6670b74245b353b688219e5"
+    },
+    {
+      "path": "exports\\obj\\A04_Double_Wooden_Doors.obj",
+      "bytes": 117953,
+      "sha256": "9b37eb804d23efaac3d56c8be37248eadc728375425172e57a80e78c1f378f94"
+    },
+    {
+      "path": "exports\\obj\\A04_Double_Wooden_Doors.mtl",
+      "bytes": 789,
+      "sha256": "026e26fc473500fdec8d9f6db3101431a54c83a40af11d8a2ad982824ac5f1bb"
+    },
+    {
+      "path": "exports\\glb\\A05_Moon_Gate_Partition.glb",
+      "bytes": 64804,
+      "sha256": "da2b3960f127677bff48c5d6b8ccfc8367053b839177d3414277823a49dd925d"
+    },
+    {
+      "path": "exports\\fbx\\A05_Moon_Gate_Partition.fbx",
+      "bytes": 46412,
+      "sha256": "77b8b1d148a51a28c4bdeb8dbe6eba153c408e059c94c82e633ba7ad613d9b0f"
+    },
+    {
+      "path": "exports\\obj\\A05_Moon_Gate_Partition.obj",
+      "bytes": 76922,
+      "sha256": "ebbacb32af40f8aa96394d9b75625cc3b5f3186a29ba76d57a37cb929d291882"
+    },
+    {
+      "path": "exports\\obj\\A05_Moon_Gate_Partition.mtl",
+      "bytes": 783,
+      "sha256": "0ee2e4f0c9cdbde7af0a4de9badf23ea9660cbdd7cb647e902fa0ba16f363151"
+    },
+    {
+      "path": "exports\\glb\\A06_Wall_Corner_Module.glb",
+      "bytes": 26156,
+      "sha256": "de800b6927e4c17aefb405cdac765be5015eeffcf82711aec9565d4e5f199782"
+    },
+    {
+      "path": "exports\\fbx\\A06_Wall_Corner_Module.fbx",
+      "bytes": 25084,
+      "sha256": "a6b714ff6e4d884e74da8be890ad9b5edf632c1bdea161480cf9f93c2a69d53f"
+    },
+    {
+      "path": "exports\\obj\\A06_Wall_Corner_Module.obj",
+      "bytes": 20671,
+      "sha256": "a7e660c5d7e13a386b19c51260195240bdbfd712dd8eb3e984125973c626c542"
+    },
+    {
+      "path": "exports\\obj\\A06_Wall_Corner_Module.mtl",
+      "bytes": 783,
+      "sha256": "0ee2e4f0c9cdbde7af0a4de9badf23ea9660cbdd7cb647e902fa0ba16f363151"
+    },
+    {
+      "path": "exports\\glb\\A07_Timber_Column.glb",
+      "bytes": 13268,
+      "sha256": "1c8e353a2f4020951bc78cec9dfc6dad01468fb6c311bae6e3f1f547f9e9a6bd"
+    },
+    {
+      "path": "exports\\fbx\\A07_Timber_Column.fbx",
+      "bytes": 19756,
+      "sha256": "5ce57e9d82d68d3ba0f67dd6d5fbb177d0ddee42f1cbc44d69287e3b4f907bd5"
+    },
+    {
+      "path": "exports\\obj\\A07_Timber_Column.obj",
+      "bytes": 10498,
+      "sha256": "4a68e1c085e2940e5d8f63916442320f06c3447e3765d32a795011dad9a2a5bb"
+    },
+    {
+      "path": "exports\\obj\\A07_Timber_Column.mtl",
+      "bytes": 420,
+      "sha256": "c526152c90cc236504c2f59b420098b61b7fb566f1a0cb457a35794bc3f534cd"
+    },
+    {
+      "path": "exports\\glb\\A08_Stone_Column_Base.glb",
+      "bytes": 13288,
+      "sha256": "70f5f63a5793ae8e1c01e98d88108cd7f20b3ec0ff92790d6487bfa4f710d1a6"
+    },
+    {
+      "path": "exports\\fbx\\A08_Stone_Column_Base.fbx",
+      "bytes": 19468,
+      "sha256": "ba270fec4f37cc2abb2d008d34253add6ed972ff9a2cd9c064d8468c08be57c8"
+    },
+    {
+      "path": "exports\\obj\\A08_Stone_Column_Base.obj",
+      "bytes": 8299,
+      "sha256": "91b4aafe0261a6ddc838c4470522f20063eeb2b080bec03bec71d1503f837245"
+    },
+    {
+      "path": "exports\\obj\\A08_Stone_Column_Base.mtl",
+      "bytes": 236,
+      "sha256": "51194a47e672d587d9843f7cacf40f1a9075c1eaf646c61d52a55b7e2b5cd944"
+    },
+    {
+      "path": "exports\\glb\\A09_Cross_Beam.glb",
+      "bytes": 16124,
+      "sha256": "ce5191e3b4e4e17033012f430d28b2e8cf7bab856bc6e1c4e0e3ef903b2fa62d"
+    },
+    {
+      "path": "exports\\fbx\\A09_Cross_Beam.fbx",
+      "bytes": 21340,
+      "sha256": "67fb91210ebb391e11d1f344b81b44c71c9a41a9c1df778e8a96e7bb1fe185cd"
+    },
+    {
+      "path": "exports\\obj\\A09_Cross_Beam.obj",
+      "bytes": 10784,
+      "sha256": "ae3425533b0ad4ac0444900b9825d4824e6cb88f07bcff7c8dfd1236c061c6f6"
+    },
+    {
+      "path": "exports\\obj\\A09_Cross_Beam.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\A10_Timber_Corbel_Bracket.glb",
+      "bytes": 22584,
+      "sha256": "1db7edbc56ee7950eefdcf3729b9d942e70ab682292dca39024b27ea6308b6d0"
+    },
+    {
+      "path": "exports\\fbx\\A10_Timber_Corbel_Bracket.fbx",
+      "bytes": 23564,
+      "sha256": "363b88465ef525ce53676907d86c97b7ec49d5cfab6c7611cd30e0a1554dba87"
+    },
+    {
+      "path": "exports\\obj\\A10_Timber_Corbel_Bracket.obj",
+      "bytes": 18631,
+      "sha256": "0427911a33dcf24a270a94ecd8d3859de91e26e530c70858d56c27bee926c440"
+    },
+    {
+      "path": "exports\\obj\\A10_Timber_Corbel_Bracket.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\A11_Straight_Railing.glb",
+      "bytes": 42336,
+      "sha256": "0aaba10c87a6f5be402c17ca937598b38d3893ed5240662fbdf57f75f8bef08f"
+    },
+    {
+      "path": "exports\\fbx\\A11_Straight_Railing.fbx",
+      "bytes": 25852,
+      "sha256": "ddce0950b819497ab24302017079570f17852ea88cb414f8b3626d9c44e76d93"
+    },
+    {
+      "path": "exports\\obj\\A11_Straight_Railing.obj",
+      "bytes": 31089,
+      "sha256": "9e75f18230540d7ac661553acc312a94ba793e9433cc3ae916ed95b7d9268483"
+    },
+    {
+      "path": "exports\\obj\\A11_Straight_Railing.mtl",
+      "bytes": 420,
+      "sha256": "c526152c90cc236504c2f59b420098b61b7fb566f1a0cb457a35794bc3f534cd"
+    },
+    {
+      "path": "exports\\glb\\A12_Corner_Railing.glb",
+      "bytes": 49024,
+      "sha256": "3a293ee266190aebf40ad9d4bd581657d9ffb1f4c80aae594967a3d87ec66bb4"
+    },
+    {
+      "path": "exports\\fbx\\A12_Corner_Railing.fbx",
+      "bytes": 28012,
+      "sha256": "39ac4a5e1515e401f09399b16566c45d8e6428a5016f42983e46783a5f41a16c"
+    },
+    {
+      "path": "exports\\obj\\A12_Corner_Railing.obj",
+      "bytes": 35623,
+      "sha256": "d80cdcf97489d70a2464ad35ab80770914c4f7dca88cbd51b12547cd348e1b31"
+    },
+    {
+      "path": "exports\\obj\\A12_Corner_Railing.mtl",
+      "bytes": 420,
+      "sha256": "c526152c90cc236504c2f59b420098b61b7fb566f1a0cb457a35794bc3f534cd"
+    },
+    {
+      "path": "exports\\glb\\A13_Brick_Floor_Module.glb",
+      "bytes": 125644,
+      "sha256": "2ba8a9306d38563f3582e70c7acc0ae3d72e73476d4203acbe15018ed4a06273"
+    },
+    {
+      "path": "exports\\fbx\\A13_Brick_Floor_Module.fbx",
+      "bytes": 37244,
+      "sha256": "ab192e6a4049d12562af4ae3b8771cdf1f4721e1794a02df776e91f9ed28ecf1"
+    },
+    {
+      "path": "exports\\obj\\A13_Brick_Floor_Module.obj",
+      "bytes": 81554,
+      "sha256": "ca7a8026711572324f4e57da6823cbee296cecee0f27d374961f32d186ca6237"
+    },
+    {
+      "path": "exports\\obj\\A13_Brick_Floor_Module.mtl",
+      "bytes": 416,
+      "sha256": "def9bb3236a58ef31ead641a7d23450edd7ea81ef54748cf2e5fac1963664a2f"
+    },
+    {
+      "path": "exports\\glb\\A14_Wood_Floor_Module.glb",
+      "bytes": 53464,
+      "sha256": "ba1260677a3c474f5be56e0806be237d6d535f85621dbd3bd43516522bd849ec"
+    },
+    {
+      "path": "exports\\fbx\\A14_Wood_Floor_Module.fbx",
+      "bytes": 27500,
+      "sha256": "49b2d2d71ae2a5dd00614ec5702f3d52bdcbc496caabcefee624b6b6e0018b2d"
+    },
+    {
+      "path": "exports\\obj\\A14_Wood_Floor_Module.obj",
+      "bytes": 38036,
+      "sha256": "34025bd9cda441b727c8eeb73cab7d2f8e3f67c7c8474a7b68e9a6124bb012de"
+    },
+    {
+      "path": "exports\\obj\\A14_Wood_Floor_Module.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\A15_Ceiling_Panel.glb",
+      "bytes": 31920,
+      "sha256": "ea7aad2174ade7aa474a8095c092b6790eb6e89b60d4f987bda77beb3ac0e64e"
+    },
+    {
+      "path": "exports\\fbx\\A15_Ceiling_Panel.fbx",
+      "bytes": 24332,
+      "sha256": "8ce00b0efef594a008f308b97530e7a2526893c21571906038d5e954ea70da80"
+    },
+    {
+      "path": "exports\\obj\\A15_Ceiling_Panel.obj",
+      "bytes": 22850,
+      "sha256": "3298ae868cfa779e1c03e9d6d52d3ba89c199545f2b272f2f87be70a00b90c78"
+    },
+    {
+      "path": "exports\\obj\\A15_Ceiling_Panel.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\A16_Straight_Tiled_Roof_Slope.glb",
+      "bytes": 131076,
+      "sha256": "669ec3eac76a6c10a73284fe3a24cf45f3cb864540d31a40222c5ce3cca0af55"
+    },
+    {
+      "path": "exports\\fbx\\A16_Straight_Tiled_Roof_Slope.fbx",
+      "bytes": 46540,
+      "sha256": "cec75e9d36dae15ecbe0f8029f042f598960794fe235e8b6dde428b4462efc9b"
+    },
+    {
+      "path": "exports\\obj\\A16_Straight_Tiled_Roof_Slope.obj",
+      "bytes": 122199,
+      "sha256": "6258161ffd6b25d2d1efbef1d9007cb07d459489903c38eb95c93ce50cda6185"
+    },
+    {
+      "path": "exports\\obj\\A16_Straight_Tiled_Roof_Slope.mtl",
+      "bytes": 419,
+      "sha256": "edff5eb8d786e2ed7fc5014364486f83a752665717c8119596dc14ecc9a67e39"
+    },
+    {
+      "path": "exports\\glb\\A17_Hipped_Roof_Corner.glb",
+      "bytes": 198196,
+      "sha256": "1475999d7f8a19c9ff48937b5499c680636433313cd0a1f2e7f63df00e2aa35f"
+    },
+    {
+      "path": "exports\\fbx\\A17_Hipped_Roof_Corner.fbx",
+      "bytes": 74236,
+      "sha256": "88568107f8373b04109470e39724ab9ea255a53627ae0a858550fdc142c171f5"
+    },
+    {
+      "path": "exports\\obj\\A17_Hipped_Roof_Corner.obj",
+      "bytes": 183669,
+      "sha256": "ca7016df7670ef3b379fccbf561d7b11c7e794f3bc95bc9cd2a4b1780110797a"
+    },
+    {
+      "path": "exports\\obj\\A17_Hipped_Roof_Corner.mtl",
+      "bytes": 600,
+      "sha256": "c584d8819756e85bbe77ab050d0057fbf55b7a18daa8a8aaaafda546ece5d9f5"
+    },
+    {
+      "path": "exports\\glb\\A18_Roof_Ridge_Cap.glb",
+      "bytes": 21692,
+      "sha256": "c66a1883464b551c702c54926781238e89a5967a4baac594879f13977ebdf405"
+    },
+    {
+      "path": "exports\\fbx\\A18_Roof_Ridge_Cap.fbx",
+      "bytes": 21660,
+      "sha256": "f74977aa1c0abb714e76d93234cf74696b647bfc910f5a546f3b85f5d3718112"
+    },
+    {
+      "path": "exports\\obj\\A18_Roof_Ridge_Cap.obj",
+      "bytes": 17716,
+      "sha256": "7dbca0c40196e25def716fc8464429f6155c43c7bd96c3611b1f8887ccbde70c"
+    },
+    {
+      "path": "exports\\obj\\A18_Roof_Ridge_Cap.mtl",
+      "bytes": 416,
+      "sha256": "fc627803b3bea8ee79cdad380812b0b657293f50df154e53505193d7bc043d5c"
+    },
+    {
+      "path": "exports\\glb\\A19_Entrance_Steps.glb",
+      "bytes": 21988,
+      "sha256": "c7e0d508a4bb6c289950abf7681053bbf5ff00dc4265ae183c74873048ed2547"
+    },
+    {
+      "path": "exports\\fbx\\A19_Entrance_Steps.fbx",
+      "bytes": 21196,
+      "sha256": "d4bf3104c866985fa7bd6d47ee4c410fc00bf5e4c0bfe8abe99893d5cbf526f7"
+    },
+    {
+      "path": "exports\\obj\\A19_Entrance_Steps.obj",
+      "bytes": 12583,
+      "sha256": "825022ef71f2b6774003b8011f6f226618345652d99aca629b4cfd3a6968015d"
+    },
+    {
+      "path": "exports\\obj\\A19_Entrance_Steps.mtl",
+      "bytes": 236,
+      "sha256": "51194a47e672d587d9843f7cacf40f1a9075c1eaf646c61d52a55b7e2b5cd944"
+    },
+    {
+      "path": "exports\\glb\\A20_Door_Threshold.glb",
+      "bytes": 16172,
+      "sha256": "a00d0f81d8a1a2e01b957593a29019b5f2b96407925fbeb3d4c8a63defa62471"
+    },
+    {
+      "path": "exports\\fbx\\A20_Door_Threshold.fbx",
+      "bytes": 21324,
+      "sha256": "73f55859321aa61a53620513b1b72b95461aaddb2a35ff2a2f57f94313b0d7ce"
+    },
+    {
+      "path": "exports\\obj\\A20_Door_Threshold.obj",
+      "bytes": 11248,
+      "sha256": "69d91997ce9c1ee6b9b69467b57af33934545969cd5e77f0918eb20d0c57ad73"
+    },
+    {
+      "path": "exports\\obj\\A20_Door_Threshold.mtl",
+      "bytes": 602,
+      "sha256": "9daaa1c54ceddd45ee658a508f2e86e472ffe5d739f6e51b286f6335aea1d8e0"
+    },
+    {
+      "path": "exports\\glb\\B01_Square_Tea_Table.glb",
+      "bytes": 80936,
+      "sha256": "6c9000ae6cbd5194a2b2a376b42911b2d0ab474b485581c8233e2dfb5856087f"
+    },
+    {
+      "path": "exports\\fbx\\B01_Square_Tea_Table.fbx",
+      "bytes": 35068,
+      "sha256": "90a71bda92d1b43d430a4a3a9ef2e0155e185cc440609fd1264c2c3da4bb41dc"
+    },
+    {
+      "path": "exports\\obj\\B01_Square_Tea_Table.obj",
+      "bytes": 47705,
+      "sha256": "08b0d336c5cba15f66d38e106b3d20cec198b50e7ea7befba4b73bed5b0c1013"
+    },
+    {
+      "path": "exports\\obj\\B01_Square_Tea_Table.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\B02_Round_Tea_Table.glb",
+      "bytes": 77688,
+      "sha256": "512058e4bb193cbae5ea956a92bcb8686331e96f5e8c5d03d797970997ec49a7"
+    },
+    {
+      "path": "exports\\fbx\\B02_Round_Tea_Table.fbx",
+      "bytes": 35948,
+      "sha256": "c1e9b09b0703c300b62c7412f504a014af3f33571e6b0c3bab5bedd89422d1f4"
+    },
+    {
+      "path": "exports\\obj\\B02_Round_Tea_Table.obj",
+      "bytes": 53182,
+      "sha256": "92ddb5b215cc5fd4a38817f6c4faa6c5e5ac76bb7f76555dda40758588dba437"
+    },
+    {
+      "path": "exports\\obj\\B02_Round_Tea_Table.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\B03_Long_Tea_Table.glb",
+      "bytes": 85016,
+      "sha256": "e008969e73225eb4c74d131ec90fd9e06542128fa1cd3290282f15ac34b7f215"
+    },
+    {
+      "path": "exports\\fbx\\B03_Long_Tea_Table.fbx",
+      "bytes": 35852,
+      "sha256": "62e444ceb80264c4c88ff048124190946b55dff6f336dc3bb284558e79efe789"
+    },
+    {
+      "path": "exports\\obj\\B03_Long_Tea_Table.obj",
+      "bytes": 51000,
+      "sha256": "4990e80c0fc2c26397904cf69bcb78a79338e9477698854d797908a9fcf21789"
+    },
+    {
+      "path": "exports\\obj\\B03_Long_Tea_Table.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\B04_Long_Bench.glb",
+      "bytes": 43612,
+      "sha256": "5d64b724b9854cc5ffcf9f6f414e06e3c3c881e7c73082327b00e7bbc1114c47"
+    },
+    {
+      "path": "exports\\fbx\\B04_Long_Bench.fbx",
+      "bytes": 27772,
+      "sha256": "c31edfaae546516a226df2b8ca1e211dd2795f23206ba7911242bb769d6928f0"
+    },
+    {
+      "path": "exports\\obj\\B04_Long_Bench.obj",
+      "bytes": 26851,
+      "sha256": "47d90facfa9f8151f594264dab3f659dc0a419d4429ba62383752c285819e552"
+    },
+    {
+      "path": "exports\\obj\\B04_Long_Bench.mtl",
+      "bytes": 420,
+      "sha256": "c526152c90cc236504c2f59b420098b61b7fb566f1a0cb457a35794bc3f534cd"
+    },
+    {
+      "path": "exports\\glb\\B05_Round_Stool.glb",
+      "bytes": 37704,
+      "sha256": "77cd985528d1653f0f4c45b4ea8d2301edf26f378cba2827e19d02eb3e1f76a1"
+    },
+    {
+      "path": "exports\\fbx\\B05_Round_Stool.fbx",
+      "bytes": 27276,
+      "sha256": "d8063e1caf9ff36b43cf17cfcba2db5e433a2e0c2f0ed2f7201618ab4ec63962"
+    },
+    {
+      "path": "exports\\obj\\B05_Round_Stool.obj",
+      "bytes": 26879,
+      "sha256": "7a24602365948f88f9872cbe0ebb0edb608ffa8bad7d92dffa666804546027ac"
+    },
+    {
+      "path": "exports\\obj\\B05_Round_Stool.mtl",
+      "bytes": 423,
+      "sha256": "bfcbd21e9192ad223b4c636a57e350731dbb321dd5b4b15e29c8de7742a749c1"
+    },
+    {
+      "path": "exports\\glb\\B06_Armchair.glb",
+      "bytes": 76784,
+      "sha256": "5d870474a57c7519c5f0846c029d3638d7b28daf33fa190094ea4f5ae025a8e1"
+    },
+    {
+      "path": "exports\\fbx\\B06_Armchair.fbx",
+      "bytes": 38396,
+      "sha256": "41938499ebd2b864b85511a4cfbe9e3385680f1f620a0b6cd728fb02c4f39dec"
+    },
+    {
+      "path": "exports\\obj\\B06_Armchair.obj",
+      "bytes": 48692,
+      "sha256": "d108e60cb3ea4e4d12058c7fa9b26df10602a6f4fe72245003349945ea08ccda"
+    },
+    {
+      "path": "exports\\obj\\B06_Armchair.mtl",
+      "bytes": 971,
+      "sha256": "3ceb7c4e3e73fcf007b81b2952cadd6c2b083548ada3f57bf58f42e810af6cd3"
+    },
+    {
+      "path": "exports\\glb\\B07_Straight_Service_Counter.glb",
+      "bytes": 73820,
+      "sha256": "4bc1aecf2c60f7f4bccf96ef67fb144f85f72995e6d99d299b9d426c756a2ae3"
+    },
+    {
+      "path": "exports\\fbx\\B07_Straight_Service_Counter.fbx",
+      "bytes": 33836,
+      "sha256": "350731c2174bc2129833658a012a974b448be583bbf242a9a2fe368147d27f86"
+    },
+    {
+      "path": "exports\\obj\\B07_Straight_Service_Counter.obj",
+      "bytes": 53913,
+      "sha256": "b625b7b49f17834dfcb7226c0f5722454d1d90645ee6a46de9b73c585ae870bb"
+    },
+    {
+      "path": "exports\\obj\\B07_Straight_Service_Counter.mtl",
+      "bytes": 789,
+      "sha256": "026e26fc473500fdec8d9f6db3101431a54c83a40af11d8a2ad982824ac5f1bb"
+    },
+    {
+      "path": "exports\\glb\\B08_Corner_Service_Counter.glb",
+      "bytes": 46568,
+      "sha256": "8a94c50810720b90a9c3d4b53b252d302ada84635aa1f734659a72633533b5a7"
+    },
+    {
+      "path": "exports\\fbx\\B08_Corner_Service_Counter.fbx",
+      "bytes": 28380,
+      "sha256": "ab269f413712d92f764feb5d71698bdbfd2e2ee6798167c7f537949ef386b153"
+    },
+    {
+      "path": "exports\\obj\\B08_Corner_Service_Counter.obj",
+      "bytes": 36834,
+      "sha256": "052ae2855a56ae1ea793b6d034b8e6d683a3d5ab5f41f7699b47a31762d84d6b"
+    },
+    {
+      "path": "exports\\obj\\B08_Corner_Service_Counter.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\B09_Wall_Shelf.glb",
+      "bytes": 43256,
+      "sha256": "0a15f0625138489109d5ef213c5f17cfec0d093c0497c2c5e23eb149eb5ae37e"
+    },
+    {
+      "path": "exports\\fbx\\B09_Wall_Shelf.fbx",
+      "bytes": 27244,
+      "sha256": "9f02a20445a782c26c4f9bf2a9f5d14d91db3c63ee22a3bcac6b61767eecaa98"
+    },
+    {
+      "path": "exports\\obj\\B09_Wall_Shelf.obj",
+      "bytes": 30281,
+      "sha256": "1f0d006fd2188aee1b1d47cd6603394c2b4cd17e39d891a9ab62293cf7c90530"
+    },
+    {
+      "path": "exports\\obj\\B09_Wall_Shelf.mtl",
+      "bytes": 607,
+      "sha256": "26817b623251c75f31049243984caa99c665f984fbae78dc28c702a8fa3b453d"
+    },
+    {
+      "path": "exports\\glb\\B10_Tea_Display_Cabinet.glb",
+      "bytes": 57472,
+      "sha256": "2abb71a9a258e2dcecffcdf6acfce0961c2a0cca9108a139388f417b24cd8df8"
+    },
+    {
+      "path": "exports\\fbx\\B10_Tea_Display_Cabinet.fbx",
+      "bytes": 37676,
+      "sha256": "14f9ead5a8082366131cb4d83265b472e8bc9502bceba512adcdd3925fbd52e3"
+    },
+    {
+      "path": "exports\\obj\\B10_Tea_Display_Cabinet.obj",
+      "bytes": 46846,
+      "sha256": "85415030d9495ea77ba663c51bbeace0cbcbbb447ed163a5cc257facd4778db8"
+    },
+    {
+      "path": "exports\\obj\\B10_Tea_Display_Cabinet.mtl",
+      "bytes": 789,
+      "sha256": "026e26fc473500fdec8d9f6db3101431a54c83a40af11d8a2ad982824ac5f1bb"
+    },
+    {
+      "path": "exports\\glb\\B11_Low_Storage_Cabinet.glb",
+      "bytes": 69164,
+      "sha256": "e1e2d059b8ce0e0fdba969efb0ba20ff84d1f893fde36e04e114d1697622cf06"
+    },
+    {
+      "path": "exports\\fbx\\B11_Low_Storage_Cabinet.fbx",
+      "bytes": 47148,
+      "sha256": "47d67eec7f1ebe6015eef467bf4a9d14d08764deb96b19ca1ac7e1398eb6dd69"
+    },
+    {
+      "path": "exports\\obj\\B11_Low_Storage_Cabinet.obj",
+      "bytes": 61251,
+      "sha256": "50ba4702ead0e10f562ffc780210920a92700ee9b42094ead78fd9e114e1659c"
+    },
+    {
+      "path": "exports\\obj\\B11_Low_Storage_Cabinet.mtl",
+      "bytes": 789,
+      "sha256": "026e26fc473500fdec8d9f6db3101431a54c83a40af11d8a2ad982824ac5f1bb"
+    },
+    {
+      "path": "exports\\glb\\B12_Folding_Screen.glb",
+      "bytes": 92884,
+      "sha256": "4c1543d3ce2f0cd4539cb24ffc388197e622f02e9a4a7d09c7214b1fac4fbb4c"
+    },
+    {
+      "path": "exports\\fbx\\B12_Folding_Screen.fbx",
+      "bytes": 45308,
+      "sha256": "2e5d2cc41122df2e0bb9c9292c6151a046b1396035dcc28f59a57e32c9ab6e01"
+    },
+    {
+      "path": "exports\\obj\\B12_Folding_Screen.obj",
+      "bytes": 75459,
+      "sha256": "9c2dadba2d08b54906456bb762d6656bca29fb29bf81cc9d79eeed98f72ec822"
+    },
+    {
+      "path": "exports\\obj\\B12_Folding_Screen.mtl",
+      "bytes": 601,
+      "sha256": "5ba9c654c4b13113bc1de47891f876f9114ab58d220c96195286e8d846c376fc"
+    },
+    {
+      "path": "exports\\glb\\C01_Teapot.glb",
+      "bytes": 97912,
+      "sha256": "4bd5e6384a61b414e32947e22af7882166e3dfec1844a8dbbdd2e93ae58f3603"
+    },
+    {
+      "path": "exports\\fbx\\C01_Teapot.fbx",
+      "bytes": 46716,
+      "sha256": "02b7b00ee196432e096f8e8b672f940dc8428846fe3546778484d322e6c02c4b"
+    },
+    {
+      "path": "exports\\obj\\C01_Teapot.obj",
+      "bytes": 96237,
+      "sha256": "649e47cd40d1bcd296481fc181c5fc07eee9719f4bbc4f46b6d330893feb67ae"
+    },
+    {
+      "path": "exports\\obj\\C01_Teapot.mtl",
+      "bytes": 239,
+      "sha256": "6bfc2eccddfaf1d6c3b6e5e9884c56b71cff2eb33ed1ef416e4f71ea723a30f6"
+    },
+    {
+      "path": "exports\\glb\\C02_Gaiwan.glb",
+      "bytes": 65716,
+      "sha256": "05ce683e8bbc8daa9c89620bbbfcb30427fc3cb690f9937cb43981593935c354"
+    },
+    {
+      "path": "exports\\fbx\\C02_Gaiwan.fbx",
+      "bytes": 37836,
+      "sha256": "5931707b28e61291e6334b7aa9b357bf779681c977311544daaf4b0ccd9930f2"
+    },
+    {
+      "path": "exports\\obj\\C02_Gaiwan.obj",
+      "bytes": 73168,
+      "sha256": "b1133634094fdbc0933736a096d39b00f60727df2e9caf6e4008acf73f3f6d9a"
+    },
+    {
+      "path": "exports\\obj\\C02_Gaiwan.mtl",
+      "bytes": 425,
+      "sha256": "0fe3abc23244a07807172ad3da14658c0037c17ae375bed0f9ce923b0b74140b"
+    },
+    {
+      "path": "exports\\glb\\C03_Fairness_Pitcher.glb",
+      "bytes": 62540,
+      "sha256": "5a7dcc630dd76e2462111ce12cb858df1b7af3e0131509dbf11dceb47903f134"
+    },
+    {
+      "path": "exports\\fbx\\C03_Fairness_Pitcher.fbx",
+      "bytes": 34844,
+      "sha256": "4308397bc604be8db404d6dfd51c0f683731d263406e233feddb95383bead1c0"
+    },
+    {
+      "path": "exports\\obj\\C03_Fairness_Pitcher.obj",
+      "bytes": 57749,
+      "sha256": "55fac79c919b6f5e03745a415baba14c7076e9abebbbaff2626beb2d1a814bdd"
+    },
+    {
+      "path": "exports\\obj\\C03_Fairness_Pitcher.mtl",
+      "bytes": 425,
+      "sha256": "0fe3abc23244a07807172ad3da14658c0037c17ae375bed0f9ce923b0b74140b"
+    },
+    {
+      "path": "exports\\glb\\C04_Tea_Strainer.glb",
+      "bytes": 88920,
+      "sha256": "5943877babe5e8c2c379c21786fb3a21820b425b2518ee5676c99032bf863383"
+    },
+    {
+      "path": "exports\\fbx\\C04_Tea_Strainer.fbx",
+      "bytes": 36748,
+      "sha256": "411304dd8f58d276370dc61dbd2c2596f3373631408e3f7edbc4e6affb810c83"
+    },
+    {
+      "path": "exports\\obj\\C04_Tea_Strainer.obj",
+      "bytes": 57651,
+      "sha256": "28417e19bd473291abffc2066b6affa6747a0f3fc748c9aa80257bac4f1a9eaa"
+    },
+    {
+      "path": "exports\\obj\\C04_Tea_Strainer.mtl",
+      "bytes": 419,
+      "sha256": "1c2c4730e3361525436170aad9a46c9686a47474d4174033771b360b12cb64ea"
+    },
+    {
+      "path": "exports\\glb\\C05_Strainer_Stand.glb",
+      "bytes": 35372,
+      "sha256": "930ecd75501d01c388d3987b65c6953d78f04889533bbaf573d6b31da2a5b76c"
+    },
+    {
+      "path": "exports\\fbx\\C05_Strainer_Stand.fbx",
+      "bytes": 26572,
+      "sha256": "4cdfb8ddba9e1468f60b881ded194322d2dbff9773ba27306f2eeab2371de2cd"
+    },
+    {
+      "path": "exports\\obj\\C05_Strainer_Stand.obj",
+      "bytes": 28061,
+      "sha256": "fa5253c0afac644a3d28e65a2d559e0ee88d1acbf6db8673ed0965de06c5261c"
+    },
+    {
+      "path": "exports\\obj\\C05_Strainer_Stand.mtl",
+      "bytes": 421,
+      "sha256": "0cbd6831e8eca9fe40abeafcd2d681bd2e2fd53e9b7a15f364142dd66e448fb8"
+    },
+    {
+      "path": "exports\\glb\\C06_Small_Teacup.glb",
+      "bytes": 35432,
+      "sha256": "b2dad9dcb3414aef51d88c4f35d0a7cea042ba2f4f3278c6ad3e3470ed316b83"
+    },
+    {
+      "path": "exports\\fbx\\C06_Small_Teacup.fbx",
+      "bytes": 25036,
+      "sha256": "cf09fd307b3f2e5467b81510923ec8da081b8ba26343c44e2d898d29b7447032"
+    },
+    {
+      "path": "exports\\obj\\C06_Small_Teacup.obj",
+      "bytes": 36723,
+      "sha256": "4467956f25a55f86b42e7fd4c139c72e40a2f83c794f403a6e362205e9a83dcd"
+    },
+    {
+      "path": "exports\\obj\\C06_Small_Teacup.mtl",
+      "bytes": 239,
+      "sha256": "6bfc2eccddfaf1d6c3b6e5e9884c56b71cff2eb33ed1ef416e4f71ea723a30f6"
+    },
+    {
+      "path": "exports\\glb\\C07_Tall_Cup.glb",
+      "bytes": 33560,
+      "sha256": "936ca3140ad89b7551345b2c2e229e79d679725274659700d8827297d9504c32"
+    },
+    {
+      "path": "exports\\fbx\\C07_Tall_Cup.fbx",
+      "bytes": 25676,
+      "sha256": "7a992e60a62fb0c0a051f99243bdc044b42c3d06d20717f8b0615714579cda15"
+    },
+    {
+      "path": "exports\\obj\\C07_Tall_Cup.obj",
+      "bytes": 34564,
+      "sha256": "ffe5f666176c95d3987debe412f49615a1ffd8eb532913d6d905e12365dafc3d"
+    },
+    {
+      "path": "exports\\obj\\C07_Tall_Cup.mtl",
+      "bytes": 425,
+      "sha256": "0fe3abc23244a07807172ad3da14658c0037c17ae375bed0f9ce923b0b74140b"
+    },
+    {
+      "path": "exports\\glb\\C08_Cup_Saucer.glb",
+      "bytes": 28612,
+      "sha256": "5e7a820b4d50c2c3e8e717e89953ca85f5fe04de1228571c7c69e37236e48866"
+    },
+    {
+      "path": "exports\\fbx\\C08_Cup_Saucer.fbx",
+      "bytes": 23564,
+      "sha256": "c2ffa0fccc8f83823e26a2223186be1a25f395498455e70155befeb2164db2a6"
+    },
+    {
+      "path": "exports\\obj\\C08_Cup_Saucer.obj",
+      "bytes": 30399,
+      "sha256": "e8a7ac2fe155e82a7a436915f04138a2968c66439db624704ebe536994d3cde4"
+    },
+    {
+      "path": "exports\\obj\\C08_Cup_Saucer.mtl",
+      "bytes": 239,
+      "sha256": "6bfc2eccddfaf1d6c3b6e5e9884c56b71cff2eb33ed1ef416e4f71ea723a30f6"
+    },
+    {
+      "path": "exports\\glb\\C09_Tea_Tray.glb",
+      "bytes": 59940,
+      "sha256": "9eb8f41fbcf56e9a58709e88fe2265c38fd1a01dc6563001be0788cbca01aeb9"
+    },
+    {
+      "path": "exports\\fbx\\C09_Tea_Tray.fbx",
+      "bytes": 28748,
+      "sha256": "e82e6adf2a518170411dbd3232f3551c830cf0a20af68b71b91a92b0fb2c292f"
+    },
+    {
+      "path": "exports\\obj\\C09_Tea_Tray.obj",
+      "bytes": 41302,
+      "sha256": "ea8675caa762f16ccbbfc635e0d697970e599fd0057089418f58b32841a635ac"
+    },
+    {
+      "path": "exports\\obj\\C09_Tea_Tray.mtl",
+      "bytes": 602,
+      "sha256": "5731a688337be9e25d1cc585742ca18566194c9b2c3549d4e646de8aa85e8fb8"
+    },
+    {
+      "path": "exports\\glb\\C10_Tea_Caddy.glb",
+      "bytes": 54088,
+      "sha256": "2358edffc29dc20547e5a784ae2b5e50ae05cfe98fbb54ae7905c5ae894ecf18"
+    },
+    {
+      "path": "exports\\fbx\\C10_Tea_Caddy.fbx",
+      "bytes": 34124,
+      "sha256": "af25e28f456717eaf5e2fbf816e6a76acb3fc4d5ee3888c8c0cf896f200617ea"
+    },
+    {
+      "path": "exports\\obj\\C10_Tea_Caddy.obj",
+      "bytes": 51399,
+      "sha256": "b43e57c14166e35fc4232ebd30a01bab68135d9981bf121a69c0c3be35a1f7fa"
+    },
+    {
+      "path": "exports\\obj\\C10_Tea_Caddy.mtl",
+      "bytes": 421,
+      "sha256": "96e658ec4271cab97aefcd5a694a7b6404b117330f82c3474e4cc04567def2ed"
+    },
+    {
+      "path": "exports\\glb\\C11_Tea_Scoop.glb",
+      "bytes": 14316,
+      "sha256": "608867f6de7192e630c2d15364aa767717ccac9e64524980a5d1fba926545c98"
+    },
+    {
+      "path": "exports\\fbx\\C11_Tea_Scoop.fbx",
+      "bytes": 23356,
+      "sha256": "037a86369f12d5c4e9da7aa602706e754b648279f95d7981e790d0aba379762b"
+    },
+    {
+      "path": "exports\\obj\\C11_Tea_Scoop.obj",
+      "bytes": 14675,
+      "sha256": "9f87503411d89b3d0dd31c8f878249b6acd7e84d48566799c5d7d9f83500c46c"
+    },
+    {
+      "path": "exports\\obj\\C11_Tea_Scoop.mtl",
+      "bytes": 418,
+      "sha256": "f6823aebeda61ca6abc9d96d356a8c4aaba03c954de2a7130c9d4bbebd7fb7e5"
+    },
+    {
+      "path": "exports\\glb\\C12_Tea_Tongs.glb",
+      "bytes": 25768,
+      "sha256": "8698b1d29321a1cb17571bec443137f1a4ad5bb89403329fe2f5c65c26fb40ca"
+    },
+    {
+      "path": "exports\\fbx\\C12_Tea_Tongs.fbx",
+      "bytes": 24364,
+      "sha256": "cf84a294489140cc22a1b2d042063338f0ecac36977c821c6bb7dfd6dae27f79"
+    },
+    {
+      "path": "exports\\obj\\C12_Tea_Tongs.obj",
+      "bytes": 20984,
+      "sha256": "573f78afd7dd573764a1aa93c3496e8b535b8f0e5a8d44276621fc4afd5bff2d"
+    },
+    {
+      "path": "exports\\obj\\C12_Tea_Tongs.mtl",
+      "bytes": 418,
+      "sha256": "f6823aebeda61ca6abc9d96d356a8c4aaba03c954de2a7130c9d4bbebd7fb7e5"
+    },
+    {
+      "path": "exports\\glb\\C13_Tea_Brush.glb",
+      "bytes": 54760,
+      "sha256": "6985561dd9d7c52748e3e74776047708d1a9005453ff9a124d7dfe5617b90963"
+    },
+    {
+      "path": "exports\\fbx\\C13_Tea_Brush.fbx",
+      "bytes": 31180,
+      "sha256": "eee8a5282d4be42553e270abd6ee16ae4994bfe5bab1ca7cf1709b671852618a"
+    },
+    {
+      "path": "exports\\obj\\C13_Tea_Brush.obj",
+      "bytes": 42180,
+      "sha256": "ff9592e5cd8382df9d7151a2241bc72bff7cf278cee9f9f594f3262948207b36"
+    },
+    {
+      "path": "exports\\obj\\C13_Tea_Brush.mtl",
+      "bytes": 600,
+      "sha256": "34ff90d4c4cc43311811031a681b4cd2cf0b19dbf0396f9d4830b06a212aa589"
+    },
+    {
+      "path": "exports\\glb\\C14_Tea_Towel.glb",
+      "bytes": 38484,
+      "sha256": "88b590a2ed5465d1313d549981acf30d9e9a33bbe6f2a3a6d035d52c13a2cd33"
+    },
+    {
+      "path": "exports\\fbx\\C14_Tea_Towel.fbx",
+      "bytes": 27500,
+      "sha256": "e2999bc12ff36414ab52c4e771bcd8c16bc0b9b4c5b3d7ffd9fa1e404824b8b6"
+    },
+    {
+      "path": "exports\\obj\\C14_Tea_Towel.obj",
+      "bytes": 30637,
+      "sha256": "d4d0f5df5867787b9a5f116757ad95d61af985a62784a1b567c60d48fe85b094"
+    },
+    {
+      "path": "exports\\obj\\C14_Tea_Towel.mtl",
+      "bytes": 417,
+      "sha256": "fdc657544da2e6441a496fe369d714128119992720b479b06172a059be9aa2d5"
+    },
+    {
+      "path": "exports\\glb\\C15_Pressed_Tea_Cake.glb",
+      "bytes": 40384,
+      "sha256": "2a84cf887a7c6a27d75662a2b8cbda618be0301c9fd0d51d99775dcc80577c8f"
+    },
+    {
+      "path": "exports\\fbx\\C15_Pressed_Tea_Cake.fbx",
+      "bytes": 29340,
+      "sha256": "b4b6b533008c8ed490ced479167aedcc8a71e2cd7f43971c80cbe580f4a2c980"
+    },
+    {
+      "path": "exports\\obj\\C15_Pressed_Tea_Cake.obj",
+      "bytes": 37783,
+      "sha256": "7e60129cea146dd7ce17f4b058421d6ddf8260bb09fe095a1e3761251e2a0afe"
+    },
+    {
+      "path": "exports\\obj\\C15_Pressed_Tea_Cake.mtl",
+      "bytes": 416,
+      "sha256": "37edc286e03c85df189afa2759abd0b50d922069759363e4d899a2d9c7283f36"
+    },
+    {
+      "path": "exports\\glb\\C16_Bamboo_Utensil_Holder.glb",
+      "bytes": 93120,
+      "sha256": "21b9cbd0f4292e0037646faa4d9c12130ced86d5043d4f1498e817069dc4e563"
+    },
+    {
+      "path": "exports\\fbx\\C16_Bamboo_Utensil_Holder.fbx",
+      "bytes": 38188,
+      "sha256": "5f868ae409e830d7760880272d2da57eb5f172a118a5c45a8793e5e9db4b9a7c"
+    },
+    {
+      "path": "exports\\obj\\C16_Bamboo_Utensil_Holder.obj",
+      "bytes": 59076,
+      "sha256": "f3b52d954f89e43464f2ca8fcc1b53e8c2ec2afe3c20899f3c228c4b0fb3ac79"
+    },
+    {
+      "path": "exports\\obj\\C16_Bamboo_Utensil_Holder.mtl",
+      "bytes": 605,
+      "sha256": "c7b008e58c3abc49fa8bfa10e7838634e8895c9a8bc9a0f575ebcf6d48d05a06"
+    },
+    {
+      "path": "exports\\glb\\D01_Boiling_Kettle.glb",
+      "bytes": 91716,
+      "sha256": "8a720a3a5476c6ca88117fbcd9aa95348fd132fc1a6b537d182d64712b395b82"
+    },
+    {
+      "path": "exports\\fbx\\D01_Boiling_Kettle.fbx",
+      "bytes": 47228,
+      "sha256": "8a6d50cdb24f6e0ab055062bafaccbfb9b07fab693c16d4ccce125cf4cf0aa69"
+    },
+    {
+      "path": "exports\\obj\\D01_Boiling_Kettle.obj",
+      "bytes": 85162,
+      "sha256": "b88870e7fa1a3cbc47dd0ad5426b190201d4886b1bf591810507ff6ade62905b"
+    },
+    {
+      "path": "exports\\obj\\D01_Boiling_Kettle.mtl",
+      "bytes": 601,
+      "sha256": "820b4ae5c190aa76c4d303d66543a33ef1a692b6232de70d1c7ee74b6d599765"
+    },
+    {
+      "path": "exports\\glb\\D02_Tea_Brazier.glb",
+      "bytes": 91692,
+      "sha256": "9b4f673bfa0328f0d74c13a476705b5c6b9b6aa787297e3bbc0eaaa8d6b9a47c"
+    },
+    {
+      "path": "exports\\fbx\\D02_Tea_Brazier.fbx",
+      "bytes": 42844,
+      "sha256": "9585ead65fe5a2ac24f509482ce7043f26354c4894fbb582580b9e92d74328a3"
+    },
+    {
+      "path": "exports\\obj\\D02_Tea_Brazier.obj",
+      "bytes": 67926,
+      "sha256": "cda445bc6c06dcff4e31d52af18557a2feb31c393b99c4f4ad6de6ec3bf18f1e"
+    },
+    {
+      "path": "exports\\obj\\D02_Tea_Brazier.mtl",
+      "bytes": 598,
+      "sha256": "27917173ca3242c1203f1cc359c10bbdccb2f67eb231bd76077cb8a45c7497fb"
+    },
+    {
+      "path": "exports\\glb\\D03_Charcoal_Basket.glb",
+      "bytes": 99336,
+      "sha256": "c53ca4a70c9b69630c2003880354c1a76c85b302d9ed8538579002daef24ef85"
+    },
+    {
+      "path": "exports\\fbx\\D03_Charcoal_Basket.fbx",
+      "bytes": 47900,
+      "sha256": "7022af0c85f614fe2a456e20b0527f69ea24f9aba1a645d63c7c7444ddbc9f8e"
+    },
+    {
+      "path": "exports\\obj\\D03_Charcoal_Basket.obj",
+      "bytes": 76153,
+      "sha256": "c3310a409dca5d4248d6ddc91cb7c795fab00ee9a38789f36d9db89cb75d7141"
+    },
+    {
+      "path": "exports\\obj\\D03_Charcoal_Basket.mtl",
+      "bytes": 601,
+      "sha256": "159b941e94ded6d778861da763c11e1888f2e5dffee309f4299660281e72830f"
+    },
+    {
+      "path": "exports\\glb\\D04_Water_Jar.glb",
+      "bytes": 86780,
+      "sha256": "5deef145053e739b3f9b685207877a31131ec19d7eea32936d799f75b0518e39"
+    },
+    {
+      "path": "exports\\fbx\\D04_Water_Jar.fbx",
+      "bytes": 38428,
+      "sha256": "4e87644872ed3ad9ab4e00ac3f10836819a737a3066f8cc448def3b1f194f222"
+    },
+    {
+      "path": "exports\\obj\\D04_Water_Jar.obj",
+      "bytes": 69945,
+      "sha256": "f7244a09b94a99ac07d79d32aaaa008251027479a8c4784fe399061468693cd3"
+    },
+    {
+      "path": "exports\\obj\\D04_Water_Jar.mtl",
+      "bytes": 602,
+      "sha256": "ae5009f96bf689377165dfee9d3e26f234aa41bd7d1243ce86e23133520fbb83"
+    },
+    {
+      "path": "exports\\glb\\D05_Wooden_Bucket.glb",
+      "bytes": 46912,
+      "sha256": "8a5d4e765f55aa85fe5bbbb4ec559165f3b0fa2a163756f95d6b183df7bb415f"
+    },
+    {
+      "path": "exports\\fbx\\D05_Wooden_Bucket.fbx",
+      "bytes": 31564,
+      "sha256": "ae5c5e8d74b078a3cc41437733575891040624866f5bb9f05fd52df3da0b3fcc"
+    },
+    {
+      "path": "exports\\obj\\D05_Wooden_Bucket.obj",
+      "bytes": 36072,
+      "sha256": "837a4a97007740d5d16753acf707e1b507c7fbcdd151a6ea99c1160df8a251cf"
+    },
+    {
+      "path": "exports\\obj\\D05_Wooden_Bucket.mtl",
+      "bytes": 606,
+      "sha256": "b7db5b32a40d6e3708a5b0a8d44b000ea004aa3c4202c77dbea59da7c0ec303e"
+    },
+    {
+      "path": "exports\\glb\\D06_Wash_Basin.glb",
+      "bytes": 41356,
+      "sha256": "899088040442a8e9141466cb5cbe1e534e1dd5637f64ba9d4c05d05a51c68ff5"
+    },
+    {
+      "path": "exports\\fbx\\D06_Wash_Basin.fbx",
+      "bytes": 27484,
+      "sha256": "84c65d27feb08e25a9413aa3db7a865a71bed092b4d5c203b1d9ee79f7282df7"
+    },
+    {
+      "path": "exports\\obj\\D06_Wash_Basin.obj",
+      "bytes": 42368,
+      "sha256": "265a3c5fa8a5ad5aa26e702c1475ad0daebd945083704e9317c72d391a7cc0e6"
+    },
+    {
+      "path": "exports\\obj\\D06_Wash_Basin.mtl",
+      "bytes": 425,
+      "sha256": "0fe3abc23244a07807172ad3da14658c0037c17ae375bed0f9ce923b0b74140b"
+    },
+    {
+      "path": "exports\\glb\\D07_Preparation_Table.glb",
+      "bytes": 74256,
+      "sha256": "27e827749d1ee774a7f540a36a49d0de28ccf90b7cb39a4cd7ef4b9948b5b3f5"
+    },
+    {
+      "path": "exports\\fbx\\D07_Preparation_Table.fbx",
+      "bytes": 34508,
+      "sha256": "3e9c96339eb8a192dd0340203f673ceda95bad26e8ca29628f9efc0702ff1854"
+    },
+    {
+      "path": "exports\\obj\\D07_Preparation_Table.obj",
+      "bytes": 53339,
+      "sha256": "83d458c930c12ac90b6b7fb4a706228b9ffaf477a11ecf10b02cc7f57d8d22e5"
+    },
+    {
+      "path": "exports\\obj\\D07_Preparation_Table.mtl",
+      "bytes": 790,
+      "sha256": "2726a2f20116b5e87810c80a79adfbe3282eb599aa39543eb0d74fcf15f6cc8d"
+    },
+    {
+      "path": "exports\\glb\\D08_Cutting_Board.glb",
+      "bytes": 22476,
+      "sha256": "08e63398bb47945b668cd51208fbc257ce02d9f4d97c9dbffdf4a16c4a0103e2"
+    },
+    {
+      "path": "exports\\fbx\\D08_Cutting_Board.fbx",
+      "bytes": 24380,
+      "sha256": "5168a531fb0ba7c6fb1ca2e0b2897c117f204b5de4384e41fd55b998742b4ec2"
+    },
+    {
+      "path": "exports\\obj\\D08_Cutting_Board.obj",
+      "bytes": 23376,
+      "sha256": "cdb65cfb5830e250c2458d626df20b1eecb33e2c39dd8ec713508a7ce9851834"
+    },
+    {
+      "path": "exports\\obj\\D08_Cutting_Board.mtl",
+      "bytes": 423,
+      "sha256": "bfcbd21e9192ad223b4c636a57e350731dbb321dd5b4b15e29c8de7742a749c1"
+    },
+    {
+      "path": "exports\\glb\\D09_Kitchen_Cleaver.glb",
+      "bytes": 19216,
+      "sha256": "78821a4ce1e11f7be37f47daa864ed87923c6843aa6655e4a2a46a1279c1c147"
+    },
+    {
+      "path": "exports\\fbx\\D09_Kitchen_Cleaver.fbx",
+      "bytes": 22604,
+      "sha256": "a76f4c29c26d9802f8ecf0d38e67c834297e6bbe1ae26e379ed797210556d497"
+    },
+    {
+      "path": "exports\\obj\\D09_Kitchen_Cleaver.obj",
+      "bytes": 9978,
+      "sha256": "73c9106c5b210eeeaf84077ad2498134b234486e7de10105069b05621db22cc4"
+    },
+    {
+      "path": "exports\\obj\\D09_Kitchen_Cleaver.mtl",
+      "bytes": 603,
+      "sha256": "edcaab65571df0f959ceb639967964361c921b7a2612d0f760c4647909737923"
+    },
+    {
+      "path": "exports\\glb\\D10_Bamboo_Steamer.glb",
+      "bytes": 121100,
+      "sha256": "4cc503179497407049a080a5c3bb980c858fe68fe193264787ae1ff0a4def6c5"
+    },
+    {
+      "path": "exports\\fbx\\D10_Bamboo_Steamer.fbx",
+      "bytes": 60732,
+      "sha256": "9f45229b5610a6fb294f423733f11af12e0a58a06d753c1d466f1d847f619502"
+    },
+    {
+      "path": "exports\\obj\\D10_Bamboo_Steamer.obj",
+      "bytes": 117416,
+      "sha256": "cb12f70bab155022e5d6019d4aa6081d63c26789f45b3c6237829827ad1ff386"
+    },
+    {
+      "path": "exports\\obj\\D10_Bamboo_Steamer.mtl",
+      "bytes": 605,
+      "sha256": "c7b008e58c3abc49fa8bfa10e7838634e8895c9a8bc9a0f575ebcf6d48d05a06"
+    },
+    {
+      "path": "exports\\glb\\D11_Dim_Sum_Plate.glb",
+      "bytes": 111428,
+      "sha256": "dc5ee70fe18c967bac726b0ec9a4d8a51fae027f0643e96cc3308813e583afd6"
+    },
+    {
+      "path": "exports\\fbx\\D11_Dim_Sum_Plate.fbx",
+      "bytes": 47420,
+      "sha256": "bef6d998317bb5d335f02e3c652a092edcf2f8e8a32ad2892c36deddde388334"
+    },
+    {
+      "path": "exports\\obj\\D11_Dim_Sum_Plate.obj",
+      "bytes": 84503,
+      "sha256": "0eb96f75397a99dd13d55b03ee187dad1d48f0a9213ac2946a2ac17f5731ca89"
+    },
+    {
+      "path": "exports\\obj\\D11_Dim_Sum_Plate.mtl",
+      "bytes": 975,
+      "sha256": "e490679d633ed75cfb37c44b1b2de24148cb777c5e5c981aa342798dac8fcefe"
+    },
+    {
+      "path": "exports\\glb\\D12_Lotus_Pastry.glb",
+      "bytes": 26340,
+      "sha256": "8df1e36c01bef677de855aa8f385f6692340bf4f4ace095fdf2b2ba01eb406cd"
+    },
+    {
+      "path": "exports\\fbx\\D12_Lotus_Pastry.fbx",
+      "bytes": 24396,
+      "sha256": "ed08d7fec3927d13f6d9da936e035c7a592245bae2a2b831dd83cf48cfe23ff7"
+    },
+    {
+      "path": "exports\\obj\\D12_Lotus_Pastry.obj",
+      "bytes": 17408,
+      "sha256": "3943174055800dff1e4b2920dec3d7923380c39bccdd202b0960209a26e50a64"
+    },
+    {
+      "path": "exports\\obj\\D12_Lotus_Pastry.mtl",
+      "bytes": 605,
+      "sha256": "c7b008e58c3abc49fa8bfa10e7838634e8895c9a8bc9a0f575ebcf6d48d05a06"
+    },
+    {
+      "path": "exports\\glb\\E01_Teahouse_Horizontal_Plaque.glb",
+      "bytes": 46892,
+      "sha256": "57b34fbc560a0aec373e4cf7c78458d661c1461e0704d59c3fdf274b1e1ae906"
+    },
+    {
+      "path": "exports\\fbx\\E01_Teahouse_Horizontal_Plaque.fbx",
+      "bytes": 33852,
+      "sha256": "93dc7be892c104bd3a256f803eb15bf7ce8e838b8b3175a7d13470f6e7bb7616"
+    },
+    {
+      "path": "exports\\obj\\E01_Teahouse_Horizontal_Plaque.obj",
+      "bytes": 47242,
+      "sha256": "8fd6240769116a57aaf84e189a144a0b7962413042aa930cc0a8fd106a1d8725"
+    },
+    {
+      "path": "exports\\obj\\E01_Teahouse_Horizontal_Plaque.mtl",
+      "bytes": 783,
+      "sha256": "e70b20d0c2442d60f7a6f2a9317af250b9c0d54a01a5ee14b052c25bfd17da2c"
+    },
+    {
+      "path": "exports\\glb\\E02_Vertical_Tea_Sign.glb",
+      "bytes": 35548,
+      "sha256": "da729c7c1c69955d6ed4386d3166c53de276dc6feca999597cf3ad303634b177"
+    },
+    {
+      "path": "exports\\fbx\\E02_Vertical_Tea_Sign.fbx",
+      "bytes": 31292,
+      "sha256": "8169d3397690e56c7a606ef2946aeab32aa44d23bf22cf45ef5358b370ab351a"
+    },
+    {
+      "path": "exports\\obj\\E02_Vertical_Tea_Sign.obj",
+      "bytes": 38724,
+      "sha256": "e33fc312dc1c20536afa5eddd9e9c3cadbae28daed830e063ddb6c10f5dde77f"
+    },
+    {
+      "path": "exports\\obj\\E02_Vertical_Tea_Sign.mtl",
+      "bytes": 783,
+      "sha256": "e70b20d0c2442d60f7a6f2a9317af250b9c0d54a01a5ee14b052c25bfd17da2c"
+    },
+    {
+      "path": "exports\\glb\\E03_Standing_Menu_Board.glb",
+      "bytes": 105004,
+      "sha256": "15369f7e57a7a987550a7b07f18c0392bab1c07cac49cb6c613101fb30eabdef"
+    },
+    {
+      "path": "exports\\fbx\\E03_Standing_Menu_Board.fbx",
+      "bytes": 53900,
+      "sha256": "a4ea579a18b592aa1b2e2122ab2e774aa6776d65535bb8231f8bd71b844aa64e"
+    },
+    {
+      "path": "exports\\obj\\E03_Standing_Menu_Board.obj",
+      "bytes": 113520,
+      "sha256": "c240311d10b90bb82e667da0b16a36380a6dc4d714e6cceee2634804d90fdac2"
+    },
+    {
+      "path": "exports\\obj\\E03_Standing_Menu_Board.mtl",
+      "bytes": 788,
+      "sha256": "4863d9b952750811fd16ec49f90c84e8757ebc1cf01994c4f83ccbd43026e09c"
+    },
+    {
+      "path": "exports\\glb\\E04_Table_Menu.glb",
+      "bytes": 53872,
+      "sha256": "59d0b0c313f6ed3d55176b1fae489d370df42a2749c51f6e5ab956eb5839017f"
+    },
+    {
+      "path": "exports\\fbx\\E04_Table_Menu.fbx",
+      "bytes": 39308,
+      "sha256": "6085d2376dda1e05ae88de8537ccc5f00dd86fada90c0c98e75600b91098872e"
+    },
+    {
+      "path": "exports\\obj\\E04_Table_Menu.obj",
+      "bytes": 65424,
+      "sha256": "8df6582f446dab10def3075e0e281cb7c03d55943308154613278db72a69dc5a"
+    },
+    {
+      "path": "exports\\obj\\E04_Table_Menu.mtl",
+      "bytes": 780,
+      "sha256": "5ca6444c7c8eada996451c16a58cce49a692c2d434183ddd84bc085384db9c95"
+    },
+    {
+      "path": "exports\\glb\\E05_Round_Lantern.glb",
+      "bytes": 85192,
+      "sha256": "001f1b38bafa27058b51cbb9c389b1d899dd10509adb0b7051afb3f0c26a0b8f"
+    },
+    {
+      "path": "exports\\fbx\\E05_Round_Lantern.fbx",
+      "bytes": 45084,
+      "sha256": "7da0dbe81a009a3b76734e5ecad0066d6a60ab82659e0174da9404a8a58c8e11"
+    },
+    {
+      "path": "exports\\obj\\E05_Round_Lantern.obj",
+      "bytes": 70249,
+      "sha256": "289c2b780983f54fa8887380bcbe055d58b1b844aec427fd3e4b3062dacc93b8"
+    },
+    {
+      "path": "exports\\obj\\E05_Round_Lantern.mtl",
+      "bytes": 601,
+      "sha256": "44a45f3f230788677cd2b9cbf9afeb86c42a3abf5d63e04a85d7145a0a52c0dc"
+    },
+    {
+      "path": "exports\\glb\\E06_Long_Lantern.glb",
+      "bytes": 85212,
+      "sha256": "6c65a175c1ae745e2ed95c87ea12231ca97e3b9b3162aaeb3440583acce797c1"
+    },
+    {
+      "path": "exports\\fbx\\E06_Long_Lantern.fbx",
+      "bytes": 45148,
+      "sha256": "a41866755e3ca006e0f63af4a57dcf8ce67e5507574c2406db737012b4b213e3"
+    },
+    {
+      "path": "exports\\obj\\E06_Long_Lantern.obj",
+      "bytes": 70116,
+      "sha256": "4731dec9a5981105b32a78c7d5e432d22015e4cbffd3ac07f33e9cf238d7c71c"
+    },
+    {
+      "path": "exports\\obj\\E06_Long_Lantern.mtl",
+      "bytes": 601,
+      "sha256": "44a45f3f230788677cd2b9cbf9afeb86c42a3abf5d63e04a85d7145a0a52c0dc"
+    },
+    {
+      "path": "exports\\glb\\E07_Wall_Lamp.glb",
+      "bytes": 54864,
+      "sha256": "983ee201cfe19ad813b637794fcb4db153266ac5498aa8ba008babb648e29c56"
+    },
+    {
+      "path": "exports\\fbx\\E07_Wall_Lamp.fbx",
+      "bytes": 30380,
+      "sha256": "5773b52dff7dc2f8cd876bb6433bc992177908fc6384e5d676a5d1d76b047465"
+    },
+    {
+      "path": "exports\\obj\\E07_Wall_Lamp.obj",
+      "bytes": 31988,
+      "sha256": "81d43e47013afa8b4b9c00a7aa13a6610725870062998275d9b6f0584e2acc63"
+    },
+    {
+      "path": "exports\\obj\\E07_Wall_Lamp.mtl",
+      "bytes": 783,
+      "sha256": "e70b20d0c2442d60f7a6f2a9317af250b9c0d54a01a5ee14b052c25bfd17da2c"
+    },
+    {
+      "path": "exports\\glb\\E08_Gathered_Cloth_Curtain.glb",
+      "bytes": 52132,
+      "sha256": "56667173f91f9dac97c6fcf315c3179e4f5ee198d175f5f70420f188d54bc5dc"
+    },
+    {
+      "path": "exports\\fbx\\E08_Gathered_Cloth_Curtain.fbx",
+      "bytes": 34508,
+      "sha256": "b3f7397f797cfa1a160a9b2d6a0f6b10eb4e80c12c2f09b08af5fbb42e242770"
+    },
+    {
+      "path": "exports\\obj\\E08_Gathered_Cloth_Curtain.obj",
+      "bytes": 49778,
+      "sha256": "8e5ac6fa758359a746bceba72a6389af50d309069cd4575845b37e04405519e9"
+    },
+    {
+      "path": "exports\\obj\\E08_Gathered_Cloth_Curtain.mtl",
+      "bytes": 601,
+      "sha256": "77ff66909e05bf778d997ea8a4badd3e71dda5d7c020284c4b7174d890a6bd5c"
+    },
+    {
+      "path": "exports\\glb\\E09_Ink_Bamboo_Hanging_Painting.glb",
+      "bytes": 91620,
+      "sha256": "f249279cbf734b12be91d41727ac34fc0404eb5c5519cddbe89551f75a691da0"
+    },
+    {
+      "path": "exports\\fbx\\E09_Ink_Bamboo_Hanging_Painting.fbx",
+      "bytes": 44636,
+      "sha256": "75b337294bf0dcabddf41b0c65e6041e68af52862029e0a220595cfb9836a77e"
+    },
+    {
+      "path": "exports\\obj\\E09_Ink_Bamboo_Hanging_Painting.obj",
+      "bytes": 62471,
+      "sha256": "f4734bec6b7854adf875a1fb470f8b03c200f3bf06eaf03d27a94bcac484f559"
+    },
+    {
+      "path": "exports\\obj\\E09_Ink_Bamboo_Hanging_Painting.mtl",
+      "bytes": 779,
+      "sha256": "f4f87cd2073ab3cee8507832f6fca07de289d43049554ef314fa92ebf49e3268"
+    },
+    {
+      "path": "exports\\glb\\E10_Paired_Couplets.glb",
+      "bytes": 108056,
+      "sha256": "fbb03096f4c9e2a702a2e00b2f1256a5bd7aa9ba064c6eb457824596e8e5f97a"
+    },
+    {
+      "path": "exports\\fbx\\E10_Paired_Couplets.fbx",
+      "bytes": 66348,
+      "sha256": "67e577d1477aef39bee55572df1cb1f9f7b0add68b48a74156b83a1b931714ce"
+    },
+    {
+      "path": "exports\\obj\\E10_Paired_Couplets.obj",
+      "bytes": 146952,
+      "sha256": "cd5e3e31f64de8b48bb78607e82eca60d704a5f1eb1898d40891d1498baa922a"
+    },
+    {
+      "path": "exports\\obj\\E10_Paired_Couplets.mtl",
+      "bytes": 598,
+      "sha256": "7b7cbc82340ad9836419b2078937cc41d922e147d4faf8673477ae3b815af796"
+    },
+    {
+      "path": "exports\\glb\\E11_Abacus.glb",
+      "bytes": 153864,
+      "sha256": "4392ff122b9b25221e49af5044818d3afb3480b0dd9b20913148fd4bcececd41"
+    },
+    {
+      "path": "exports\\fbx\\E11_Abacus.fbx",
+      "bytes": 47580,
+      "sha256": "772a42f0f1dbac46b4118a589484acfd1cfec9f7f7b8d3e2efaf28ccf9f48110"
+    },
+    {
+      "path": "exports\\obj\\E11_Abacus.obj",
+      "bytes": 80390,
+      "sha256": "a539267266d95f5bb80752d5e3195e5da9089792944bc0b82c214f8b05755aad"
+    },
+    {
+      "path": "exports\\obj\\E11_Abacus.mtl",
+      "bytes": 789,
+      "sha256": "026e26fc473500fdec8d9f6db3101431a54c83a40af11d8a2ad982824ac5f1bb"
+    },
+    {
+      "path": "exports\\glb\\E12_String_of_Copper_Coins.glb",
+      "bytes": 57236,
+      "sha256": "8901dcf18789d551fd1ce78419e9c5065b7e96829e04ab38420e3ee057fe090b"
+    },
+    {
+      "path": "exports\\fbx\\E12_String_of_Copper_Coins.fbx",
+      "bytes": 34940,
+      "sha256": "eca1c21051a97cc2738807963760f5e164da11463c63a0eeb21dae18e4633ce0"
+    },
+    {
+      "path": "exports\\obj\\E12_String_of_Copper_Coins.obj",
+      "bytes": 42896,
+      "sha256": "24c42bea6c324843fb751285649c2b5870e97498d997396a5e0db91d8ece1500"
+    },
+    {
+      "path": "exports\\obj\\E12_String_of_Copper_Coins.mtl",
+      "bytes": 417,
+      "sha256": "6b476439ccd16111ff0a1d7f5b481f493ff0c5e22346caaba87171fdbcb975ab"
+    },
+    {
+      "path": "exports\\glb\\E13_Brush_and_Ink_Set.glb",
+      "bytes": 43088,
+      "sha256": "abae9a3dc92f9b089ca6502de80a115c1a317133b302dea3679e66fcc263f6df"
+    },
+    {
+      "path": "exports\\fbx\\E13_Brush_and_Ink_Set.fbx",
+      "bytes": 33132,
+      "sha256": "b51fd8719955f65b7e9258ae0dc475d1ee68de2597dd076859d34f0bd1110e25"
+    },
+    {
+      "path": "exports\\obj\\E13_Brush_and_Ink_Set.obj",
+      "bytes": 27309,
+      "sha256": "a1fdfb72f5125bae9c169b2728912e217cb2d45f43b753e4ef0989ad15e39a71"
+    },
+    {
+      "path": "exports\\obj\\E13_Brush_and_Ink_Set.mtl",
+      "bytes": 1330,
+      "sha256": "56f9c3fb66faa59b972dbcc9917e4f39ea9890b68e286a55151fe36d85a1b37f"
+    },
+    {
+      "path": "exports\\glb\\E14_Stack_of_Stitched_Books.glb",
+      "bytes": 84232,
+      "sha256": "2dc5619a37979931507316162fd9e4f3e204e8e11b205e44c553d260374dd3bc"
+    },
+    {
+      "path": "exports\\fbx\\E14_Stack_of_Stitched_Books.fbx",
+      "bytes": 36380,
+      "sha256": "365e8c95293bb8eb8259ed6f9b39b95ffaa172153e2eab53a90c3ec5a696220e"
+    },
+    {
+      "path": "exports\\obj\\E14_Stack_of_Stitched_Books.obj",
+      "bytes": 61849,
+      "sha256": "2a5b4e647228f9611584fada37f094d0b994e38b2c633e1a794d10b21ae2fec9"
+    },
+    {
+      "path": "exports\\obj\\E14_Stack_of_Stitched_Books.mtl",
+      "bytes": 784,
+      "sha256": "9c731cf38b06b816d2ccdbe9cd1be13f5bb3e4dbbf8da311b02a6d7664026379"
+    },
+    {
+      "path": "exports\\glb\\E15_Celadon_Flower_Vase.glb",
+      "bytes": 54468,
+      "sha256": "0056e4852244c8323660465293f6a1f022cb703af059e86c39a64b9f7ed8052d"
+    },
+    {
+      "path": "exports\\fbx\\E15_Celadon_Flower_Vase.fbx",
+      "bytes": 30604,
+      "sha256": "6dec3dfbaf0f77608e5d3be2ab5d003bc56876f9dba96309095744a49637be8e"
+    },
+    {
+      "path": "exports\\obj\\E15_Celadon_Flower_Vase.obj",
+      "bytes": 56033,
+      "sha256": "265bd31d993121b198c2c8947d8324a869595098acbb99a3f28863740c72ec49"
+    },
+    {
+      "path": "exports\\obj\\E15_Celadon_Flower_Vase.mtl",
+      "bytes": 421,
+      "sha256": "96e658ec4271cab97aefcd5a694a7b6404b117330f82c3474e4cc04567def2ed"
+    },
+    {
+      "path": "exports\\glb\\E16_Potted_Plant.glb",
+      "bytes": 65196,
+      "sha256": "44ebd8af241693001f870d73d81381f9acc0d5c748e1f4604b294141edc23a75"
+    },
+    {
+      "path": "exports\\fbx\\E16_Potted_Plant.fbx",
+      "bytes": 38636,
+      "sha256": "f91c2cb024a411c52fe2e53065238b03ea8d8f1a70ade0f85b17d40e0c725f60"
+    },
+    {
+      "path": "exports\\obj\\E16_Potted_Plant.obj",
+      "bytes": 47990,
+      "sha256": "8c549a18f1b84f8a046f4d897d543783d26c7214f85650aca6d923c16c528087"
+    },
+    {
+      "path": "exports\\obj\\E16_Potted_Plant.mtl",
+      "bytes": 781,
+      "sha256": "b5958b052b57c6138c572c5c9590ef7409434e5524f2d0ecb9e23d50e0934939"
+    },
+    {
+      "path": "exports\\glb\\E17_Bamboo_Cluster.glb",
+      "bytes": 150144,
+      "sha256": "2c070f17acf8ea15f1b329e8c37dde8e67d0c62bd61fbe01c0324016681eedbb"
+    },
+    {
+      "path": "exports\\fbx\\E17_Bamboo_Cluster.fbx",
+      "bytes": 66476,
+      "sha256": "a344dfe62d1d92bde7a313eaddb15baf937ac68313735ffd26bf8cdcc8cb9097"
+    },
+    {
+      "path": "exports\\obj\\E17_Bamboo_Cluster.obj",
+      "bytes": 101260,
+      "sha256": "3bf0b2173a9b1a19dde0e0e5b4dbb05ffd9ac340ee66b6653a92ca5d59f4f3b1"
+    },
+    {
+      "path": "exports\\obj\\E17_Bamboo_Cluster.mtl",
+      "bytes": 784,
+      "sha256": "020198adc355930784757560a5c7f66bfa433a1eda5edc3359fdcb17405d76e3"
+    }
+  ],
+  "asset_count": 77,
+  "sample_count": 10,
+  "missing": []
+}

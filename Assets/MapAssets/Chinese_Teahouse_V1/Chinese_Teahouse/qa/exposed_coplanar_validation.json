@@ -1,0 +1,5144 @@
+{
+  "test": "Exported GLB A05/A19 exposed coplanar regression",
+  "generated_at_local": "2026-09-18T19:11:36.390369+08:00",
+  "stage": "final",
+  "source_generated": false,
+  "delivery_glbs_tested": true,
+  "method": "Parse GLB binary POSITION/index accessors and active-scene node transforms; convert Y-up to Blender XYZ metres; clip same-plane triangle pairs; exact piecewise-linear union area. Same-facing overlaps are failures; opposite-facing internal butt joints are recorded separately.",
+  "scope": "All axis-aligned face pairs in exported A05/A19, with explicit assertions for reviewed external X/Y/Z planes. Not a whole-package intersection audit and not a test of arbitrary oblique coplanar faces.",
+  "plane_tolerance_m": 1e-06,
+  "minimum_overlap_area_m2": 1e-08,
+  "baseline_file": "E:\\3D\\Chinese_Teahouse\\scripts\\qa\\exposed_coplanar_baseline.json",
+  "baseline_file_sha256": "bff03efa2eabe7b56cf7bef0c85b687ba44b86dd6b0c7309d35ed710ea0aaeb9",
+  "source_files": [
+    {
+      "path": "scripts\\architecture.py",
+      "sha256": "235e5535217f89f9ab01b858fa720c2b9dd55d142273fc220125d326ec60de09"
+    },
+    {
+      "path": "scripts\\shared.py",
+      "sha256": "4db9c6f00fa265f86461e0df9a7be6a744b1d3ed3269b043d6d16d3af70bf83e"
+    },
+    {
+      "path": "scripts\\qa\\verify_exposed_coplanar.py",
+      "sha256": "ffc54ed266b3b77dddcb958e05d5a426d4166359fd955b873e80e9fa6120c491"
+    }
+  ],
+  "assets": [
+    {
+      "asset_id": "A05",
+      "file": "E:\\3D\\Chinese_Teahouse\\exports\\glb\\A05_Moon_Gate_Partition.glb",
+      "sha256": "da2b3960f127677bff48c5d6b8ccfc8367053b839177d3414277823a49dd925d",
+      "triangle_count": 1316,
+      "bounds_min_m": [
+        -1.399999976158142,
+        -0.1470000147819519,
+        -7.450580596923828e-09
+      ],
+      "bounds_max_m": [
+        1.399999976158142,
+        0.1470000147819519,
+        3.0
+      ],
+      "target_exposed_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.4,
+          "same_facing_union_overlap_area_m2": 0.0,
+          "pass": true
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.4,
+          "same_facing_union_overlap_area_m2": 0.0,
+          "pass": true
+        },
+        {
+          "axis": "Z",
+          "plane_coordinate_m": 3.0,
+          "same_facing_union_overlap_area_m2": 0.0,
+          "pass": true
+        }
+      ],
+      "target_exposed_planes_pass": true,
+      "all_axis_aligned_same_facing_union_overlap_area_sum_m2": 0.0,
+      "all_axis_aligned_same_facing_pass": true,
+      "coplanar_overlap_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.28,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "same_facing_union_overlap_area_m2": 0.0,
+          "opposed_facing_union_contact_area_m2": 0.5140800324078355,
+          "same_facing_pair_count": 0,
+          "opposed_facing_pair_count": 50,
+          "pairs": [
+            {
+              "triangle_ids": [
+                156,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.03162454663384545,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.08423996306419212,
+                  2.868000030517578
+                ],
+                [
+                  0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  0.09000000357627869,
+                  2.868000030517578
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                157,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0325107535267565,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  2.868000030517578
+                ],
+                [
+                  -0.09000000357627869,
+                  2.6877670647938667
+                ],
+                [
+                  -0.07681723363621926,
+                  2.505000114440918
+                ],
+                [
+                  0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  -0.08423996306419212,
+                  2.868000030517578
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                157,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0012046873295745858,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  2.6877670647938667
+                ],
+                [
+                  -0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  -0.07681723363621926,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                164,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.026640685643780998,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  -0.07681723363621928,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                164,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00016325237962472317,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  -0.07681723363621928,
+                  2.505000114440918
+                ],
+                [
+                  -0.09000000357627869,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                165,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.019842247735865626,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.055335709777743436,
+                  2.2071785926818848
+                ],
+                [
+                  0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  -0.07503077958301702,
+                  2.4802325761516193
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                165,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.006961690287540151,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  -0.055335709777743436,
+                  2.2071785926818848
+                ],
+                [
+                  -0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  -0.09000000357627869,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                172,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.020986038835584413,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.05159327478098492,
+                  2.1552931820768495
+                ],
+                [
+                  0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  -0.055335709777743436,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                172,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0008992855585352941,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.05159327478098492,
+                  2.1552931820768495
+                ],
+                [
+                  -0.055335709777743436,
+                  2.2071785926818848
+                ],
+                [
+                  -0.09000000357627869,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                173,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.012222731068693385,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.037796118479172365,
+                  1.9640083312988281
+                ],
+                [
+                  0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  -0.05159327478098491,
+                  2.1552931820768495
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                173,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00966259332542635,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  -0.037796118479172365,
+                  1.9640083312988281
+                ],
+                [
+                  -0.05159327478098491,
+                  2.1552931820768495
+                ],
+                [
+                  -0.09000000357627869,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                180,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.017068244094737117,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.033029047226927136,
+                  1.8979172837534635
+                ],
+                [
+                  0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  -0.03779611847917236,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                180,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0017251047260028046,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.033029047226927136,
+                  1.8979172837534635
+                ],
+                [
+                  -0.03779611847917236,
+                  1.9640083312988281
+                ],
+                [
+                  -0.09000000357627869,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                181,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.008044958199780988,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.02273453421790242,
+                  1.7551933526992798
+                ],
+                [
+                  0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  -0.03302904722692715,
+                  1.8979172837534635
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                181,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01074839062095892,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  -0.02273453421790242,
+                  1.7551933526992798
+                ],
+                [
+                  -0.03302904722692715,
+                  1.8979172837534635
+                ],
+                [
+                  -0.09000000357627869,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                188,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.014305766762271929,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  -0.02273453421790242,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                188,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0025438923965006386,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  -0.02273453421790242,
+                  1.7551933526992798
+                ],
+                [
+                  -0.09000000357627869,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                189,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0055361313755036045,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.0092306843391909,
+                  1.5679749250411987
+                ],
+                [
+                  0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  -0.017278895991113916,
+                  1.6795559589290137
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                189,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.011313527783268964,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  -0.0092306843391909,
+                  1.5679749250411987
+                ],
+                [
+                  -0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  -0.09000000357627869,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                196,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01230230500758966,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  -0.0092306843391909,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                196,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.003399068239770436,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  -0.0092306843391909,
+                  1.5679749250411987
+                ],
+                [
+                  -0.09000000357627869,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                197,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.003911787094373936,
+              "intersection_polygon_projected_m": [
+                [
+                  0.0033528928847779,
+                  1.3935152292251587
+                ],
+                [
+                  0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  -0.0031597929315744927,
+                  1.4838076131986186
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                197,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.011789586152986153,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  0.0033528928847779,
+                  1.3935152292251587
+                ],
+                [
+                  -0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  -0.09000000357627869,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                204,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.010791593607380218,
+              "intersection_polygon_projected_m": [
+                [
+                  0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  0.0033528928847779,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                204,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.004374775479774197,
+              "intersection_polygon_projected_m": [
+                [
+                  0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  0.0033528928847779,
+                  1.3935152292251587
+                ],
+                [
+                  -0.09000000357627869,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                205,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.002785627066321953,
+              "intersection_polygon_projected_m": [
+                [
+                  0.015507700850221837,
+                  1.225000023841858
+                ],
+                [
+                  0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  0.01011320855062646,
+                  1.2997896857097695
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                205,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.012380742020832454,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  0.015507700850221837,
+                  1.225000023841858
+                ],
+                [
+                  0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  -0.09000000357627869,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                212,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00957821307241199,
+              "intersection_polygon_projected_m": [
+                [
+                  0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  0.015507700850221837,
+                  1.225000023841858
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                212,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.005588156014742425,
+              "intersection_polygon_projected_m": [
+                [
+                  0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  0.015507700850221837,
+                  1.225000023841858
+                ],
+                [
+                  -0.09000000357627869,
+                  1.225000023841858
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                213,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0019507376405988163,
+              "intersection_polygon_projected_m": [
+                [
+                  0.02766250881566576,
+                  1.0564848184585571
+                ],
+                [
+                  0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  0.02314822850540539,
+                  1.1190711526733021
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                213,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.013215631446555584,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  0.02766250881566576,
+                  1.0564848184585571
+                ],
+                [
+                  0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  -0.09000000357627869,
+                  1.225000023841858
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                220,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.008487921847655412,
+              "intersection_polygon_projected_m": [
+                [
+                  0.03650641891194498,
+                  0.9338721592949614
+                ],
+                [
+                  0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  0.027662508815665766,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                220,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0072134567641229195,
+              "intersection_polygon_projected_m": [
+                [
+                  0.03650641891194498,
+                  0.9338721592949614
+                ],
+                [
+                  0.027662508815665766,
+                  1.0564848184585571
+                ],
+                [
+                  -0.09000000357627869,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                221,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0012897979643939385,
+              "intersection_polygon_projected_m": [
+                [
+                  0.040246090338849044,
+                  0.8820250630378723
+                ],
+                [
+                  0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  0.03650641891194497,
+                  0.9338721592949614
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                221,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01441158064738441,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  0.040246090338849044,
+                  0.8820250630378723
+                ],
+                [
+                  0.03650641891194497,
+                  0.9338721592949614
+                ],
+                [
+                  -0.09000000357627869,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                228,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0073119560672813885,
+              "intersection_polygon_projected_m": [
+                [
+                  0.05080983984704707,
+                  0.7355684161658942
+                ],
+                [
+                  0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  0.04024609033884905,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                228,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.009537703091491182,
+              "intersection_polygon_projected_m": [
+                [
+                  0.05080983984704707,
+                  0.7355684161658942
+                ],
+                [
+                  0.04024609033884905,
+                  0.8820250630378723
+                ],
+                [
+                  -0.09000000357627869,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                229,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0007388085680552041,
+              "intersection_polygon_projected_m": [
+                [
+                  0.05374994021756055,
+                  0.6948066353797913
+                ],
+                [
+                  0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  0.05080983984704705,
+                  0.7355684161658942
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                229,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.016110850590717363,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  0.05374994021756055,
+                  0.6948066353797913
+                ],
+                [
+                  0.05080983984704705,
+                  0.7355684161658942
+                ],
+                [
+                  -0.09000000357627869,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                236,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.005712823619937996,
+              "intersection_polygon_projected_m": [
+                [
+                  0.06687666868416395,
+                  0.5128166483845753
+                ],
+                [
+                  0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  0.05374994021756057,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                236,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.013080525200801923,
+              "intersection_polygon_projected_m": [
+                [
+                  0.06687666868416395,
+                  0.5128166483845753
+                ],
+                [
+                  0.05374994021756057,
+                  0.6948066353797913
+                ],
+                [
+                  -0.09000000357627869,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                237,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00028419038694880994,
+              "intersection_polygon_projected_m": [
+                [
+                  0.06881152447883049,
+                  0.4859916567802429
+                ],
+                [
+                  0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  0.06687666868416393,
+                  0.5128166483845753
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                237,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01850915843379109,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  0.06881152447883049,
+                  0.4859916567802429
+                ],
+                [
+                  0.06687666868416393,
+                  0.5128166483845753
+                ],
+                [
+                  -0.09000000357627869,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                244,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0030098897982832364,
+              "intersection_polygon_projected_m": [
+                [
+                  0.08595716900071848,
+                  0.24828310422644745
+                ],
+                [
+                  0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  0.06881152447883052,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                244,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.018875429231418245,
+              "intersection_polygon_projected_m": [
+                [
+                  0.08595716900071848,
+                  0.24828310422644745
+                ],
+                [
+                  0.06881152447883052,
+                  0.4859916567802429
+                ],
+                [
+                  -0.09000000357627869,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                245,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 9.964484349126237e-06,
+              "intersection_polygon_projected_m": [
+                [
+                  0.08635111147818711,
+                  0.24282145500183105
+                ],
+                [
+                  0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  0.0859571690007185,
+                  0.24828310422644745
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                245,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.021875354545352353,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  0.08635111147818711,
+                  0.24282145500183105
+                ],
+                [
+                  0.0859571690007185,
+                  0.24828310422644745
+                ],
+                [
+                  -0.09000000357627869,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                252,
+                1226
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 9.229603376797145e-05,
+              "intersection_polygon_projected_m": [
+                [
+                  0.09000000357627869,
+                  0.1922329304377616
+                ],
+                [
+                  0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  0.08635111147818711,
+                  0.24282145500183105
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                252,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.02170826354757817,
+              "intersection_polygon_projected_m": [
+                [
+                  0.08110460455009674,
+                  0.011999964714050265
+                ],
+                [
+                  0.09000000357627869,
+                  0.011999964714050295
+                ],
+                [
+                  0.09000000357627869,
+                  0.19223293043776168
+                ],
+                [
+                  0.08635111147818711,
+                  0.24282145500183105
+                ],
+                [
+                  -0.09000000357627869,
+                  0.24282145500183105
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                253,
+                1227
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01974731032141835,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.011999964714050265
+                ],
+                [
+                  0.08110460455009673,
+                  0.011999964714050293
+                ],
+                [
+                  -0.09000000357627869,
+                  0.24282145500183105
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.28,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "same_facing_union_overlap_area_m2": 0.0,
+          "opposed_facing_union_contact_area_m2": 0.5140800324078356,
+          "same_facing_pair_count": 0,
+          "opposed_facing_pair_count": 50,
+          "pairs": [
+            {
+              "triangle_ids": [
+                4,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.002785627066321953,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  -0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  -0.015507700850221837,
+                  1.225000023841858
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                4,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.012380742020832454,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  -0.015507700850221837,
+                  1.225000023841858
+                ],
+                [
+                  0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  0.09000000357627869,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                5,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.010791593607380218,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  -0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  -0.0033528928847779,
+                  1.3935152292251587
+                ],
+                [
+                  -0.09000000357627869,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                5,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.004374775479774197,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.01011320855062646,
+                  1.2997896857097695
+                ],
+                [
+                  0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  -0.0033528928847779,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                12,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.003911787094373936,
+              "intersection_polygon_projected_m": [
+                [
+                  0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  -0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  -0.0033528928847779,
+                  1.3935152292251587
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                12,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.011789586152986153,
+              "intersection_polygon_projected_m": [
+                [
+                  0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  -0.0033528928847779,
+                  1.3935152292251587
+                ],
+                [
+                  0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  0.09000000357627869,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                13,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01230230500758966,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.3935152292251587
+                ],
+                [
+                  0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  0.0092306843391909,
+                  1.5679749250411987
+                ],
+                [
+                  -0.09000000357627869,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                13,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.003399068239770436,
+              "intersection_polygon_projected_m": [
+                [
+                  0.0031597929315744927,
+                  1.4838076131986186
+                ],
+                [
+                  0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  0.0092306843391909,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                20,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0055361313755036045,
+              "intersection_polygon_projected_m": [
+                [
+                  0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  -0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  0.0092306843391909,
+                  1.5679749250411987
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                20,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.011313527783268964,
+              "intersection_polygon_projected_m": [
+                [
+                  0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  0.0092306843391909,
+                  1.5679749250411987
+                ],
+                [
+                  0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  0.09000000357627869,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                21,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.014305766762271929,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.5679749250411987
+                ],
+                [
+                  0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  0.02273453421790242,
+                  1.7551933526992798
+                ],
+                [
+                  -0.09000000357627869,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                21,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0025438923965006386,
+              "intersection_polygon_projected_m": [
+                [
+                  0.017278895991113916,
+                  1.6795559589290137
+                ],
+                [
+                  0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  0.02273453421790242,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                28,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.008044958199780985,
+              "intersection_polygon_projected_m": [
+                [
+                  0.033029047226927136,
+                  1.8979172837534635
+                ],
+                [
+                  -0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  0.02273453421790242,
+                  1.7551933526992798
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                28,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.010748390620958923,
+              "intersection_polygon_projected_m": [
+                [
+                  0.033029047226927136,
+                  1.8979172837534635
+                ],
+                [
+                  0.02273453421790242,
+                  1.7551933526992798
+                ],
+                [
+                  0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  0.09000000357627869,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                29,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01706824409473711,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.7551933526992798
+                ],
+                [
+                  0.03302904722692715,
+                  1.8979172837534635
+                ],
+                [
+                  0.037796118479172365,
+                  1.9640083312988281
+                ],
+                [
+                  -0.09000000357627869,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                29,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0017251047260028046,
+              "intersection_polygon_projected_m": [
+                [
+                  0.03302904722692715,
+                  1.8979172837534635
+                ],
+                [
+                  0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  0.037796118479172365,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                36,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.012222731068693371,
+              "intersection_polygon_projected_m": [
+                [
+                  0.05159327478098492,
+                  2.1552931820768495
+                ],
+                [
+                  -0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  0.03779611847917236,
+                  1.9640083312988281
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                36,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00966259332542635,
+              "intersection_polygon_projected_m": [
+                [
+                  0.05159327478098492,
+                  2.1552931820768495
+                ],
+                [
+                  0.03779611847917236,
+                  1.9640083312988281
+                ],
+                [
+                  0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  0.09000000357627869,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                37,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.020986038835584406,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.9640083312988281
+                ],
+                [
+                  0.05159327478098491,
+                  2.1552931820768495
+                ],
+                [
+                  0.055335709777743436,
+                  2.2071785926818848
+                ],
+                [
+                  -0.09000000357627869,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                37,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0008992855585352941,
+              "intersection_polygon_projected_m": [
+                [
+                  0.05159327478098491,
+                  2.1552931820768495
+                ],
+                [
+                  0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  0.055335709777743436,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                44,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.019842247735865626,
+              "intersection_polygon_projected_m": [
+                [
+                  0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  -0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  0.055335709777743436,
+                  2.2071785926818848
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                44,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.006961690287540151,
+              "intersection_polygon_projected_m": [
+                [
+                  0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  0.055335709777743436,
+                  2.2071785926818848
+                ],
+                [
+                  0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  0.09000000357627869,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                45,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.026640685643781012,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  2.2071785926818848
+                ],
+                [
+                  0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  0.07681723363621926,
+                  2.505000114440918
+                ],
+                [
+                  -0.09000000357627869,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                45,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0001632523796247093,
+              "intersection_polygon_projected_m": [
+                [
+                  0.07503077958301702,
+                  2.4802325761516193
+                ],
+                [
+                  0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  0.07681723363621926,
+                  2.505000114440918
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                52,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0325107535267565,
+              "intersection_polygon_projected_m": [
+                [
+                  0.08423996306419212,
+                  2.868000030517578
+                ],
+                [
+                  -0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  0.07681723363621928,
+                  2.505000114440918
+                ],
+                [
+                  0.09000000357627869,
+                  2.6877670647938667
+                ],
+                [
+                  0.09000000357627869,
+                  2.868000030517578
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                52,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0012046873295745858,
+              "intersection_polygon_projected_m": [
+                [
+                  0.07681723363621928,
+                  2.505000114440918
+                ],
+                [
+                  0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  0.09000000357627869,
+                  2.6877670647938667
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                53,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.03162454663384545,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  2.868000030517578
+                ],
+                [
+                  -0.09000000357627869,
+                  2.505000114440918
+                ],
+                [
+                  0.08423996306419212,
+                  2.868000030517578
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                372,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.019747310321418295,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.08110460455009627,
+                  0.011999964714050293
+                ],
+                [
+                  0.09000000357627869,
+                  0.011999964714050293
+                ],
+                [
+                  0.09000000357627869,
+                  0.24282145500183105
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                373,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 9.229603376797145e-05,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.19223293043776168
+                ],
+                [
+                  -0.08635111147818711,
+                  0.24282145500183105
+                ],
+                [
+                  -0.09000000357627869,
+                  0.24282145500183105
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                373,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.021708263547578224,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.19223293043776168
+                ],
+                [
+                  -0.09000000357627869,
+                  0.011999964714050293
+                ],
+                [
+                  -0.08110460455009626,
+                  0.011999964714050293
+                ],
+                [
+                  0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  -0.08635111147818711,
+                  0.24282145500183105
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                380,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 9.964484349126237e-06,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.08595716900071848,
+                  0.24828310422644745
+                ],
+                [
+                  -0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  -0.08635111147818711,
+                  0.24282145500183105
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                380,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.021875354545352346,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.08595716900071848,
+                  0.24828310422644745
+                ],
+                [
+                  -0.08635111147818711,
+                  0.24282145500183105
+                ],
+                [
+                  0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  0.09000000357627869,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                381,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0030098897982832364,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.24282145500183105
+                ],
+                [
+                  -0.0859571690007185,
+                  0.24828310422644745
+                ],
+                [
+                  -0.06881152447883049,
+                  0.4859916567802429
+                ],
+                [
+                  -0.09000000357627869,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                381,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.018875429231418245,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.0859571690007185,
+                  0.24828310422644745
+                ],
+                [
+                  0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  -0.06881152447883049,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                388,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00028419038694880994,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.06687666868416395,
+                  0.5128166483845753
+                ],
+                [
+                  -0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  -0.06881152447883052,
+                  0.4859916567802429
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                388,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.018509158433791095,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.06687666868416395,
+                  0.5128166483845753
+                ],
+                [
+                  -0.06881152447883052,
+                  0.4859916567802429
+                ],
+                [
+                  0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  0.09000000357627869,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                389,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.005712823619937997,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.4859916567802429
+                ],
+                [
+                  -0.06687666868416393,
+                  0.5128166483845753
+                ],
+                [
+                  -0.05374994021756055,
+                  0.6948066353797913
+                ],
+                [
+                  -0.09000000357627869,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                389,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01308052520080191,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.06687666868416393,
+                  0.5128166483845753
+                ],
+                [
+                  0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  -0.05374994021756055,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                396,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0007388085680552041,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.05080983984704707,
+                  0.7355684161658942
+                ],
+                [
+                  -0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  -0.05374994021756057,
+                  0.6948066353797913
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                396,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.016110850590717353,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.05080983984704707,
+                  0.7355684161658942
+                ],
+                [
+                  -0.05374994021756057,
+                  0.6948066353797913
+                ],
+                [
+                  0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  0.09000000357627869,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                397,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.007311956067281392,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.6948066353797913
+                ],
+                [
+                  -0.05080983984704705,
+                  0.7355684161658942
+                ],
+                [
+                  -0.040246090338849044,
+                  0.8820250630378723
+                ],
+                [
+                  -0.09000000357627869,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                397,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.009537703091491179,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.05080983984704705,
+                  0.7355684161658942
+                ],
+                [
+                  0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  -0.040246090338849044,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                404,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0012897979643939385,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.03650641891194498,
+                  0.9338721592949614
+                ],
+                [
+                  -0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  -0.04024609033884905,
+                  0.8820250630378723
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                404,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01441158064738441,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.03650641891194498,
+                  0.9338721592949614
+                ],
+                [
+                  -0.04024609033884905,
+                  0.8820250630378723
+                ],
+                [
+                  0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  0.09000000357627869,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                405,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.008487921847655408,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  0.8820250630378723
+                ],
+                [
+                  -0.03650641891194497,
+                  0.9338721592949614
+                ],
+                [
+                  -0.02766250881566576,
+                  1.0564848184585571
+                ],
+                [
+                  -0.09000000357627869,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                405,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0072134567641229195,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.03650641891194497,
+                  0.9338721592949614
+                ],
+                [
+                  0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  -0.02766250881566576,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                412,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0019507376405988128,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  -0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  -0.027662508815665766,
+                  1.0564848184585571
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                412,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.013215631446555588,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  -0.027662508815665766,
+                  1.0564848184585571
+                ],
+                [
+                  0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  0.09000000357627869,
+                  1.225000023841858
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                413,
+                1262
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00957821307241199,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.09000000357627869,
+                  1.0564848184585571
+                ],
+                [
+                  -0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  -0.015507700850221837,
+                  1.225000023841858
+                ],
+                [
+                  -0.09000000357627869,
+                  1.225000023841858
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                413,
+                1263
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_darkwood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.005588156014742425,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.02314822850540539,
+                  1.1190711526733021
+                ],
+                [
+                  0.09000000357627869,
+                  1.225000023841858
+                ],
+                [
+                  -0.015507700850221837,
+                  1.225000023841858
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "axis": "Z",
+          "plane_coordinate_m": 2.88,
+          "projected_axes": [
+            "X",
+            "Y"
+          ],
+          "same_facing_union_overlap_area_m2": 0.0,
+          "opposed_facing_union_contact_area_m2": 0.5003519899735228,
+          "same_facing_pair_count": 0,
+          "opposed_facing_pair_count": 50,
+          "pairs": [
+            {
+              "triangle_ids": [
+                60,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0009066403272406376,
+              "intersection_polygon_projected_m": [
+                [
+                  1.2799999713897705,
+                  -0.09000000357627869
+                ],
+                [
+                  1.2799999713897705,
+                  0.09000000357627869
+                ],
+                [
+                  1.2699261903762817,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                61,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0009066403272406376,
+              "intersection_polygon_projected_m": [
+                [
+                  1.2799999713897705,
+                  -0.09000000357627869
+                ],
+                [
+                  1.2699261903762817,
+                  0.09000000357627869
+                ],
+                [
+                  1.2699261903762817,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                68,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.02829703801063843,
+              "intersection_polygon_projected_m": [
+                [
+                  1.2699261903762817,
+                  -0.09000000357627869
+                ],
+                [
+                  1.2699261903762817,
+                  0.09000000357627869
+                ],
+                [
+                  0.955514669418335,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                69,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.026722861512698724,
+              "intersection_polygon_projected_m": [
+                [
+                  1.1566667719571728,
+                  -0.09000000357627869
+                ],
+                [
+                  1.2699261903762817,
+                  -0.09000000357627869
+                ],
+                [
+                  0.955514669418335,
+                  0.09000000357627869
+                ],
+                [
+                  0.955514669418335,
+                  -0.07434839985878061
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                69,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0015741764979397138,
+              "intersection_polygon_projected_m": [
+                [
+                  1.1566667719571728,
+                  -0.09000000357627869
+                ],
+                [
+                  0.955514669418335,
+                  -0.07434839985878061
+                ],
+                [
+                  0.955514669418335,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                76,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.02409121135090181,
+              "intersection_polygon_projected_m": [
+                [
+                  0.9289360091925651,
+                  -0.07228031977438051
+                ],
+                [
+                  0.955514669418335,
+                  -0.07434839985878061
+                ],
+                [
+                  0.955514669418335,
+                  0.09000000357627869
+                ],
+                [
+                  0.6855234503746033,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                76,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00020799932859789233,
+              "intersection_polygon_projected_m": [
+                [
+                  0.9289360091925651,
+                  -0.07228031977438051
+                ],
+                [
+                  0.955514669418335,
+                  -0.09000000357627869
+                ],
+                [
+                  0.955514669418335,
+                  -0.07434839985878061
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                77,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01744543191191026,
+              "intersection_polygon_projected_m": [
+                [
+                  0.9289360091925651,
+                  -0.07228031977438051
+                ],
+                [
+                  0.6855234503746033,
+                  0.09000000357627869
+                ],
+                [
+                  0.6855234503746033,
+                  -0.05334043864763291
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                77,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.006853778767589417,
+              "intersection_polygon_projected_m": [
+                [
+                  0.955514669418335,
+                  -0.09000000357627869
+                ],
+                [
+                  0.9289360091925651,
+                  -0.07228031977438051
+                ],
+                [
+                  0.6855234503746033,
+                  -0.05334043864763291
+                ],
+                [
+                  0.6855234503746033,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                84,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.020776801429448887,
+              "intersection_polygon_projected_m": [
+                [
+                  0.6304612287180379,
+                  -0.04905605850794631
+                ],
+                [
+                  0.6855234503746033,
+                  -0.05334043864763293
+                ],
+                [
+                  0.6855234503746033,
+                  0.09000000357627869
+                ],
+                [
+                  0.44345590472221375,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                84,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.001009278544967171,
+              "intersection_polygon_projected_m": [
+                [
+                  0.6304612287180379,
+                  -0.04905605850794631
+                ],
+                [
+                  0.6855234503746033,
+                  -0.09000000357627869
+                ],
+                [
+                  0.6855234503746033,
+                  -0.05334043864763293
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                85,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.011641569156197172,
+              "intersection_polygon_projected_m": [
+                [
+                  0.6304612287180379,
+                  -0.04905605850794631
+                ],
+                [
+                  0.44345590472221375,
+                  0.09000000357627869
+                ],
+                [
+                  0.44345590472221375,
+                  -0.03450521271860216
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                85,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.010144510818218887,
+              "intersection_polygon_projected_m": [
+                [
+                  0.6855234503746033,
+                  -0.09000000357627869
+                ],
+                [
+                  0.6304612287180379,
+                  -0.04905605850794631
+                ],
+                [
+                  0.44345590472221375,
+                  -0.03450521271860216
+                ],
+                [
+                  0.44345590472221375,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                92,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.018163221986124176,
+              "intersection_polygon_projected_m": [
+                [
+                  0.3663974739425637,
+                  -0.028509312072112672
+                ],
+                [
+                  0.44345590472221375,
+                  -0.03450521271860215
+                ],
+                [
+                  0.44345590472221375,
+                  0.09000000357627869
+                ],
+                [
+                  0.2178848832845688,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                92,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0021381707499687104,
+              "intersection_polygon_projected_m": [
+                [
+                  0.3663974739425637,
+                  -0.028509312072112672
+                ],
+                [
+                  0.44345590472221375,
+                  -0.09000000357627869
+                ],
+                [
+                  0.44345590472221375,
+                  -0.03450521271860215
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                93,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.007941976735941979,
+              "intersection_polygon_projected_m": [
+                [
+                  0.3663974739425637,
+                  -0.028509312072112665
+                ],
+                [
+                  0.2178848832845688,
+                  0.09000000357627869
+                ],
+                [
+                  0.2178848832845688,
+                  -0.016953577945052548
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                93,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.012359416000150903,
+              "intersection_polygon_projected_m": [
+                [
+                  0.44345590472221375,
+                  -0.09000000357627869
+                ],
+                [
+                  0.3663974739425637,
+                  -0.028509312072112665
+                ],
+                [
+                  0.2178848832845688,
+                  -0.016953577945052548
+                ],
+                [
+                  0.2178848832845688,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                100,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.016044441475310485,
+              "intersection_polygon_projected_m": [
+                [
+                  0.12027028356365657,
+                  -0.009358206022062443
+                ],
+                [
+                  0.2178848832845688,
+                  -0.01695357794505256
+                ],
+                [
+                  0.2178848832845688,
+                  0.09000000357627869
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                100,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0035651987995177605,
+              "intersection_polygon_projected_m": [
+                [
+                  0.12027028356365657,
+                  -0.009358206022062443
+                ],
+                [
+                  0.2178848832845688,
+                  -0.09000000357627869
+                ],
+                [
+                  0.2178848832845688,
+                  -0.01695357794505256
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                101,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.005412162975424568,
+              "intersection_polygon_projected_m": [
+                [
+                  0.12027028356365659,
+                  -0.009358206022062443
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.09000000357627869
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                101,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.014197477299403679,
+              "intersection_polygon_projected_m": [
+                [
+                  0.2178848832845688,
+                  -0.09000000357627869
+                ],
+                [
+                  0.12027028356365659,
+                  -0.009358206022062443
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.0
+                ],
+                [
+                  1.0133952473531692e-16,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                108,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.014197477299403693,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.12027028356365649,
+                  0.009358206022062443
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.0
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.09000000357627869
+                ],
+                [
+                  -0.2178848832845688,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                108,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.005412162975424573,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.12027028356365649,
+                  0.009358206022062443
+                ],
+                [
+                  1.0133952473531692e-16,
+                  -0.09000000357627869
+                ],
+                [
+                  1.0133952473531692e-16,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                109,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.003565198799517763,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.1202702835636565,
+                  0.009358206022062443
+                ],
+                [
+                  -0.2178848832845688,
+                  0.09000000357627869
+                ],
+                [
+                  -0.2178848832845688,
+                  0.01695357794505256
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                109,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0160444414753105,
+              "intersection_polygon_projected_m": [
+                [
+                  1.0133952473531692e-16,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.1202702835636565,
+                  0.009358206022062443
+                ],
+                [
+                  -0.2178848832845688,
+                  0.01695357794505256
+                ],
+                [
+                  -0.2178848832845688,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                116,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.012359416000150903,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.3663974739425637,
+                  0.028509312072112665
+                ],
+                [
+                  -0.2178848832845688,
+                  0.016953577945052548
+                ],
+                [
+                  -0.2178848832845688,
+                  0.09000000357627869
+                ],
+                [
+                  -0.44345590472221375,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                116,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.007941976735941979,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.3663974739425637,
+                  0.028509312072112665
+                ],
+                [
+                  -0.2178848832845688,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.2178848832845688,
+                  0.016953577945052548
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                117,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0021381707499687104,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.3663974739425637,
+                  0.028509312072112672
+                ],
+                [
+                  -0.44345590472221375,
+                  0.09000000357627869
+                ],
+                [
+                  -0.44345590472221375,
+                  0.03450521271860215
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                117,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.018163221986124176,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.2178848832845688,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.3663974739425637,
+                  0.028509312072112672
+                ],
+                [
+                  -0.44345590472221375,
+                  0.03450521271860215
+                ],
+                [
+                  -0.44345590472221375,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                124,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.010144510818218887,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.6304612287180379,
+                  0.04905605850794631
+                ],
+                [
+                  -0.44345590472221375,
+                  0.03450521271860216
+                ],
+                [
+                  -0.44345590472221375,
+                  0.09000000357627869
+                ],
+                [
+                  -0.6855234503746033,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                124,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.011641569156197172,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.6304612287180379,
+                  0.04905605850794631
+                ],
+                [
+                  -0.44345590472221375,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.44345590472221375,
+                  0.03450521271860216
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                125,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.001009278544967171,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.6304612287180379,
+                  0.04905605850794631
+                ],
+                [
+                  -0.6855234503746033,
+                  0.09000000357627869
+                ],
+                [
+                  -0.6855234503746033,
+                  0.05334043864763293
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                125,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.020776801429448887,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.44345590472221375,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.6304612287180379,
+                  0.04905605850794631
+                ],
+                [
+                  -0.6855234503746033,
+                  0.05334043864763293
+                ],
+                [
+                  -0.6855234503746033,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                132,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.006853778767589417,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.9289360091925651,
+                  0.07228031977438051
+                ],
+                [
+                  -0.6855234503746033,
+                  0.05334043864763291
+                ],
+                [
+                  -0.6855234503746033,
+                  0.09000000357627869
+                ],
+                [
+                  -0.955514669418335,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                132,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.01744543191191026,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.9289360091925651,
+                  0.07228031977438051
+                ],
+                [
+                  -0.6855234503746033,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.6855234503746033,
+                  0.05334043864763291
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                133,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.00020799932859789233,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.9289360091925651,
+                  0.07228031977438051
+                ],
+                [
+                  -0.955514669418335,
+                  0.09000000357627869
+                ],
+                [
+                  -0.955514669418335,
+                  0.07434839985878061
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                133,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.02409121135090181,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.6855234503746033,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.9289360091925651,
+                  0.07228031977438051
+                ],
+                [
+                  -0.955514669418335,
+                  0.07434839985878061
+                ],
+                [
+                  -0.955514669418335,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                140,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0015741764979397138,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.955514669418335,
+                  0.07434839985878061
+                ],
+                [
+                  -0.955514669418335,
+                  0.09000000357627869
+                ],
+                [
+                  -1.1566667719571728,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                140,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.026722861512698724,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.955514669418335,
+                  -0.09000000357627869
+                ],
+                [
+                  -0.955514669418335,
+                  0.07434839985878061
+                ],
+                [
+                  -1.1566667719571728,
+                  0.09000000357627869
+                ],
+                [
+                  -1.2699261903762817,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                141,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.02829703801063843,
+              "intersection_polygon_projected_m": [
+                [
+                  -0.955514669418335,
+                  -0.09000000357627869
+                ],
+                [
+                  -1.2699261903762817,
+                  0.09000000357627869
+                ],
+                [
+                  -1.2699261903762817,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                148,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0009066403272406376,
+              "intersection_polygon_projected_m": [
+                [
+                  -1.2699261903762817,
+                  -0.09000000357627869
+                ],
+                [
+                  -1.2699261903762817,
+                  0.09000000357627869
+                ],
+                [
+                  -1.2799999713897705,
+                  0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                149,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_plaster",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.0009066403272406376,
+              "intersection_polygon_projected_m": [
+                [
+                  -1.2699261903762817,
+                  -0.09000000357627869
+                ],
+                [
+                  -1.2799999713897705,
+                  0.09000000357627869
+                ],
+                [
+                  -1.2799999713897705,
+                  -0.09000000357627869
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1222,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 3.7824193704460995e-05,
+              "intersection_polygon_projected_m": [
+                [
+                  -1.2931107283717784,
+                  0.10061667975562241
+                ],
+                [
+                  -1.2920000553131104,
+                  0.10300000011920929
+                ],
+                [
+                  -1.323740810171202,
+                  0.10300000011920929
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1222,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.009850171299230714,
+              "intersection_polygon_projected_m": [
+                [
+                  -1.2931107283717784,
+                  0.10061667975562241
+                ],
+                [
+                  -1.323740810171202,
+                  0.10300000011920929
+                ],
+                [
+                  -1.3880000114440918,
+                  0.10300000011920929
+                ],
+                [
+                  -1.3880000114440918,
+                  -0.10300000011920929
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1223,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 1.371537731706396e-06,
+              "intersection_polygon_projected_m": [
+                [
+                  -1.2920000553131104,
+                  0.10053025851341532
+                ],
+                [
+                  -1.2920000553131104,
+                  0.10300000011920929
+                ],
+                [
+                  -1.2931107283717784,
+                  0.10061667975562241
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1223,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.009886623955203483,
+              "intersection_polygon_projected_m": [
+                [
+                  -1.2920000553131104,
+                  0.10053025851341532
+                ],
+                [
+                  -1.2931107283717784,
+                  0.10061667975562241
+                ],
+                [
+                  -1.3880000114440918,
+                  -0.10300000011920929
+                ],
+                [
+                  -1.2920000553131104,
+                  -0.10300000011920929
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1266,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.009886623955203483,
+              "intersection_polygon_projected_m": [
+                [
+                  1.2931107283717784,
+                  -0.10061667975562241
+                ],
+                [
+                  1.3880000114440918,
+                  0.10300000011920929
+                ],
+                [
+                  1.2920000553131104,
+                  0.10300000011920929
+                ],
+                [
+                  1.2920000553131104,
+                  -0.10053025851341532
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1266,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 1.371537731706396e-06,
+              "intersection_polygon_projected_m": [
+                [
+                  1.2931107283717784,
+                  -0.10061667975562241
+                ],
+                [
+                  1.2920000553131104,
+                  -0.10053025851341532
+                ],
+                [
+                  1.2920000553131104,
+                  -0.10300000011920929
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1267,
+                1304
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 0.009850171299230714,
+              "intersection_polygon_projected_m": [
+                [
+                  1.3880000114440918,
+                  0.10300000011920929
+                ],
+                [
+                  1.2931107283717784,
+                  -0.10061667975562241
+                ],
+                [
+                  1.323740810171202,
+                  -0.10300000011920929
+                ],
+                [
+                  1.3880000114440918,
+                  -0.10300000011920929
+                ]
+              ]
+            },
+            {
+              "triangle_ids": [
+                1267,
+                1305
+              ],
+              "node_names": [
+                "A05_Body",
+                "A05_Body"
+              ],
+              "materials": [
+                "TH_darkwood",
+                "TH_wood"
+              ],
+              "same_facing": false,
+              "intersection_area_m2": 3.7824193704460995e-05,
+              "intersection_polygon_projected_m": [
+                [
+                  1.2931107283717784,
+                  -0.10061667975562241
+                ],
+                [
+                  1.2920000553131104,
+                  -0.10300000011920929
+                ],
+                [
+                  1.323740810171202,
+                  -0.10300000011920929
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "baseline_glb_sha256": "c5752c37a7bb2d79a2b3a57ec2d74e34a70e824b886b940bdac8e3e3d4ed3b5f",
+      "baseline_triangle_count": 1316,
+      "baseline_bounds_min_m": [
+        -1.399999976158142,
+        -0.1470000147819519,
+        -7.450580596923828e-09
+      ],
+      "baseline_bounds_max_m": [
+        1.399999976158142,
+        0.1470000147819519,
+        3.0
+      ],
+      "bounds_max_error_from_baseline_m": 0.0,
+      "bounds_preserved": true,
+      "baseline_exposed_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.4,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 58,
+          "union_overlap_area_m2": 0.538176053775221,
+          "pairwise_area_sum_m2": 0.5727360392227183,
+          "overlap_projected_min_m": [
+            -0.10300000011920929,
+            0.011999964714050291
+          ],
+          "overlap_projected_max_m": [
+            0.10300000011920929,
+            2.9880001544952393
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.5356800126724693
+            },
+            {
+              "pair": "TH_plaster / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.0172800357101223
+            },
+            {
+              "pair": "TH_darkwood / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.01977599098218217
+            }
+          ]
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.4,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 58,
+          "union_overlap_area_m2": 0.5381760537752212,
+          "pairwise_area_sum_m2": 0.5727360392227184,
+          "overlap_projected_min_m": [
+            -0.10300000011920929,
+            0.011999964714050293
+          ],
+          "overlap_projected_max_m": [
+            0.10300000011920929,
+            2.9880001544952393
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.5356800126724693
+            },
+            {
+              "pair": "TH_plaster / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.0172800357101223
+            },
+            {
+              "pair": "TH_darkwood / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.01977599098218217
+            }
+          ]
+        },
+        {
+          "axis": "Z",
+          "plane_coordinate_m": 3.0,
+          "projected_axes": [
+            "X",
+            "Y"
+          ],
+          "overlap_triangle_pairs": 66,
+          "union_overlap_area_m2": 0.5046720203491853,
+          "pairwise_area_sum_m2": 0.573791991527557,
+          "overlap_projected_min_m": [
+            -1.3880000114440918,
+            -0.10300000011920929
+          ],
+          "overlap_projected_max_m": [
+            1.3880000114440918,
+            0.10300000011920929
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_darkwood / TH_plaster",
+              "same_facing": true,
+              "union_area_m2": 0.034559985569290394
+            },
+            {
+              "pair": "TH_plaster / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.49968002395949945
+            },
+            {
+              "pair": "TH_darkwood / TH_wood",
+              "same_facing": true,
+              "union_area_m2": 0.03955198195897635
+            }
+          ]
+        }
+      ],
+      "glb_changed_from_baseline": true,
+      "pass": true
+    },
+    {
+      "asset_id": "A19",
+      "file": "E:\\3D\\Chinese_Teahouse\\exports\\glb\\A19_Entrance_Steps.glb",
+      "sha256": "c7e0d508a4bb6c289950abf7681053bbf5ff00dc4265ae183c74873048ed2547",
+      "triangle_count": 224,
+      "bounds_min_m": [
+        -1.0099999904632568,
+        -0.734000027179718,
+        0.0
+      ],
+      "bounds_max_m": [
+        1.0099999904632568,
+        0.17000000178813934,
+        0.4619999825954437
+      ],
+      "target_exposed_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.0,
+          "same_facing_union_overlap_area_m2": 0.0,
+          "pass": true
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.0,
+          "same_facing_union_overlap_area_m2": 0.0,
+          "pass": true
+        }
+      ],
+      "target_exposed_planes_pass": true,
+      "all_axis_aligned_same_facing_union_overlap_area_sum_m2": 0,
+      "all_axis_aligned_same_facing_pass": true,
+      "coplanar_overlap_planes": [],
+      "baseline_glb_sha256": "224c33d37935f3f6704ff9686e603f702baae69addfd6b628186698dc8b9fe14",
+      "baseline_triangle_count": 264,
+      "baseline_bounds_min_m": [
+        -1.0099999904632568,
+        -0.734000027179718,
+        0.0
+      ],
+      "baseline_bounds_max_m": [
+        1.0099999904632568,
+        0.17000001668930054,
+        0.46199996769428253
+      ],
+      "bounds_max_error_from_baseline_m": 1.4901161193847656e-08,
+      "bounds_preserved": true,
+      "baseline_exposed_planes": [
+        {
+          "axis": "X",
+          "plane_coordinate_m": -1.0,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 12,
+          "union_overlap_area_m2": 0.11397601474490661,
+          "pairwise_area_sum_m2": 0.18352801412057929,
+          "overlap_projected_min_m": [
+            -0.4180000126361847,
+            0.01199999451637268
+          ],
+          "overlap_projected_max_m": [
+            0.15800002217292786,
+            0.2880000174045563
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_stone / TH_stone",
+              "same_facing": true,
+              "union_area_m2": 0.11397601474490661
+            }
+          ]
+        },
+        {
+          "axis": "X",
+          "plane_coordinate_m": 1.0,
+          "projected_axes": [
+            "Y",
+            "Z"
+          ],
+          "overlap_triangle_pairs": 9,
+          "union_overlap_area_m2": 0.11397601474490661,
+          "pairwise_area_sum_m2": 0.18352801412057929,
+          "overlap_projected_min_m": [
+            -0.4180000126361847,
+            0.01199999451637268
+          ],
+          "overlap_projected_max_m": [
+            0.15800002217292786,
+            0.2880000174045563
+          ],
+          "all_same_facing": true,
+          "by_material": [
+            {
+              "pair": "TH_stone / TH_stone",
+              "same_facing": true,
+              "union_area_m2": 0.11397601474490661
+            }
+          ]
+        }
+      ],
+      "glb_changed_from_baseline": true,
+      "pass": true
+    }
+  ],
+  "pass": true
+}

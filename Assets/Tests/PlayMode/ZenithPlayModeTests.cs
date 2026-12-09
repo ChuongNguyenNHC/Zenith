@@ -1024,4 +1024,84 @@ public class ZenithPlayModeTests
 #endif
         }
     }
+
+    [UnityTest]
+    public IEnumerator SpaceKey_TriggersJump_ArcsAndLands()
+    {
+        yield return LoadShowcaseScene();
+        if (sparringEnemy != null) sparringEnemy.enabled = false;
+        player.ClearTestInputOverride();
+
+        float captureStep = Time.captureDeltaTime;
+        Time.captureDeltaTime = 1f / 60f;
+        var prevBgBehavior = InputSystem.settings.backgroundBehavior;
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+#if UNITY_EDITOR
+        var prevRouting = InputSystem.settings.editorInputBehaviorInPlayMode;
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        try
+        {
+            keyboard.MakeCurrent();
+            KeybindRebindService.Restore();
+            // Settle onto ground
+            for (int i = 0; i < 6; i++) yield return null;
+
+            float startY = player.transform.position.y;
+            Assert.IsTrue(player.IsGrounded, "Player should start grounded before jumping.");
+            Assert.AreEqual("Space", player.GetBindingDisplay("Jump", ""));
+
+            // Press Space
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+
+            Assert.IsTrue(player.IsJumping, "Pressing Space should start Jump.");
+            Assert.IsFalse(player.IsDodging, "Pressing Space must not trigger Dodge by default.");
+
+            float peakY = startY;
+            bool sawAirborne = false;
+            bool sawJumpAnim = false;
+            int jumpBeginHash = Animator.StringToHash("Jump_Begin");
+            int jumpFallHash = Animator.StringToHash("Jump_Fall");
+
+            for (int f = 0; f < 120; f++)
+            {
+                yield return null;
+                float y = player.transform.position.y;
+                if (y > peakY) peakY = y;
+                if (!player.IsGrounded) sawAirborne = true;
+
+                AnimatorStateInfo st = playerAnimator.GetCurrentAnimatorStateInfo(0);
+                AnimatorStateInfo next = playerAnimator.GetNextAnimatorStateInfo(0);
+                if (st.shortNameHash == jumpBeginHash || st.shortNameHash == jumpFallHash ||
+                    next.shortNameHash == jumpBeginHash || next.shortNameHash == jumpFallHash)
+                {
+                    sawJumpAnim = true;
+                }
+
+                if (sawAirborne && player.IsGrounded && !player.IsJumping && f > 12)
+                {
+                    break;
+                }
+            }
+
+            Assert.IsTrue(sawAirborne, "Player should become airborne during jump.");
+            Assert.IsTrue(sawJumpAnim, "PlayerAnimator should enter Jump_Begin or Jump_Fall during jump.");
+            Assert.Greater(peakY - startY, 1.0f, $"Jump arc should rise > 1.0m (rose {peakY - startY:F2}m).");
+            Assert.IsFalse(player.IsJumping, "Player should finish jumping upon landing.");
+            Assert.IsTrue(player.IsGrounded, "Player should be grounded after landing.");
+            Assert.AreEqual(startY, player.transform.position.y, 0.08f, "Player should land cleanly at floor level.");
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.backgroundBehavior = prevBgBehavior;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode = prevRouting;
+#endif
+            Time.captureDeltaTime = captureStep;
+        }
+    }
 }
