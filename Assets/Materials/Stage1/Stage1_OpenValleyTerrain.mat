@@ -22,11 +22,59 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _CliffNormalTex:
+        m_Texture: {fileID: 2800000, guid: 74514e71d38133c4fb49596c466557e6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CliffTex:
+        m_Texture: {fileID: 2800000, guid: 9ac240616742a354b91e979eb7618c8c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassDarkTex:
+        m_Texture: {fileID: 2800000, guid: df73a5b6a8127ff40a8c6840516304de, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: deb64ef6450ec574db0af67225551acf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StoneTex:
+        m_Texture: {fileID: 2800000, guid: 23434846625707a47a591d9f045898fb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TrailTex:
+        m_Texture: {fileID: 2800000, guid: 3e38a850c0ef7cf44bdba15f73c994b8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Smoothness: 0.08
+    - _BumpStrength: 0.72
+    - _CliffNormalStrength: 0.95
+    - _CliffTiling: 0.095
+    - _GrassTiling: 0.22
+    - _MacroScale: 0.075
+    - _MicroScale: 0.62
+    - _NormalStrength: 0.48
+    - _Smoothness: 0.14
+    - _StoneTiling: 0.26
+    - _TrailTiling: 0.24
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _CliffHighColor: {r: 0.36078432, g: 0.4117647, b: 0.4509804, a: 1}
+    - _CliffLowColor: {r: 0.2, g: 0.24705882, b: 0.28627452, a: 1}
+    - _CliffTint: {r: 0.36, g: 0.45, b: 0.54, a: 1}
+    - _ForestFloorA: {r: 0.18431373, g: 0.25882354, b: 0.19607843, a: 1}
+    - _ForestFloorB: {r: 0.25882354, g: 0.3372549, b: 0.23137255, a: 1}
+    - _GrassTint: {r: 0.95, g: 1, b: 0.9, a: 1}
+    - _NeedleFloor: {r: 0.23921569, g: 0.20392157, b: 0.15686275, a: 1}
+    - _RiverbedColor: {r: 0.14117648, g: 0.2, b: 0.22745098, a: 1}
+    - _RiverbedTint: {r: 0.48, g: 0.58, b: 0.56, a: 1}
+    - _StoneColorA: {r: 0.40784314, g: 0.44313726, b: 0.47058824, a: 1}
+    - _StoneColorB: {r: 0.25490198, g: 0.28627452, b: 0.30980393, a: 1}
+    - _StoneTint: {r: 0.76, g: 0.8, b: 0.82, a: 1}
+    - _TrailColorA: {r: 0.3529412, g: 0.29411766, b: 0.23529412, a: 1}
+    - _TrailColorB: {r: 0.24313726, g: 0.21176471, b: 0.1764706, a: 1}
+    - _TrailTint: {r: 0.92, g: 0.88, b: 0.82, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

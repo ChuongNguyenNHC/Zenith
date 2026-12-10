@@ -25,10 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _DepthFade: 2.2
     - _EdgeFade: 1.35
-    - _Intensity: 0.28
+    - _Intensity: 0.22
     - _ShimmerSpeed: 0.42
     m_Colors:
-    - _Color: {r: 1, g: 0.89, b: 0.62, a: 1}
+    - _Color: {r: 1, g: 0.9411765, b: 0.76862746, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

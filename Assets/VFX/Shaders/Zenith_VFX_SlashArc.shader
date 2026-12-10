@@ -30,7 +30,7 @@ Shader "Zenith/VFX/SlashArc"
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 uv=i.uv;
-                float n=Noise(float2(uv.x*3-_Time.y*2,uv.y)+Flow(uv)*.12);
+                float n=Noise(float2(uv.x*3-ZenithAnimTime()*2,uv.y)+Flow(uv)*.12);
                 float mask=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).a;
                 float field=mask*(.3+.7*uv.x) + n*.26 - (1-i.color.a+_DissolveOffset);
                 float heat=saturate(uv.x*.92+n*.17);

@@ -63,6 +63,8 @@ Shader "Zenith/Environment/StylizedCloudSkyURP"
                 float4 _CloudSpeed;
             CBUFFER_END
 
+            float _ZenithEditModeFreeze;
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -144,9 +146,10 @@ Shader "Zenith/Environment/StylizedCloudSkyURP"
                 if (horizonMask > 0.001)
                 {
                     float2 proj = dir.xz / (max(dir.y, 0.0) + 0.22);
+                    float animTime = _Time.y * (1.0 - saturate(_ZenithEditModeFreeze));
 
-                    float2 uv1 = proj * _CloudScale + _Time.y * _CloudSpeed.xy;
-                    float2 uv2 = proj * (_CloudScale * 1.75) + _Time.y * _CloudSpeed.zw + float2(9.4, 3.2);
+                    float2 uv1 = proj * _CloudScale + animTime * _CloudSpeed.xy;
+                    float2 uv2 = proj * (_CloudScale * 1.75) + animTime * _CloudSpeed.zw + float2(9.4, 3.2);
 
                     float n1 = FbmCloud(uv1);
                     float n2 = FbmCloud(uv2);

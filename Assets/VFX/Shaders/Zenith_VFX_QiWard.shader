@@ -43,6 +43,7 @@ Shader "Zenith/VFX/QiWard"
             float _GroundFade;
             float _HitFlash;
             CBUFFER_END
+            float _ZenithEditModeFreeze;
 
             struct Attributes
             {
@@ -83,19 +84,21 @@ Shader "Zenith/VFX/QiWard"
                 float fresnel = pow(1.0 - ndv, _FresnelPower);
                 float razorEdge = pow(1.0 - ndv, _FresnelPower * 2.1);
 
+                float animTime = _Time.y * (1.0 - saturate(_ZenithEditModeFreeze));
+
                 // Flowing ink-brush Perlin modulation
-                float2 uvFlow = float2(i.uv.x * 2.5, i.uv.y * 1.8 - _Time.y * _ScrollSpeed);
+                float2 uvFlow = float2(i.uv.x * 2.5, i.uv.y * 1.8 - animTime * _ScrollSpeed);
                 float n1 = SAMPLE_TEXTURE2D(_NoiseTex, sampler_NoiseTex, uvFlow).r;
-                float n2 = SAMPLE_TEXTURE2D(_NoiseTex, sampler_NoiseTex, uvFlow * 1.9 + float2(0.31, -_Time.y * 0.25)).r;
+                float n2 = SAMPLE_TEXTURE2D(_NoiseTex, sampler_NoiseTex, uvFlow * 1.9 + float2(0.31, -animTime * 0.25)).r;
                 float mist = saturate(n1 * 0.65 + n2 * 0.55);
 
                 // Subtle Voronoi calligraphy filigree revealed near rim and during deflect pulse
-                float2 crackUV = float2(i.uv.x * 3.0 + n1 * 0.06, i.uv.y * 2.4 - _Time.y * (_ScrollSpeed * 0.35));
+                float2 crackUV = float2(i.uv.x * 3.0 + n1 * 0.06, i.uv.y * 2.4 - animTime * (_ScrollSpeed * 0.35));
                 float crackSample = SAMPLE_TEXTURE2D(_CrackTex, sampler_CrackTex, crackUV).r;
                 float filigree = smoothstep(0.45, 0.85, crackSample) * _CrackStrength * (fresnel * 0.85 + 0.18 + _HitFlash * 0.65);
 
                 // Travelling vertical Qi sweep ring
-                float sweepPhase = frac(_Time.y * (_SweepSpeed * 0.35));
+                float sweepPhase = frac(animTime * (_SweepSpeed * 0.35));
                 float sweepBand = exp(-pow((i.heightN - sweepPhase) * 9.5, 2.0)) * 0.48 * (0.35 + fresnel * 0.65);
 
                 // Soft dissolve at floor contact so zero harsh intersection seam

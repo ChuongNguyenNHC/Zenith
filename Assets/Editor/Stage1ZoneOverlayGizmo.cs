@@ -48,7 +48,7 @@ public static class Stage1ZoneOverlayGizmo
     private static readonly ZoneInfo[] Zones =
     {
         new ZoneInfo(
-            "ZONE 1\nNhà Sư Phụ (Spawn)",
+            "ZONE 1",
             new Vector3(18f, 3.0f, -112f),
             new Color(0.28f, 0.90f, 0.42f, 1f),
             new Vector4(0f, 3.0f, -152f, 22f),
@@ -57,7 +57,7 @@ public static class Stage1ZoneOverlayGizmo
             new Vector4(64f, 3.0f, -102f, 28f)),
 
         new ZoneInfo(
-            "ZONE 2\nTrà Quán Hoang",
+            "ZONE 2",
             new Vector3(-116f, 2.5f, -102f),
             new Color(0.98f, 0.76f, 0.24f, 1f),
             new Vector4(-116f, 2.5f, -102f, 34f),
@@ -65,7 +65,7 @@ public static class Stage1ZoneOverlayGizmo
             new Vector4(-92f, 2.0f, -66f, 24f)),
 
         new ZoneInfo(
-            "ZONE 3\nKhách Điếm 2 Tầng",
+            "ZONE 3",
             new Vector3(-120f, 8.5f, 36f),
             new Color(0.98f, 0.50f, 0.28f, 1f),
             new Vector4(-120f, 8.0f, 36f, 36f),
@@ -73,7 +73,7 @@ public static class Stage1ZoneOverlayGizmo
             new Vector4(-94f, 8.5f, 58f, 20f)),
 
         new ZoneInfo(
-            "ZONE 4\nCổ Tự Nguyệt Môn",
+            "ZONE 4",
             new Vector3(0f, 11.5f, 48f),
             new Color(0.24f, 0.90f, 0.86f, 1f),
             new Vector4(0f, 11.0f, 48f, 36f),
@@ -81,7 +81,7 @@ public static class Stage1ZoneOverlayGizmo
             new Vector4(20f, 11.5f, 74f, 25f)),
 
         new ZoneInfo(
-            "ZONE 5\nLầu Canh Đỉnh Thông",
+            "ZONE 5",
             new Vector3(126f, 11.5f, 26f),
             new Color(0.38f, 0.72f, 1.0f, 1f),
             new Vector4(126f, 11.0f, 26f, 35f),
@@ -89,7 +89,7 @@ public static class Stage1ZoneOverlayGizmo
             new Vector4(104f, 11.5f, 56f, 21f)),
 
         new ZoneInfo(
-            "ZONE 6\nĐỉnh Boss",
+            "ZONE 6",
             new Vector3(0f, 22.0f, 168f),
             new Color(0.96f, 0.28f, 0.30f, 1f),
             new Vector4(0f, 22.0f, 168f, 30f)),

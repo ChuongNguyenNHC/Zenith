@@ -30,7 +30,7 @@ Shader "Zenith/VFX/InkSmoke"
             half4 Frag(Varyings i) : SV_Target
             {
                 float mask = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).a;
-                float n = Noise(i.uv*2 + Flow(i.uv)*.23 + float2(0,-_Time.y*.16));
+                float n = Noise(i.uv*2 + Flow(i.uv)*.23 + float2(0,-ZenithAnimTime()*.16));
                 float field = mask * (.43+.56*n) - (1-i.color.a+_DissolveOffset);
                 float rim = 1-smoothstep(.035,.12,field);
                 return half4(lerp(_Tint.rgb,_RimColor.rgb*1.5,rim),smoothstep(0,_EdgeSoftness,field)*mask*_Tint.a);

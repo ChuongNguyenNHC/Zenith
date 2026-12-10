@@ -33,13 +33,18 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Desaturation: 0.18
     - _NoiseScale: 0.05
+    - _RimPower: 3
     - _Smoothness: 0.08
     - _WindAmplitude: 0.2
     - _WindDir: 35
     - _WindMaxHeight: 0.7
     - _WindSpeed: 2
     m_Colors:
-    - _BaseColor: {r: 0.92, g: 0.98, b: 0.88, a: 1}
+    - _BaseColor: {r: 0.5254902, g: 0.6509804, b: 0.47058824, a: 1}
+    - _BottomTint: {r: 0.36862746, g: 0.48235294, b: 0.3529412, a: 1}
+    - _RimColor: {r: 1, g: 0.92156863, b: 0.7607843, a: 1}
+    - _TopTint: {r: 0.7372549, g: 0.8784314, b: 0.65882355, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
