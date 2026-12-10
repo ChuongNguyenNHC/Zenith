@@ -6,6 +6,7 @@ Shader "Zenith/Nature/LowPolyWindCutoutURP"
         [MainColor] _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
         _Cutoff ("Alpha Cutoff", Range(0, 1)) = 0.45
         _Smoothness ("Smoothness", Range(0, 1)) = 0.08
+        _Desaturation ("Color Desaturation", Range(0, 1)) = 0.0
         _NoiseTex ("Wind Noise Texture", 2D) = "gray" {}
         _WindDir ("Wind Direction (Deg)", Range(0, 360)) = 35.0
         _WindSpeed ("Wind Speed", Float) = 1.6
@@ -39,6 +40,7 @@ Shader "Zenith/Nature/LowPolyWindCutoutURP"
             half4 _BaseColor;
             float _Cutoff;
             float _Smoothness;
+            float _Desaturation;
             float4 _NoiseTex_ST;
             float _WindDir;
             float _WindSpeed;
@@ -47,10 +49,19 @@ Shader "Zenith/Nature/LowPolyWindCutoutURP"
             float _NoiseScale;
         CBUFFER_END
 
+        float _ZenithEditModeFreeze;
+
         float3 ApplyLowPolyWind(float3 positionOS)
         {
+            float animScale = 1.0 - saturate(_ZenithEditModeFreeze);
+            if (animScale <= 0.0001)
+            {
+                return positionOS;
+            }
+            float animTime = _Time.y * animScale;
+
             float3 originWS = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
-            float2 windScroll = float2(0.06, 0.04) * (_Time.y * _WindSpeed);
+            float2 windScroll = float2(0.06, 0.04) * (animTime * _WindSpeed);
             float2 noiseUV = originWS.xz * _NoiseScale + windScroll;
             float noiseVal = SAMPLE_TEXTURE2D_LOD(_NoiseTex, sampler_NoiseTex, noiseUV, 0).r;
 
@@ -63,9 +74,9 @@ Shader "Zenith/Nature/LowPolyWindCutoutURP"
             float lenOS = length(windDirOS);
             windDirOS = lenOS > 1e-4 ? (windDirOS / lenOS) : float3(1.0, 0.0, 0.0);
 
-            float phase = (originWS.x + originWS.z) * 0.6 + _Time.y * _WindSpeed * 1.85 + noiseVal * 3.14159;
+            float phase = (originWS.x + originWS.z) * 0.6 + animTime * _WindSpeed * 1.85 + noiseVal * 3.14159;
             float gust = sin(phase) + 0.45 * sin(phase * 2.13 + 1.1) + 0.25 * sin(phase * 0.55);
-            float sway = (0.35 + gust) * _WindAmplitude * heightWeight;
+            float sway = (0.35 + gust) * _WindAmplitude * heightWeight * animScale;
 
             float3 displaced = positionOS + windDirOS * sway;
             displaced.y -= abs(sway) * 0.06 * heightWeight;
@@ -85,6 +96,7 @@ Shader "Zenith/Nature/LowPolyWindCutoutURP"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -125,15 +137,26 @@ Shader "Zenith/Nature/LowPolyWindCutoutURP"
                 half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 clip(texColor.a - _Cutoff);
 
-                half3 albedo = texColor.rgb * _BaseColor.rgb;
+                half luma = dot(texColor.rgb, half3(0.299, 0.587, 0.114));
+                half3 tonedTex = lerp(texColor.rgb, half3(luma, luma, luma), _Desaturation);
+                half3 albedo = tonedTex * _BaseColor.rgb;
                 float3 normalWS = normalize(input.normalWS);
+
+                half aoFactor = 1.0h;
+                half directAO = 1.0h;
+                #if defined(_SCREEN_SPACE_OCCLUSION)
+                    float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                    AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screenUV);
+                    aoFactor = ao.indirectAmbientOcclusion;
+                    directAO = ao.directAmbientOcclusion;
+                #endif
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 half NdotL = saturate(dot(normalWS, mainLight.direction));
-                half3 direct = mainLight.color * (NdotL * mainLight.shadowAttenuation);
+                half3 direct = mainLight.color * (NdotL * mainLight.shadowAttenuation * directAO);
 
-                half3 ambient = max(SampleSH(normalWS), half3(0.16, 0.19, 0.20)) * albedo;
+                half3 ambient = max(SampleSH(normalWS), half3(0.18, 0.21, 0.24)) * albedo * aoFactor;
                 half3 color = ambient + albedo * direct;
 
                 #ifdef _ADDITIONAL_LIGHTS

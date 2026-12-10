@@ -452,18 +452,48 @@ public static class Stage1MountainForestSetup
             }
         }
 
-        // Surrounding 34m-52m jagged mountain massif enclosing all 6 basins
-        float ridgeNoise = 34.0f
-            + 8.5f * Mathf.Sin(x * 0.025f) * Mathf.Cos(z * 0.023f)
-            + 5.5f * Mathf.Sin(x * 0.041f - z * 0.037f)
-            + 3.5f * Mathf.Cos(x * 0.068f + z * 0.061f);
-        float outerBoost = Smooth01(Mathf.Clamp01((pt.magnitude - 185f) / 60f)) * 18f;
-        float wallH = Mathf.Max(floorY + 24f, ridgeNoise + outerBoost);
+        // Natural rolling forested hills enclosing basins (no sheer "cage" wall!)
+        float ridgeNoise = 15.5f
+            + 5.5f * Mathf.Sin(x * 0.025f) * Mathf.Cos(z * 0.023f)
+            + 3.8f * Mathf.Sin(x * 0.041f - z * 0.037f)
+            + 2.5f * Mathf.Cos(x * 0.068f + z * 0.061f);
+        float outerBoost = Smooth01(Mathf.Clamp01((pt.magnitude - 195f) / 65f)) * 10f;
+        float wallH = Mathf.Max(floorY + 9.0f, ridgeNoise + outerBoost);
+
+        // Open scenic North-East Horizon Saddle north of Zone 1 (x in [-30..95], z in [-78..-25])
+        // so the player sees rolling hills, God Rays, and the Distant Mountain Vista Ring
+        if (x >= -35f && x <= 98f && z >= -82f && z <= -20f)
+        {
+            float sx = 1f - Smooth01(Mathf.Clamp01((Mathf.Abs(x - 30f) - 28f) / 36f));
+            float sz = 1f - Smooth01(Mathf.Clamp01((Mathf.Abs(z + 52f) - 14f) / 18f));
+            float saddleW = sx * sz;
+            float lowSaddleH = 12.5f + 2.5f * Mathf.Sin(x * 0.04f) * Mathf.Cos(z * 0.04f);
+            wallH = Mathf.Lerp(wallH, Mathf.Max(floorY + 5.0f, lowSaddleH), saddleW * 0.85f);
+        }
+
         float h = Mathf.Lerp(wallH, floorY, Smooth01(carveMask));
 
-        // 3 localized mountain creeks (only carved inside walkable ground so walls stay sealed)
+        // 3 localized mountain creeks + Zone 1 Jade Pond & Brook (only carved inside walkable ground)
         if (carveMask > 0.65f)
         {
+            // 0. Zone 1 Jade Pond (-5, -94) & Winding Brook (-5,-94)->(-4.5,-112)->(-16,-124)
+            Vector2 pondRel = new Vector2((x + 5.0f) / 11.5f, (z + 94.0f) / 8.0f);
+            float pondNorm = pondRel.magnitude;
+            if (pondNorm < 1.32f)
+            {
+                float ptMask = 1f - Smooth01(Mathf.Clamp01((pondNorm - 0.72f) / 0.60f));
+                h = Mathf.Lerp(h, 0.75f, ptMask * 0.94f);
+            }
+
+            float dZ1Brook = Mathf.Min(
+                DistancePointToSegment(pt, new Vector2(-5.0f, -94.0f), new Vector2(-4.5f, -112.0f), out _),
+                DistancePointToSegment(pt, new Vector2(-4.5f, -112.0f), new Vector2(-16.0f, -124.0f), out _));
+            if (dZ1Brook < 5.5f)
+            {
+                float bt = 1f - Smooth01(Mathf.Clamp01((dZ1Brook - 1.9f) / 3.6f));
+                h = Mathf.Lerp(h, 0.90f, bt * 0.94f);
+            }
+
             // 1. West Grotto & Pass 2->3 Gorge Creek (-174,-74)->(-152,-34)->(-128,-34)
             float dCreek1 = Mathf.Min(
                 DistancePointToSegment(pt, new Vector2(-174f, -74f), new Vector2(-152f, -34f), out _),
@@ -674,6 +704,158 @@ public static class Stage1MountainForestSetup
             AssetDatabase.DeleteAsset(TerrainMeshAssetPath);
         }
         AssetDatabase.CreateAsset(mesh, TerrainMeshAssetPath);
+        AssetDatabase.SaveAssets();
+        return mesh;
+    }
+
+    public static float SampleTerrainHeightPublic(float x, float z) => SampleTerrainHeight(x, z);
+    public static float EvaluateCarveMaskPublic(float x, float z) => EvaluateCarveField(new Vector2(x, z), out _);
+
+    public static Mesh BuildSmoothDarkWuxiaTerrainMesh(int gridCells = 240)
+    {
+        int n = Mathf.Max(64, gridCells);
+        float cellSize = (TerrainHalfSize * 2f) / n;
+        int stride = n + 1;
+        int vertCount = stride * stride;
+
+        var verts = new Vector3[vertCount];
+        var colors = new Color[vertCount];
+
+        for (int iz = 0; iz <= n; iz++)
+        {
+            for (int ix = 0; ix <= n; ix++)
+            {
+                float x = -TerrainHalfSize + ix * cellSize;
+                float z = -TerrainHalfSize + iz * cellSize;
+                float y = SampleTerrainHeight(x, z);
+                int idx = iz * stride + ix;
+                verts[idx] = new Vector3(x, y, z);
+            }
+        }
+
+        int[] triangles = new int[n * n * 6];
+        int ti = 0;
+        for (int iz = 0; iz < n; iz++)
+        {
+            for (int ix = 0; ix < n; ix++)
+            {
+                int i00 = iz * stride + ix;
+                int i10 = i00 + 1;
+                int i01 = i00 + stride;
+                int i11 = i01 + 1;
+
+                if (((ix + iz) & 1) == 0)
+                {
+                    triangles[ti++] = i00; triangles[ti++] = i01; triangles[ti++] = i11;
+                    triangles[ti++] = i00; triangles[ti++] = i11; triangles[ti++] = i10;
+                }
+                else
+                {
+                    triangles[ti++] = i00; triangles[ti++] = i01; triangles[ti++] = i10;
+                    triangles[ti++] = i10; triangles[ti++] = i01; triangles[ti++] = i11;
+                }
+            }
+        }
+
+        Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(TerrainMeshAssetPath);
+        bool isNewAsset = mesh == null;
+        if (isNewAsset)
+        {
+            mesh = new Mesh { name = "Stage1_OpenValleyTerrain" };
+        }
+        else
+        {
+            mesh.Clear();
+        }
+
+        mesh.indexFormat = IndexFormat.UInt32;
+        mesh.vertices = verts;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+
+        Vector3[] normals = mesh.normals;
+        Vector2 vistaStart = new Vector2(14f, -136f);
+        Vector2 vistaEnd = new Vector2(26f, -136f);
+
+        for (int i = 0; i < vertCount; i++)
+        {
+            Vector3 p = verts[i];
+            Vector3 nrm = normals[i];
+            Vector2 pt = new Vector2(p.x, p.z);
+            float carveMask = EvaluateCarveField(pt, out _);
+
+            // R: smooth dirt trail weight
+            float minTrailDist = 999f;
+            for (int s = 0; s < TrailSegments.Length; s++)
+            {
+                float d = DistancePointToSegment(pt, TrailSegments[s].a, TrailSegments[s].b, out _);
+                if (d < minTrailDist) minTrailDist = d;
+            }
+            float dVista = DistancePointToSegment(pt, vistaStart, vistaEnd, out _);
+            if (dVista < minTrailDist) minTrailDist = dVista;
+
+            float trailW = 0f;
+            if (minTrailDist < 4.4f && carveMask > 0.60f)
+            {
+                trailW = 1f - Smooth01(Mathf.Clamp01((minTrailDist - 1.5f) / 2.9f));
+            }
+
+            // G: courtyard flagstone weight (Master Hermitage, Guard Pavilion, Moon Gate Temple, Boss Altar)
+            float stoneW = 0f;
+            float dMaster = Vector2.Distance(pt, new Vector2(-8f, -154f));
+            if (dMaster < 13.0f) stoneW = Mathf.Max(stoneW, 1f - Smooth01(Mathf.Clamp01((dMaster - 8.0f) / 5.0f)));
+            float dGuard = Vector2.Distance(pt, new Vector2(54f, -114f));
+            if (dGuard < 8.5f) stoneW = Mathf.Max(stoneW, (1f - Smooth01(Mathf.Clamp01((dGuard - 4.5f) / 4.0f))) * 0.90f);
+            float dTemple = Vector2.Distance(pt, new Vector2(18f, 70f));
+            if (dTemple < 13.5f) stoneW = Mathf.Max(stoneW, 1f - Smooth01(Mathf.Clamp01((dTemple - 9.0f) / 4.5f)));
+            float dAltar = Vector2.Distance(pt, new Vector2(0f, 168f));
+            if (dAltar < 20.0f) stoneW = Mathf.Max(stoneW, 1f - Smooth01(Mathf.Clamp01((dAltar - 14.0f) / 6.0f)));
+
+            // B: cliff & steep rock weight
+            float slopeCos = Mathf.Clamp01(nrm.y);
+            float rockWall = Mathf.Clamp01((0.72f - carveMask) / 0.45f);
+            float rockSlope = Mathf.Clamp01((0.86f - slopeCos) / 0.24f);
+            float rockPeak = p.y > 23.5f ? Mathf.Clamp01((p.y - 23.5f) / 8f) : 0f;
+            float cliffW = Mathf.Clamp01(Mathf.Max(rockWall, Mathf.Max(rockSlope, rockPeak)));
+
+            // A: creek riverbed dampness weight (includes Zone 1 Jade Pond & Brook)
+            Vector2 z1PondRel = new Vector2((p.x + 5.0f) / 11.5f, (p.z + 94.0f) / 8.0f);
+            float z1PondNorm = z1PondRel.magnitude;
+            float dZ1Brook = Mathf.Min(
+                DistancePointToSegment(pt, new Vector2(-5.0f, -94.0f), new Vector2(-4.5f, -112.0f), out _),
+                DistancePointToSegment(pt, new Vector2(-4.5f, -112.0f), new Vector2(-16.0f, -124.0f), out _));
+
+            float dC1 = Mathf.Min(
+                DistancePointToSegment(pt, new Vector2(-174f, -74f), new Vector2(-152f, -34f), out _),
+                DistancePointToSegment(pt, new Vector2(-152f, -34f), new Vector2(-128f, -34f), out _));
+            float dC2 = DistancePointToSegment(pt, new Vector2(96f, -48f), new Vector2(128f, -76f), out _);
+            float dC3 = (p.x >= -34f && p.x <= 34f) ? Mathf.Abs(p.z - (44.0f + 2.8f * Mathf.Sin(p.x * 0.09f))) : 99f;
+            float riverW = 0f;
+            if (z1PondNorm < 1.25f && p.y < 2.35f)
+            {
+                riverW = Mathf.Max(riverW, 1f - Smooth01(Mathf.Clamp01((z1PondNorm - 0.72f) / 0.53f)));
+                trailW *= Mathf.Clamp01((z1PondNorm - 0.85f) / 0.40f);
+            }
+            if (dZ1Brook < 5.0f && p.y < 2.35f)
+            {
+                riverW = Mathf.Max(riverW, 1f - Smooth01(Mathf.Clamp01((dZ1Brook - 1.8f) / 3.2f)));
+                trailW *= Mathf.Clamp01((dZ1Brook - 2.2f) / 2.8f);
+            }
+            if (dC1 < 5.0f && p.y < 0.1f) riverW = Mathf.Max(riverW, 1f - Smooth01(Mathf.Clamp01((dC1 - 2.0f) / 3.0f)));
+            if (dC2 < 4.6f && p.y < 3.6f) riverW = Mathf.Max(riverW, 1f - Smooth01(Mathf.Clamp01((dC2 - 1.8f) / 2.8f)));
+            if (dC3 < 4.5f && p.y < 9.7f) riverW = Mathf.Max(riverW, 1f - Smooth01(Mathf.Clamp01((dC3 - 1.8f) / 2.7f)));
+
+            colors[i] = new Color(trailW, stoneW, cliffW, riverW);
+        }
+
+        mesh.colors = colors;
+        mesh.RecalculateBounds();
+
+        if (isNewAsset)
+        {
+            AssetDatabase.CreateAsset(mesh, TerrainMeshAssetPath);
+        }
+        EditorUtility.SetDirty(mesh);
         AssetDatabase.SaveAssets();
         return mesh;
     }

@@ -54,6 +54,7 @@ Shader "Nicrom/LPW/ASE/Low Poly Vegetation"
 		uniform float4 _Color;
 		uniform float _Metallic;
 		uniform float _Smoothness;
+		uniform float _ZenithEditModeFreeze;
 
 
 		float3 RotateAroundAxis( float3 center, float3 original, float3 u, float angle )
@@ -79,13 +80,15 @@ Shader "Nicrom/LPW/ASE/Low Poly Vegetation"
 		void vertexDataFunc( inout appdata_full v, out Input o )
 		{
 			UNITY_INITIALIZE_OUTPUT( Input, o );
+			float zenithAnimScale = 1.0 - saturate( _ZenithEditModeFreeze );
+			float zenithAnimTime = _Time.y * zenithAnimScale;
 			float MB_WindDirection40_g2 = _MBWindDir;
 			float MB_WindDirectionOffset35_g2 = _MBWindDirOffset;
 			float3 objToWorld2_g2 = mul( unity_ObjectToWorld, float4( float3( 0,0,0 ), 1 ) ).xyz;
 			float2 appendResult4_g2 = (float2(objToWorld2_g2.x , objToWorld2_g2.z));
 			float2 WorldSpaceUVs6_g2 = appendResult4_g2;
 			float2 AnimatedNoiseTilling7_g2 = (_NoiseTextureTilling).zw;
-			float2 panner11_g2 = ( 0.1 * _Time.y * _NoisePannerSpeed + float2( 0,0 ));
+			float2 panner11_g2 = ( 0.1 * zenithAnimTime * _NoisePannerSpeed + float2( 0,0 ));
 			float4 AnimatedWorldNoise18_g2 = tex2Dlod( _NoiseTexture, float4( ( ( WorldSpaceUVs6_g2 * AnimatedNoiseTilling7_g2 ) + panner11_g2 ), 0, 0.0) );
 			float temp_output_65_0_g2 = radians( ( ( MB_WindDirection40_g2 + ( MB_WindDirectionOffset35_g2 *  (-1.0 + ( (AnimatedWorldNoise18_g2).r - 0.0 ) * ( 1.0 - -1.0 ) / ( 1.0 - 0.0 ) ) ) ) * -1.0 ) );
 			float3 appendResult80_g2 = (float3(cos( temp_output_65_0_g2 ) , 0.0 , sin( temp_output_65_0_g2 )));
@@ -104,11 +107,11 @@ Shader "Nicrom/LPW/ASE/Low Poly Vegetation"
 			float MB_DefaultBending75_g2 = _MBDefaultBending;
 			float3 ase_positionOS = v.vertex.xyz;
 			float MB_MaxHeight73_g2 = _MBMaxHeight;
-			float MB_RotationAngle92_g2 = radians( ( ( ( ( MB_Amplitude59_g2 + ( MB_AmplitudeOffset51_g2 * (StaticWorldNoise42_g2).r ) ) * sin( ( ( ( objToWorld46_g2.x + objToWorld46_g2.z ) + ( _Time.y * ( MB_Frequency33_g2 + ( MB_FrequencyOffset27_g2 * (StaticWorldNoise42_g2).r ) ) ) ) * MB_Phase50_g2 ) ) ) + MB_DefaultBending75_g2 ) * ( ase_positionOS.y / MB_MaxHeight73_g2 ) ) );
+			float MB_RotationAngle92_g2 = radians( ( ( ( ( MB_Amplitude59_g2 + ( MB_AmplitudeOffset51_g2 * (StaticWorldNoise42_g2).r ) ) * sin( ( ( ( objToWorld46_g2.x + objToWorld46_g2.z ) + ( zenithAnimTime * ( MB_Frequency33_g2 + ( MB_FrequencyOffset27_g2 * (StaticWorldNoise42_g2).r ) ) ) ) * MB_Phase50_g2 ) ) ) + MB_DefaultBending75_g2 ) * ( ase_positionOS.y / MB_MaxHeight73_g2 ) ) );
 			float3 appendResult95_g2 = (float3(0.0 , ase_positionOS.y , 0.0));
 			float3 rotatedValue98_g2 = RotateAroundAxis( appendResult95_g2, ase_positionOS, MB_RotationAxis91_g2, MB_RotationAngle92_g2 );
 			float3 rotatedValue102_g2 = RotateAroundAxis( float3( 0,0,0 ), rotatedValue98_g2, MB_RotationAxis91_g2, MB_RotationAngle92_g2 );
-			v.vertex.xyz += ( ( rotatedValue102_g2 - ase_positionOS ) * step( 0.01 , ase_positionOS.y ) );
+			v.vertex.xyz += ( ( rotatedValue102_g2 - ase_positionOS ) * step( 0.01 , ase_positionOS.y ) ) * zenithAnimScale;
 			v.vertex.w = 1;
 		}
 

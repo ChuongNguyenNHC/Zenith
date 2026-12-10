@@ -59,6 +59,8 @@ Shader "Zenith/Boss/AoETelegraph"
                 float _Intensity;
             CBUFFER_END
 
+            float _ZenithEditModeFreeze;
+
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
@@ -73,8 +75,9 @@ Shader "Zenith/Boss/AoETelegraph"
                 float radius = length(centered);
                 if (radius > 1.0) discard;
 
+                float animTime = _Time.y * (1.0 - saturate(_ZenithEditModeFreeze));
                 half ringSample = SAMPLE_TEXTURE2D(_RingTex, sampler_RingTex, IN.uv).a;
-                float2 scrollUv = IN.uv * 2.2 + float2(_Time.y * 0.08, -_Time.y * 0.06);
+                float2 scrollUv = IN.uv * 2.2 + float2(animTime * 0.08, -animTime * 0.06);
                 half crack = SAMPLE_TEXTURE2D(_CrackTex, sampler_CrackTex, scrollUv).r;
 
                 // Inner expanding fill circle that reaches the outer danger rim at _Progress == 1
@@ -82,7 +85,7 @@ Shader "Zenith/Boss/AoETelegraph"
                 float insideFill = 1.0 - smoothstep(fillRadius - 0.04, fillRadius + 0.015, radius);
                 float leadingEdge = 1.0 - smoothstep(0.0, 0.055, abs(radius - fillRadius));
 
-                float pulse = 0.78 + 0.22 * sin(_Time.y * 14.0);
+                float pulse = 0.78 + 0.22 * sin(animTime * 14.0);
                 float alpha = saturate(ringSample * 0.95 + insideFill * (0.28 + crack * 0.45) + leadingEdge * 0.95);
                 alpha *= _Opacity * (1.0 - smoothstep(0.95, 1.0, radius));
 

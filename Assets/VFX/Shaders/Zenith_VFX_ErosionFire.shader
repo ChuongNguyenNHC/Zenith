@@ -35,7 +35,7 @@ Shader "Zenith/VFX/ErosionFire"
                 float2 flow = Flow(uv);
                 half4 shape = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
                 float mask = lerp(shape.a,shape.r * saturate((.5-distance(uv,.5))*12),_CrackWeight);
-                float grain = Noise(uv * 2 + flow * .19 + float2(0,-_Time.y*.24));
+                float grain = Noise(uv * 2 + flow * .19 + float2(0,-ZenithAnimTime()*.24));
                 float field = mask * (.55 + .5*grain) - (1-i.color.a+_DissolveOffset);
                 float alpha = smoothstep(0,_EdgeSoftness,field);
                 float heat = saturate(field*.84 + grain*.38);
