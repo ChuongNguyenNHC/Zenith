@@ -356,6 +356,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             AccessoryUpgradeUI.IsOpen ||
             MasterSkillLearnUI.IsOpen ||
             PlayerController.IsInventoryOpenAny ||
+            TrailerCinemaDirector.IsHudHidden ||
+            IntroCutscenePlayer.IsPlaying ||
             (player.Health != null && player.Health.IsDead);
 
         rootGroup.alpha = Mathf.MoveTowards(rootGroup.alpha, hidden ? 0f : 1f, Time.unscaledDeltaTime * 10f);
@@ -748,8 +750,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         if (cornerHintText != null)
         {
             cornerHintText.text = isEn
-                ? $"<color=#E5A93C>[{inv}]</color> Inventory   ·   <color=#E5A93C>[F1]</color> Controls   ·   <color=#C9BFA9>[Esc]</color> Pause"
-                : $"<color=#E5A93C>[{inv}]</color> Hành trang   ·   <color=#E5A93C>[F1]</color> Điều khiển   ·   <color=#C9BFA9>[Esc]</color> Tạm dừng";
+                ? $"<color=#E5A93C>[{inv}]</color> Inventory   ·   <color=#E5A93C>[J]</color> Quests   ·   <color=#E5A93C>[F1]</color> Controls   ·   <color=#C9BFA9>[Esc]</color> Pause"
+                : $"<color=#E5A93C>[{inv}]</color> Hành trang   ·   <color=#E5A93C>[J]</color> Nhiệm vụ   ·   <color=#E5A93C>[F1]</color> Điều khiển   ·   <color=#C9BFA9>[Esc]</color> Tạm dừng";
         }
         if (relicHeaderText != null)
         {
@@ -817,7 +819,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         pRt.anchorMin = pRt.anchorMax = new Vector2(0f, 1f);
         pRt.pivot = new Vector2(0f, 1f);
         pRt.anchoredPosition = new Vector2(24f, -18f);
-        pRt.sizeDelta = new Vector2(580f, 42f);
+        pRt.sizeDelta = new Vector2(690f, 42f);
 
         var bg = MakeImg(pRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
         Stretch(bg.rectTransform, 1f, 1f);

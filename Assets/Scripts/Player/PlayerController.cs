@@ -442,6 +442,7 @@ public class PlayerController : MonoBehaviour
     }
 
     private bool usingLockOnBlendState;
+    private bool usingGuardIdleState;
     private bool testGuardHeld;
 
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -449,6 +450,7 @@ public class PlayerController : MonoBehaviour
     private static readonly int MoveZHash = Animator.StringToHash("MoveZ");
     private static readonly int LocomotionStateHash = Animator.StringToHash("Locomotion");
     private static readonly int LockOnLocomotionHash = Animator.StringToHash("LockOnLocomotion");
+    private static readonly int FightIdleHash = Animator.StringToHash("Fight_Idle");
     private static readonly int QuickstepForwardHash = Animator.StringToHash("Quickstep_F");
     private static readonly int QuickstepBackwardHash = Animator.StringToHash("Quickstep_B");
     private static readonly int QuickstepLeftHash = Animator.StringToHash("Quickstep_L");
@@ -770,6 +772,7 @@ public class PlayerController : MonoBehaviour
         attackTimer = comboResetTimer = avoidCounterTimer = 0f;
         comboStep = 0;
         usingLockOnBlendState = false;
+        usingGuardIdleState = false;
         if (thirdPersonCamera) thirdPersonCamera.SetSprinting(false);
 
         if (!grabbed)
@@ -926,6 +929,14 @@ public class PlayerController : MonoBehaviour
         if (inventoryAction != null && inventoryAction.WasPressedThisFrame())
         {
             ToggleInventory();
+        }
+
+        // Dedicated Quest Journal hotkey ([J]) — opens directly to Quests tab or closes if already viewing Quests
+        if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame &&
+            !KeybindRebindService.Listening && KeybindRebindService.EndFrame != Time.frameCount &&
+            !IntroCutscenePlayer.IsPlaying)
+        {
+            ToggleQuestJournal();
         }
 
         // Quick Items: Item1..Item4 (default: 1 2 3 4; blocked while Tab-paused inside Boss Arena)
@@ -1273,14 +1284,32 @@ public class PlayerController : MonoBehaviour
         }
 
         isGuarding = true;
-        usingLockOnBlendState = false;
         parryWindowTimer = grantParryWindow ? parryWindowDuration : 0f;
         targetEnemy = IsLockedOn ? lockedTarget : FindBestTarget();
 
-        if (animator != null && animator.HasState(0, GuardIdleHash))
+        if (animator != null)
         {
             animator.speed = 1.0f;
-            animator.CrossFadeInFixedTime(GuardIdleHash, 0.08f);
+            if (CurrentPlanarSpeed > 0.12f)
+            {
+                usingGuardIdleState = false;
+                bool useLockState = animator.HasState(0, LockOnLocomotionHash);
+                usingLockOnBlendState = useLockState;
+                int targetHash = useLockState ? LockOnLocomotionHash : LocomotionStateHash;
+                if (animator.HasState(0, targetHash))
+                {
+                    animator.CrossFadeInFixedTime(targetHash, 0.08f, 0);
+                }
+            }
+            else
+            {
+                usingLockOnBlendState = false;
+                usingGuardIdleState = true;
+                if (animator.HasState(0, GuardIdleHash))
+                {
+                    animator.CrossFadeInFixedTime(GuardIdleHash, 0.08f, 0);
+                }
+            }
         }
         return true;
     }
@@ -1289,6 +1318,7 @@ public class PlayerController : MonoBehaviour
     {
         if (!isGuarding) return;
         isGuarding = false;
+        usingGuardIdleState = false;
         parryWindowTimer = 0f;
 
         if (!isAttacking && !isDodging && !isAvoiding && animator != null)
@@ -1533,6 +1563,7 @@ public class PlayerController : MonoBehaviour
     private void RestoreLocomotionOrGuardState()
     {
         if (animator == null) return;
+        usingGuardIdleState = false;
         bool useLockState = IsActivelyLockOnStrafing && animator.HasState(0, LockOnLocomotionHash);
         int targetHash = useLockState ? LockOnLocomotionHash : LocomotionStateHash;
         usingLockOnBlendState = useLockState;
@@ -1872,10 +1903,18 @@ public class PlayerController : MonoBehaviour
 
         float planarSpeed = CurrentPlanarSpeed;
         float animTarget = 0f;
+        bool isFreeMoveState = !isAttacking && !isDodging && !isAvoiding && !isJumping && !isAirAnimPlaying && jumpLandTimer <= 0f && hitReactionTimer <= 0f;
 
-        if (!isAttacking && !isDodging && !isAvoiding && !IsGuarding && !isJumping && !isAirAnimPlaying && jumpLandTimer <= 0f && hitReactionTimer <= 0f)
+        if (isFreeMoveState)
         {
-            if (planarSpeed > 0.1f)
+            if (IsGuarding)
+            {
+                if (planarSpeed > 0.12f)
+                {
+                    animTarget = Mathf.Clamp01(planarSpeed / Mathf.Max(0.1f, walkSpeed));
+                }
+            }
+            else if (planarSpeed > 0.1f)
             {
                 // Map Idle (0) -> Walk (1.0) -> true Run_F clip (1.8) at natural 1.0x speed.
                 animTarget = planarSpeed <= walkSpeed
@@ -1891,37 +1930,104 @@ public class PlayerController : MonoBehaviour
         animator.SetFloat(MoveXHash, Mathf.Clamp(localVel.x / maxStrafeRef, -1f, 1f), 0.08f, Time.deltaTime);
         animator.SetFloat(MoveZHash, Mathf.Clamp(localVel.z / maxStrafeRef, -1f, 1f), 0.08f, Time.deltaTime);
 
-        if (!isAttacking && !isDodging && !isAvoiding && !IsGuarding && !isJumping && !isAirAnimPlaying && jumpLandTimer <= 0f && hitReactionTimer <= 0f && hitstopTimer <= 0f)
+        bool isPlayingGuardHit = IsGuarding &&
+            (animator.GetCurrentAnimatorStateInfo(0).shortNameHash == GuardHitHash ||
+             (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).shortNameHash == GuardHitHash));
+
+        if (isFreeMoveState && hitstopTimer <= 0f)
         {
             // Dedicated Run_F clip plays at natural 1.0x cadence instead of accelerating Walk_F!
             animator.speed = 1.0f;
 
-            bool wantsLockState = IsActivelyLockOnStrafing && animator.HasState(0, LockOnLocomotionHash);
-            if (wantsLockState != usingLockOnBlendState)
+            if (IsGuarding)
             {
-                usingLockOnBlendState = wantsLockState;
-                int desiredHash = wantsLockState ? LockOnLocomotionHash : LocomotionStateHash;
-                if (animator.HasState(0, desiredHash))
+                if (!isPlayingGuardHit)
                 {
-                    animator.CrossFadeInFixedTime(desiredHash, 0.10f);
+                    if (planarSpeed > 0.12f)
+                    {
+                        usingGuardIdleState = false;
+                        bool wantsLockState = animator.HasState(0, LockOnLocomotionHash);
+                        int desiredHash = wantsLockState ? LockOnLocomotionHash : LocomotionStateHash;
+                        var baseInfo = animator.GetCurrentAnimatorStateInfo(0);
+                        var nextInfo = animator.GetNextAnimatorStateInfo(0);
+                        bool inDesired = baseInfo.shortNameHash == desiredHash ||
+                                         (animator.IsInTransition(0) && nextInfo.shortNameHash == desiredHash);
+                        if (!inDesired || usingLockOnBlendState != wantsLockState)
+                        {
+                            usingLockOnBlendState = wantsLockState;
+                            if (animator.HasState(0, desiredHash))
+                            {
+                                animator.CrossFadeInFixedTime(desiredHash, 0.10f, 0);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        usingLockOnBlendState = false;
+                        var baseInfo = animator.GetCurrentAnimatorStateInfo(0);
+                        var nextInfo = animator.GetNextAnimatorStateInfo(0);
+                        bool inGuardIdle = baseInfo.shortNameHash == GuardIdleHash ||
+                                           (animator.IsInTransition(0) && nextInfo.shortNameHash == GuardIdleHash);
+                        if (!usingGuardIdleState || !inGuardIdle)
+                        {
+                            usingGuardIdleState = true;
+                            if (animator.HasState(0, GuardIdleHash))
+                            {
+                                animator.CrossFadeInFixedTime(GuardIdleHash, 0.10f, 0);
+                            }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                usingGuardIdleState = false;
+                bool wantsLockState = IsActivelyLockOnStrafing && animator.HasState(0, LockOnLocomotionHash);
+                if (wantsLockState != usingLockOnBlendState)
+                {
+                    usingLockOnBlendState = wantsLockState;
+                    int desiredHash = wantsLockState ? LockOnLocomotionHash : LocomotionStateHash;
+                    if (animator.HasState(0, desiredHash))
+                    {
+                        animator.CrossFadeInFixedTime(desiredHash, 0.10f);
+                    }
                 }
             }
         }
 
-        // Điều khiển UpperBody chỉ bật khi Lock-On bước Trái (A) hoặc Phải (D)
+        // UpperBody layer: active during Guard-Walk/Strafe AND Lock-On side strafing
         int upperBodyLayerIndex = animator.GetLayerIndex("UpperBody");
         if (upperBodyLayerIndex != -1)
         {
-            // Chỉ kích hoạt khi: Đang Lock-on + KHÔNG Sprint + Đang bước sang bên (A hoặc D)
-            bool isLockOnSideWalking = IsActivelyLockOnStrafing 
-                                       && !IsSprinting 
+            bool isGuardingMove = isFreeMoveState && IsGuarding && planarSpeed > 0.12f && !isPlayingGuardHit;
+            bool isLockOnSideWalking = IsActivelyLockOnStrafing
+                                       && !IsSprinting
                                        && Mathf.Abs(moveInput.x) > 0.2f
                                        && !isAttacking && !isDodging && !isAvoiding && !isJumping && !isAirAnimPlaying
                                        && !IsGuarding && hitReactionTimer <= 0f;
 
-            float targetWeight = isLockOnSideWalking ? 1.0f : 0.0f;
+            if (isGuardingMove || isLockOnSideWalking)
+            {
+                int desiredUpperHash = (isGuardingMove && animator.HasState(upperBodyLayerIndex, GuardIdleHash))
+                    ? GuardIdleHash
+                    : FightIdleHash;
+                if (animator.HasState(upperBodyLayerIndex, desiredUpperHash))
+                {
+                    var upperInfo = animator.GetCurrentAnimatorStateInfo(upperBodyLayerIndex);
+                    var upperNext = animator.GetNextAnimatorStateInfo(upperBodyLayerIndex);
+                    bool alreadyUpper = upperInfo.shortNameHash == desiredUpperHash ||
+                                        (animator.IsInTransition(upperBodyLayerIndex) && upperNext.shortNameHash == desiredUpperHash);
+                    if (!alreadyUpper)
+                    {
+                        animator.CrossFadeInFixedTime(desiredUpperHash, 0.08f, upperBodyLayerIndex);
+                    }
+                }
+            }
+
+            float targetWeight = (isGuardingMove || isLockOnSideWalking) ? 1.0f : 0.0f;
             float currentWeight = animator.GetLayerWeight(upperBodyLayerIndex);
-            float newWeight = Mathf.MoveTowards(currentWeight, targetWeight, 8.0f * Time.deltaTime);
+            float blendSpeed = isGuardingMove ? 12.0f : 8.0f;
+            float newWeight = Mathf.MoveTowards(currentWeight, targetWeight, blendSpeed * Time.deltaTime);
             animator.SetLayerWeight(upperBodyLayerIndex, newWeight);
         }
     }
@@ -2090,6 +2196,7 @@ public class PlayerController : MonoBehaviour
             {
                 playerStructure = 0f;
                 isGuarding = false;
+                usingGuardIdleState = false;
                 isJumping = false;
                 isAirAnimPlaying = false;
                 jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
@@ -2234,8 +2341,11 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        usingGuardIdleState = false;
         if (animator != null && animator.HasState(0, GuardHitHash))
         {
+            int upperLayer = animator.GetLayerIndex("UpperBody");
+            if (upperLayer >= 0) animator.SetLayerWeight(upperLayer, 0f);
             animator.speed = 1.0f;
             animator.Play(GuardHitHash, 0, 0f);
         }
@@ -2282,7 +2392,29 @@ public class PlayerController : MonoBehaviour
     public void ToggleInventory()
     {
         if (!isInventoryOpen && !CanOpenInventory()) return;
+        if (!isInventoryOpen)
+        {
+            InventoryPanelUI.RequestInitialTab(InventoryPanelUI.InventoryTab.Items);
+        }
         SetInventoryOpen(!isInventoryOpen);
+    }
+
+    public void ToggleQuestJournal()
+    {
+        if (!isInventoryOpen)
+        {
+            if (!CanOpenInventory()) return;
+            InventoryPanelUI.RequestInitialTab(InventoryPanelUI.InventoryTab.Quests);
+            SetInventoryOpen(true);
+        }
+        else if (InventoryPanelUI.Instance != null && InventoryPanelUI.Instance.ActiveTab != InventoryPanelUI.InventoryTab.Quests)
+        {
+            InventoryPanelUI.Instance.SelectTab(InventoryPanelUI.InventoryTab.Quests, playAudio: true);
+        }
+        else
+        {
+            SetInventoryOpen(false);
+        }
     }
 
     public bool UseItemFromInventory(int slotIndex)
@@ -2732,6 +2864,7 @@ public class PlayerController : MonoBehaviour
         isAvoiding = false;
         currentAvoidDirection = AvoidDirection.None;
         isGuarding = false;
+        usingGuardIdleState = false;
         parryWindowTimer = 0f;
         hitstopTimer = 0f;
         comboResetTimer = comboWindowTime;
@@ -2830,6 +2963,7 @@ public class PlayerController : MonoBehaviour
         isAttacking = false;
         hasBufferedAttack = false;
         isGuarding = false;
+        usingGuardIdleState = false;
         parryWindowTimer = 0f;
         hitstopTimer = 0f;
         comboResetTimer = comboWindowTime;

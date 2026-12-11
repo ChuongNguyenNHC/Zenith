@@ -6,31 +6,32 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Fullscreen Ink & Ember Inventory interface bound to PlayerController.IsInventoryOpen ([Tab]).
-/// Features:
-/// - Semi-transparent black borderless window with header tabs: "Hành Trang" and "Chiêu Thức"
-///   (active tab highlighted with a vermilion ink-brush streak behind the label).
-/// - Tab 0 ("Hành Trang"):
-///   - Left: 4 quick-use consumables + Materials ("NGUYÊN LIỆU": Đá Bậc I/II/III + Tiền).
-///   - Center: "KHO PHỤ KIỆN" 2x3 grid with inline "Đang đeo X/2 · Sở hữu Y/6" counter.
-///   - Right: Selected accessory details, Equip/Unequip [Space], and live Character Stat Sheet.
-/// - Tab 1 ("Chiêu Thức"):
-///   - Left: Roster of Master NPC martial-arts skills with monochrome Sifu-style icons.
-///   - Right: Selected skill breakdown + interactive 8-slot combat bar (Q, F, G, H, Z, X, C, V).
+/// Fullscreen Ink & Ember Inventory & Quest Journal interface bound to [Tab] and [J].
+/// Features 4 clean tabs:
+/// - Tab 0 ("Phụ Kiện"): 2 equipped medallion slots + uncluttered 6-relic collection + Detail & Character Stats.
+/// - Tab 2 ("Túi Đồ"): Dedicated backpack for Quick Consumables, Upgrade Stones/Gold, and Story Key Items.
+/// - Tab 1 ("Chiêu Thức"): Master NPC martial-arts roster & 8-slot combat bar (Q, F, G, H, Z, X, C, V).
+/// - Tab 3 ("Nhiệm Vụ"): Genshin-inspired Quest Journal with step checklists, lore synopsis, and live HUD tracking.
 /// </summary>
 public class InventoryPanelUI : MonoBehaviour
 {
     public enum InventoryTab
     {
         Items = 0,
-        Skills = 1
+        Skills = 1,
+        Bag = 2,
+        Quests = 3
     }
 
     public static InventoryPanelUI Instance { get; private set; }
     public static bool IsVisible => Instance != null && Instance.isOpen;
+
+    private static InventoryTab? pendingInitialTab;
+    public static void RequestInitialTab(InventoryTab tab) => pendingInitialTab = tab;
 
     [Header("UI Assets (Ink & Ember)")]
     [SerializeField] private TMP_FontAsset headerFont;
@@ -51,9 +52,7 @@ public class InventoryPanelUI : MonoBehaviour
     private static readonly Color TileBg = new Color(0.105f, 0.105f, 0.122f, 1f);
     private static readonly Color TileInset = new Color(0.075f, 0.075f, 0.090f, 1f);
     private static readonly Color TileSelected = new Color(0.180f, 0.160f, 0.125f, 1f);
-    private static readonly Color TileLocked = new Color(0.085f, 0.085f, 0.100f, 1f);
-    private static readonly Color SelectedGlow = new Color(0.95f, 0.90f, 0.82f, 0.24f);
-    private static readonly Color EquippedGlow = new Color(0.898f, 0.663f, 0.235f, 0.22f);
+    private static readonly Color TileLocked = new Color(0.062f, 0.062f, 0.074f, 1f);
     private static readonly Color Bone = new Color(0.950f, 0.928f, 0.885f, 1f);
     private static readonly Color Soft = new Color(0.76f, 0.73f, 0.69f, 1f);
     private static readonly Color Ash = new Color(0.65f, 0.63f, 0.59f, 1f);
@@ -62,7 +61,6 @@ public class InventoryPanelUI : MonoBehaviour
     private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
     private static readonly Color TabBrushVermilion = new Color(0.840f, 0.190f, 0.130f, 0.90f);
     private static readonly Color Jade = new Color(0.400f, 0.800f, 0.580f, 1f);
-    private static readonly Color Hair = new Color(1f, 1f, 1f, 0.11f);
     private static readonly Color InkDark = new Color(0.045f, 0.042f, 0.050f, 1f);
 
     private static readonly string[] DefaultSkillKeys = { "Q", "F", "G", "H", "Z", "X", "C", "V" };
@@ -73,35 +71,36 @@ public class InventoryPanelUI : MonoBehaviour
     private InventoryTab activeTab = InventoryTab.Items;
     private int selectedAccessoryIndex;
     private int selectedSkillIndex;
+    private int selectedBagKind;   // 0=consumable, 1=material, 2=keyItem
+    private int selectedBagIndex;
+    private int selectedQuestIndex;
     private PlayerController activePlayer;
 
     // Header & Tabs
     private Image tabItemsBrushStreak;
     private TMP_Text tabItemsLabel;
+    private Image tabBagBrushStreak;
+    private TMP_Text tabBagLabel;
     private Image tabSkillsBrushStreak;
     private TMP_Text tabSkillsLabel;
+    private Image tabQuestsBrushStreak;
+    private TMP_Text tabQuestsLabel;
     private TMP_Text closeHintText;
     private TMP_Text navigationHintText;
     private readonly List<(TMP_Text text, string vi, string en)> localizedLabels = new();
 
     // Tab Bodies
     private GameObject inventoryTabRoot;
+    private GameObject bagTabRoot;
     private GameObject skillsTabRoot;
+    private GameObject questsTabRoot;
 
-    // Tab 0 — Left: Consumables & Materials
-    private readonly List<TMP_Text> itemKeyTexts = new List<TMP_Text>();
-    private readonly List<TMP_Text> itemTitleTexts = new List<TMP_Text>();
-    private readonly List<TMP_Text> itemDescTexts = new List<TMP_Text>();
-    private readonly List<TMP_Text> itemCountTexts = new List<TMP_Text>();
-    private readonly List<Button> itemUseButtons = new List<Button>();
-    private readonly List<Image> itemUseBtnFills = new List<Image>();
-    private TMP_Text stone1Text;
-    private TMP_Text stone2Text;
-    private TMP_Text stone3Text;
-    private TMP_Text goldText;
-
-    // Tab 0 — Center: Accessories 2x3 grid + inline counter
+    // Tab 0 — Relics: 2 Equipped Slots + Clean 6-Relic Grid
     private TMP_Text equippedCounterText;
+    private readonly Image[] loadSlotBorders = new Image[2];
+    private readonly Image[] loadSlotArts = new Image[2];
+    private readonly TMP_Text[] loadSlotNames = new TMP_Text[2];
+    private readonly TMP_Text[] loadSlotSubs = new TMP_Text[2];
     private readonly List<Image> accBorders = new List<Image>();
     private readonly List<Image> accFills = new List<Image>();
     private readonly List<Image> accSelectionMarks = new List<Image>();
@@ -126,6 +125,59 @@ public class InventoryPanelUI : MonoBehaviour
     private TMP_Text totalStatsLeftText;
     private TMP_Text totalStatsRightText;
     private TMP_Text activePassivesText;
+
+    // Tab 2 — Bag: Consumables, Materials & Story Key Items
+    private readonly List<Image> bagConsFills = new List<Image>();
+    private readonly List<Image> bagConsSelections = new List<Image>();
+    private readonly List<TMP_Text> itemKeyTexts = new List<TMP_Text>();
+    private readonly List<TMP_Text> itemTitleTexts = new List<TMP_Text>();
+    private readonly List<TMP_Text> itemDescTexts = new List<TMP_Text>();
+    private readonly List<TMP_Text> itemCountTexts = new List<TMP_Text>();
+    private readonly List<Button> itemUseButtons = new List<Button>();
+    private readonly List<Image> itemUseBtnFills = new List<Image>();
+    private readonly List<Image> bagMatFills = new List<Image>();
+    private readonly List<Image> bagMatSelections = new List<Image>();
+    private TMP_Text stone1Text;
+    private TMP_Text stone2Text;
+    private TMP_Text stone3Text;
+    private TMP_Text goldText;
+    private readonly List<Image> bagKeyFills = new List<Image>();
+    private readonly List<Image> bagKeySelections = new List<Image>();
+    private readonly List<TMP_Text> bagKeyTitles = new List<TMP_Text>();
+    private readonly List<TMP_Text> bagKeyStatusTexts = new List<TMP_Text>();
+    private RectTransform bagDetailIconHost;
+    private TMP_Text bagDetailTagText;
+    private TMP_Text bagDetailNameText;
+    private TMP_Text bagDetailCountText;
+    private TMP_Text bagDetailDescText;
+    private TMP_Text bagDetailLoreText;
+    private Button bagUseButton;
+    private Image bagUseBorder;
+    private TMP_Text bagUseLabel;
+    private TMP_Text bagFeedbackText;
+
+    // Tab 3 — Quests: Genshin-Style Quest Journal
+    private sealed class QuestCardView
+    {
+        public string QuestId;
+        public Image Fill;
+        public Image Selection;
+        public Image CategoryStripe;
+        public TMP_Text CategoryText;
+        public TMP_Text TitleText;
+        public TMP_Text ProgressText;
+        public GameObject TrackingPip;
+    }
+    private readonly List<QuestCardView> questCardViews = new List<QuestCardView>(3);
+    private TMP_Text questDetailCatText;
+    private TMP_Text questDetailRegionText;
+    private TMP_Text questDetailTitleText;
+    private TMP_Text questDetailSynopsisText;
+    private TMP_Text questDetailStepsText;
+    private TMP_Text questDetailRewardText;
+    private Button questTrackBtn;
+    private Image questTrackBorder;
+    private TMP_Text questTrackLabel;
 
     // Tab 1 — Chiêu Thức
     private TMP_Text skillLearnedCounterText;
@@ -292,6 +344,7 @@ public class InventoryPanelUI : MonoBehaviour
     {
         PlayerInventoryService.OnInventoryChanged += RefreshIfOpen;
         PlayerSkillService.OnSkillsChanged += RefreshIfOpen;
+        ZenithProgressionState.OnProgressionChanged += RefreshIfOpen;
         GameSettingsService.OnSettingsChanged += RefreshIfOpen;
     }
 
@@ -299,6 +352,7 @@ public class InventoryPanelUI : MonoBehaviour
     {
         PlayerInventoryService.OnInventoryChanged -= RefreshIfOpen;
         PlayerSkillService.OnSkillsChanged -= RefreshIfOpen;
+        ZenithProgressionState.OnProgressionChanged -= RefreshIfOpen;
         GameSettingsService.OnSettingsChanged -= RefreshIfOpen;
     }
 
@@ -322,6 +376,18 @@ public class InventoryPanelUI : MonoBehaviour
 
         if (Keyboard.current == null) return;
 
+        // Tab cycling via [ and ]
+        if (Keyboard.current.leftBracketKey.wasPressedThisFrame)
+        {
+            CycleTab(-1);
+            return;
+        }
+        if (Keyboard.current.rightBracketKey.wasPressedThisFrame)
+        {
+            CycleTab(1);
+            return;
+        }
+
         if (activeTab == InventoryTab.Items)
         {
             int count = PlayerInventoryService.Accessories.Count;
@@ -332,9 +398,9 @@ public class InventoryPanelUI : MonoBehaviour
                 else if (Keyboard.current.rightArrowKey.wasPressedThisFrame)
                     SelectAccessory((selectedAccessoryIndex + 1) % count);
                 else if (Keyboard.current.upArrowKey.wasPressedThisFrame)
-                    SelectAccessory((selectedAccessoryIndex - 2 + count) % count);
+                    SelectAccessory((selectedAccessoryIndex - 3 + count) % count);
                 else if (Keyboard.current.downArrowKey.wasPressedThisFrame)
-                    SelectAccessory((selectedAccessoryIndex + 2) % count);
+                    SelectAccessory((selectedAccessoryIndex + 3) % count);
             }
             if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
             {
@@ -352,6 +418,46 @@ public class InventoryPanelUI : MonoBehaviour
                     SelectSkill((selectedSkillIndex + 1) % skillCount);
             }
         }
+        else if (activeTab == InventoryTab.Bag)
+        {
+            if (Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.leftArrowKey.wasPressedThisFrame)
+                StepBagSelection(-1);
+            else if (Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.rightArrowKey.wasPressedThisFrame)
+                StepBagSelection(1);
+            else if ((Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame) && selectedBagKind == 0)
+                TryUseSelectedBagItem();
+        }
+        else if (activeTab == InventoryTab.Quests)
+        {
+            int qCount = questCardViews.Count;
+            if (qCount > 0)
+            {
+                if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+                    SelectQuest((selectedQuestIndex - 1 + qCount) % qCount);
+                else if (Keyboard.current.downArrowKey.wasPressedThisFrame)
+                    SelectQuest((selectedQuestIndex + 1) % qCount);
+            }
+            if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                TrackSelectedQuest();
+            }
+        }
+    }
+
+    private static readonly InventoryTab[] TabOrder =
+    {
+        InventoryTab.Items,
+        InventoryTab.Bag,
+        InventoryTab.Skills,
+        InventoryTab.Quests
+    };
+
+    private void CycleTab(int step)
+    {
+        int idx = Array.IndexOf(TabOrder, activeTab);
+        if (idx < 0) idx = 0;
+        int next = (idx + step + TabOrder.Length) % TabOrder.Length;
+        SelectTab(TabOrder[next], playAudio: true);
     }
 
     public void SetOpen(PlayerController player, bool open)
@@ -360,25 +466,33 @@ public class InventoryPanelUI : MonoBehaviour
         EnsureCanvas();
         if (open)
         {
+            InventoryTab initialTab = pendingInitialTab ?? InventoryTab.Items;
+            pendingInitialTab = null;
+
             isOpen = true;
             if (feedbackText != null) feedbackText.text = string.Empty;
             if (skillFeedbackText != null) skillFeedbackText.text = string.Empty;
+            if (bagFeedbackText != null) bagFeedbackText.text = string.Empty;
             rootCanvas.gameObject.SetActive(true);
             rootGroup.alpha = 0f;
             rootGroup.interactable = true;
             rootGroup.blocksRaycasts = true;
             UIAudioHooks.Play(UISound.Click);
-            SelectTab(InventoryTab.Items, playAudio: false);
+            SelectTab(initialTab, playAudio: false);
         }
         else
         {
+            pendingInitialTab = null;
             SetVisibleImmediate(false);
         }
     }
 
     public void SelectTab(int tabIndex)
     {
-        SelectTab(tabIndex == (int)InventoryTab.Skills ? InventoryTab.Skills : InventoryTab.Items, playAudio: true);
+        InventoryTab resolved = Enum.IsDefined(typeof(InventoryTab), tabIndex)
+            ? (InventoryTab)tabIndex
+            : InventoryTab.Items;
+        SelectTab(resolved, playAudio: true);
     }
 
     public void SelectTab(InventoryTab tab, bool playAudio = true)
@@ -391,6 +505,7 @@ public class InventoryPanelUI : MonoBehaviour
         activeTab = tab;
         if (feedbackText != null) feedbackText.text = string.Empty;
         if (skillFeedbackText != null) skillFeedbackText.text = string.Empty;
+        if (bagFeedbackText != null) bagFeedbackText.text = string.Empty;
         ApplyTabVisuals();
         RefreshAll();
     }
@@ -398,14 +513,24 @@ public class InventoryPanelUI : MonoBehaviour
     private void ApplyTabVisuals()
     {
         bool itemsActive = activeTab == InventoryTab.Items;
+        bool bagActive = activeTab == InventoryTab.Bag;
+        bool skillsActive = activeTab == InventoryTab.Skills;
+        bool questsActive = activeTab == InventoryTab.Quests;
+
         if (inventoryTabRoot != null) inventoryTabRoot.SetActive(itemsActive);
-        if (skillsTabRoot != null) skillsTabRoot.SetActive(!itemsActive);
+        if (bagTabRoot != null) bagTabRoot.SetActive(bagActive);
+        if (skillsTabRoot != null) skillsTabRoot.SetActive(skillsActive);
+        if (questsTabRoot != null) questsTabRoot.SetActive(questsActive);
 
         if (tabItemsBrushStreak != null) tabItemsBrushStreak.gameObject.SetActive(itemsActive);
-        if (tabSkillsBrushStreak != null) tabSkillsBrushStreak.gameObject.SetActive(!itemsActive);
+        if (tabBagBrushStreak != null) tabBagBrushStreak.gameObject.SetActive(bagActive);
+        if (tabSkillsBrushStreak != null) tabSkillsBrushStreak.gameObject.SetActive(skillsActive);
+        if (tabQuestsBrushStreak != null) tabQuestsBrushStreak.gameObject.SetActive(questsActive);
 
         if (tabItemsLabel != null) tabItemsLabel.color = itemsActive ? Bone : Ash;
-        if (tabSkillsLabel != null) tabSkillsLabel.color = !itemsActive ? Bone : Ash;
+        if (tabBagLabel != null) tabBagLabel.color = bagActive ? Bone : Ash;
+        if (tabSkillsLabel != null) tabSkillsLabel.color = skillsActive ? Bone : Ash;
+        if (tabQuestsLabel != null) tabQuestsLabel.color = questsActive ? Bone : Ash;
     }
 
     private void SetVisibleImmediate(bool visible)
@@ -470,50 +595,78 @@ public class InventoryPanelUI : MonoBehaviour
             ? activePlayer.GetBindingDisplay("Inventory", "Tab")
             : KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
         if (closeHintText != null) closeHintText.text = $"{invKey} / ESC  ·  " + Copy("Đóng", "Close");
-        if (navigationHintText != null) navigationHintText.text = activeTab == InventoryTab.Items
-            ? Copy("Phím mũi tên  Chọn phụ kiện     ·     Space  Đeo / Tháo", "Arrow keys  Select relic     ·     Space  Equip / Unequip")
-            : Copy("↑ / ↓  Chọn chiêu     ·     Chọn ô phím để gắn chiêu", "↑ / ↓  Select technique     ·     Click a key slot to assign");
+        if (navigationHintText != null)
+        {
+            navigationHintText.text = activeTab switch
+            {
+                InventoryTab.Items => Copy("Phím mũi tên  Chọn phụ kiện   ·   Space  Đeo / Tháo   ·   [ / ]  Đổi mục", "Arrows  Select relic   ·   Space  Equip / Unequip   ·   [ / ]  Switch tab"),
+                InventoryTab.Bag => Copy("Phím mũi tên  Chọn vật phẩm   ·   Space  Dùng vật phẩm   ·   [ / ]  Đổi mục", "Arrows  Select item   ·   Space  Use item   ·   [ / ]  Switch tab"),
+                InventoryTab.Quests => Copy("↑ / ↓  Chọn nhiệm vụ   ·   Space  Theo dõi nhiệm vụ   ·   [J]  Mở / Đóng nhanh", "↑ / ↓  Select quest   ·   Space  Track quest   ·   [J]  Quick toggle"),
+                _ => Copy("↑ / ↓  Chọn chiêu   ·   Chọn ô phím để gắn chiêu   ·   [ / ]  Đổi mục", "↑ / ↓  Select technique   ·   Click a key slot to assign   ·   [ / ]  Switch tab")
+            };
+        }
         foreach (var label in localizedLabels) label.text.text = Copy(label.vi, label.en);
 
         ApplyTabVisuals();
         RefreshItemsTab();
+        RefreshBagTab();
         RefreshSkillsTab();
+        RefreshQuestsTab();
     }
 
     private void RefreshItemsTab()
     {
-        if (goldText != null) goldText.text = $"{PlayerInventoryService.Gold:N0}";
-        if (stone1Text != null) stone1Text.text = $"{PlayerInventoryService.StoneTier1}";
-        if (stone2Text != null) stone2Text.text = $"{PlayerInventoryService.StoneTier2}";
-        if (stone3Text != null) stone3Text.text = $"{PlayerInventoryService.StoneTier3}";
-
         if (equippedCounterText != null)
         {
-            equippedCounterText.text = Copy("Đã đeo", "Equipped") + $"  {PlayerInventoryService.EquippedCount}/{PlayerInventoryService.MaxEquippedAccessories}";
+            equippedCounterText.text =
+                Copy("Đang đeo", "Equipped") + $" {PlayerInventoryService.EquippedCount}/{PlayerInventoryService.MaxEquippedAccessories}  ·  " +
+                Copy("Sở hữu", "Owned") + $" {PlayerInventoryService.OwnedAccessoryCount}/{PlayerInventoryService.Accessories.Count}";
         }
 
-        // Refresh 4 consumables
-        for (int i = 0; i < PlayerInventoryService.ConsumableSlotCount && i < itemTitleTexts.Count; i++)
-        {
-            var slot = PlayerInventoryService.GetConsumable(i);
-            string key = activePlayer != null
-                ? activePlayer.GetBindingDisplay(slot.ActionName, (i + 1).ToString())
-                : (i + 1).ToString();
-            itemKeyTexts[i].text = key;
-            string[] names = { "Thảo dược", "Trà định thần", "Thuốc hộ thể", "Phi tiêu" };
-            string[] descriptions = { "Restores 25 vitality and 35 posture", "Resets technique cooldowns", "Invulnerable for 1.5 seconds", "Breaks posture at up to 10m" };
-            itemTitleTexts[i].text = Copy(names[i], slot.DisplayName);
-            itemDescTexts[i].text = Copy(slot.Description, descriptions[i]);
-            itemCountTexts[i].text = $"×{slot.Count}";
-            itemCountTexts[i].color = slot.Count > 0 ? Bone : Ash;
-
-            bool canUse = slot.Count > 0 && activePlayer != null && !activePlayer.IsInBossArena;
-            itemUseButtons[i].interactable = canUse;
-            itemUseBtnFills[i].color = canUse ? new Color(.18f, .17f, .14f) : TileInset;
-        }
-
-        // Refresh 6 accessories grid
+        // Refresh 2 Equipped Loadout Medallion Slots
         var list = PlayerInventoryService.Accessories;
+        int slotIdx = 0;
+        for (int i = 0; i < list.Count && slotIdx < 2; i++)
+        {
+            var e = list[i];
+            if (!e.isOwned || !e.isEquipped) continue;
+
+            Sprite art = e.artwork != null ? e.artwork : e.icon;
+            if (loadSlotArts[slotIdx] != null)
+            {
+                loadSlotArts[slotIdx].gameObject.SetActive(art != null);
+                loadSlotArts[slotIdx].sprite = art;
+            }
+            if (loadSlotNames[slotIdx] != null)
+            {
+                loadSlotNames[slotIdx].text = RelicCopy(e, "name", e.name);
+                loadSlotNames[slotIdx].color = Bone;
+            }
+            if (loadSlotSubs[slotIdx] != null)
+            {
+                loadSlotSubs[slotIdx].text = $"Lv.{e.level}  ·  " + RelicCopy(e, "s1", e.stat1Label);
+                loadSlotSubs[slotIdx].color = Gold;
+            }
+            if (loadSlotBorders[slotIdx] != null) loadSlotBorders[slotIdx].color = Gold;
+            slotIdx++;
+        }
+        for (int s = slotIdx; s < 2; s++)
+        {
+            if (loadSlotArts[s] != null) loadSlotArts[s].gameObject.SetActive(false);
+            if (loadSlotNames[s] != null)
+            {
+                loadSlotNames[s].text = Copy($"Ô Cổ Vật {s + 1} · Trống", $"Relic Slot {s + 1} · Empty");
+                loadSlotNames[s].color = Dim;
+            }
+            if (loadSlotSubs[s] != null)
+            {
+                loadSlotSubs[s].text = Copy("Chọn phụ kiện bên dưới để đeo", "Select a relic below to equip");
+                loadSlotSubs[s].color = Ash;
+            }
+            if (loadSlotBorders[s] != null) loadSlotBorders[s].color = new Color(1f, 1f, 1f, 0.08f);
+        }
+
+        // Refresh 6 accessories grid (unowned relics stay clean dark mystery tiles to avoid clutter)
         for (int i = 0; i < list.Count && i < accBorders.Count; i++)
         {
             var entry = list[i];
@@ -523,26 +676,27 @@ public class InventoryPanelUI : MonoBehaviour
             accSelectionMarks[i].enabled = selected;
 
             Sprite art = entry.artwork != null ? entry.artwork : entry.icon;
-            bool hasArt = art != null;
-            accArtImages[i].gameObject.SetActive(hasArt);
-            accFallbackLetters[i].gameObject.SetActive(!hasArt);
-            if (hasArt)
+            bool showFullArt = entry.isOwned && art != null;
+            accArtImages[i].gameObject.SetActive(showFullArt);
+            accFallbackLetters[i].gameObject.SetActive(!showFullArt);
+            if (showFullArt)
             {
                 accArtImages[i].sprite = art;
-                accArtImages[i].color = entry.isOwned ? Color.white : new Color(.82f, .79f, .74f, 1f);
+                accArtImages[i].color = Color.white;
             }
             else
             {
-                accFallbackLetters[i].text = entry.name.Length > 0 ? entry.name.Substring(0, 1) : "?";
-                accFallbackLetters[i].color = entry.isOwned ? Gold : Dim;
+                accFallbackLetters[i].text = entry.isOwned
+                    ? (entry.name.Length > 0 ? entry.name.Substring(0, 1) : "?")
+                    : "?";
+                accFallbackLetters[i].color = entry.isOwned ? Gold : new Color(0.32f, 0.30f, 0.28f, 0.65f);
             }
 
-            accNameLabels[i].text = RelicCopy(entry, "name", entry.name);
-            accNameLabels[i].color = entry.isOwned ? Bone : Ash;
-            accLevelLabels[i].text = entry.isOwned ? $"Lv.{entry.level}" : Copy("Khóa", "Locked");
+            accNameLabels[i].text = entry.isOwned ? RelicCopy(entry, "name", entry.name) : Copy("Cổ Vật Bí Ẩn", "Undiscovered Relic");
+            accNameLabels[i].color = entry.isOwned ? Bone : Dim;
+            accLevelLabels[i].text = entry.isOwned ? $"Lv.{entry.level}" : Copy("Chưa mở", "Locked");
             accLevelLabels[i].color = !entry.isOwned ? Dim : (entry.level >= 6 ? Vermilion : Gold);
             accEquippedBadges[i].SetActive(entry.isOwned && entry.isEquipped);
-            // The level label and detail pane already explain locked state; keep the art unobscured.
             accLockedBadges[i].SetActive(false);
         }
 
@@ -555,7 +709,7 @@ public class InventoryPanelUI : MonoBehaviour
 
             if (!cur.isOwned)
             {
-                detailStatusText.text = Copy("Chưa sở hữu · Tìm trong rương ở sân tập", "Not owned · Find in dojo chests");
+                detailStatusText.text = Copy("Chưa sở hữu · Tìm trong rương hoặc từ Sư phụ", "Not owned · Find in valley chests or Master SuFu");
             }
             else if (cur.isEquipped)
             {
@@ -1058,6 +1212,16 @@ public class InventoryPanelUI : MonoBehaviour
         itemsRt.offsetMax = new Vector2(-36f, -110f);
         BuildItemsBodyColumns(itemsRt);
 
+        var tabBagGo = new GameObject("TabBody_Bag", typeof(RectTransform));
+        tabBagGo.transform.SetParent(winRt, false);
+        bagTabRoot = tabBagGo;
+        var bagRt = tabBagGo.GetComponent<RectTransform>();
+        bagRt.anchorMin = Vector2.zero;
+        bagRt.anchorMax = Vector2.one;
+        bagRt.offsetMin = new Vector2(36f, 28f);
+        bagRt.offsetMax = new Vector2(-36f, -110f);
+        BuildBagTabBody(bagRt);
+
         var tabSkillsGo = new GameObject("TabBody_Skills", typeof(RectTransform));
         tabSkillsGo.transform.SetParent(winRt, false);
         skillsTabRoot = tabSkillsGo;
@@ -1067,6 +1231,16 @@ public class InventoryPanelUI : MonoBehaviour
         skillsRt.offsetMin = new Vector2(36f, 28f);
         skillsRt.offsetMax = new Vector2(-36f, -110f);
         BuildSkillsTabBody(skillsRt);
+
+        var tabQuestsGo = new GameObject("TabBody_Quests", typeof(RectTransform));
+        tabQuestsGo.transform.SetParent(winRt, false);
+        questsTabRoot = tabQuestsGo;
+        var questsRt = tabQuestsGo.GetComponent<RectTransform>();
+        questsRt.anchorMin = Vector2.zero;
+        questsRt.anchorMax = Vector2.one;
+        questsRt.offsetMin = new Vector2(36f, 28f);
+        questsRt.offsetMax = new Vector2(-36f, -110f);
+        BuildQuestsTabBody(questsRt);
 
         navigationHintText = MakeTxt(winRt, "NavigationHint", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         PinBottom(navigationHintText.rectTransform, 8f, 18f, 36f, 36f);
@@ -1083,9 +1257,11 @@ public class InventoryPanelUI : MonoBehaviour
         hdr.anchoredPosition = Vector2.zero;
         hdr.sizeDelta = new Vector2(0f, 94f);
 
-        // Two clickable tabs on top-left: "Hành Trang" and "Chiêu Thức"
-        BuildHeaderTab(hdr, "TabItems", "Hành Trang", 36f, 210f, InventoryTab.Items, out tabItemsBrushStreak, out tabItemsLabel);
-        BuildHeaderTab(hdr, "TabSkills", "Chiêu Thức", 270f, 210f, InventoryTab.Skills, out tabSkillsBrushStreak, out tabSkillsLabel);
+        // Four clickable tabs: Phụ Kiện | Túi Đồ | Chiêu Thức | Nhiệm Vụ [J]
+        BuildHeaderTab(hdr, "TabItems", "Phụ Kiện", "Relics", 36f, 185f, InventoryTab.Items, out tabItemsBrushStreak, out tabItemsLabel);
+        BuildHeaderTab(hdr, "TabBag", "Túi Đồ", "Bag", 236f, 170f, InventoryTab.Bag, out tabBagBrushStreak, out tabBagLabel);
+        BuildHeaderTab(hdr, "TabSkills", "Chiêu Thức", "Techniques", 422f, 200f, InventoryTab.Skills, out tabSkillsBrushStreak, out tabSkillsLabel);
+        BuildHeaderTab(hdr, "TabQuests", "Nhiệm Vụ [J]", "Quests [J]", 638f, 225f, InventoryTab.Quests, out tabQuestsBrushStreak, out tabQuestsLabel);
 
         // Borderless smoky close button on top-right
         var closeFill = MakeInkCard(hdr, "BtnClose", TileBg, sliced: true);
@@ -1111,7 +1287,8 @@ public class InventoryPanelUI : MonoBehaviour
     private void BuildHeaderTab(
         RectTransform parent,
         string name,
-        string label,
+        string labelVi,
+        string labelEn,
         float xPos,
         float width,
         InventoryTab tab,
@@ -1138,197 +1315,37 @@ public class InventoryPanelUI : MonoBehaviour
         brushStreak.rectTransform.anchorMin = brushStreak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         brushStreak.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         brushStreak.rectTransform.anchoredPosition = new Vector2(0f, -27f);
-        brushStreak.rectTransform.sizeDelta = new Vector2(width - 32f, 3f);
+        brushStreak.rectTransform.sizeDelta = new Vector2(width - 28f, 3f);
 
-        // 2. Title-case text rendered on top of the red streak (use bodyFont to ensure full Vietnamese diacritics)
         TMP_FontAsset tabFont = bodyFont != null ? bodyFont : headerFont;
-        labelText = MakeTxt(tabRt, "Label", tabFont, 26f, Bone, TextAlignmentOptions.Center, FontStyles.Normal);
+        labelText = MakeTxt(tabRt, "Label", tabFont, 24f, Bone, TextAlignmentOptions.Center, FontStyles.Normal);
         labelText.raycastTarget = false;
         labelText.characterSpacing = 0f;
-        Label(labelText, label, tab == InventoryTab.Items ? "Inventory" : "Techniques");
+        Label(labelText, labelVi, labelEn);
         Stretch(labelText.rectTransform);
     }
 
     // =====================================================================
-    // Tab 0: Hành Trang
+    // Tab 0: Phụ Kiện (Clean 2-Column Relics & Character Stats)
     // =====================================================================
 
     private void BuildItemsBodyColumns(RectTransform body)
     {
-        // Left column: Consumables + Materials (x: 0..0.285)
-        var left = MakeUi("LeftConsumables", body);
-        left.anchorMin = new Vector2(0f, 0f);
-        left.anchorMax = new Vector2(0.285f, 1f);
-        left.offsetMin = Vector2.zero;
-        left.offsetMax = new Vector2(-18f, 0f);
-        BuildConsumablesAndMaterialsColumn(left);
-
-        // Center column: Accessories 2x3 grid (x: 0.285..0.605)
+        // Left/Center column: 2 Equipped Medallions + 3x2 Relics Grid (x: 0..0.525)
         var center = MakeUi("CenterAccessories", body);
-        center.anchorMin = new Vector2(0.285f, 0f);
-        center.anchorMax = new Vector2(0.605f, 1f);
-        center.offsetMin = new Vector2(14f, 0f);
-        center.offsetMax = new Vector2(-14f, 0f);
+        center.anchorMin = new Vector2(0f, 0f);
+        center.anchorMax = new Vector2(0.525f, 1f);
+        center.offsetMin = Vector2.zero;
+        center.offsetMax = new Vector2(-16f, 0f);
         BuildAccessoriesGrid(center);
 
-        // Right column: Detail + Equip + Total stats (x: 0.605..1.0)
+        // Right column: Detail + Equip + Total stats (x: 0.525..1.0)
         var right = MakeUi("RightDetail", body);
-        right.anchorMin = new Vector2(0.605f, 0f);
+        right.anchorMin = new Vector2(0.525f, 0f);
         right.anchorMax = new Vector2(1f, 1f);
-        right.offsetMin = new Vector2(18f, 0f);
+        right.offsetMin = new Vector2(16f, 0f);
         right.offsetMax = Vector2.zero;
         BuildDetailColumn(right);
-    }
-
-    private void BuildConsumablesAndMaterialsColumn(RectTransform parent)
-    {
-        var secTitle = MakeTxt(parent, "SecItems", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        secTitle.characterSpacing = 1f;
-        Label(secTitle, "VẬT PHẨM", "CONSUMABLES");
-        PinTop(secTitle.rectTransform, 0f, 28f);
-
-        itemKeyTexts.Clear();
-        itemTitleTexts.Clear();
-        itemDescTexts.Clear();
-        itemCountTexts.Clear();
-        itemUseButtons.Clear();
-        itemUseBtnFills.Clear();
-
-        for (int i = 0; i < PlayerInventoryService.ConsumableSlotCount; i++)
-        {
-            int slotIdx = i;
-            var cardFill = MakeInkCard(parent, $"ItemCard_{i}", TileBg, sliced: true);
-            PinTop(cardFill.rectTransform, 38f + i * 114f, 102f);
-
-            var iconBg = MakeInkCard(cardFill.rectTransform, "IconWell", TileInset, sliced: false);
-            iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
-            iconBg.rectTransform.anchoredPosition = new Vector2(12f, 0f);
-            iconBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
-
-            var iconInner = MakeUi("Graphic", iconBg.rectTransform);
-            Stretch(iconInner, 7f, 7f);
-            ItemIconRenderer.BuildConsumableIcon(iconInner, slotIdx);
-
-            var kc = MakeInkCard(iconBg.rectTransform, "Keycap", new Color(0.03f, 0.03f, 0.04f, 0.90f), sliced: false);
-            kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
-            kc.rectTransform.pivot = new Vector2(0f, 1f);
-            kc.rectTransform.sizeDelta = new Vector2(22f, 20f);
-
-            var kt = MakeTxt(kc.rectTransform, "Key", bodyFont, 12f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
-            Stretch(kt.rectTransform);
-            itemKeyTexts.Add(kt);
-
-            var nm = MakeTxt(cardFill.rectTransform, "Name", bodyFont, 18f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            nm.rectTransform.anchorMin = new Vector2(0f, 0.52f);
-            nm.rectTransform.anchorMax = new Vector2(1f, 1f);
-            nm.rectTransform.offsetMin = new Vector2(92f, 0f);
-            nm.rectTransform.offsetMax = new Vector2(-102f, -6f);
-            itemTitleTexts.Add(nm);
-
-            var ds = MakeTxt(cardFill.rectTransform, "Desc", bodyFont, 13.5f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
-            ds.rectTransform.anchorMin = new Vector2(0f, 0f);
-            ds.rectTransform.anchorMax = new Vector2(1f, 0.52f);
-            ds.rectTransform.offsetMin = new Vector2(92f, 6f);
-            ds.rectTransform.offsetMax = new Vector2(-102f, 0f);
-            itemDescTexts.Add(ds);
-
-            var cnt = MakeTxt(cardFill.rectTransform, "Count", bodyFont, 16f, Jade, TextAlignmentOptions.Center, FontStyles.Bold);
-            cnt.rectTransform.anchorMin = new Vector2(1f, 0.56f);
-            cnt.rectTransform.anchorMax = new Vector2(1f, 1f);
-            cnt.rectTransform.pivot = new Vector2(1f, 0.5f);
-            cnt.rectTransform.anchoredPosition = new Vector2(-12f, -4f);
-            cnt.rectTransform.sizeDelta = new Vector2(82f, 0f);
-            itemCountTexts.Add(cnt);
-
-            var uFill = MakeInkCard(cardFill.rectTransform, "BtnUse", Gold, sliced: true);
-            uFill.rectTransform.anchorMin = new Vector2(1f, 0f);
-            uFill.rectTransform.anchorMax = new Vector2(1f, 0f);
-            uFill.rectTransform.pivot = new Vector2(1f, 0f);
-            uFill.rectTransform.anchoredPosition = new Vector2(-12f, 12f);
-            uFill.rectTransform.sizeDelta = new Vector2(82f, 34f);
-            var uBtn = uFill.gameObject.AddComponent<Button>();
-            StyleButton(uBtn, uFill);
-            uBtn.onClick.AddListener(() =>
-            {
-                if (activePlayer != null && activePlayer.UseItemFromInventory(slotIdx))
-                {
-                    UIAudioHooks.Play(UISound.Confirm);
-                    RefreshAll();
-                }
-            });
-            var uTxt = MakeTxt(uFill.rectTransform, "Txt", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
-            Label(uTxt, "Dùng", "Use");
-            Stretch(uTxt.rectTransform);
-            itemUseButtons.Add(uBtn);
-            itemUseBtnFills.Add(uFill);
-        }
-
-        // Bottom: NGUYÊN LIỆU (Đá Bậc I, II, III + Tiền)
-        var matTitle = MakeTxt(parent, "SecMaterials", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        matTitle.characterSpacing = 2.5f;
-        Label(matTitle, "NGUYÊN LIỆU", "MATERIALS");
-        PinTop(matTitle.rectTransform, 514f, 26f);
-
-        var matBox = MakeInkCard(parent, "MaterialsBox", TileBg, sliced: true);
-        matBox.rectTransform.anchorMin = new Vector2(0f, 0f);
-        matBox.rectTransform.anchorMax = new Vector2(1f, 1f);
-        matBox.rectTransform.offsetMin = Vector2.zero;
-        matBox.rectTransform.offsetMax = new Vector2(0f, -546f);
-
-        stone1Text = BuildMaterialTile(matBox.rectTransform, "MatStone1", 0, 0, "Đá Bậc I", Bone, rt => ItemIconRenderer.BuildStoneIcon(rt, 1));
-        stone2Text = BuildMaterialTile(matBox.rectTransform, "MatStone2", 1, 0, "Đá Bậc II", Vermilion, rt => ItemIconRenderer.BuildStoneIcon(rt, 2));
-        stone3Text = BuildMaterialTile(matBox.rectTransform, "MatStone3", 0, 1, "Đá Bậc III", Gold, rt => ItemIconRenderer.BuildStoneIcon(rt, 3));
-        goldText = BuildMaterialTile(matBox.rectTransform, "MatGold", 1, 1, "Tiền", Gold, rt => ItemIconRenderer.BuildGoldIcon(rt, sunCoinSprite));
-    }
-
-    private TMP_Text BuildMaterialTile(
-        RectTransform parent,
-        string name,
-        int col,
-        int row,
-        string label,
-        Color valueColor,
-        Action<RectTransform> buildIcon)
-    {
-        var fill = MakeInkCard(parent, name, TileInset, sliced: true);
-        float xMin = col == 0 ? 0f : 0.5f;
-        float xMax = col == 0 ? 0.5f : 1f;
-        float yMin = row == 0 ? 0.5f : 0f;
-        float yMax = row == 0 ? 1f : 0.5f;
-
-        fill.rectTransform.anchorMin = new Vector2(xMin, yMin);
-        fill.rectTransform.anchorMax = new Vector2(xMax, yMax);
-        fill.rectTransform.offsetMin = new Vector2(col == 0 ? 12f : 6f, row == 1 ? 12f : 6f);
-        fill.rectTransform.offsetMax = new Vector2(col == 0 ? -6f : -12f, row == 0 ? -12f : -6f);
-
-        var iconBg = MakeInkCard(fill.rectTransform, "IconWell", new Color(0.035f, 0.035f, 0.044f, 0.90f), sliced: false);
-        iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-        iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
-        iconBg.rectTransform.anchoredPosition = new Vector2(10f, 0f);
-        iconBg.rectTransform.sizeDelta = new Vector2(44f, 44f);
-
-        var iconInner = MakeUi("Graphic", iconBg.rectTransform);
-        Stretch(iconInner, 4f, 4f);
-        buildIcon?.Invoke(iconInner);
-
-        var lbl = MakeTxt(fill.rectTransform, "Label", bodyFont, 13f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-        lbl.rectTransform.anchorMin = new Vector2(0f, 0.52f);
-        lbl.rectTransform.anchorMax = new Vector2(1f, 1f);
-        lbl.rectTransform.offsetMin = new Vector2(64f, 0f);
-        lbl.rectTransform.offsetMax = new Vector2(-8f, -6f);
-            string[] english = { "Tier I stone", "Tier II stone", "Tier III stone", "Gold" };
-            Label(lbl, label, english[row * 2 + col]);
-
-        var val = MakeTxt(fill.rectTransform, "Value", bodyFont, 21f, valueColor, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        val.rectTransform.anchorMin = new Vector2(0f, 0f);
-        val.rectTransform.anchorMax = new Vector2(1f, 0.54f);
-        val.rectTransform.offsetMin = new Vector2(64f, 6f);
-        val.rectTransform.offsetMax = new Vector2(-8f, 0f);
-        val.enableAutoSizing = true;
-        val.fontSizeMin = 14f;
-        val.fontSizeMax = 21f;
-        return val;
     }
 
     private void BuildAccessoriesGrid(RectTransform parent)
@@ -1338,14 +1355,14 @@ public class InventoryPanelUI : MonoBehaviour
 
         var secTitle = MakeTxt(hdrRow, "SecAcc", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         secTitle.characterSpacing = 1f;
-        Label(secTitle, "PHỤ KIỆN", "RELICS");
+        Label(secTitle, "TRANG BỊ CỔ VẬT", "EQUIPPED RELICS");
         secTitle.rectTransform.anchorMin = new Vector2(0f, 0f);
         secTitle.rectTransform.anchorMax = new Vector2(0.45f, 1f);
         secTitle.rectTransform.offsetMin = Vector2.zero;
         secTitle.rectTransform.offsetMax = Vector2.zero;
 
         equippedCounterText = MakeTxt(hdrRow, "EquippedCounter", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        equippedCounterText.rectTransform.anchorMin = new Vector2(0.42f, 0f);
+        equippedCounterText.rectTransform.anchorMin = new Vector2(0.40f, 0f);
         equippedCounterText.rectTransform.anchorMax = new Vector2(1f, 1f);
         equippedCounterText.rectTransform.offsetMin = Vector2.zero;
         equippedCounterText.rectTransform.offsetMax = Vector2.zero;
@@ -1353,20 +1370,76 @@ public class InventoryPanelUI : MonoBehaviour
         equippedCounterText.fontSizeMin = 11f;
         equippedCounterText.fontSizeMax = 14f;
 
+        // Top 2 Equipped Loadout Slots
+        var loadoutRow = MakeUi("EquippedLoadoutRow", parent);
+        PinTop(loadoutRow, 36f, 82f);
+        for (int s = 0; s < 2; s++)
+        {
+            int slotIndex = s;
+            var slotBorder = MakeInkCard(loadoutRow, $"EquippedSlot_{s}", new Color(1f, 1f, 1f, 0.08f), sliced: true);
+            slotBorder.rectTransform.anchorMin = new Vector2(s == 0 ? 0f : 0.5f, 0f);
+            slotBorder.rectTransform.anchorMax = new Vector2(s == 0 ? 0.5f : 1f, 1f);
+            slotBorder.rectTransform.offsetMin = new Vector2(s == 0 ? 0f : 7f, 0f);
+            slotBorder.rectTransform.offsetMax = new Vector2(s == 0 ? -7f : 0f, 0f);
+            loadSlotBorders[s] = slotBorder;
+
+            var slotFill = MakeInkCard(slotBorder.rectTransform, "Bg", TileInset, sliced: true);
+            Stretch(slotFill.rectTransform, 1.5f, 1.5f);
+            var slotBtn = slotBorder.gameObject.AddComponent<Button>();
+            StyleButton(slotBtn, slotFill);
+            slotBtn.onClick.AddListener(() => SelectEquippedLoadoutSlot(slotIndex));
+
+            var iconBg = MakeInkCard(slotFill.rectTransform, "Well", new Color(0.04f, 0.04f, 0.05f, 1f), sliced: false);
+            iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+            iconBg.rectTransform.sizeDelta = new Vector2(56f, 56f);
+
+            var art = MakeImg(iconBg.rectTransform, "Art", Color.white);
+            art.preserveAspect = true;
+            Stretch(art.rectTransform, 4f, 4f);
+            loadSlotArts[s] = art;
+
+            var nm = MakeTxt(slotFill.rectTransform, "Name", bodyFont, 15.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            nm.rectTransform.anchorMin = new Vector2(0f, 0.48f);
+            nm.rectTransform.anchorMax = new Vector2(1f, 1f);
+            nm.rectTransform.offsetMin = new Vector2(82f, 0f);
+            nm.rectTransform.offsetMax = new Vector2(-12f, -8f);
+            nm.enableAutoSizing = true;
+            nm.fontSizeMin = 12f;
+            nm.fontSizeMax = 15.5f;
+            loadSlotNames[s] = nm;
+
+            var sb = MakeTxt(slotFill.rectTransform, "Sub", bodyFont, 13f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            sb.rectTransform.anchorMin = new Vector2(0f, 0f);
+            sb.rectTransform.anchorMax = new Vector2(1f, 0.50f);
+            sb.rectTransform.offsetMin = new Vector2(82f, 8f);
+            sb.rectTransform.offsetMax = new Vector2(-12f, 0f);
+            sb.enableAutoSizing = true;
+            sb.fontSizeMin = 10.5f;
+            sb.fontSizeMax = 13f;
+            loadSlotSubs[s] = sb;
+        }
+
+        var collLabel = MakeTxt(parent, "SecCollection", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        collLabel.characterSpacing = 1f;
+        Label(collLabel, "KHO CỔ VẬT SƠN TRANG", "VALLEY RELIC VAULT");
+        PinTop(collLabel.rectTransform, 134f, 26f);
+
         var gridGo = new GameObject("AccessoryGrid", typeof(RectTransform), typeof(GridLayoutGroup));
         gridGo.transform.SetParent(parent, false);
         var gRt = gridGo.GetComponent<RectTransform>();
         gRt.anchorMin = new Vector2(0f, 0f);
         gRt.anchorMax = new Vector2(1f, 1f);
         gRt.offsetMin = new Vector2(0f, 0f);
-        gRt.offsetMax = new Vector2(0f, -38f);
+        gRt.offsetMax = new Vector2(0f, -168f);
 
         var grid = gridGo.GetComponent<GridLayoutGroup>();
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 2;
-        grid.cellSize = new Vector2(236f, 208f);
+        grid.constraintCount = 3;
+        grid.cellSize = new Vector2(268f, 286f);
         grid.spacing = new Vector2(16f, 16f);
-        grid.childAlignment = TextAnchor.UpperCenter;
+        grid.childAlignment = TextAnchor.UpperLeft;
 
         accBorders.Clear();
         accFills.Clear();
@@ -1393,14 +1466,14 @@ public class InventoryPanelUI : MonoBehaviour
 
             var art = MakeImg(fill.rectTransform, "Art", Color.white);
             art.preserveAspect = true;
-            art.rectTransform.anchorMin = new Vector2(0.15f, 0.27f);
-            art.rectTransform.anchorMax = new Vector2(0.85f, 0.88f);
+            art.rectTransform.anchorMin = new Vector2(0.14f, 0.25f);
+            art.rectTransform.anchorMax = new Vector2(0.86f, 0.87f);
             art.rectTransform.offsetMin = Vector2.zero;
             art.rectTransform.offsetMax = Vector2.zero;
 
-            var letter = MakeTxt(fill.rectTransform, "Letter", headerFont != null ? headerFont : bodyFont, 62f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var letter = MakeTxt(fill.rectTransform, "Letter", headerFont != null ? headerFont : bodyFont, 58f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
             letter.rectTransform.anchorMin = new Vector2(0f, 0.28f);
-            letter.rectTransform.anchorMax = new Vector2(1f, 0.90f);
+            letter.rectTransform.anchorMax = new Vector2(1f, 0.88f);
             letter.rectTransform.offsetMin = Vector2.zero;
             letter.rectTransform.offsetMax = Vector2.zero;
 
@@ -1409,7 +1482,7 @@ public class InventoryPanelUI : MonoBehaviour
             lv.rectTransform.anchorMax = new Vector2(1f, 1f);
             lv.rectTransform.pivot = new Vector2(1f, 1f);
             lv.rectTransform.anchoredPosition = new Vector2(-10f, -8f);
-            lv.rectTransform.sizeDelta = new Vector2(70f, 24f);
+            lv.rectTransform.sizeDelta = new Vector2(88f, 24f);
 
             var eqBadge = MakeImg(fill.rectTransform, "EquippedBadge", Color.clear);
             eqBadge.rectTransform.anchorMin = new Vector2(0f, 1f);
@@ -1430,14 +1503,14 @@ public class InventoryPanelUI : MonoBehaviour
             Label(lkTxt, "Chưa mở khóa", "Locked");
             Stretch(lkTxt.rectTransform);
 
-            var nm = MakeTxt(fill.rectTransform, "Name", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            var nm = MakeTxt(fill.rectTransform, "Name", bodyFont, 14.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
             nm.rectTransform.anchorMin = new Vector2(0f, 0f);
-            nm.rectTransform.anchorMax = new Vector2(1f, 0.25f);
+            nm.rectTransform.anchorMax = new Vector2(1f, 0.24f);
             nm.rectTransform.offsetMin = new Vector2(8f, 4f);
             nm.rectTransform.offsetMax = new Vector2(-8f, -2f);
             nm.enableAutoSizing = true;
             nm.fontSizeMin = 11f;
-            nm.fontSizeMax = 14f;
+            nm.fontSizeMax = 14.5f;
 
             accBorders.Add(border);
             accFills.Add(fill);
@@ -1447,6 +1520,24 @@ public class InventoryPanelUI : MonoBehaviour
             accLevelLabels.Add(lv);
             accEquippedBadges.Add(eqBadge.gameObject);
             accLockedBadges.Add(lkBadge.gameObject);
+        }
+    }
+
+    private void SelectEquippedLoadoutSlot(int slotIndex)
+    {
+        var list = PlayerInventoryService.Accessories;
+        int seen = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].isOwned && list[i].isEquipped)
+            {
+                if (seen == slotIndex)
+                {
+                    SelectAccessory(i);
+                    return;
+                }
+                seen++;
+            }
         }
     }
 
@@ -1883,6 +1974,854 @@ public class InventoryPanelUI : MonoBehaviour
                 ActiveBadge = activeBadge
             });
         }
+    }
+
+    // =====================================================================
+    // Tab 2: Túi Đồ (Consumables, Upgrade Stones, Gold & Story Key Items)
+    // =====================================================================
+
+    private void BuildBagTabBody(RectTransform body)
+    {
+        var left = MakeUi("BagLeftColumn", body);
+        left.anchorMin = new Vector2(0f, 0f);
+        left.anchorMax = new Vector2(0.58f, 1f);
+        left.offsetMin = Vector2.zero;
+        left.offsetMax = new Vector2(-18f, 0f);
+
+        // 1. Vật phẩm tiêu hao (2x2)
+        var consTitle = MakeTxt(left, "SecBagCons", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        consTitle.characterSpacing = 1.5f;
+        Label(consTitle, "VẬT PHẨM TIÊU HAO", "CONSUMABLES");
+        PinTop(consTitle.rectTransform, 0f, 26f);
+
+        bagConsFills.Clear();
+        bagConsSelections.Clear();
+        itemKeyTexts.Clear();
+        itemTitleTexts.Clear();
+        itemDescTexts.Clear();
+        itemCountTexts.Clear();
+        itemUseButtons.Clear();
+        itemUseBtnFills.Clear();
+
+        var consGrid = MakeUi("BagConsGrid", left);
+        PinTop(consGrid, 32f, 224f);
+
+        for (int i = 0; i < PlayerInventoryService.ConsumableSlotCount; i++)
+        {
+            int slotIdx = i;
+            int c = i % 2;
+            int r = i / 2;
+
+            var cardFill = MakeInkCard(consGrid, $"ItemCard_{i}", TileBg, sliced: true);
+            cardFill.rectTransform.anchorMin = new Vector2(c == 0 ? 0f : 0.5f, r == 0 ? 0.5f : 0f);
+            cardFill.rectTransform.anchorMax = new Vector2(c == 0 ? 0.5f : 1f, r == 0 ? 1f : 0.5f);
+            cardFill.rectTransform.offsetMin = new Vector2(c == 0 ? 0f : 7f, r == 1 ? 0f : 6f);
+            cardFill.rectTransform.offsetMax = new Vector2(c == 0 ? -7f : 0f, r == 0 ? 0f : -6f);
+
+            var cardBtn = cardFill.gameObject.AddComponent<Button>();
+            StyleButton(cardBtn, cardFill);
+            cardBtn.onClick.AddListener(() => SelectBagItem(0, slotIdx));
+            bagConsFills.Add(cardFill);
+            bagConsSelections.Add(SelectionMark(cardFill.rectTransform));
+
+            var iconBg = MakeInkCard(cardFill.rectTransform, "IconWell", TileInset, sliced: false);
+            iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
+            iconBg.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+            iconBg.rectTransform.sizeDelta = new Vector2(68f, 68f);
+
+            var iconInner = MakeUi("Graphic", iconBg.rectTransform);
+            Stretch(iconInner, 7f, 7f);
+            ItemIconRenderer.BuildConsumableIcon(iconInner, slotIdx);
+
+            var kc = MakeInkCard(iconBg.rectTransform, "Keycap", new Color(0.03f, 0.03f, 0.04f, 0.90f), sliced: false);
+            kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
+            kc.rectTransform.pivot = new Vector2(0f, 1f);
+            kc.rectTransform.sizeDelta = new Vector2(22f, 20f);
+
+            var kt = MakeTxt(kc.rectTransform, "Key", bodyFont, 12f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(kt.rectTransform);
+            itemKeyTexts.Add(kt);
+
+            var nm = MakeTxt(cardFill.rectTransform, "Name", bodyFont, 17f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            nm.rectTransform.anchorMin = new Vector2(0f, 0.52f);
+            nm.rectTransform.anchorMax = new Vector2(1f, 1f);
+            nm.rectTransform.offsetMin = new Vector2(96f, 0f);
+            nm.rectTransform.offsetMax = new Vector2(-92f, -6f);
+            nm.enableAutoSizing = true;
+            nm.fontSizeMin = 13f;
+            nm.fontSizeMax = 17f;
+            itemTitleTexts.Add(nm);
+
+            var ds = MakeTxt(cardFill.rectTransform, "Desc", bodyFont, 13f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+            ds.rectTransform.anchorMin = new Vector2(0f, 0f);
+            ds.rectTransform.anchorMax = new Vector2(1f, 0.52f);
+            ds.rectTransform.offsetMin = new Vector2(96f, 6f);
+            ds.rectTransform.offsetMax = new Vector2(-92f, 0f);
+            itemDescTexts.Add(ds);
+
+            var cnt = MakeTxt(cardFill.rectTransform, "Count", bodyFont, 16f, Jade, TextAlignmentOptions.Center, FontStyles.Bold);
+            cnt.rectTransform.anchorMin = new Vector2(1f, 0.55f);
+            cnt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            cnt.rectTransform.pivot = new Vector2(1f, 0.5f);
+            cnt.rectTransform.anchoredPosition = new Vector2(-12f, -2f);
+            cnt.rectTransform.sizeDelta = new Vector2(76f, 0f);
+            itemCountTexts.Add(cnt);
+
+            var uFill = MakeInkCard(cardFill.rectTransform, "BtnUse", Gold, sliced: true);
+            uFill.rectTransform.anchorMin = new Vector2(1f, 0f);
+            uFill.rectTransform.anchorMax = new Vector2(1f, 0f);
+            uFill.rectTransform.pivot = new Vector2(1f, 0f);
+            uFill.rectTransform.anchoredPosition = new Vector2(-12f, 10f);
+            uFill.rectTransform.sizeDelta = new Vector2(76f, 32f);
+            var uBtn = uFill.gameObject.AddComponent<Button>();
+            StyleButton(uBtn, uFill);
+            uBtn.onClick.AddListener(() =>
+            {
+                SelectBagItem(0, slotIdx);
+                if (activePlayer != null && activePlayer.UseItemFromInventory(slotIdx))
+                {
+                    UIAudioHooks.Play(UISound.Confirm);
+                    RefreshAll();
+                }
+            });
+            var uTxt = MakeTxt(uFill.rectTransform, "Txt", bodyFont, 13.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            Label(uTxt, "Dùng", "Use");
+            Stretch(uTxt.rectTransform);
+            itemUseButtons.Add(uBtn);
+            itemUseBtnFills.Add(uFill);
+        }
+
+        // 2. Nguyên liệu & Tiền (2x2)
+        var matTitle = MakeTxt(left, "SecBagMats", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        matTitle.characterSpacing = 1.5f;
+        Label(matTitle, "NGUYÊN LIỆU & TIỀN TỆ", "MATERIALS & CURRENCY");
+        PinTop(matTitle.rectTransform, 272f, 26f);
+
+        bagMatFills.Clear();
+        bagMatSelections.Clear();
+        var matBox = MakeUi("BagMaterialsGrid", left);
+        PinTop(matBox, 304f, 198f);
+
+        stone1Text = BuildBagMaterialTile(matBox, "MatStone1", 0, 0, "Đá Bậc I", "Tier I stone", Bone, rt => ItemIconRenderer.BuildStoneIcon(rt, 1));
+        stone2Text = BuildBagMaterialTile(matBox, "MatStone2", 1, 1, "Đá Bậc II", "Tier II stone", Vermilion, rt => ItemIconRenderer.BuildStoneIcon(rt, 2));
+        stone3Text = BuildBagMaterialTile(matBox, "MatStone3", 2, 2, "Đá Bậc III", "Tier III stone", Gold, rt => ItemIconRenderer.BuildStoneIcon(rt, 3));
+        goldText = BuildBagMaterialTile(matBox, "MatGold", 3, 3, "Vàng Thiên Đỉnh", "Sun Gold", Gold, rt => ItemIconRenderer.BuildGoldIcon(rt, sunCoinSprite));
+
+        // 3. Kỳ vật cốt truyện (bottom)
+        var keyTitle = MakeTxt(left, "SecBagKeys", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        keyTitle.characterSpacing = 1.5f;
+        Label(keyTitle, "KỲ VẬT CỐT TRUYỆN", "STORY KEY ITEMS");
+        PinTop(keyTitle.rectTransform, 518f, 26f);
+
+        bagKeyFills.Clear();
+        bagKeySelections.Clear();
+        bagKeyTitles.Clear();
+        bagKeyStatusTexts.Clear();
+
+        var keyBox = MakeUi("BagKeyItemsGrid", left);
+        keyBox.anchorMin = new Vector2(0f, 0f);
+        keyBox.anchorMax = new Vector2(1f, 1f);
+        keyBox.offsetMin = Vector2.zero;
+        keyBox.offsetMax = new Vector2(0f, -550f);
+
+        var keyCatalog = ZenithProgressionState.KeyItemCatalog;
+        for (int k = 0; k < keyCatalog.Count; k++)
+        {
+            int keyIdx = k;
+            var kFill = MakeInkCard(keyBox, $"KeyItem_{k}", TileBg, sliced: true);
+            kFill.rectTransform.anchorMin = new Vector2(k == 0 ? 0f : 0.5f, 0f);
+            kFill.rectTransform.anchorMax = new Vector2(k == 0 ? 0.5f : 1f, 1f);
+            kFill.rectTransform.offsetMin = new Vector2(k == 0 ? 0f : 7f, 0f);
+            kFill.rectTransform.offsetMax = new Vector2(k == 0 ? -7f : 0f, 0f);
+
+            var kBtn = kFill.gameObject.AddComponent<Button>();
+            StyleButton(kBtn, kFill);
+            kBtn.onClick.AddListener(() => SelectBagItem(2, keyIdx));
+            bagKeyFills.Add(kFill);
+            bagKeySelections.Add(SelectionMark(kFill.rectTransform));
+
+            var seal = MakeInkCard(kFill.rectTransform, "Seal", TileInset, sliced: false);
+            seal.rectTransform.anchorMin = seal.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            seal.rectTransform.pivot = new Vector2(0f, 0.5f);
+            seal.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+            seal.rectTransform.sizeDelta = new Vector2(54f, 54f);
+            var glyph = MakeTxt(seal.rectTransform, "Glyph", headerFont != null ? headerFont : bodyFont, 26f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            glyph.text = k == 0 ? "I" : "II";
+            Stretch(glyph.rectTransform);
+
+            var kTitle = MakeTxt(kFill.rectTransform, "Title", bodyFont, 16f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            kTitle.rectTransform.anchorMin = new Vector2(0f, 0.48f);
+            kTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+            kTitle.rectTransform.offsetMin = new Vector2(82f, 0f);
+            kTitle.rectTransform.offsetMax = new Vector2(-12f, -10f);
+            kTitle.enableAutoSizing = true;
+            kTitle.fontSizeMin = 12f;
+            kTitle.fontSizeMax = 16f;
+            bagKeyTitles.Add(kTitle);
+
+            var kStatus = MakeTxt(kFill.rectTransform, "Status", bodyFont, 13f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            kStatus.rectTransform.anchorMin = new Vector2(0f, 0f);
+            kStatus.rectTransform.anchorMax = new Vector2(1f, 0.48f);
+            kStatus.rectTransform.offsetMin = new Vector2(82f, 10f);
+            kStatus.rectTransform.offsetMax = new Vector2(-12f, 0f);
+            bagKeyStatusTexts.Add(kStatus);
+        }
+
+        // Right: Selected Bag Item Detail Card
+        var right = MakeUi("BagRightDetail", body);
+        right.anchorMin = new Vector2(0.58f, 0f);
+        right.anchorMax = new Vector2(1f, 1f);
+        right.offsetMin = new Vector2(18f, 0f);
+        right.offsetMax = Vector2.zero;
+
+        var secDet = MakeTxt(right, "SecBagDetail", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        secDet.characterSpacing = 1.5f;
+        Label(secDet, "CHI TIẾT VẬT PHẨM", "ITEM DETAILS");
+        PinTop(secDet.rectTransform, 0f, 26f);
+
+        var card = MakeInkCard(right, "BagDetailCard", TileBg, sliced: true);
+        card.rectTransform.anchorMin = Vector2.zero;
+        card.rectTransform.anchorMax = Vector2.one;
+        card.rectTransform.offsetMin = Vector2.zero;
+        card.rectTransform.offsetMax = new Vector2(0f, -32f);
+        var cRt = card.rectTransform;
+
+        var iconWell = MakeInkCard(cRt, "DetailIcon", TileInset, sliced: false);
+        iconWell.rectTransform.anchorMin = iconWell.rectTransform.anchorMax = new Vector2(0f, 1f);
+        iconWell.rectTransform.pivot = new Vector2(0f, 1f);
+        iconWell.rectTransform.anchoredPosition = new Vector2(24f, -24f);
+        iconWell.rectTransform.sizeDelta = new Vector2(96f, 96f);
+        bagDetailIconHost = MakeUi("IconHost", iconWell.rectTransform);
+        Stretch(bagDetailIconHost, 10f, 10f);
+
+        bagDetailTagText = MakeTxt(cRt, "Tag", bodyFont, 13f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        bagDetailTagText.characterSpacing = 2f;
+        PinTop(bagDetailTagText.rectTransform, 24f, 20f, 138f, 24f);
+
+        bagDetailNameText = MakeTxt(cRt, "Name", headerFont != null ? headerFont : bodyFont, 30f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        bagDetailNameText.enableAutoSizing = true;
+        bagDetailNameText.fontSizeMin = 20f;
+        bagDetailNameText.fontSizeMax = 30f;
+        PinTop(bagDetailNameText.rectTransform, 48f, 40f, 138f, 24f);
+
+        bagDetailCountText = MakeTxt(cRt, "Count", bodyFont, 15f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        PinTop(bagDetailCountText.rectTransform, 92f, 24f, 138f, 24f);
+
+        var div1 = MakeImg(cRt, "Div1", new Color(1f, 1f, 1f, 0.07f));
+        PinTop(div1.rectTransform, 136f, 1f, 24f, 24f);
+
+        bagDetailDescText = MakeTxt(cRt, "Desc", bodyFont, 16.5f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        bagDetailDescText.lineSpacing = 5f;
+        PinTop(bagDetailDescText.rectTransform, 154f, 150f, 24f, 24f);
+
+        var loreBox = MakeInkCard(cRt, "LoreBox", TileInset, sliced: true);
+        PinTop(loreBox.rectTransform, 320f, 190f, 24f, 24f);
+        bagDetailLoreText = MakeTxt(loreBox.rectTransform, "Lore", bodyFont, 15f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Italic);
+        bagDetailLoreText.lineSpacing = 5f;
+        Stretch(bagDetailLoreText.rectTransform, 18f, 16f);
+
+        bagFeedbackText = MakeTxt(cRt, "Feedback", bodyFont, 14f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        PinBottom(bagFeedbackText.rectTransform, 92f, 22f, 24f, 24f);
+
+        bagUseBorder = MakeInkCard(cRt, "BtnUseDetail", Gold, sliced: true);
+        PinBottom(bagUseBorder.rectTransform, 34f, 48f, 24f, 24f);
+        bagUseButton = bagUseBorder.gameObject.AddComponent<Button>();
+        StyleButton(bagUseButton, bagUseBorder);
+        bagUseButton.onClick.AddListener(TryUseSelectedBagItem);
+
+        bagUseLabel = MakeTxt(bagUseBorder.rectTransform, "Label", bodyFont, 16.5f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        bagUseLabel.characterSpacing = 1.5f;
+        Stretch(bagUseLabel.rectTransform);
+    }
+
+    private TMP_Text BuildBagMaterialTile(
+        RectTransform parent,
+        string name,
+        int matIndex,
+        int orderIndex,
+        string labelVi,
+        string labelEn,
+        Color valueColor,
+        Action<RectTransform> buildIcon)
+    {
+        int col = orderIndex % 2;
+        int row = orderIndex / 2;
+        var fill = MakeInkCard(parent, name, TileBg, sliced: true);
+        fill.rectTransform.anchorMin = new Vector2(col == 0 ? 0f : 0.5f, row == 0 ? 0.5f : 0f);
+        fill.rectTransform.anchorMax = new Vector2(col == 0 ? 0.5f : 1f, row == 0 ? 1f : 0.5f);
+        fill.rectTransform.offsetMin = new Vector2(col == 0 ? 0f : 7f, row == 1 ? 0f : 6f);
+        fill.rectTransform.offsetMax = new Vector2(col == 0 ? -7f : 0f, row == 0 ? 0f : -6f);
+
+        var btn = fill.gameObject.AddComponent<Button>();
+        StyleButton(btn, fill);
+        btn.onClick.AddListener(() => SelectBagItem(1, matIndex));
+        bagMatFills.Add(fill);
+        bagMatSelections.Add(SelectionMark(fill.rectTransform));
+
+        var iconBg = MakeInkCard(fill.rectTransform, "IconWell", TileInset, sliced: false);
+        iconBg.rectTransform.anchorMin = iconBg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        iconBg.rectTransform.pivot = new Vector2(0f, 0.5f);
+        iconBg.rectTransform.anchoredPosition = new Vector2(14f, 0f);
+        iconBg.rectTransform.sizeDelta = new Vector2(54f, 54f);
+
+        var iconInner = MakeUi("Graphic", iconBg.rectTransform);
+        Stretch(iconInner, 5f, 5f);
+        buildIcon?.Invoke(iconInner);
+
+        var lbl = MakeTxt(fill.rectTransform, "Label", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        lbl.rectTransform.anchorMin = new Vector2(0f, 0.52f);
+        lbl.rectTransform.anchorMax = new Vector2(1f, 1f);
+        lbl.rectTransform.offsetMin = new Vector2(82f, 0f);
+        lbl.rectTransform.offsetMax = new Vector2(-12f, -6f);
+        Label(lbl, labelVi, labelEn);
+
+        var val = MakeTxt(fill.rectTransform, "Value", bodyFont, 22f, valueColor, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        val.rectTransform.anchorMin = new Vector2(0f, 0f);
+        val.rectTransform.anchorMax = new Vector2(1f, 0.54f);
+        val.rectTransform.offsetMin = new Vector2(82f, 6f);
+        val.rectTransform.offsetMax = new Vector2(-12f, 0f);
+        val.enableAutoSizing = true;
+        val.fontSizeMin = 15f;
+        val.fontSizeMax = 22f;
+        return val;
+    }
+
+    public void SelectBagItem(int kind, int index)
+    {
+        selectedBagKind = kind;
+        selectedBagIndex = index;
+        if (bagFeedbackText != null) bagFeedbackText.text = string.Empty;
+        UIAudioHooks.Play(UISound.Hover);
+        RefreshBagTab();
+    }
+
+    private void StepBagSelection(int delta)
+    {
+        // Linear cycle across 4 consumables -> 4 materials -> 2 key items (10 entries)
+        int flat = selectedBagKind switch
+        {
+            0 => Mathf.Clamp(selectedBagIndex, 0, 3),
+            1 => 4 + Mathf.Clamp(selectedBagIndex, 0, 3),
+            _ => 8 + Mathf.Clamp(selectedBagIndex, 0, Mathf.Max(0, ZenithProgressionState.KeyItemCatalog.Count - 1))
+        };
+        int total = 8 + ZenithProgressionState.KeyItemCatalog.Count;
+        int next = (flat + delta + total) % total;
+        if (next < 4) SelectBagItem(0, next);
+        else if (next < 8) SelectBagItem(1, next - 4);
+        else SelectBagItem(2, next - 8);
+    }
+
+    private void TryUseSelectedBagItem()
+    {
+        if (selectedBagKind != 0) return;
+        if (activePlayer != null && activePlayer.UseItemFromInventory(selectedBagIndex))
+        {
+            UIAudioHooks.Play(UISound.Confirm);
+            if (bagFeedbackText != null)
+            {
+                bagFeedbackText.color = Jade;
+                bagFeedbackText.text = Copy("Đã sử dụng vật phẩm.", "Item used.");
+            }
+            RefreshAll();
+        }
+        else
+        {
+            UIAudioHooks.Play(UISound.Error);
+            if (bagFeedbackText != null)
+            {
+                bagFeedbackText.color = Vermilion;
+                bagFeedbackText.text = activePlayer != null && activePlayer.IsInBossArena
+                    ? Copy("Không thể dùng từ túi đồ trong trận Boss.", "Cannot use from bag during Boss battle.")
+                    : Copy("Đã hết vật phẩm này.", "Out of stock.");
+            }
+        }
+    }
+
+    private void RefreshBagTab()
+    {
+        if (bagTabRoot == null) return;
+
+        if (goldText != null) goldText.text = $"{PlayerInventoryService.Gold:N0}";
+        if (stone1Text != null) stone1Text.text = $"{PlayerInventoryService.StoneTier1}";
+        if (stone2Text != null) stone2Text.text = $"{PlayerInventoryService.StoneTier2}";
+        if (stone3Text != null) stone3Text.text = $"{PlayerInventoryService.StoneTier3}";
+
+        string[] consNamesVi = { "Thảo dược", "Trà định thần", "Thuốc hộ thể", "Phi tiêu" };
+        string[] consDescsEn =
+        {
+            "Restores 25 vitality and 35 posture",
+            "Resets all martial technique cooldowns",
+            "Grants 1.5s full invulnerability",
+            "Throws a kunai breaking enemy posture up to 10m"
+        };
+
+        for (int i = 0; i < PlayerInventoryService.ConsumableSlotCount && i < itemTitleTexts.Count; i++)
+        {
+            var slot = PlayerInventoryService.GetConsumable(i);
+            bool sel = selectedBagKind == 0 && selectedBagIndex == i;
+            if (i < bagConsFills.Count) bagConsFills[i].color = sel ? TileSelected : TileBg;
+            if (i < bagConsSelections.Count) bagConsSelections[i].enabled = sel;
+
+            string key = activePlayer != null
+                ? activePlayer.GetBindingDisplay(slot.ActionName, (i + 1).ToString())
+                : (i + 1).ToString();
+            itemKeyTexts[i].text = key;
+            itemTitleTexts[i].text = Copy(consNamesVi[i], slot.DisplayName);
+            itemDescTexts[i].text = Copy(slot.Description, consDescsEn[i]);
+            itemCountTexts[i].text = $"×{slot.Count}";
+            itemCountTexts[i].color = slot.Count > 0 ? Bone : Ash;
+
+            bool canUse = slot.Count > 0 && activePlayer != null && !activePlayer.IsInBossArena;
+            itemUseButtons[i].interactable = canUse;
+            itemUseBtnFills[i].color = canUse ? new Color(.18f, .17f, .14f) : TileInset;
+        }
+
+        for (int m = 0; m < bagMatFills.Count; m++)
+        {
+            bool sel = selectedBagKind == 1 && selectedBagIndex == m;
+            bagMatFills[m].color = sel ? TileSelected : TileBg;
+            bagMatSelections[m].enabled = sel;
+        }
+
+        var catalog = ZenithProgressionState.KeyItemCatalog;
+        for (int k = 0; k < catalog.Count && k < bagKeyFills.Count; k++)
+        {
+            var info = catalog[k];
+            bool owned = ZenithProgressionState.HasKeyItem(info.Id);
+            bool sel = selectedBagKind == 2 && selectedBagIndex == k;
+            bagKeyFills[k].color = sel ? TileSelected : (owned ? TileBg : TileLocked);
+            bagKeySelections[k].enabled = sel;
+            bagKeyTitles[k].text = owned ? Copy(info.NameVi, info.NameEn) : Copy("Kỳ Vật Chưa Mở", "Locked Key Item");
+            bagKeyTitles[k].color = owned ? Bone : Dim;
+            bagKeyStatusTexts[k].text = owned ? Copy("Đã thu thập · Xem chi tiết", "Collected · Inspect") : Copy("Khám phá cốt truyện để nhận", "Progress main story to obtain");
+            bagKeyStatusTexts[k].color = owned ? Gold : Dim;
+        }
+
+        RefreshBagDetailPane(consNamesVi, consDescsEn);
+    }
+
+    private void RefreshBagDetailPane(string[] consNamesVi, string[] consDescsEn)
+    {
+        if (bagDetailIconHost == null || bagDetailNameText == null) return;
+
+        for (int c = bagDetailIconHost.childCount - 1; c >= 0; c--)
+        {
+            Destroy(bagDetailIconHost.GetChild(c).gameObject);
+        }
+
+        if (selectedBagKind == 0)
+        {
+            int idx = Mathf.Clamp(selectedBagIndex, 0, PlayerInventoryService.ConsumableSlotCount - 1);
+            var slot = PlayerInventoryService.GetConsumable(idx);
+            ItemIconRenderer.BuildConsumableIcon(bagDetailIconHost, idx);
+            string key = activePlayer != null ? activePlayer.GetBindingDisplay(slot.ActionName, (idx + 1).ToString()) : (idx + 1).ToString();
+
+            bagDetailTagText.text = Copy($"VẬT PHẨM TIÊU HAO  ·  PHÍM [{key}]", $"CONSUMABLE  ·  HOTKEY [{key}]");
+            bagDetailNameText.text = Copy(consNamesVi[idx], slot.DisplayName);
+            bagDetailCountText.text = Copy($"Số lượng: {slot.Count}/{slot.MaxCount}", $"Quantity: {slot.Count}/{slot.MaxCount}");
+            bagDetailCountText.color = slot.Count > 0 ? Jade : Vermilion;
+            bagDetailDescText.text = Copy(slot.Description, consDescsEn[idx]);
+            bagDetailLoreText.text = Copy(
+                "Vật phẩm tiêu hao chiến đấu do Sư Phụ chưng cất hoặc thu thập tại sơn trang. Nhấn phím tắt trong lúc giao tranh để kích hoạt tức thì.",
+                "Combat provisions prepared at the mountain sanctuary. Press the quick-slot key in battle for instant effect.");
+
+            bool canUse = slot.Count > 0 && activePlayer != null && !activePlayer.IsInBossArena;
+            bagUseButton.interactable = canUse;
+            bagUseBorder.color = canUse ? Gold : TileInset;
+            bagUseLabel.color = canUse ? InkDark : Ash;
+            bagUseLabel.text = canUse ? Copy("SỬ DỤNG NGAY  [Space]", "USE ITEM  [Space]") : Copy("KHÔNG THỂ DÙNG", "UNAVAILABLE");
+        }
+        else if (selectedBagKind == 1)
+        {
+            int idx = Mathf.Clamp(selectedBagIndex, 0, 3);
+            if (idx == 3) ItemIconRenderer.BuildGoldIcon(bagDetailIconHost, sunCoinSprite);
+            else ItemIconRenderer.BuildStoneIcon(bagDetailIconHost, idx + 1);
+
+            (string nVi, string nEn, string tVi, string tEn, int cnt, string dVi, string dEn, string lVi, string lEn) info = idx switch
+            {
+                0 => ("HUYỀN THIẾT THẠCH (BẬC I)", "OBSIDIAN IRONSTONE (TIER I)", "NGUYÊN LIỆU CƯỜNG HÓA", "TEMPERING MATERIAL", PlayerInventoryService.StoneTier1,
+                    "Khoáng thạch hắc diện nặng tay dùng cho các bậc tôi luyện phụ kiện ban đầu (Lv.1 → Lv.4) tại Sư Phụ.",
+                    "Dense obsidian stone used to temper relics through their initial enhancement tiers (Lv.1–4) with Master SuFu.",
+                    "Đá rèn từ mạch núi cổ xưa trong sơn trang.", "Quarried from ancient veins beneath the mountain forest."),
+                1 => ("XÍCH HỎA TINH (BẬC II)", "SCARLET EMBERITE (TIER II)", "NGUYÊN LIỆU TRUNG CẤP", "MID-TIER MATERIAL", PlayerInventoryService.StoneTier2,
+                    "Tinh thể mang hỏa khí dùng để tôi luyện phụ kiện bậc trung (Lv.4 → Lv.7) và thức tỉnh nội tại thứ nhất.",
+                    "Ember-infused crystal required to temper mid-tier relics (Lv.4–7) and sharpen their resonance.",
+                    "Chỉ kết tinh tại những vùng đất chịu ảnh hưởng từ mạch lửa Thiên Đỉnh.", "Crystallized where subterranean heat meets the stalled sun."),
+                2 => ("KIM ĐỈNH THẠCH (BẬC III)", "GILDED APEX STONE (TIER III)", "NGUYÊN LIỆU THƯỢNG HẠNG", "HIGH-TIER MATERIAL", PlayerInventoryService.StoneTier3,
+                    "Linh thạch hiếm kết tinh từ ánh Thiên Đỉnh, dùng đột phá phụ kiện lên cấp tối đa (Lv.7 → Lv.9).",
+                    "Rare golden apex stone forged at Zenith's peak, unlocking final mastery (Lv.7–9) on any relic.",
+                    "Thường nằm trong các rương hiếm hoặc rơi ra sau những thử thách khắc nghiệt.", "Guarded inside sealed chests and forged through deadly trials."),
+                _ => ("VÀNG THIÊN ĐỈNH", "SUN GOLD", "TIỀN TỆ SƠN TRANG", "CURRENCY", PlayerInventoryService.Gold,
+                    "Tiền đồng khắc ấn mặt trời dùng để lĩnh hội võ học từ Sư Phụ và chi trả phí tôi luyện phụ kiện.",
+                    "Sun-minted coinage accepted by Master SuFu to unlock advanced martial arts and relic tempering.",
+                    "Được tìm thấy trong các rương cổ vật khắp thung lũng.", "Found inside relic chests scattered across the valley.")
+            };
+
+            bagDetailTagText.text = Copy(info.tVi, info.tEn);
+            bagDetailNameText.text = Copy(info.nVi, info.nEn);
+            bagDetailCountText.text = Copy($"Hiện có: {info.cnt:N0}", $"Owned: {info.cnt:N0}");
+            bagDetailCountText.color = Gold;
+            bagDetailDescText.text = Copy(info.dVi, info.dEn);
+            bagDetailLoreText.text = Copy(info.lVi, info.lEn);
+
+            bagUseButton.interactable = false;
+            bagUseBorder.color = TileInset;
+            bagUseLabel.color = Ash;
+            bagUseLabel.text = Copy("DÙNG TẠI SƯ PHỤ", "USE AT MASTER SUFU");
+        }
+        else
+        {
+            var catalog = ZenithProgressionState.KeyItemCatalog;
+            int idx = Mathf.Clamp(selectedBagIndex, 0, catalog.Count - 1);
+            var info = catalog[idx];
+            bool owned = ZenithProgressionState.HasKeyItem(info.Id);
+
+            var emblem = MakeTxt(bagDetailIconHost, "Emblem", headerFont != null ? headerFont : bodyFont, 46f, owned ? Gold : Dim, TextAlignmentOptions.Center, FontStyles.Bold);
+            emblem.text = idx == 0 ? "I" : "II";
+            Stretch(emblem.rectTransform);
+
+            bagDetailTagText.text = Copy(info.TagVi, info.TagEn);
+            bagDetailNameText.text = owned ? Copy(info.NameVi, info.NameEn) : Copy("KỲ VẬT BÍ ẨN", "UNDISCOVERED KEY ITEM");
+            bagDetailCountText.text = owned ? Copy("Đã thu thập", "Collected") : Copy("Chưa sở hữu", "Not yet obtained");
+            bagDetailCountText.color = owned ? Gold : Dim;
+            bagDetailDescText.text = owned
+                ? Copy(info.DescVi, info.DescEn)
+                : Copy("Tiếp tục hành trình và trò chuyện với Sư Phụ để khám phá manh mối về Thiên Đỉnh.", "Continue your journey and speak with Master SuFu to uncover clues of Zenith.");
+            bagDetailLoreText.text = owned
+                ? Copy(info.LoreVi, info.LoreEn)
+                : Copy("— Chưa có ghi chép —", "— Entry locked —");
+
+            bagUseButton.interactable = false;
+            bagUseBorder.color = TileInset;
+            bagUseLabel.color = Ash;
+            bagUseLabel.text = Copy("KỲ VẬT CỐT TRUYỆN", "STORY KEY ITEM");
+        }
+    }
+
+    // =====================================================================
+    // Tab 3: Nhiệm Vụ [J] (Genshin-Style Quest Journal)
+    // =====================================================================
+
+    private void BuildQuestsTabBody(RectTransform body)
+    {
+        var left = MakeUi("QuestListPanel", body);
+        left.anchorMin = new Vector2(0f, 0f);
+        left.anchorMax = new Vector2(0.38f, 1f);
+        left.offsetMin = Vector2.zero;
+        left.offsetMax = new Vector2(-18f, 0f);
+
+        var listHdr = MakeTxt(left, "SecQuestList", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        listHdr.characterSpacing = 1.5f;
+        Label(listHdr, "NHẬT KÝ NHIỆM VỤ", "QUEST JOURNAL");
+        PinTop(listHdr.rectTransform, 0f, 28f);
+
+        questCardViews.Clear();
+        string[] questIds =
+        {
+            ZenithProgressionState.QuestMainZenith,
+            ZenithProgressionState.QuestSideRelics,
+            ZenithProgressionState.QuestSideMastery
+        };
+
+        for (int i = 0; i < questIds.Length; i++)
+        {
+            int idx = i;
+            var fill = MakeInkCard(left, $"QuestCard_{i}", TileBg, sliced: true);
+            PinTop(fill.rectTransform, 38f + i * 144f, 128f);
+
+            var btn = fill.gameObject.AddComponent<Button>();
+            StyleButton(btn, fill);
+            btn.onClick.AddListener(() => SelectQuest(idx));
+
+            var selection = SelectionMark(fill.rectTransform);
+            var stripe = MakeImg(fill.rectTransform, "Stripe", i == 0 ? Vermilion : Gold);
+            stripe.rectTransform.anchorMin = new Vector2(0f, 0.14f);
+            stripe.rectTransform.anchorMax = new Vector2(0f, 0.86f);
+            stripe.rectTransform.pivot = new Vector2(0f, 0.5f);
+            stripe.rectTransform.anchoredPosition = new Vector2(8f, 0f);
+            stripe.rectTransform.sizeDelta = new Vector2(4f, 0f);
+
+            var cat = MakeTxt(fill.rectTransform, "Cat", bodyFont, 12.5f, i == 0 ? Vermilion : Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            cat.characterSpacing = 1.5f;
+            PinTop(cat.rectTransform, 14f, 20f, 24f, 140f);
+
+            var trackPip = MakeInkCard(fill.rectTransform, "TrackPip", new Color(0.898f, 0.663f, 0.235f, 0.16f), sliced: true);
+            trackPip.rectTransform.anchorMin = trackPip.rectTransform.anchorMax = new Vector2(1f, 1f);
+            trackPip.rectTransform.pivot = new Vector2(1f, 1f);
+            trackPip.rectTransform.anchoredPosition = new Vector2(-14f, -12f);
+            trackPip.rectTransform.sizeDelta = new Vector2(156f, 24f);
+            var pipTxt = MakeTxt(trackPip.rectTransform, "Txt", bodyFont, 11.5f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            pipTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            Label(pipTxt, "• ĐANG THEO DÕI", "• TRACKING");
+            Stretch(pipTxt.rectTransform, 6f, 0f);
+
+            var title = MakeTxt(fill.rectTransform, "Title", bodyFont, 20f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 15f;
+            title.fontSizeMax = 20f;
+            PinTop(title.rectTransform, 42f, 36f, 24f, 16f);
+
+            var prog = MakeTxt(fill.rectTransform, "Prog", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            PinBottom(prog.rectTransform, 14f, 24f, 24f, 16f);
+
+            questCardViews.Add(new QuestCardView
+            {
+                QuestId = questIds[i],
+                Fill = fill,
+                Selection = selection,
+                CategoryStripe = stripe,
+                CategoryText = cat,
+                TitleText = title,
+                ProgressText = prog,
+                TrackingPip = trackPip.gameObject
+            });
+        }
+
+        // Right: Selected Quest Full Journal Detail
+        var right = MakeUi("QuestDetailPanel", body);
+        right.anchorMin = new Vector2(0.38f, 0f);
+        right.anchorMax = new Vector2(1f, 1f);
+        right.offsetMin = new Vector2(18f, 0f);
+        right.offsetMax = Vector2.zero;
+
+        var secDet = MakeTxt(right, "SecQuestDetail", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        secDet.characterSpacing = 1.5f;
+        Label(secDet, "CHI TIẾT NHIỆM VỤ", "QUEST DETAILS");
+        PinTop(secDet.rectTransform, 0f, 28f);
+
+        var detailBox = MakeInkCard(right, "QuestDetailCard", TileBg, sliced: true);
+        detailBox.rectTransform.anchorMin = Vector2.zero;
+        detailBox.rectTransform.anchorMax = Vector2.one;
+        detailBox.rectTransform.offsetMin = Vector2.zero;
+        detailBox.rectTransform.offsetMax = new Vector2(0f, -38f);
+        var dRt = detailBox.rectTransform;
+
+        questDetailCatText = MakeTxt(dRt, "Cat", bodyFont, 13.5f, Vermilion, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        questDetailCatText.characterSpacing = 2f;
+        PinTop(questDetailCatText.rectTransform, 20f, 22f, 28f, 320f);
+
+        questDetailRegionText = MakeTxt(dRt, "Region", bodyFont, 13.5f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        PinTop(questDetailRegionText.rectTransform, 20f, 22f, 320f, 28f);
+
+        questDetailTitleText = MakeTxt(dRt, "Title", headerFont != null ? headerFont : bodyFont, 34f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        questDetailTitleText.enableAutoSizing = true;
+        questDetailTitleText.fontSizeMin = 22f;
+        questDetailTitleText.fontSizeMax = 34f;
+        PinTop(questDetailTitleText.rectTransform, 46f, 44f, 28f, 28f);
+
+        var div1 = MakeImg(dRt, "Div1", new Color(1f, 1f, 1f, 0.08f));
+        PinTop(div1.rectTransform, 98f, 1f, 28f, 28f);
+
+        questDetailSynopsisText = MakeTxt(dRt, "Synopsis", bodyFont, 16f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        questDetailSynopsisText.lineSpacing = 5f;
+        PinTop(questDetailSynopsisText.rectTransform, 114f, 108f, 28f, 28f);
+
+        var stepHdr = MakeTxt(dRt, "SecSteps", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        stepHdr.characterSpacing = 2f;
+        Label(stepHdr, "CÁC BƯỚC THỰC HIỆN", "OBJECTIVES");
+        PinTop(stepHdr.rectTransform, 234f, 24f, 28f, 28f);
+
+        var stepsBox = MakeInkCard(dRt, "StepsBox", TileInset, sliced: true);
+        PinTop(stepsBox.rectTransform, 264f, 266f, 28f, 28f);
+        questDetailStepsText = MakeTxt(stepsBox.rectTransform, "Steps", bodyFont, 16f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        questDetailStepsText.lineSpacing = 9f;
+        Stretch(questDetailStepsText.rectTransform, 20f, 18f);
+
+        var rewardHdr = MakeTxt(dRt, "SecReward", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        rewardHdr.characterSpacing = 2f;
+        Label(rewardHdr, "PHẦN THƯỞNG & GHI CHÚ", "REWARDS & NOTES");
+        PinBottom(rewardHdr.rectTransform, 134f, 24f, 28f, 28f);
+
+        questDetailRewardText = MakeTxt(dRt, "Rewards", bodyFont, 15.5f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        questDetailRewardText.lineSpacing = 4f;
+        PinBottom(questDetailRewardText.rectTransform, 92f, 40f, 28f, 28f);
+
+        questTrackBorder = MakeInkCard(dRt, "BtnTrackQuest", Gold, sliced: true);
+        PinBottom(questTrackBorder.rectTransform, 28f, 48f, 28f, 28f);
+        questTrackBtn = questTrackBorder.gameObject.AddComponent<Button>();
+        StyleButton(questTrackBtn, questTrackBorder);
+        questTrackBtn.onClick.AddListener(TrackSelectedQuest);
+
+        questTrackLabel = MakeTxt(questTrackBorder.rectTransform, "Label", bodyFont, 16.5f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        questTrackLabel.characterSpacing = 1.5f;
+        Stretch(questTrackLabel.rectTransform);
+    }
+
+    public void SelectQuest(int index)
+    {
+        if (index < 0 || index >= questCardViews.Count) return;
+        if (selectedQuestIndex != index) UIAudioHooks.Play(UISound.Hover);
+        selectedQuestIndex = index;
+        RefreshQuestsTab();
+    }
+
+    public void TrackSelectedQuest()
+    {
+        if (selectedQuestIndex < 0 || selectedQuestIndex >= questCardViews.Count) return;
+        string questId = questCardViews[selectedQuestIndex].QuestId;
+        ZenithProgressionState.SetTrackedQuest(questId);
+        UIAudioHooks.Play(UISound.Confirm);
+        RefreshQuestsTab();
+    }
+
+    private void RefreshQuestsTab()
+    {
+        if (questsTabRoot == null || questCardViews.Count == 0) return;
+
+        selectedQuestIndex = Mathf.Clamp(selectedQuestIndex, 0, questCardViews.Count - 1);
+        string activeScene = SceneManager.GetActiveScene().name ?? string.Empty;
+        string trackedId = ZenithProgressionState.TrackedQuestId;
+
+        bool spokenMaster = ZenithProgressionState.HasSpokenToMasterStory;
+        bool equippedAny = PlayerInventoryService.EquippedCount > 0;
+        bool openedAnyChest = PlayerInventoryService.OpenedChestCount > 0;
+        bool bossDefeated = ZenithProgressionState.HasDefeatedLavaBoss;
+        bool inStage2 = ZenithProgressionState.HasVisitedStage2 || string.Equals(activeScene, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase);
+        bool shadeDone = ZenithProgressionState.HasExperiencedStage2Shade;
+
+        int mainDoneCount = (spokenMaster ? 1 : 0) + (equippedAny ? 1 : 0) + (openedAnyChest ? 1 : 0) + (bossDefeated ? 1 : 0) + (inStage2 ? 1 : 0);
+
+        for (int i = 0; i < questCardViews.Count; i++)
+        {
+            var card = questCardViews[i];
+            bool sel = i == selectedQuestIndex;
+            bool tracked = string.Equals(card.QuestId, trackedId, StringComparison.OrdinalIgnoreCase);
+            card.Fill.color = sel ? TileSelected : TileBg;
+            card.Selection.enabled = sel;
+            card.TrackingPip.SetActive(tracked);
+
+            if (card.QuestId == ZenithProgressionState.QuestMainZenith)
+            {
+                card.CategoryText.text = Copy("CHÍNH TUYẾN", "MAIN QUEST");
+                card.TitleText.text = Copy("Bí Ẩn Thiên Đỉnh", "The Zenith Mystery");
+                card.ProgressText.text = inStage2 && shadeDone
+                    ? Copy("Chương II · Tiến về Thiên Đỉnh Đài", "Act II · Reach Sundial Summit")
+                    : Copy($"Tiến độ: {Mathf.Min(mainDoneCount + 1, 5)}/5 dấu mốc", $"Progress: {Mathf.Min(mainDoneCount + 1, 5)}/5 milestones");
+            }
+            else if (card.QuestId == ZenithProgressionState.QuestSideRelics)
+            {
+                int opened = Mathf.Min(4, PlayerInventoryService.OpenedChestCount);
+                card.CategoryText.text = Copy("KHÁM PHÁ", "EXPLORATION");
+                card.TitleText.text = Copy("Di Vật Sơn Trang", "Relics of the Valley");
+                card.ProgressText.text = Copy($"Đã mở: {opened}/4 Rương cổ vật", $"Opened: {opened}/4 Relic Chests");
+            }
+            else
+            {
+                int learned = PlayerSkillService.LearnedCount;
+                int total = Mathf.Max(6, PlayerSkillService.AllSkills.Count);
+                card.CategoryText.text = Copy("VÕ ĐẠO", "MARTIAL PATH");
+                card.TitleText.text = Copy("Lĩnh Hội Tuyệt Kỹ", "Master's Techniques");
+                card.ProgressText.text = Copy($"Đã học: {learned}/{total} chiêu thức", $"Learned: {learned}/{total} techniques");
+            }
+        }
+
+        string selId = questCardViews[selectedQuestIndex].QuestId;
+        bool isTrackingSel = string.Equals(selId, trackedId, StringComparison.OrdinalIgnoreCase);
+        string regionLabel = activeScene switch
+        {
+            "Stage2_SunburnRidge" => Copy("Xích Nhật Cốc", "Sunburn Ridge"),
+            "LavaBossArena" => Copy("Hỏa Ngục Đài", "The Crucible"),
+            "ZenithUnity" => Copy("Luyện Võ Đường", "Training Dojo"),
+            _ => Copy("Sơn Trang Tĩnh Mịch", "Mountain Sanctuary")
+        };
+
+        if (selId == ZenithProgressionState.QuestMainZenith)
+        {
+            questDetailCatText.text = Copy("NHIỆM VỤ CHÍNH TUYẾN", "MAIN STORY QUEST");
+            questDetailCatText.color = Vermilion;
+            questDetailRegionText.text = regionLabel;
+            questDetailTitleText.text = Copy("BÍ ẨN THIÊN ĐỈNH", "THE ZENITH MYSTERY");
+            questDetailSynopsisText.text = bossDefeated || inStage2
+                ? Copy(
+                    "Kẻ canh giữ Hỏa Ngục Đài đã gục ngã, để lại mảnh Nhật Quỹ Đồng mang phong ấn cổ xưa. Bước ra khỏi tán rừng râm mát, vùng Xích Nhật Cốc không bóng râm đang thử thách từng hơi thở của võ giả.",
+                    "The Crucible's warden has fallen, leaving a cracked bronze sundial bearing an ancient seal. Beyond the sheltering canopy lies Sunburn Ridge, where relentless midday heat tests every step.")
+                : Copy(
+                    "Mặt trời bất ngờ ngừng lặn giữa Thiên Đỉnh. Tán rừng cổ thụ còn che chở sơn trang, nhưng dưới lòng núi, mạch lửa đang thức tỉnh. Hãy tìm Sư Phụ tại Trà Thất để hỏi rõ căn nguyên và chuẩn bị hành trang.",
+                    "The sun halted motionless at its zenith. Though the deep valley forest still grants shade, subterranean embers stir below. Seek Master SuFu at the teahouse to learn the truth and ready your stance.");
+
+            var sb = new StringBuilder();
+            sb.AppendLine(FormatQuestStep(spokenMaster, !spokenMaster,
+                Copy("Tìm Sư Phụ tại Trà Thất để hỏi về dị tượng Thiên Đỉnh", "Speak with Master SuFu at the Mountain Teahouse")));
+            sb.AppendLine(FormatQuestStep(equippedAny, spokenMaster && !equippedAny,
+                Copy("Mở [Tab → Phụ Kiện] và trang bị Ngọc Bội Thanh Tâm", "Open [Tab → Relics] and attune the Jade Serenity Pendant")));
+            sb.AppendLine(FormatQuestStep(openedAnyChest, spokenMaster && equippedAny && !openedAnyChest,
+                Copy("Tìm và mở ít nhất 1 Rương Cổ Vật quanh sơn trang", "Discover and open at least 1 Ancient Relic Chest")));
+            sb.AppendLine(FormatQuestStep(bossDefeated, spokenMaster && equippedAny && openedAnyChest && !bossDefeated,
+                Copy("Tiến sâu qua làn sương tới Hỏa Ngục Đài và đánh bại Nham Ma", "Follow the mist to the Crucible Gate and defeat the Magma Titan")));
+            sb.Append(FormatQuestStep(inStage2 && shadeDone, bossDefeated && !(inStage2 && shadeDone),
+                bossDefeated
+                    ? Copy("Bước qua ngưỡng cửa Liệt Nhật, tìm bóng râm và tiến về Thiên Đỉnh Đài", "Step into the scorched canyon, seek shade, and ascend to the Sundial Summit")
+                    : Copy("???  (Hoàn thành bước trước để tiếp tục)", "???  (Complete prior steps to reveal)")));
+            questDetailStepsText.text = sb.ToString();
+
+            questDetailRewardText.text = Copy(
+                "Cuộn Trúc Thiên Đỉnh  ·  Ngọc Bội Thanh Tâm  ·  Mảnh Nhật Quỹ Đồng  ·  Hộ Uyển Hỏa Ấn",
+                "Zenith Bamboo Scroll  ·  Jade Serenity Pendant  ·  Cracked Bronze Sundial  ·  Ember Seal Bracer");
+        }
+        else if (selId == ZenithProgressionState.QuestSideRelics)
+        {
+            int opened = Mathf.Min(4, PlayerInventoryService.OpenedChestCount);
+            questDetailCatText.text = Copy("NHIỆM VỤ KHÁM PHÁ", "EXPLORATION QUEST");
+            questDetailCatText.color = Gold;
+            questDetailRegionText.text = regionLabel;
+            questDetailTitleText.text = Copy("DI VẬT SƠN TRANG", "RELICS OF THE VALLEY");
+            questDetailSynopsisText.text = Copy(
+                "Khắp thung lũng rừng núi vẫn còn 4 rương cổ vật của tiền nhân để lại. Mỗi cổ vật mang một tuyệt kỹ hộ thân riêng và có thể mang về Sư Phụ để tôi luyện cấp cao hơn.",
+                "Four ancient chests remain tucked across the mountain sanctuary. Each contains a unique martial relic that Master SuFu can temper to awaken latent passive arts.");
+
+            var sb = new StringBuilder();
+            sb.AppendLine(FormatQuestStep(opened >= 1, opened == 0,
+                Copy("Mở Rương Cổ Vật đầu tiên trong sơn trang", "Open your first Ancient Relic Chest")));
+            sb.AppendLine(FormatQuestStep(opened >= 4, opened >= 1 && opened < 4,
+                Copy($"Thu thập đủ 4 Rương Cổ Vật trên đường rừng ({opened}/4)", $"Collect all 4 valley Relic Chests ({opened}/4)")));
+            sb.Append(FormatQuestStep(PlayerInventoryService.EquippedCount >= 2, opened >= 4 && PlayerInventoryService.EquippedCount < 2,
+                Copy("Đeo tối đa 2 Cổ Vật phù hợp phong cách chiến đấu của bạn", "Attune 2 Relics tailored to your fighting style")));
+            questDetailStepsText.text = sb.ToString();
+
+            questDetailRewardText.text = Copy(
+                "Chuỗi Hạt Bạch Hổ  ·  Ấn Ký Vô Cực  ·  Nhẫn Lôi Đình  ·  Hồ Lô Thiết Mộc  ·  Đá Bậc I–III",
+                "White Tiger Beads  ·  Void Step Sigil  ·  Thunderclap Ring  ·  Ironwood Gourd  ·  Upgrade Stones");
+        }
+        else
+        {
+            int learned = PlayerSkillService.LearnedCount;
+            int total = Mathf.Max(6, PlayerSkillService.AllSkills.Count);
+            questDetailCatText.text = Copy("NHIỆM VỤ VÕ ĐẠO", "MARTIAL MASTERY QUEST");
+            questDetailCatText.color = Gold;
+            questDetailRegionText.text = Copy("Trà Thất & Luyện Võ Đường", "Teahouse & Training Dojo");
+            questDetailTitleText.text = Copy("LĨNH HỘI TUYỆT KỸ", "MASTER'S TECHNIQUES");
+            questDetailSynopsisText.text = Copy(
+                "Đôi tay trần chỉ thực sự sắc bén khi nhuần nhuyễn cả quyền cước lẫn nhịp phản đòn. Hãy tích lũy vàng qua rương và chiến đấu để lĩnh hội 6 môn võ từ Sư Phụ.",
+                "Bare fists only reach their peak when strike cadence and deflection move as one. Earn Sun Gold from chests and combat to learn all 6 techniques from Master SuFu.");
+
+            var sb = new StringBuilder();
+            sb.AppendLine(FormatQuestStep(learned >= 1, learned == 0,
+                Copy("Gặp Sư Phụ chọn [Học skill] và lĩnh hội chiêu thức đầu tiên", "Speak with Master SuFu and learn your first martial technique")));
+            sb.AppendLine(FormatQuestStep(learned >= 3, learned >= 1 && learned < 3,
+                Copy($"Mở khóa ít nhất 3 chiêu thức và gắn vào thanh phím Q–V ({learned}/3)", $"Unlock at least 3 techniques and slot them onto Q–V ({learned}/3)")));
+            sb.Append(FormatQuestStep(learned >= total, learned >= 3 && learned < total,
+                Copy($"Hoàn thành trọn bộ võ học trấn phái ({learned}/{total})", $"Master all sanctuary martial techniques ({learned}/{total})")));
+            questDetailStepsText.text = sb.ToString();
+
+            questDetailRewardText.text = Copy(
+                "Nhất Thốn Kình  ·  Bán Nguyệt Cước  ·  Phá Sơn Quyền  ·  Cửu Dương Chân Khí",
+                "Five-Inch Punch  ·  Crescent Kick  ·  Mountain-Breaker Fist  ·  Nine-Suns Blast");
+        }
+
+        questTrackBtn.interactable = !isTrackingSel;
+        questTrackBorder.color = isTrackingSel ? new Color(0.16f, 0.24f, 0.19f, 0.95f) : Gold;
+        questTrackLabel.color = isTrackingSel ? Jade : InkDark;
+        questTrackLabel.text = isTrackingSel
+            ? Copy("ĐANG THEO DÕI TRÊN MÀN HÌNH", "CURRENTLY TRACKED ON HUD")
+            : Copy("THEO DÕI NHIỆM VỤ NÀY  [Space]", "TRACK THIS QUEST  [Space]");
+    }
+
+    private static string FormatQuestStep(bool completed, bool active, string text)
+    {
+        if (completed) return $"<color=#66CC94>{Copy("[Xong]", "[Done]")}  {text}</color>";
+        if (active) return $"<color=#E5A93C><b>>  {text}</b></color>";
+        return $"<color=#8A857B>-  {text}</color>";
     }
 
     // ---- Tiny UI builders ----

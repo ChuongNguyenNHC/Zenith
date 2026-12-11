@@ -13,6 +13,7 @@ public class PauseMenuController : MonoBehaviour
     public GameObject menu;
     public SettingsPanelController settings;
     public Button resumeButton, settingsButton, mainButton;
+    public Button saveButton { get; private set; }
     bool paused;
     float priorScale;
     PlayerInput player;
@@ -20,6 +21,8 @@ public class PauseMenuController : MonoBehaviour
     CanvasGroup menuGroup;
     RectTransform sheet;
     bool escapeRequested;
+    TMPro.TextMeshProUGUI saveLabel;
+    float savedFeedbackUntil;
 
     void OnEnable() => InputSystem.onEvent += ReadEscape;
     void OnDisable()
@@ -43,12 +46,85 @@ public class PauseMenuController : MonoBehaviour
         if (!menu.TryGetComponent(out menuGroup)) menuGroup = menu.AddComponent<CanvasGroup>();
         sheet = (RectTransform)menu.transform.GetChild(0);
         resumeButton.onClick.AddListener(Resume);
+        CreateSaveButton();
         settingsButton.onClick.AddListener(() => { menu.SetActive(false); settings.Open(); });
         mainButton.onClick.AddListener(() => { Resume(); SceneManager.LoadScene("MainMenu"); });
         settings.Closed = () => AnimateMenu(true);
         CenterSkewLabel(resumeButton);
+        CenterSkewLabel(saveButton);
         CenterSkewLabel(settingsButton);
         CenterSkewLabel(mainButton);
+        GameSettingsService.OnSettingsChanged += RefreshSaveLabel;
+    }
+
+    void CreateSaveButton()
+    {
+        if (resumeButton == null) return;
+
+        var parent = resumeButton.transform.parent;
+        var saveGo = Instantiate(resumeButton.gameObject, parent, false);
+        saveGo.name = "save";
+        saveGo.transform.SetSiblingIndex(resumeButton.transform.GetSiblingIndex() + 1);
+        saveButton = saveGo.GetComponent<Button>();
+
+        saveLabel = saveGo.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        if (saveLabel != null)
+        {
+            var loc = saveLabel.GetComponent<LocalizedTMPText>();
+            if (loc != null)
+            {
+                loc.key = string.Empty;
+                Destroy(loc);
+            }
+        }
+
+        if (parent.GetComponent<LayoutGroup>() == null)
+        {
+            PlacePauseButton(resumeButton, 66f);
+            PlacePauseButton(saveButton, -16f);
+            PlacePauseButton(settingsButton, -98f);
+            PlacePauseButton(mainButton, -180f);
+        }
+        else
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(parent as RectTransform);
+        }
+
+        if (saveButton != null)
+        {
+            saveButton.onClick.AddListener(OnSaveClicked);
+        }
+        RefreshSaveLabel();
+    }
+
+    static void PlacePauseButton(Button btn, float y)
+    {
+        if (btn == null || !(btn.transform is RectTransform rt)) return;
+        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);
+        float w = rt.sizeDelta.x > 1f ? rt.sizeDelta.x : 350f;
+        rt.sizeDelta = new Vector2(w, 66f);
+    }
+
+    void OnSaveClicked()
+    {
+        bool ok = ZenithSaveService.SaveCurrentProgress(capturePlayerTransform: true);
+        UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+        if (ok)
+        {
+            savedFeedbackUntil = Time.unscaledTime + 1.8f;
+            if (saveLabel != null)
+            {
+                saveLabel.text = LocalizationService.Get("pauseSaved");
+            }
+        }
+    }
+
+    void RefreshSaveLabel()
+    {
+        if (saveLabel == null) return;
+        saveLabel.text = Time.unscaledTime < savedFeedbackUntil
+            ? LocalizationService.Get("pauseSaved")
+            : LocalizationService.Get("pauseSave");
     }
 
     static void CenterSkewLabel(Button btn)
@@ -83,7 +159,12 @@ public class PauseMenuController : MonoBehaviour
     }
     void Update()
     {
-        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen)
+        if (paused && savedFeedbackUntil > 0f && Time.unscaledTime >= savedFeedbackUntil)
+        {
+            savedFeedbackUntil = 0f;
+            RefreshSaveLabel();
+        }
+        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen || IntroCutscenePlayer.IsPlaying)
         {
             escapeRequested = false;
             return;
@@ -147,6 +228,7 @@ public class PauseMenuController : MonoBehaviour
     }
     void OnDestroy()
     {
+        GameSettingsService.OnSettingsChanged -= RefreshSaveLabel;
         if (paused) Time.timeScale = priorScale;
         if (Instance == this) Instance = null;
     }
