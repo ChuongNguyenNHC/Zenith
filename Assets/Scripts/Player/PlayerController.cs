@@ -5,29 +5,29 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Settings")]
-    [Tooltip("Tốc độ đi bộ")]
-    [SerializeField] private float walkSpeed = 3.8f;
+    [Tooltip("Tốc độ đi bộ nhanh / jog nhẹ đầm kiểu hành động")]
+    [SerializeField] private float walkSpeed = 2.7f;
 
-    [Tooltip("Tốc độ chạy nhanh (Sprint)")]
-    [SerializeField] private float sprintSpeed = 7.0f;
+    [Tooltip("Tốc độ chạy chính (upright athletic run, nhịp đầm)")]
+    [SerializeField] private float sprintSpeed = 6.2f;
 
     [Tooltip("Tốc độ di chuyển khi đang thủ thế (Guard)")]
     [SerializeField] private float guardWalkSpeed = 2.2f;
 
-    [Tooltip("Gia tốc khởi động (cao = bứt tốc nhanh, nhạy chuẩn Sifu)")]
-    [SerializeField] private float acceleration = 28.0f;
+    [Tooltip("Gia tốc khởi động (vừa đủ đầm có quán tính mượt)")]
+    [SerializeField] private float acceleration = 16.0f;
 
-    [Tooltip("Lực hãm khi nhả phím di chuyển (cao = dừng gọn, không trượt băng)")]
-    [SerializeField] private float deceleration = 34.0f;
+    [Tooltip("Lực hãm khi nhả phím di chuyển (dừng mượt có trọng lượng)")]
+    [SerializeField] private float deceleration = 20.0f;
 
     [Tooltip("Thời gian làm mượt góc xoay tự do của nhân vật")]
     [SerializeField] private float rotationSmoothTime = 0.06f;
 
-    [Tooltip("Độ nghiêng thân trên khi chạy nước rút (độ)")]
-    [SerializeField] private float sprintForwardLeanAngle = 6.0f;
+    [Tooltip("Độ nghiêng thân trên nhẹ khi chạy (độ)")]
+    [SerializeField] private float sprintForwardLeanAngle = 4.0f;
 
     [Tooltip("Độ nghiêng thân khi cua gắt (độ)")]
-    [SerializeField] private float turnBankAngle = 5.5f;
+    [SerializeField] private float turnBankAngle = 5.0f;
 
     [Header("Dodge / Step-Dodge Settings")]
     [Tooltip("Tốc độ lướt né đòn (Space / C)")]
@@ -374,6 +374,10 @@ public class PlayerController : MonoBehaviour
     private bool skillCastTriggeredEmber = false;
     private bool skillCastStructureRestored = false;
     private Transform targetEnemy;
+    private float currentAttackRootTravel = 0f;
+    private PlayerRootMotionBridge rootMotionBridge;
+    private readonly Collider[] combatEnemyOverlapBuffer = new Collider[24];
+    private readonly Transform[] combatCheckedEnemies = new Transform[16];
 
     // Telemetry / HUD feedback
     private string lastDefenseEvent = "";
@@ -389,6 +393,7 @@ public class PlayerController : MonoBehaviour
         : (comboStateNames != null ? comboStateNames.Length : 0);
     public bool IsHeavyAttack => currentAttackIsHeavy;
     public bool IsAttacking => isAttacking;
+    public bool ShouldConsumeAttackRootMotion => isAttacking && !IsGrabbed && !IsCinematicLocked && hitstopTimer <= 0f;
     public bool HasDealtDamage => hasDealtDamage;
     public float AttackProgress => isAttacking && currentAttackDuration > 0.001f ? Mathf.Clamp01(attackTimer / currentAttackDuration) : 0f;
     public bool IsDodging => isDodging;
@@ -515,6 +520,19 @@ public class PlayerController : MonoBehaviour
             if (animator.isHuman)
             {
                 spineBone = animator.GetBoneTransform(HumanBodyBones.Spine);
+                if (animator.GetComponent<PlayerFootIK>() == null)
+                {
+                    animator.gameObject.AddComponent<PlayerFootIK>();
+                }
+                if (animator.GetComponent<PlayerShoulderPostureFix>() == null)
+                {
+                    animator.gameObject.AddComponent<PlayerShoulderPostureFix>();
+                }
+            }
+            rootMotionBridge = animator.GetComponent<PlayerRootMotionBridge>();
+            if (rootMotionBridge == null)
+            {
+                rootMotionBridge = animator.gameObject.AddComponent<PlayerRootMotionBridge>();
             }
         }
 
@@ -869,6 +887,7 @@ public class PlayerController : MonoBehaviour
 
         if (hitstopTimer > 0f)
         {
+            SyncAttackRootMotionState();
             hitstopTimer -= Time.deltaTime;
             if (hitstopTimer <= 0f && animator != null)
             {
@@ -901,6 +920,8 @@ public class PlayerController : MonoBehaviour
             UpdateComboResetTimer();
             HandleFreeMovement();
         }
+
+        SyncAttackRootMotionState();
 
         if (thirdPersonCamera != null)
         {
@@ -1703,9 +1724,161 @@ public class PlayerController : MonoBehaviour
         return flags;
     }
 
+    private void SyncAttackRootMotionState()
+    {
+        if (animator == null || IsGrabbed) return;
+        bool wantRootMotion = ShouldConsumeAttackRootMotion;
+        if (animator.applyRootMotion != wantRootMotion)
+        {
+            animator.applyRootMotion = wantRootMotion;
+        }
+    }
+
+    public void ConsumeAttackRootMotion(Vector3 planarDelta)
+    {
+        if (!ShouldConsumeAttackRootMotion || characterController == null || !characterController.enabled) return;
+
+        planarDelta.y = 0f;
+        if (planarDelta.sqrMagnitude <= 0.0000001f) return;
+
+        planarDelta = ClampCombatPlanarMotionAgainstEnemies(planarDelta);
+        if (planarDelta.sqrMagnitude <= 0.0000001f) return;
+
+        // Keep grounded contact steady on gentle downhill slopes during long sliding skills.
+        if (characterController.isGrounded && verticalVelocity <= 0f)
+        {
+            planarDelta.y = -0.15f * Time.deltaTime;
+        }
+
+        MoveCharacter(planarDelta);
+    }
+
+    private Vector3 ClampCombatPlanarMotionAgainstEnemies(Vector3 planarDelta)
+    {
+        if (planarDelta.sqrMagnitude <= 0.0000001f) return planarDelta;
+
+        float playerRadius = characterController != null ? characterController.radius : 0.35f;
+        float stopDistFloor = GetCurrentStopDistance() * 0.85f;
+        int checkedCount = 0;
+
+        if (targetEnemy != null && IsLivingEnemyTransform(targetEnemy))
+        {
+            combatCheckedEnemies[checkedCount++] = targetEnemy;
+            planarDelta = ApplySingleEnemyStopConstraint(planarDelta, targetEnemy, playerRadius, stopDistFloor, isPrimaryTarget: true);
+        }
+
+        int hitCount = Physics.OverlapSphereNonAlloc(transform.position, 2.8f, combatEnemyOverlapBuffer, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider col = combatEnemyOverlapBuffer[i];
+            if (col == null || col.transform.IsChildOf(transform)) continue;
+
+            Transform enemyRoot = ResolveLivingEnemyRoot(col);
+            if (enemyRoot == null) continue;
+
+            bool alreadyChecked = false;
+            for (int j = 0; j < checkedCount; j++)
+            {
+                if (combatCheckedEnemies[j] == enemyRoot)
+                {
+                    alreadyChecked = true;
+                    break;
+                }
+            }
+            if (alreadyChecked) continue;
+
+            if (checkedCount < combatCheckedEnemies.Length)
+            {
+                combatCheckedEnemies[checkedCount++] = enemyRoot;
+            }
+
+            planarDelta = ApplySingleEnemyStopConstraint(planarDelta, enemyRoot, playerRadius, stopDistFloor, isPrimaryTarget: false);
+        }
+
+        return planarDelta;
+    }
+
+    private Vector3 ApplySingleEnemyStopConstraint(Vector3 planarDelta, Transform enemy, float playerRadius, float stopDistFloor, bool isPrimaryTarget)
+    {
+        Vector3 toEnemy = enemy.position - transform.position;
+        toEnemy.y = 0f;
+        float distNow = toEnemy.magnitude;
+
+        float enemyRadius = 0.42f;
+        if (enemy.TryGetComponent(out CharacterController enemyCc))
+        {
+            enemyRadius = enemyCc.radius;
+        }
+        else if (enemy.TryGetComponent(out CapsuleCollider enemyCap))
+        {
+            enemyRadius = enemyCap.radius * Mathf.Max(Mathf.Abs(enemy.lossyScale.x), Mathf.Abs(enemy.lossyScale.z));
+        }
+
+        float minSep = playerRadius + enemyRadius + 0.16f;
+        if (isPrimaryTarget)
+        {
+            minSep = Mathf.Max(minSep, stopDistFloor);
+        }
+
+        if (distNow < 0.001f)
+        {
+            Vector3 fwd = transform.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude > 0.001f)
+            {
+                fwd.Normalize();
+                float fwdDot = Vector3.Dot(planarDelta, fwd);
+                if (fwdDot > 0f) planarDelta -= fwd * fwdDot;
+            }
+            return planarDelta;
+        }
+
+        Vector3 dirToEnemy = toEnemy / distNow;
+        float toward = Vector3.Dot(planarDelta, dirToEnemy);
+        if (toward <= 0f) return planarDelta;
+
+        float allowedToward = Mathf.Max(0f, distNow - minSep);
+        if (toward > allowedToward)
+        {
+            planarDelta -= dirToEnemy * (toward - allowedToward);
+
+            // Prevent sliding off the enemy's shoulder and ending up behind them during close-range lunges.
+            if (distNow <= minSep + 0.22f && (isPrimaryTarget || Vector3.Dot(transform.forward, dirToEnemy) > 0.55f))
+            {
+                Vector3 lateral = Vector3.ProjectOnPlane(planarDelta, dirToEnemy);
+                planarDelta -= lateral * 0.65f;
+            }
+        }
+
+        return planarDelta;
+    }
+
+    private static Transform ResolveLivingEnemyRoot(Collider col)
+    {
+        Transform t = col.transform;
+        for (int depth = 0; depth < 5 && t != null; depth++)
+        {
+            if (t.CompareTag("Enemy"))
+            {
+                return IsLivingEnemyTransform(t) ? t : null;
+            }
+            t = t.parent;
+        }
+        return null;
+    }
+
+    private static bool IsLivingEnemyTransform(Transform enemy)
+    {
+        if (enemy == null || !enemy.gameObject.activeInHierarchy) return false;
+        if (enemy.TryGetComponent(out DesertEnemyController desert) && desert.IsDead) return false;
+        if (enemy.TryGetComponent(out LavaBossController boss) && boss.State == LavaBossController.Mode.Dead) return false;
+        return true;
+    }
+
     private void HandleCombatMovement()
     {
         Vector3 moveVector = Vector3.zero;
+        bool hasStrongRootStride = currentAttackRootTravel >= 0.40f;
 
         if (targetEnemy != null)
         {
@@ -1723,18 +1896,26 @@ public class PlayerController : MonoBehaviour
             float remaining = distance - currentStopDist;
             float effectiveRange = activeSkillDef != null ? Mathf.Max(attackRange, activeSkillDef.lungeRange) : attackRange;
 
+            // For long-sliding root-motion skills, let the animation's own stride cover the normal approach
+            // and only supplement magnetism for the extra gap beyond what root motion will carry.
+            float expectedRootCoverage = hasStrongRootStride
+                ? currentAttackRootTravel * Mathf.Clamp01(1f - AttackProgress) * 0.65f
+                : 0f;
+            float lungeNeeded = remaining - expectedRootCoverage;
+
             // Chỉ lướt áp sát khi đứng trong tầm effectiveRange, ngoài tầm thì chỉ đánh animation tại chỗ
-            if (remaining > 0.02f && distance <= effectiveRange)
+            if (lungeNeeded > 0.02f && distance <= effectiveRange)
             {
-                float step = Mathf.Min(remaining, dashSpeed * Time.deltaTime);
+                float step = Mathf.Min(lungeNeeded, dashSpeed * Time.deltaTime);
                 moveVector = directionToEnemy.normalized * step;
             }
         }
-        else if (attackTimer < currentAttackDuration * 0.35f)
+        else if (!hasStrongRootStride && attackTimer < currentAttackDuration * 0.35f)
         {
             moveVector = transform.forward * (2.6f * Time.deltaTime);
         }
 
+        moveVector = ClampCombatPlanarMotionAgainstEnemies(moveVector);
         moveVector.y = verticalVelocity * Time.deltaTime;
         MoveCharacter(moveVector);
     }
@@ -1946,7 +2127,7 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        animator.SetFloat(SpeedHash, animTarget, 0.07f, Time.deltaTime);
+        animator.SetFloat(SpeedHash, animTarget, 0.12f, Time.deltaTime);
 
         Vector3 localVel = transform.InverseTransformDirection(planarVelocity);
         float maxStrafeRef = Mathf.Max(0.1f, lockOnStrafeSpeed);
@@ -2635,6 +2816,8 @@ public class PlayerController : MonoBehaviour
         hasDealtDamage = false;
         attackTimer = 0f;
         currentAttackDuration = GetStateDuration(animStateName) / effectiveSpeed;
+        currentAttackRootTravel = GetClipRootTravelDistance(animStateName);
+        SyncAttackRootMotionState();
 
         if (skillDef != null)
         {
@@ -3156,6 +3339,8 @@ public class PlayerController : MonoBehaviour
         attackTimer = 0f;
 
         currentAttackDuration = GetStateDuration(targetState) / effectiveSpeed;
+        currentAttackRootTravel = GetClipRootTravelDistance(targetState);
+        SyncAttackRootMotionState();
         combatAudio?.PlaySwing(comboStep, currentAttackIsHeavy);
         actionVfx?.PlaySwingArcVFX(comboStep, currentAttackIsHeavy);
     }
@@ -3604,6 +3789,23 @@ public class PlayerController : MonoBehaviour
             return table[comboStep - 1];
         }
         return 1.1f;
+    }
+
+    private float GetClipRootTravelDistance(string stateName)
+    {
+        if (animator != null && animator.runtimeAnimatorController != null && !string.IsNullOrEmpty(stateName))
+        {
+            foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+            {
+                if (clip != null && clip.name.Equals(stateName, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    Vector2 avgPlanar = new Vector2(clip.averageSpeed.x, clip.averageSpeed.z);
+                    return avgPlanar.magnitude * clip.length;
+                }
+            }
+        }
+
+        return 0f;
     }
 
     private float GetRawClipLength(string stateName, float fallbackLength)

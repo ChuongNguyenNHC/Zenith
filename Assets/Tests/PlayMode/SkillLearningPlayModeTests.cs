@@ -247,4 +247,99 @@ public sealed class SkillLearningPlayModeTests
         Assert.IsTrue(PlayerSkillService.IsLearned("five_inch_punch"));
         Assert.AreEqual("five_inch_punch", arenaPlayer.GetSkillSlot(4).SkillId);
     }
+
+    [UnityTest]
+    public IEnumerator SlidingSkills_UseRootMotionFollowCameraKeepEndPosAndNeverPassThroughEnemy()
+    {
+        yield return Load("ZenithUnity");
+
+        PlayerController player = Object.FindAnyObjectByType<PlayerController>();
+        ThirdPersonCamera cam = Object.FindAnyObjectByType<ThirdPersonCamera>();
+        DummyEnemy dummy = Object.FindAnyObjectByType<DummyEnemy>();
+        SparringEnemy sparring = Object.FindAnyObjectByType<SparringEnemy>();
+        Assert.IsNotNull(player);
+        Assert.IsNotNull(cam);
+        Assert.IsNotNull(dummy);
+
+        Animator anim = player.GetComponentInChildren<Animator>();
+        Assert.IsNotNull(anim);
+        Assert.IsNotNull(anim.GetComponent<PlayerRootMotionBridge>(), "PlayerRootMotionBridge must auto-attach to Animator rig.");
+
+        PlayerInventoryService.AddResources(5000);
+        Assert.IsTrue(PlayerSkillService.TryLearnSkill("five_inch_punch", out _));
+        Assert.IsTrue(PlayerSkillService.TryLearnSkill("crescent_kick", out _));
+        Assert.IsTrue(PlayerSkillService.TryLearnSkill("webster_side_kick", out _));
+        Assert.IsTrue(PlayerSkillService.TryEquipSkillToSlot("crescent_kick", 0, out _));
+        Assert.IsTrue(PlayerSkillService.TryEquipSkillToSlot("webster_side_kick", 1, out _));
+
+        // Move enemies out of the way for Part A (open-air slide + camera follow + zero snap-back)
+        if (sparring) sparring.gameObject.SetActive(false);
+        CharacterController pcc = player.GetComponent<CharacterController>();
+        CharacterController dcc = dummy.GetComponent<CharacterController>();
+        if (pcc) pcc.enabled = false;
+        if (dcc) dcc.enabled = false;
+        player.transform.position = new Vector3(0f, 1.05f, -4f);
+        player.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+        dummy.transform.position = new Vector3(12f, 1.05f, 12f);
+        if (pcc) pcc.enabled = true;
+        if (dcc) dcc.enabled = true;
+
+        yield return new WaitForSeconds(0.15f);
+
+        Vector3 startPos = player.transform.position;
+        Vector3 camStartPos = cam.transform.position;
+        Vector3 rigInitialLocalPos = anim.transform.localPosition;
+
+        Assert.IsTrue(player.UseSkill(0), "Crescent Kick should cast cleanly.");
+        float maxRigDrift = 0f;
+        float timeout = 4.0f;
+        while (player.IsAttacking && timeout > 0f)
+        {
+            maxRigDrift = Mathf.Max(maxRigDrift, Vector3.Distance(anim.transform.localPosition, rigInitialLocalPos));
+            timeout -= Time.deltaTime;
+            yield return null;
+        }
+        Vector3 endAttackPos = player.transform.position;
+
+        // Wait 0.25s after returning to Locomotion to verify ZERO rubber-band snap-back
+        yield return new WaitForSeconds(0.25f);
+        Vector3 settledPos = player.transform.position;
+        Vector3 camEndPos = cam.transform.position;
+
+        float playerForwardTravel = endAttackPos.z - startPos.z;
+        float camForwardTravel = camEndPos.z - camStartPos.z;
+        float snapBack = Vector3.Distance(new Vector3(settledPos.x, 0f, settledPos.z), new Vector3(endAttackPos.x, 0f, endAttackPos.z));
+
+        Assert.Less(maxRigDrift, 0.03f, $"Visual rig should stay anchored on Player root (drift={maxRigDrift:F3}m).");
+        Assert.Greater(playerForwardTravel, 1.2f, $"Crescent Kick root motion should genuinely advance Player (travel={playerForwardTravel:F2}m).");
+        Assert.Greater(camForwardTravel, playerForwardTravel * 0.70f, $"Camera must follow Player during sliding skill (cam={camForwardTravel:F2}m vs player={playerForwardTravel:F2}m).");
+        Assert.Less(snapBack, 0.10f, $"Player must not snap back to start position after skill ends (snapBack={snapBack:F3}m).");
+
+        // Part B: Close-range Webster Side Kick (2.31m slide) directly in front of DummyEnemy — must NEVER pass through!
+        if (pcc) pcc.enabled = false;
+        if (dcc) dcc.enabled = false;
+        player.transform.position = new Vector3(0f, 1.05f, 0f);
+        player.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+        dummy.transform.position = new Vector3(0f, 1.05f, 1.35f);
+        if (pcc) pcc.enabled = true;
+        if (dcc) dcc.enabled = true;
+        yield return null;
+
+        Assert.IsTrue(player.UseSkill(1), "Webster Side Kick should cast cleanly.");
+        float minDistToDummy = float.MaxValue;
+        bool passedBehindDummy = false;
+        timeout = 3.5f;
+        while (player.IsAttacking && timeout > 0f)
+        {
+            Vector3 toDummy = dummy.transform.position - player.transform.position;
+            toDummy.y = 0f;
+            minDistToDummy = Mathf.Min(minDistToDummy, toDummy.magnitude);
+            if (toDummy.z < 0f) passedBehindDummy = true;
+            timeout -= Time.deltaTime;
+            yield return null;
+        }
+
+        Assert.IsFalse(passedBehindDummy, "Sliding skill must never pass through and end up behind the enemy.");
+        Assert.GreaterOrEqual(minDistToDummy, 0.80f, $"Player should stop cleanly in front of enemy body (minDist={minDistToDummy:F2}m).");
+    }
 }
