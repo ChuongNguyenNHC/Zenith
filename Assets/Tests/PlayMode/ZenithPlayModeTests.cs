@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 public class ZenithPlayModeTests
 {
-    private const string SprintClipName = "HumanM@Sprint01_Forward";
+    private const string SprintClipName = "Zenith_Run_Sifu";
     private PlayerController player;
     private ThirdPersonCamera thirdPersonCamera;
     private DummyEnemy dummy;
@@ -286,7 +286,7 @@ public class ZenithPlayModeTests
                 break;
             }
         }
-        Assert.IsTrue(hasRunClipAsset, "PlayerAnimator must reference the dedicated Kevin Iglesias sprint clip selected in main.");
+        Assert.IsTrue(hasRunClipAsset, $"PlayerAnimator must reference the dedicated sprint clip '{SprintClipName}'.");
 
         Animator enemyAnim = sparringEnemy.GetComponentInChildren<Animator>();
         Assert.IsNotNull(enemyAnim, "SparringEnemy Animator missing.");

@@ -9,8 +9,9 @@
 # Define macros (only works in top-level gitattributes files)
 [attr]lfs               filter=lfs diff=lfs merge=lfs -text
 [attr]unity-json        eol=lf linguist-language=json
-# Collapse Unity YAML files on GitHub diffs
-[attr]unity-yaml        merge=unityyamlmerge eol=lf linguist-language=yaml linguist-generated
+# Collapse Unity YAML files on GitHub diffs; keep standard text merge so IDEs allow
+# choosing Ours / Theirs / Both Changes and resolving conflicts manually
+[attr]unity-yaml        text eol=lf linguist-language=yaml linguist-generated
 
 # Unity source files
 *.cginc                 text
@@ -165,5 +166,10 @@ Packages/packages-lock.json linguist-generated
 # Spine export file for Unity
 *.skel.bytes            lfs
 
-# Exceptions for .asset files such as lightning pre-baking
-LightingData.asset     binary
+# Exceptions for binary .asset files (TerrainData, LightingData, NavMesh, etc.)
+# Must override unity-yaml (-eol -text) so eol=lf never corrupts binary bytes on checkout/pull
+LightingData.asset         binary -eol
+*TerrainData*.asset        binary -eol
+*Terrain*.asset            binary -eol
+NavMesh*.asset             binary -eol
+OcclusionCullingData.asset binary -eol

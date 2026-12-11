@@ -40,6 +40,38 @@ public class ThirdPersonCamera : MonoBehaviour
     [SerializeField] private Vector3 lockOnPivotOffset = new Vector3(0.32f, 0.58f, 0.0f);
     [SerializeField] private float lockOnDistanceOffset = 0.65f;
 
+    [Header("Sifu-Style Adaptive Framing")]
+    [Tooltip("Bật camera kiểu Sifu: sát lưng khi đi khám phá, lùi ra vừa đủ thấy toàn thân khi có địch, tự đổi vai trái/phải")]
+    [SerializeField] private bool sifuFraming = true;
+    [Tooltip("Khoảng cách sát lưng khi không có địch (cận vai kiểu Sifu)")]
+    [SerializeField] private float exploreDistance = 1.82f;
+    [Tooltip("Khoảng cách lùi thêm nhẹ khi chạy nhanh lúc không có địch")]
+    [SerializeField] private float exploreSprintDistanceBoost = 0.58f;
+    [Tooltip("Khoảng cách khi có địch gần (vừa đủ thấy toàn thân từ đầu tới chân)")]
+    [SerializeField] private float combatDistance = 3.60f;
+    [Tooltip("Khoảng cách mở thêm nhẹ khi đánh đông (2+ địch) hoặc gặp Boss")]
+    [SerializeField] private float crowdExtraDistance = 0.55f;
+    [Tooltip("Bán kính phát hiện địch để chuyển sang khung hình chiến đấu")]
+    [SerializeField] private float combatDetectRadius = 10.5f;
+    [Tooltip("Thời gian giữ khung hình chiến đấu sau khi hết địch để tránh giật ra/vào")]
+    [SerializeField] private float combatExitHoldTime = 1.15f;
+    [Tooltip("Độ lệch vai phải mặc định (mét — nhân vật đứng bên TRÁI màn hình kiểu Sifu)")]
+    [SerializeField] private float exploreShoulderOffset = 0.46f;
+    [SerializeField] private float combatShoulderOffset = 0.38f;
+    [Tooltip("Tỉ lệ lệch khi cam chuyển sang bên trái (nhỏ = giữ cam gần giữa hơn, không dạt quá sang trái)")]
+    [SerializeField, Range(0f, 1f)] private float leftShoulderScale = 0.36f;
+    [Tooltip("Thời gian (giây) sau khi hết vật cản / địch bên trái để cam tự trượt êm về lại vai phải (nhân vật bên trái màn hình)")]
+    [SerializeField] private float shoulderReturnDelay = 1.25f;
+    [Tooltip("Chiều cao pivot khi khám phá / chiến đấu (tính từ tâm Player ~1m trên mặt đất)")]
+    [SerializeField] private float explorePivotHeight = 0.58f;
+    [SerializeField] private float combatPivotHeight = 0.28f;
+    [Tooltip("Tốc độ chuyển mượt khung hình khám phá <-> chiến đấu")]
+    [SerializeField] private float framingDamping = 3.6f;
+    [Tooltip("Thời gian trượt mượt khi đổi vai trái <-> phải (giây)")]
+    [SerializeField] private float shoulderSwapSmoothTime = 0.26f;
+    [Tooltip("Khoảng dò vật cản / tường hai bên vai để tự né và đổi vai")]
+    [SerializeField] private float shoulderWallProbe = 1.30f;
+
     [Header("Wall Collision")]
     [SerializeField] private bool enableCollision = true;
     [SerializeField] private LayerMask collisionLayers = ~0;
@@ -88,6 +120,23 @@ public class ThirdPersonCamera : MonoBehaviour
     private float lockOnBlend;
 
     private bool isSprinting;
+    private float combatBlend;
+    private float crowdBlend;
+    private float sprintDistBlend;
+    private float combatHoldTimer;
+    private float shoulderSide = 1f;
+    private float shoulderSideVel;
+    private float desiredShoulderSide = 1f;
+    private float shoulderDecisionTimer;
+    private float shoulderReturnTimer;
+    private float zoomOffset;
+    private float enemyScanTimer;
+    private int nearbyEnemyCount;
+    private bool nearbyBossPresent;
+    private Vector3 nearbyEnemyCentroid;
+
+    public float CombatFramingBlend => combatBlend;
+    public float ShoulderSide => shoulderSide;
     private float shakeTimer;
     private float shakeDuration;
     private float shakeIntensity;
@@ -114,13 +163,28 @@ public class ThirdPersonCamera : MonoBehaviour
             Cursor.visible = false;
         }
 
-        currentDistance = cameraDistance;
-
         if (target != null)
         {
             currentYaw = target.eulerAngles.y;
             smoothedTargetPos = target.position;
+            if (sifuFraming)
+            {
+                ScanNearbyEnemies();
+                bool startInCombat = nearbyEnemyCount > 0 || IsLockedOn;
+                combatBlend = startInCombat ? 1f : 0f;
+                crowdBlend = (nearbyEnemyCount >= 2 || nearbyBossPresent) ? 1f : 0f;
+                combatHoldTimer = startInCombat ? combatExitHoldTime : 0f;
+                currentDistance = Mathf.Lerp(exploreDistance, combatDistance + crowdExtraDistance * crowdBlend, combatBlend);
+            }
+            else
+            {
+                currentDistance = cameraDistance;
+            }
             ApplyCameraPose(Time.deltaTime);
+        }
+        else
+        {
+            currentDistance = sifuFraming ? exploreDistance : cameraDistance;
         }
     }
 
@@ -240,10 +304,17 @@ public class ThirdPersonCamera : MonoBehaviour
                 float scrollY = Mouse.current.scroll.ReadValue().y;
                 if (Mathf.Abs(scrollY) >= 1f)
                 {
-                    cameraDistance = Mathf.Clamp(
-                        cameraDistance - Mathf.Sign(scrollY) * zoomScrollStep,
-                        minZoomDistance,
-                        maxZoomDistance);
+                    if (sifuFraming)
+                    {
+                        zoomOffset = Mathf.Clamp(zoomOffset - Mathf.Sign(scrollY) * zoomScrollStep, -0.6f, 1.8f);
+                    }
+                    else
+                    {
+                        cameraDistance = Mathf.Clamp(
+                            cameraDistance - Mathf.Sign(scrollY) * zoomScrollStep,
+                            minZoomDistance,
+                            maxZoomDistance);
+                    }
                 }
             }
             currentPitch -= mouseDelta.y * mouseSensitivityY * (invertY ? -0.1f : 0.1f);
@@ -275,10 +346,41 @@ public class ThirdPersonCamera : MonoBehaviour
         smoothedTargetPos = Vector3.Lerp(smoothedTargetPos, target.position, pivotAlpha);
 
         Quaternion targetRotation = Quaternion.Euler(currentPitch, currentYaw, 0.0f);
-        Vector3 effectivePivot = Vector3.Lerp(pivotOffset, lockOnPivotOffset, lockOnBlend);
-        Vector3 pivotPoint = smoothedTargetPos + (targetRotation * effectivePivot);
+        Vector3 effectivePivot;
+        float baseDistance;
+        if (sifuFraming)
+        {
+            UpdateSifuFraming(dt, targetRotation);
+            float c = Mathf.Max(combatBlend, lockOnBlend);
+            float baseShoulder = Mathf.Lerp(exploreShoulderOffset, combatShoulderOffset, c);
+            // Right shoulder (+1) uses full Sifu offset (player on left); left side (-1) stays closer to center
+            float signedShoulder = shoulderSide >= 0f ? shoulderSide : shoulderSide * leftShoulderScale;
+            float shoulder = baseShoulder * signedShoulder;
+            float exploreH = Mathf.Lerp(explorePivotHeight, combatPivotHeight + 0.14f, sprintDistBlend);
+            float height = Mathf.Lerp(exploreH, combatPivotHeight, c);
+            effectivePivot = new Vector3(shoulder, height, 0f);
 
-        float baseDistance = cameraDistance + lockOnDistanceOffset * lockOnBlend;
+            float exploreTargetDist = exploreDistance + exploreSprintDistanceBoost * sprintDistBlend;
+            float combatTargetDist = combatDistance + crowdExtraDistance * crowdBlend;
+            baseDistance = Mathf.Max(minDistance, Mathf.Lerp(exploreTargetDist, combatTargetDist, c) + zoomOffset);
+        }
+        else
+        {
+            effectivePivot = Vector3.Lerp(pivotOffset, lockOnPivotOffset, lockOnBlend);
+            baseDistance = cameraDistance + lockOnDistanceOffset * lockOnBlend;
+        }
+        // Keep pivot height world-up so pitching up/down never dips the shoulder anchor into the ground
+        Quaternion yawOnly = Quaternion.Euler(0f, currentYaw, 0f);
+        Vector3 centerAnchor = smoothedTargetPos + Vector3.up * effectivePivot.y;
+        Vector3 lateralOffset = yawOnly * new Vector3(effectivePivot.x, 0f, effectivePivot.z);
+        if (enableCollision && lateralOffset.sqrMagnitude > 0.0001f)
+        {
+            float latMag = lateralOffset.magnitude;
+            float safeMag = MeasureUnobstructedDistance(centerAnchor, lateralOffset / latMag, latMag, collisionRadius);
+            lateralOffset = (lateralOffset / latMag) * Mathf.Max(0f, safeMag - 0.04f);
+        }
+        Vector3 pivotPoint = centerAnchor + lateralOffset;
+
         float desiredDistance = enableCollision
             ? ComputeCollisionDistance(pivotPoint, targetRotation * Vector3.back, baseDistance)
             : baseDistance;
@@ -298,6 +400,205 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.position = pivotPoint - (targetRotation * Vector3.forward * currentDistance) + shakeOffset;
         transform.rotation = targetRotation;
+    }
+
+    private void ScanNearbyEnemies()
+    {
+        nearbyEnemyCount = 0;
+        nearbyBossPresent = false;
+        Vector3 weightedSum = Vector3.zero;
+        float totalWeight = 0f;
+
+        GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
+        float r2 = combatDetectRadius * combatDetectRadius;
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            GameObject e = enemies[i];
+            if (!IsLivingEnemy(e)) continue;
+
+            Vector3 d = e.transform.position - target.position;
+            d.y = 0f;
+            float sqrDist = d.sqrMagnitude;
+            if (sqrDist > r2) continue;
+
+            // Closer enemies have stronger framing weight than distant ones
+            float weight = 1f / (1f + Mathf.Sqrt(sqrDist) * 0.35f);
+            weightedSum += e.transform.position * weight;
+            totalWeight += weight;
+            nearbyEnemyCount++;
+
+            if (e.GetComponent<LavaBossController>() != null)
+            {
+                nearbyBossPresent = true;
+            }
+        }
+
+        if (totalWeight > 0.0001f)
+        {
+            nearbyEnemyCentroid = weightedSum / totalWeight;
+        }
+    }
+
+    private static bool IsLivingEnemy(GameObject e)
+    {
+        if (e == null || !e.activeInHierarchy) return false;
+        if (e.TryGetComponent<DesertEnemyController>(out var desert) && desert.IsDead) return false;
+        if (e.TryGetComponent<LavaBossController>(out var boss) && boss.State == LavaBossController.Mode.Dead) return false;
+        return true;
+    }
+
+    private void UpdateSifuFraming(float dt, Quaternion viewRot)
+    {
+        // 1. Scan nearby living enemies (throttled for zero GC/CPU spikes)
+        enemyScanTimer -= dt;
+        if (enemyScanTimer <= 0f)
+        {
+            enemyScanTimer = 0.14f;
+            ScanNearbyEnemies();
+        }
+
+        bool enemyDetected = nearbyEnemyCount > 0 || IsLockedOn;
+        if (enemyDetected)
+        {
+            combatHoldTimer = combatExitHoldTime;
+        }
+        else if (combatHoldTimer > 0f)
+        {
+            combatHoldTimer -= dt;
+        }
+
+        bool inCombat = enemyDetected || combatHoldTimer > 0f;
+        float frameAlpha = 1f - Mathf.Exp(-framingDamping * dt);
+        combatBlend = Mathf.Lerp(combatBlend, inCombat ? 1f : 0f, frameAlpha);
+
+        bool hasCrowd = nearbyEnemyCount >= 2 || nearbyBossPresent;
+        crowdBlend = Mathf.Lerp(crowdBlend, (inCombat && hasCrowd) ? 1f : 0f, frameAlpha);
+        sprintDistBlend = Mathf.Lerp(sprintDistBlend, (!inCombat && isSprinting) ? 1f : 0f, 1f - Mathf.Exp(-4.5f * dt));
+
+        // 2. Decide shoulder side (+1 = Right shoulder / player on LEFT [default home]; -1 = Near-center left)
+        Quaternion yawOnly = Quaternion.Euler(0f, currentYaw, 0f);
+        Vector3 camRight = yawOnly * Vector3.right;
+        Vector3 camBack = viewRot * Vector3.back;
+        // Player root is at waist (~1m above ground); +0.48m puts probe at chest/shoulder height (~1.48m)
+        Vector3 probeOrigin = smoothedTargetPos + Vector3.up * 0.48f;
+
+        float activeShoulderMag = Mathf.Lerp(exploreShoulderOffset, combatShoulderOffset, Mathf.Max(combatBlend, lockOnBlend));
+        float boomProbeDist = Mathf.Min(Mathf.Lerp(exploreDistance, combatDistance, combatBlend), 2.1f);
+
+        float rightClearance = MeasureShoulderClearance(probeOrigin, camRight, camBack, activeShoulderMag, boomProbeDist);
+        float leftClearance = MeasureShoulderClearance(probeOrigin, -camRight, camBack, activeShoulderMag * leftShoulderScale, boomProbeDist);
+
+        bool rightTight = rightClearance < 0.72f;
+        bool leftTight = leftClearance < 0.72f;
+        bool rightOpenForReturn = !rightTight && rightClearance >= 0.82f;
+        bool urgentWallSwap = false;
+        float wantSide = desiredShoulderSide;
+
+        float enemyLateral = 0f;
+        bool enemyPullingLeft = false;
+        if (enemyDetected)
+        {
+            Vector3 focus = IsLockedOn ? lockOnTarget.position : nearbyEnemyCentroid;
+            enemyLateral = Vector3.Dot(focus - target.position, camRight);
+            enemyPullingLeft = enemyLateral < -0.75f;
+        }
+
+        // Priority 1: Obstacle / wall / doorway avoidance
+        if (desiredShoulderSide > 0f && rightClearance + 0.28f < leftClearance && rightTight)
+        {
+            wantSide = -1f;
+            urgentWallSwap = true;
+            shoulderReturnTimer = shoulderReturnDelay;
+        }
+        else if (desiredShoulderSide < 0f && leftClearance + 0.28f < rightClearance && leftTight)
+        {
+            wantSide = 1f;
+            urgentWallSwap = true;
+            shoulderReturnTimer = 0f;
+        }
+        else if (enemyDetected)
+        {
+            // Priority 2: Frame enemies cleanly while biasing back to preferred right shoulder
+            if (enemyLateral > 0.45f && !rightTight)
+            {
+                wantSide = 1f;
+                shoulderReturnTimer = 0f;
+            }
+            else if (enemyPullingLeft && !leftTight)
+            {
+                wantSide = -1f;
+                shoulderReturnTimer = shoulderReturnDelay;
+            }
+            else if (desiredShoulderSide < 0f && rightOpenForReturn)
+            {
+                // Enemy centered / cleared from left — smoothly auto-return to preferred right shoulder
+                shoulderReturnTimer -= dt;
+                if (shoulderReturnTimer <= 0f)
+                {
+                    wantSide = 1f;
+                }
+            }
+        }
+        else if (desiredShoulderSide < 0f)
+        {
+            // Priority 3: Automatically return to right shoulder (player on left of screen) once clear
+            if (rightOpenForReturn)
+            {
+                shoulderReturnTimer -= dt;
+                if (shoulderReturnTimer <= 0f)
+                {
+                    wantSide = 1f;
+                }
+            }
+            else
+            {
+                shoulderReturnTimer = shoulderReturnDelay * 0.65f;
+            }
+        }
+
+        // Hysteresis prevents rapid left-right flickering; wall-avoidance bypasses cooldown
+        shoulderDecisionTimer -= dt;
+        if (!Mathf.Approximately(wantSide, desiredShoulderSide) && (urgentWallSwap || shoulderDecisionTimer <= 0f))
+        {
+            desiredShoulderSide = wantSide;
+            if (desiredShoulderSide < 0f)
+            {
+                shoulderReturnTimer = shoulderReturnDelay;
+            }
+            shoulderDecisionTimer = urgentWallSwap ? 0.35f : 0.55f;
+        }
+
+        shoulderSide = Mathf.SmoothDamp(shoulderSide, desiredShoulderSide, ref shoulderSideVel, Mathf.Max(0.08f, shoulderSwapSmoothTime));
+    }
+
+    private float MeasureShoulderClearance(Vector3 origin, Vector3 sideDir, Vector3 backDir, float shoulderOffset, float boomProbeDist)
+    {
+        float sideClear = MeasureUnobstructedDistance(origin, sideDir, shoulderWallProbe, 0.20f) / Mathf.Max(0.1f, shoulderWallProbe);
+        Vector3 shoulderAnchor = origin + sideDir * (shoulderOffset * Mathf.Clamp01(sideClear));
+        float backClear = MeasureUnobstructedDistance(shoulderAnchor, backDir, boomProbeDist, collisionRadius) / Mathf.Max(0.1f, boomProbeDist);
+        return Mathf.Min(sideClear, backClear * 0.95f + 0.05f);
+    }
+
+    private float MeasureUnobstructedDistance(Vector3 origin, Vector3 direction, float maxDist, float radius)
+    {
+        RaycastHit[] hits = Physics.SphereCastAll(
+            origin,
+            radius,
+            direction,
+            maxDist,
+            collisionLayers,
+            QueryTriggerInteraction.Ignore);
+
+        float closest = maxDist;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null) continue;
+            if (col.transform == target || col.transform.IsChildOf(target)) continue;
+            if (col.CompareTag("Enemy") || col.CompareTag("Player")) continue;
+            if (hits[i].distance < closest) closest = hits[i].distance;
+        }
+        return closest;
     }
 
     private float ComputeCollisionDistance(Vector3 pivotPoint, Vector3 backDirection, float maxTargetDistance)
