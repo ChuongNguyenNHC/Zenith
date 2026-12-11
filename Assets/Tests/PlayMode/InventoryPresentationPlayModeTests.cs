@@ -194,4 +194,139 @@ public sealed class InventoryPresentationPlayModeTests
             Object.Destroy(pixels);
         }
     }
+
+    [UnityTest]
+    public IEnumerator ItemIconRendererLoadsAllSevenArtSprites()
+    {
+        yield return null;
+        string[] paths =
+        {
+            "UI/Icons/Icon_Item_Poultice",
+            "UI/Icons/Icon_Item_FocusTea",
+            "UI/Icons/Icon_Item_IronTonic",
+            "UI/Icons/Icon_Item_Kunai",
+            "UI/Icons/Icon_Stone_Tier1",
+            "UI/Icons/Icon_Stone_Tier2",
+            "UI/Icons/Icon_Stone_Tier3",
+        };
+        for (int i = 0; i < paths.Length; i++)
+        {
+            Sprite sp = Resources.Load<Sprite>(paths[i]);
+            Assert.IsNotNull(sp, $"Expected HUD/Inventory artwork sprite at Resources/{paths[i]}.");
+            Assert.Greater(sp.rect.width, 0f, $"Sprite {paths[i]} has empty rect.");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator CaptureGameplayHudWhenRequested()
+    {
+        var args = Environment.GetCommandLineArgs();
+        if (!args.Contains("-inventoryPresentationCaptures")) yield break;
+
+        GameSettingsService.Initialize();
+        string priorLang = GameSettingsService.Data != null ? GameSettingsService.Data.languageCode : "vi";
+        try
+        {
+            yield return SceneManager.LoadSceneAsync("ZenithUnity");
+            float timeout = 12f;
+            while ((ZenithGameplayHUD.Instance == null || Camera.main == null) && timeout > 0f)
+            {
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsNotNull(ZenithGameplayHUD.Instance, "ZenithGameplayHUD.Instance missing in ZenithUnity.");
+            Assert.IsNotNull(Camera.main, "Camera.main missing in ZenithUnity.");
+
+            var hud = ZenithGameplayHUD.Instance;
+            var canvas = hud.GetComponentInChildren<Canvas>(true);
+            Assert.IsNotNull(canvas, "GameplayHudCanvas not found.");
+            var cam = Camera.main;
+
+            string folder = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "UI-Polish", "GameplayHUD");
+            Directory.CreateDirectory(folder);
+
+            // 1. VI Empty Relic Sockets (validates Roman numerals I/II, CỔ VẬT [Tab], Obsidian VitalsBacking, enlarged top-left hint, 4 consumables)
+            PlayerInventoryService.ResetToDefaults(true);
+            GameSettingsService.Data.languageCode = "vi";
+            GameSettingsService.Apply();
+            hud.RefreshInventoryVisuals();
+            yield return null;
+            yield return null;
+            CaptureHudCanvasToPng(canvas, cam, folder, "GameplayHUD_Dojo_EmptyRelics_vi");
+
+            // 2. VI Equipped Relics + Gold
+            PlayerInventoryService.AddResources(3250, 2, 1, 1);
+            PlayerInventoryService.TryUnlockAccessory("jade_pendant", true);
+            PlayerInventoryService.TryUnlockAccessory("iron_gourd", true);
+            PlayerInventoryService.TryEquipAccessory("jade_pendant", out _);
+            PlayerInventoryService.TryEquipAccessory("iron_gourd", out _);
+            hud.RefreshInventoryVisuals();
+            yield return null;
+            yield return null;
+            CaptureHudCanvasToPng(canvas, cam, folder, "GameplayHUD_Dojo_Equipped_vi");
+
+            // 3. EN Equipped Relics + English HUD labels
+            GameSettingsService.Data.languageCode = "en";
+            GameSettingsService.Apply();
+            hud.RefreshInventoryVisuals();
+            yield return null;
+            yield return null;
+            CaptureHudCanvasToPng(canvas, cam, folder, "GameplayHUD_Dojo_Equipped_en");
+        }
+        finally
+        {
+            if (GameSettingsService.Data != null)
+            {
+                GameSettingsService.Data.languageCode = priorLang;
+                GameSettingsService.Apply();
+            }
+            PlayerInventoryService.ResetToDefaults(true);
+        }
+    }
+
+    private static void CaptureHudCanvasToPng(Canvas canvas, Camera camera, string folder, string name)
+    {
+        const int width = 1920;
+        const int height = 1080;
+
+        var mode = canvas.renderMode;
+        var priorCamera = canvas.worldCamera;
+        var plane = canvas.planeDistance;
+        var scale = canvas.scaleFactor;
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        bool scalerEnabled = scaler != null && scaler.enabled;
+        var priorTarget = camera.targetTexture;
+        var priorActive = RenderTexture.active;
+
+        var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+        var pixels = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        try
+        {
+            if (scaler != null) scaler.enabled = false;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = 1.0f;
+            canvas.scaleFactor = 1.0f;
+            Canvas.ForceUpdateCanvases();
+
+            camera.targetTexture = target;
+            camera.Render();
+            RenderTexture.active = target;
+            pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            pixels.Apply();
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), pixels.EncodeToPNG());
+        }
+        finally
+        {
+            canvas.renderMode = mode;
+            canvas.worldCamera = priorCamera;
+            canvas.planeDistance = plane;
+            canvas.scaleFactor = scale;
+            if (scaler != null) scaler.enabled = scalerEnabled;
+            camera.targetTexture = priorTarget;
+            RenderTexture.active = priorActive;
+            RenderTexture.ReleaseTemporary(target);
+            Object.Destroy(pixels);
+        }
+    }
 }
