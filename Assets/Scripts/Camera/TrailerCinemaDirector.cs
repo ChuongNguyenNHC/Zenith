@@ -6,7 +6,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Non-intrusive in-game trailer recording toolkit:
+/// Non-intrusive in-game trailer recording toolkit (gated behind Ctrl+Shift+F12):
+/// - Ctrl+Shift+F12: Toggle Director Mode ON/OFF (defaults OFF)
 /// - F6: Replay 6-panel Comic Intro Cutscene
 /// - F7: A -&gt; B Smooth Dolly Camera Rail (Save A / Save B + 6s Glide / Clear)
 /// - F8: Smooth Free-Cam (WASD + Q/E + Mouse Look, Shift fast, Alt slow, Z/X FOV, [/] speed)
@@ -21,6 +22,14 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
 {
     public static TrailerCinemaDirector Instance { get; private set; }
     public static bool IsHudHidden { get; private set; }
+    public static bool IsDirectorModeEnabled { get; private set; }
+
+    public static void EnableDirectorMode(bool enabled)
+    {
+        IsDirectorModeEnabled = enabled;
+        if (!enabled && Instance != null)
+            Instance.ResetAll();
+    }
 
     private static readonly Color InkObsidian = new Color(0.030f, 0.027f, 0.036f, 1f);
     private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
@@ -49,8 +58,8 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
 
     private ThirdPersonCamera followCam;
     private Camera fallbackCam;
-    private PlayerInput cachedPlayerInput;
-    private bool hadPlayerInputEnabled;
+    private PlayerController cachedLockedPlayer;
+    private bool appliedDirectorPlayerLock;
 
     // Free-cam state
     private Vector3 camPos;
@@ -139,6 +148,21 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb == null) return;
+
+        bool ctrlHeld = kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed;
+        bool shiftHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+        if (ctrlHeld && shiftHeld && kb.f12Key.wasPressedThisFrame)
+        {
+            bool next = !IsDirectorModeEnabled;
+            EnableDirectorMode(next);
+            ShowToast(
+                next ? "Director Mode: BẬT (F6-F11)" : "Director Mode: TẮT",
+                next ? "Director Mode: ON (F6-F11)" : "Director Mode: OFF");
+            return;
+        }
+
+        if (!IsDirectorModeEnabled)
+            return;
 
         if (kb.f6Key.wasPressedThisFrame) ReplayIntroCutscene();
         if (kb.f7Key.wasPressedThisFrame) HandleDollyKey();
@@ -422,7 +446,7 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
     {
         if (titleSubText == null) return;
         bool isEn = GameSettingsService.Data?.languageCode == "en";
-        titleSubText.text = isEn ? "THE PINNACLE OF MARTIAL WILL" : "VÕ ĐẠO VÔ CỰC";
+        titleSubText.text = isEn ? "WHERE THE SUN STANDS STILL" : "NƠI MẶT TRỜI NGỪNG TRÔI";
     }
 
     private void ResolveSceneCameras()
@@ -462,20 +486,24 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
 
     private void DisablePlayerInputForCam()
     {
-        if (cachedPlayerInput == null) cachedPlayerInput = FindAnyObjectByType<PlayerInput>();
-        if (cachedPlayerInput != null)
+        if (appliedDirectorPlayerLock) return;
+        if (cachedLockedPlayer == null)
+            cachedLockedPlayer = FindAnyObjectByType<PlayerController>();
+        if (cachedLockedPlayer != null && !cachedLockedPlayer.IsCinematicLocked)
         {
-            hadPlayerInputEnabled = cachedPlayerInput.enabled;
-            cachedPlayerInput.enabled = false;
+            cachedLockedPlayer.SetCinematicLock(true);
+            appliedDirectorPlayerLock = true;
         }
     }
 
     private void RestorePlayerInputAfterCam()
     {
-        if (cachedPlayerInput != null && hadPlayerInputEnabled)
-            cachedPlayerInput.enabled = true;
-        cachedPlayerInput = null;
-        hadPlayerInputEnabled = false;
+        if (appliedDirectorPlayerLock && cachedLockedPlayer != null)
+        {
+            cachedLockedPlayer.SetCinematicLock(false);
+        }
+        cachedLockedPlayer = null;
+        appliedDirectorPlayerLock = false;
     }
 
     private Transform ResolveOrbitTarget()

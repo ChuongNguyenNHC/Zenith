@@ -7,9 +7,10 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Full-screen 2.5D Ink &amp; Ember motion-comic intro cutscene featuring 6 bilingual panels,
+/// Full-screen 2.5D Ink &amp; Ember motion-comic cutscene player featuring bilingual comic panels,
 /// smooth Ken Burns camera drift, ink-flash transitions, VI/EN subtitles, progress pips,
 /// skip/advance controls, and a dramatic ZENITH title reveal finale.
+/// Supports both the 6-panel opening intro and the 3-panel post-boss epilogue interlude.
 /// </summary>
 public sealed class IntroCutscenePlayer : MonoBehaviour
 {
@@ -32,63 +33,117 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         public Vector2 EndPan;
     }
 
-    private static readonly ComicBeat[] Beats =
+    private struct SequenceConfig
+    {
+        public ComicBeat[] Beats;
+        public string FinaleSubVi;
+        public string FinaleSubEn;
+    }
+
+    private static readonly ComicBeat[] IntroBeats =
     {
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Intro_Panel_01_Valley",
-            TagVi = "HỒI I  ·  THUNG LŨNG TĨNH MỊCH",
-            TagEn = "CHAPTER I  ·  THE QUIET VALLEY",
-            CaptionVi = "Thuở nhật thực đỏ rực phủ xuống Thung Lũng Rừng Núi, tà khí bắt đầu trỗi dậy từ lòng đất.",
-            CaptionEn = "When the crimson eclipse fell over the forest valley, an ancient malice stirred beneath the peaks.",
+            TagVi = "HỒI I  ·  HOÀNG HÔN BẤT ĐỘNG",
+            TagEn = "CHAPTER I  ·  THE STALLED DUSK",
+            CaptionVi = "Chiều hôm ấy trên Thung Lũng Rừng Núi, mặt trời bỗng ngừng lặn giữa Thiên Đỉnh — nhuộm đỏ cả màn sương.",
+            CaptionEn = "At twilight above the mountain forest valley, the sun halted at its zenith—staining the mist in bruised crimson.",
             StartScale = 1.00f, EndScale = 1.08f, StartPan = new Vector2(0f, 0f), EndPan = new Vector2(-26f, -10f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Intro_Panel_02_Cataclysm",
-            TagVi = "HỒI II  ·  NHAM MA THỨC GIẤC",
-            TagEn = "CHAPTER II  ·  MAGMA TITAN AWAKENS",
-            CaptionVi = "Sau cánh cổng Hỏa Ngục Đài, Hộ Vệ Nham Ma phá vỡ phong ấn với ngọn lửa thiêu rụi mọi võ giả.",
-            CaptionEn = "Beyond the Crucible Gate, the Magma Titan shattered its ancient seal with molten fury.",
+            TagVi = "HỒI II  ·  LIỆT NHẬT NGOÀI RỪNG THẲM",
+            TagEn = "CHAPTER II  ·  BEYOND THE CANOPY",
+            CaptionVi = "Dù tán rừng sâu còn che chở thung lũng, lời đồn kể ngoài kia đất đá đã nứt toác dưới Liệt Nhật không đêm.",
+            CaptionEn = "Though the forest canopy still sheltered the valley, word spread of ridges cracked beneath a pitiless, nightless sun.",
             StartScale = 1.07f, EndScale = 1.00f, StartPan = new Vector2(14f, -10f), EndPan = new Vector2(-8f, 6f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Intro_Panel_03_Sunburn",
-            TagVi = "HỒI III  ·  ĐẤU TRƯỜNG THỬ LỬA",
-            TagEn = "CHAPTER III  ·  TRIAL BY FIRE",
-            CaptionVi = "Không giáp trụ thần binh — kẻ bước vào chỉ có thân xác, nhịp thở và khoảnh khắc phản đòn sinh tử.",
-            CaptionEn = "No divine armor awaits inside — only steel nerves, stance discipline, and split-second deflection.",
+            TagVi = "HỒI III  ·  TÀN TRO THỨC TỈNH",
+            TagEn = "CHAPTER III  ·  STIRRING IN THE ASH",
+            CaptionVi = "Sâu dưới những trụ đá hắc diện nứt vỡ, mạch lửa âm ỉ bừng lên — và một bóng hình vô danh khẽ cựa mình.",
+            CaptionEn = "Deep beneath split obsidian pillars, molten veins split the dark—and something unnamed stirred within the ember ash.",
             StartScale = 1.00f, EndScale = 1.08f, StartPan = new Vector2(-18f, 6f), EndPan = new Vector2(18f, -6f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Intro_Panel_04_Master",
-            TagVi = "HỒI IV  ·  SƯ PHỤ & CỔ VẬT",
-            TagEn = "CHAPTER IV  ·  MASTER & ANCIENT RELICS",
-            CaptionVi = "Trong trà thất bên suối, Sư Phụ truyền lại bí truyền quyền cước cùng sáu món Cổ Vật trấn tâm.",
-            CaptionEn = "Within the mountain teahouse, Master SuFu entrusted six ancient relics and forgotten martial forms.",
+            TagVi = "HỒI IV  ·  TRÀ THẤT DƯỚI ĐÈN LỒNG",
+            TagEn = "CHAPTER IV  ·  SCROLLS BY LANTERN LIGHT",
+            CaptionVi = "Trong trà thất le lói ánh đèn, Sư Phụ trao lại cuộn trúc cổ cùng những di vật đồng cho kẻ tầm đạo.",
+            CaptionEn = "Inside a lantern-lit teahouse, the white-bearded Master passed down woven bamboo scrolls and bronze relics to his hooded disciple.",
             StartScale = 1.05f, EndScale = 1.00f, StartPan = new Vector2(12f, 0f), EndPan = new Vector2(-12f, 4f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Intro_Panel_05_Vow",
-            TagVi = "HỒI V  ·  TÂM TĨNH Ý KIÊN",
-            TagEn = "CHAPTER V  ·  AN UNSHAKEN MIND",
-            CaptionVi = "Một chưởng hóa giải trăm đòn. Thất bại trăm lần cũng không khuất phục ý chí người tầm đạo.",
-            CaptionEn = "One clean deflect turns fury aside. Break their posture, read every strike, and never yield.",
+            TagVi = "HỒI V  ·  TÂM TĨNH HÓA HỎA",
+            TagEn = "CHAPTER V  ·  FIRE IN THE STANCE",
+            CaptionVi = "Trước sức nóng sắp tràn qua tán lá, người giữ tâm bất động học cách thu lấy tàn hỏa vào từng thế thủ.",
+            CaptionEn = "Before that scorching noon reached the canopy, calm stance and measured deflect turned sunfire into clenched knuckles.",
             StartScale = 1.00f, EndScale = 1.07f, StartPan = new Vector2(-12f, 8f), EndPan = new Vector2(10f, -6f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Intro_Panel_06_Clash",
-            TagVi = "HỒI VI  ·  ĐỈNH CAO VÕ ĐẠO",
-            TagEn = "CHAPTER VI  ·  TO THE ZENITH",
-            CaptionVi = "Bước vào Thung Lũng Rừng Núi — rèn bản thân qua từng trận chiến và đối mặt Nham Ma tại Đỉnh Cao.",
-            CaptionEn = "Step into the mountain forest — forge your technique through combat and face the Titan at Zenith.",
+            TagVi = "HỒI VI  ·  CON ĐƯỜNG LÊN ĐỈNH",
+            TagEn = "CHAPTER VI  ·  THE ASCENT BEGINS",
+            CaptionVi = "Vì sao mặt trời ngừng lại ở Thiên Đỉnh? Câu trả lời chỉ chờ phía sau những đỉnh núi mù sương kia.",
+            CaptionEn = "Why did the sun stop at Zenith? Every answer waits beyond the distant jagged peaks beneath the crimson sky.",
             StartScale = 1.01f, EndScale = 1.08f, StartPan = new Vector2(0f, 12f), EndPan = new Vector2(0f, -12f),
         },
     };
+
+    private static readonly ComicBeat[] PostBossBeats =
+    {
+        new ComicBeat
+        {
+            ResourcePath = "UI/Intro/Interlude_01_Seal",
+            TagVi = "VĨ THANH I  ·  DẤU TÍCH TRONG TRO TÀN",
+            TagEn = "EPILOGUE I  ·  EMBERS OF A BROKEN SEAL",
+            CaptionVi = "Khi tro bụi lắng xuống, mảnh nhật quỹ đồng nứt vỡ hé lộ một phong ấn cổ xưa hơn cả kẻ canh giữ.",
+            CaptionEn = "As the ash settled, a cracked bronze sundial revealed a seal far older than the fallen guardian.",
+            StartScale = 1.00f, EndScale = 1.07f, StartPan = new Vector2(-12f, -6f), EndPan = new Vector2(12f, 6f),
+        },
+        new ComicBeat
+        {
+            ResourcePath = "UI/Intro/Interlude_02_Horizon",
+            TagVi = "VĨ THANH II  ·  RỜI KHỎI TÁN RỪNG",
+            TagEn = "EPILOGUE II  ·  BEYOND THE FOREST SHADE",
+            CaptionVi = "Tán rừng phía sau khép lại — trước mắt là hẻm núi trơ trọi dưới Liệt Nhật không một bóng râm.",
+            CaptionEn = "The forest canopy fell away behind—opening onto a shade-less canyon scorched beneath the unblinking sun.",
+            StartScale = 1.06f, EndScale = 1.00f, StartPan = new Vector2(14f, 6f), EndPan = new Vector2(-14f, -6f),
+        },
+        new ComicBeat
+        {
+            ResourcePath = "UI/Intro/Interlude_03_Threshold",
+            TagVi = "VĨ THANH III  ·  NGƯỠNG CỬA LIỆT NHẬT",
+            TagEn = "EPILOGUE III  ·  INTO THE BLINDING NOON",
+            CaptionVi = "Bước qua lằn ranh bóng tối, sức nóng Thiên Đỉnh thức tỉnh — và hành trình thực sự mới bắt đầu.",
+            CaptionEn = "Across the shadow's edge, the heat of Zenith awakened—and the true ascent had only just begun.",
+            StartScale = 1.00f, EndScale = 1.08f, StartPan = new Vector2(0f, 10f), EndPan = new Vector2(0f, -10f),
+        },
+    };
+
+    private static readonly SequenceConfig IntroSequence = new SequenceConfig
+    {
+        Beats = IntroBeats,
+        FinaleSubVi = "KHI MẶT TRỜI NGỪNG LẶN Ở THIÊN ĐỈNH",
+        FinaleSubEn = "WHEN THE SUN STOOD STILL AT ZENITH",
+    };
+
+    private static readonly SequenceConfig PostBossSequence = new SequenceConfig
+    {
+        Beats = PostBossBeats,
+        FinaleSubVi = "HÀNH TRÌNH VẪN TIẾP DIỄN",
+        FinaleSubEn = "THE ASCENT CONTINUES",
+    };
+
+    private static SequenceConfig? pendingSequenceConfig;
 
     private const float PanelDuration = 4.6f;
     private const float TitleDuration = 2.6f;
@@ -101,8 +156,9 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
     private static readonly Color Soft = new Color(0.78f, 0.74f, 0.69f, 1f);
 
-    private readonly Sprite[] sprites = new Sprite[Beats.Length];
-    private readonly Image[] progressPips = new Image[Beats.Length];
+    private SequenceConfig activeConfig;
+    private Sprite[] sprites;
+    private Image[] progressPips;
 
     private Canvas rootCanvas;
     private CanvasGroup rootGroup;
@@ -130,7 +186,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private float flashAlpha;
 
     public int CurrentPanelIndex => currentBeatIndex;
-    public bool IsTitleBeatActive => isPlayingInternal && currentBeatIndex >= Beats.Length;
+    public bool IsTitleBeatActive => isPlayingInternal && activeConfig.Beats != null && currentBeatIndex >= activeConfig.Beats.Length;
     public string CurrentCaptionText => captionText != null ? captionText.text : string.Empty;
 
     public void AdvancePanelForTest() => advanceRequested = true;
@@ -140,6 +196,21 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
 
     /// <summary>Plays the full 6-panel comic intro + title reveal and yields until finished or skipped.</summary>
     public static IEnumerator PlayBlocking(MonoBehaviour host)
+        => PlaySequenceBlocking(IntroSequence, "IntroCutscenePlayer");
+
+    /// <summary>Replays the intro cutscene standalone (e.g., via F6 cinema director hotkey).</summary>
+    public static void PlayStandalone(Action onFinished = null)
+        => PlaySequenceStandalone(IntroSequence, "IntroCutscenePlayer_Replay", onFinished);
+
+    /// <summary>Plays the 3-panel post-boss mystery epilogue interlude + title reveal and yields until finished or skipped.</summary>
+    public static IEnumerator PlayPostBossInterludeBlocking(MonoBehaviour host)
+        => PlaySequenceBlocking(PostBossSequence, "IntroCutscenePlayer_PostBoss");
+
+    /// <summary>Plays the 3-panel post-boss mystery epilogue interlude standalone.</summary>
+    public static void PlayPostBossInterludeStandalone(Action onFinished = null)
+        => PlaySequenceStandalone(PostBossSequence, "IntroCutscenePlayer_PostBossStandalone", onFinished);
+
+    private static IEnumerator PlaySequenceBlocking(SequenceConfig config, string objectName)
     {
         if (ActiveInstance != null)
         {
@@ -147,18 +218,29 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
             ActiveInstance = null;
         }
 
-        var go = new GameObject("IntroCutscenePlayer");
-        var player = go.AddComponent<IntroCutscenePlayer>();
+        var player = CreateConfiguredPlayer(config, objectName);
         yield return player.RunSequence(destroyOnFinish: true);
     }
 
-    /// <summary>Replays the intro cutscene standalone (e.g., via F6 cinema director hotkey).</summary>
-    public static void PlayStandalone(Action onFinished = null)
+    private static void PlaySequenceStandalone(SequenceConfig config, string objectName, Action onFinished)
     {
         if (IsPlaying) return;
-        var go = new GameObject("IntroCutscenePlayer_Replay");
-        var player = go.AddComponent<IntroCutscenePlayer>();
+        var player = CreateConfiguredPlayer(config, objectName);
         player.StartCoroutine(player.RunStandaloneWrapper(onFinished));
+    }
+
+    private static IntroCutscenePlayer CreateConfiguredPlayer(SequenceConfig config, string objectName)
+    {
+        pendingSequenceConfig = config;
+        try
+        {
+            var go = new GameObject(objectName);
+            return go.AddComponent<IntroCutscenePlayer>();
+        }
+        finally
+        {
+            pendingSequenceConfig = null;
+        }
     }
 
     private IEnumerator RunStandaloneWrapper(Action onFinished)
@@ -175,6 +257,11 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
             return;
         }
         ActiveInstance = this;
+        activeConfig = pendingSequenceConfig ?? IntroSequence;
+        pendingSequenceConfig = null;
+        int beatCount = activeConfig.Beats.Length;
+        sprites = new Sprite[beatCount];
+        progressPips = new Image[beatCount];
         LoadSprites();
         BuildCanvas();
     }
@@ -187,8 +274,9 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
 
     private void LoadSprites()
     {
-        for (int i = 0; i < Beats.Length; i++)
-            sprites[i] = Resources.Load<Sprite>(Beats[i].ResourcePath);
+        var beats = activeConfig.Beats;
+        for (int i = 0; i < beats.Length; i++)
+            sprites[i] = Resources.Load<Sprite>(beats[i].ResourcePath);
     }
 
     private void Update()
@@ -223,7 +311,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         if (this == null || rootGroup == null) yield break;
         rootGroup.alpha = 1f;
 
-        for (int i = 0; i < Beats.Length && !skipRequested; i++)
+        var beats = activeConfig.Beats;
+        for (int i = 0; i < beats.Length && !skipRequested; i++)
         {
             if (this == null || rootGroup == null) yield break;
             BeginPanelBeat(i);
@@ -235,7 +324,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
                 if (this == null || rootGroup == null) yield break;
                 float dt = Time.unscaledDeltaTime;
                 beatElapsed += dt;
-                UpdatePanelAnimation(Beats[i], beatElapsed, dt);
+                UpdatePanelAnimation(beats[i], beatElapsed, dt);
                 RefreshLocalizedTextForBeat(i);
                 yield return null;
             }
@@ -243,8 +332,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
 
         if (!skipRequested && this != null && titleGroup != null)
         {
-            // Beat 7: Dramatic ZENITH title card finale
-            currentBeatIndex = Beats.Length;
+            // Finale: Dramatic ZENITH title card reveal
+            currentBeatIndex = beats.Length;
             titleGroup.gameObject.SetActive(true);
             RefreshLocalizedTextForTitle();
             TryPlaySound(UISound.Confirm);
@@ -287,7 +376,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private void BeginPanelBeat(int index)
     {
         currentBeatIndex = index;
-        var beat = Beats[index];
+        var beat = activeConfig.Beats[index];
 
         if (index > 0 && activeArtImage.sprite != null)
         {
@@ -342,7 +431,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private void RefreshLocalizedTextForBeat(int index)
     {
         bool isEn = GameSettingsService.Data?.languageCode == "en";
-        var beat = Beats[index];
+        var beat = activeConfig.Beats[index];
         tagText.text = isEn ? beat.TagEn : beat.TagVi;
         captionText.text = isEn ? beat.CaptionEn : beat.CaptionVi;
         hintText.text = isEn ? "[Space / Click] Next" : "[Space / Click] Tiếp";
@@ -352,7 +441,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private void RefreshLocalizedTextForTitle()
     {
         bool isEn = GameSettingsService.Data?.languageCode == "en";
-        titleSubText.text = isEn ? "THE PINNACLE OF MARTIAL WILL" : "VÕ ĐẠO VÔ CỰC";
+        titleSubText.text = isEn ? activeConfig.FinaleSubEn : activeConfig.FinaleSubVi;
         skipLabel.text = isEn ? "Skip  [Esc]" : "Bỏ qua  [Esc]";
     }
 
@@ -444,7 +533,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         tRt.anchorMax = new Vector2(0.055f, 0.915f);
         tRt.pivot = new Vector2(0f, 0f);
         tRt.anchoredPosition = new Vector2(0f, 12f);
-        tRt.sizeDelta = new Vector2(540f, 38f);
+        tRt.sizeDelta = new Vector2(640f, 38f);
 
         var accent = MakeImg(tRt, "Accent", Vermilion);
         accent.rectTransform.anchorMin = new Vector2(0f, 0.14f);
@@ -481,7 +570,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         hlg.childControlWidth = false;
         hlg.childControlHeight = false;
         hlg.childAlignment = TextAnchor.MiddleCenter;
-        for (int i = 0; i < Beats.Length; i++)
+        for (int i = 0; i < activeConfig.Beats.Length; i++)
         {
             var pip = MakeImg(prRt, $"Pip_{i}", new Color(1f, 1f, 1f, 0.25f));
             pip.rectTransform.sizeDelta = new Vector2(10f, 10f);
@@ -544,9 +633,9 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         titleBrushBar.sizeDelta = new Vector2(360f, 4f);
 
         titleSubText = MakeTxt(tfRt, "Subtitle", bodyFont, 21f, GoldHot, TextAlignmentOptions.Center, FontStyles.Bold);
-        titleSubText.characterSpacing = 5.5f;
+        titleSubText.characterSpacing = 4.0f;
         titleSubText.rectTransform.anchorMin = titleSubText.rectTransform.anchorMax = new Vector2(0.5f, 0.39f);
-        titleSubText.rectTransform.sizeDelta = new Vector2(780f, 42f);
+        titleSubText.rectTransform.sizeDelta = new Vector2(1200f, 56f);
 
         titleGo.SetActive(false);
     }

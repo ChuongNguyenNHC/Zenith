@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -72,17 +73,26 @@ public class MasterNpcDialogueUI : MonoBehaviour
 
     private Button skillButton;
     private Button accessoryButton;
+    private Button storyButton;
     private Button backButton;
     private TMP_Text skillButtonLabel;
     private TMP_Text accessoryButtonLabel;
+    private TMP_Text storyButtonLabel;
     private TMP_Text backButtonLabel;
+    private TMP_Text storyContinueHintText;
 
     private Coroutine animRoutine;
     private Coroutine typewriterRoutine;
     private string fullLine;
     private bool inSubResponse;
     private int activeSubMode;
+    private bool inStorySequence;
+    private int storyPageIndex;
+    private string[] activeStoryKeys;
+    private bool pendingOpeningGift;
     private float openedAtUnscaledTime;
+
+    public bool IsInStorySequence => inStorySequence;
 
     public void ConfigureAssets(
         TMP_FontAsset headerFontAsset,
@@ -157,13 +167,29 @@ public class MasterNpcDialogueUI : MonoBehaviour
 
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            if (inSubResponse)
+            if (inStorySequence)
+            {
+                CloseDialogue();
+            }
+            else if (inSubResponse)
             {
                 ShowMainChoices();
             }
             else
             {
                 CloseDialogue();
+            }
+            return;
+        }
+
+        if (inStorySequence)
+        {
+            if (Keyboard.current.spaceKey.wasPressedThisFrame ||
+                Keyboard.current.enterKey.wasPressedThisFrame ||
+                Keyboard.current.numpadEnterKey.wasPressedThisFrame ||
+                Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                AdvanceStoryOrComplete();
             }
             return;
         }
@@ -177,6 +203,10 @@ public class MasterNpcDialogueUI : MonoBehaviour
             else if (Keyboard.current.digit2Key.wasPressedThisFrame || Keyboard.current.numpad2Key.wasPressedThisFrame)
             {
                 SelectUpgradeAccessory();
+            }
+            else if (Keyboard.current.digit3Key.wasPressedThisFrame || Keyboard.current.numpad3Key.wasPressedThisFrame)
+            {
+                SelectAskStory();
             }
         }
         else if (Keyboard.current.backspaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame)
@@ -208,12 +238,20 @@ public class MasterNpcDialogueUI : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        // Activate canvas BEFORE ShowMainChoices so TMP ForceMeshUpdate populates characterCount on first open
+        // Activate canvas BEFORE setting dialogue text so TMP ForceMeshUpdate populates characterCount on first open
         dialogueCanvas.gameObject.SetActive(true);
         dialogueGroup.interactable = true;
         dialogueGroup.blocksRaycasts = true;
 
-        ShowMainChoices(playClick: false);
+        bool isStage1 = string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase);
+        if (isStage1 && !ZenithProgressionState.HasSpokenToMasterStory)
+        {
+            StartStorySequence(new[] { "npcStoryPage1", "npcStoryPage2", "npcStoryPage3", "npcStoryPage4" }, rewardOpeningGift: true);
+        }
+        else
+        {
+            ShowMainChoices(playClick: false);
+        }
 
         if (animRoutine != null) StopCoroutine(animRoutine);
         animRoutine = StartCoroutine(AnimatePanel(open: true));
@@ -223,6 +261,10 @@ public class MasterNpcDialogueUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
+        inStorySequence = false;
+        activeStoryKeys = null;
+        pendingOpeningGift = false;
+        if (storyContinueHintText != null) storyContinueHintText.gameObject.SetActive(false);
         UIAudioHooks.Play(UISound.Back);
 
         if (typewriterRoutine != null)
@@ -293,6 +335,9 @@ public class MasterNpcDialogueUI : MonoBehaviour
     private void ForceCloseImmediate()
     {
         IsOpen = false;
+        inStorySequence = false;
+        activeStoryKeys = null;
+        pendingOpeningGift = false;
         if (npcInteractable != null)
         {
             npcInteractable.SetInteractionSuppressed(false);
@@ -308,11 +353,14 @@ public class MasterNpcDialogueUI : MonoBehaviour
     private void ShowMainChoices(bool playClick = true)
     {
         if (playClick) UIAudioHooks.Play(UISound.Back);
+        inStorySequence = false;
+        activeStoryKeys = null;
         inSubResponse = false;
         activeSubMode = 0;
 
         if (choicesRow != null) choicesRow.SetActive(true);
         if (subBackRow != null) subBackRow.SetActive(false);
+        if (storyContinueHintText != null) storyContinueHintText.gameObject.SetActive(false);
 
         RefreshLocalizedTexts();
         SetDialogueText(GetDialogueLineForMode(0));
@@ -321,11 +369,13 @@ public class MasterNpcDialogueUI : MonoBehaviour
     private void SelectLearnSkill()
     {
         UIAudioHooks.Play(UISound.Confirm);
+        inStorySequence = false;
         inSubResponse = true;
         activeSubMode = 1;
 
         if (choicesRow != null) choicesRow.SetActive(false);
         if (subBackRow != null) subBackRow.SetActive(true);
+        if (storyContinueHintText != null) storyContinueHintText.gameObject.SetActive(false);
 
         SetDialogueText(GetDialogueLineForMode(1));
         OnLearnSkillSelected?.Invoke();
@@ -334,14 +384,128 @@ public class MasterNpcDialogueUI : MonoBehaviour
     private void SelectUpgradeAccessory()
     {
         UIAudioHooks.Play(UISound.Confirm);
+        inStorySequence = false;
         inSubResponse = true;
         activeSubMode = 2;
 
         if (choicesRow != null) choicesRow.SetActive(false);
         if (subBackRow != null) subBackRow.SetActive(true);
+        if (storyContinueHintText != null) storyContinueHintText.gameObject.SetActive(false);
 
         SetDialogueText(GetDialogueLineForMode(2));
         OnUpgradeAccessorySelected?.Invoke();
+    }
+
+    public void SelectAskStory()
+    {
+        UIAudioHooks.Play(UISound.Confirm);
+        if (!ZenithProgressionState.HasSpokenToMasterStory)
+        {
+            StartStorySequence(new[] { "npcStoryPage1", "npcStoryPage2", "npcStoryPage3", "npcStoryPage4" }, rewardOpeningGift: true);
+            return;
+        }
+
+        string guidanceKey;
+        if (ZenithProgressionState.HasDefeatedLavaBoss)
+        {
+            guidanceKey = "npcGuidanceAfterBoss";
+        }
+        else if (PlayerInventoryService.OwnedAccessoryCount > 0 && PlayerInventoryService.EquippedCount <= 0)
+        {
+            guidanceKey = "npcGuidanceNeedEquip";
+        }
+        else if (PlayerInventoryService.OpenedChestCount <= 0)
+        {
+            guidanceKey = "npcGuidanceNeedChest";
+        }
+        else
+        {
+            guidanceKey = "npcGuidanceReadyBoss";
+        }
+
+        StartStorySequence(new[] { guidanceKey }, rewardOpeningGift: false);
+    }
+
+    private void StartStorySequence(string[] keys, bool rewardOpeningGift)
+    {
+        activeStoryKeys = keys;
+        storyPageIndex = 0;
+        inStorySequence = true;
+        inSubResponse = false;
+        activeSubMode = 0;
+        pendingOpeningGift = rewardOpeningGift;
+
+        if (choicesRow != null) choicesRow.SetActive(false);
+        if (subBackRow != null) subBackRow.SetActive(false);
+        if (storyContinueHintText != null)
+        {
+            storyContinueHintText.gameObject.SetActive(true);
+            storyContinueHintText.text = LocalizationService.TryGet("npcStoryContinueHint", out string hint)
+                ? hint
+                : "[Space / Click] Tiếp tục";
+        }
+
+        DisplayCurrentStoryPage();
+    }
+
+    private void DisplayCurrentStoryPage()
+    {
+        if (activeStoryKeys == null || storyPageIndex < 0 || storyPageIndex >= activeStoryKeys.Length)
+        {
+            CompleteStorySequence();
+            return;
+        }
+        string line = LocalizationService.Get(activeStoryKeys[storyPageIndex]);
+        SetDialogueText(line);
+    }
+
+    public void AdvanceStoryOrComplete()
+    {
+        if (!inStorySequence) return;
+
+        // Finish typing current line immediately if still animating typewriter
+        if (typewriterRoutine != null && bodyText != null)
+        {
+            StopCoroutine(typewriterRoutine);
+            typewriterRoutine = null;
+            bodyText.text = fullLine ?? string.Empty;
+            bodyText.maxVisibleCharacters = int.MaxValue;
+            return;
+        }
+
+        UIAudioHooks.Play(UISound.Click);
+        storyPageIndex++;
+        if (activeStoryKeys != null && storyPageIndex < activeStoryKeys.Length)
+        {
+            DisplayCurrentStoryPage();
+        }
+        else
+        {
+            CompleteStorySequence();
+        }
+    }
+
+    private void CompleteStorySequence()
+    {
+        bool grantOpeningGift = pendingOpeningGift;
+        pendingOpeningGift = false;
+        inStorySequence = false;
+        activeStoryKeys = null;
+
+        if (grantOpeningGift)
+        {
+            ZenithProgressionState.MarkSpokenToMasterStory();
+            var jade = PlayerInventoryService.FindAccessory("jade_pendant");
+            if (jade == null || !jade.isOwned)
+            {
+                PlayerInventoryService.GrantLoot(
+                    new LootPayload { unlockAccessoryId = "jade_pendant", gold = 150, stoneTier1 = 2 },
+                    LocalizationService.TryGet("npcMasterSpeaker", out string sp) ? sp : "SƯ PHỤ",
+                    ChestTier.Rare);
+            }
+        }
+
+        ShowMainChoices(playClick: false);
     }
 
     private string GetDialogueLineForMode(int mode)
@@ -372,13 +536,39 @@ public class MasterNpcDialogueUI : MonoBehaviour
         {
             accessoryButtonLabel.text = LocalizationService.TryGet("npcUpgradeRelic", out string locRelic) ? locRelic : accessoryOptionLabel;
         }
+        if (storyButtonLabel != null)
+        {
+            storyButtonLabel.text = LocalizationService.TryGet("npcAskStory", out string locStory) ? locStory : "Hỏi chuyện Thiên Đỉnh";
+        }
+        if (storyContinueHintText != null)
+        {
+            storyContinueHintText.text = LocalizationService.TryGet("npcStoryContinueHint", out string locHint)
+                ? locHint
+                : "[Space / Click] Tiếp tục   ·   [Esc] Đóng";
+        }
         if (backButtonLabel != null)
         {
             backButtonLabel.text = LocalizationService.TryGet("npcBack", out string locBack) ? locBack : "Quay lại";
         }
-        if (IsOpen && bodyText != null)
+        if (IsOpen && bodyText != null && !inStorySequence)
         {
             string updated = GetDialogueLineForMode(activeSubMode);
+            if (!string.Equals(fullLine, updated, StringComparison.Ordinal))
+            {
+                fullLine = updated;
+                if (typewriterRoutine != null)
+                {
+                    StopCoroutine(typewriterRoutine);
+                    typewriterRoutine = null;
+                }
+                bodyText.text = updated;
+                bodyText.maxVisibleCharacters = int.MaxValue;
+            }
+        }
+        else if (IsOpen && bodyText != null && inStorySequence && activeStoryKeys != null &&
+                 storyPageIndex >= 0 && storyPageIndex < activeStoryKeys.Length)
+        {
+            string updated = LocalizationService.Get(activeStoryKeys[storyPageIndex]);
             if (!string.Equals(fullLine, updated, StringComparison.Ordinal))
             {
                 fullLine = updated;
@@ -496,6 +686,33 @@ public class MasterNpcDialogueUI : MonoBehaviour
             bodyText = existing.Find("DialoguePanel/BodyText")?.GetComponent<TMP_Text>();
             choicesRow = existing.Find("DialoguePanel/ChoicesRow")?.gameObject;
             subBackRow = existing.Find("DialoguePanel/SubBackRow")?.gameObject;
+            if (choicesRow != null && choicesRow.transform is RectTransform existingChoicesRt)
+            {
+                existingChoicesRt.sizeDelta = new Vector2(Mathf.Max(420f, existingChoicesRt.sizeDelta.x), 172f);
+                if (skillButtonLabel == null) skillButtonLabel = existingChoicesRt.Find("BtnLearnSkill/Label")?.GetComponent<TMP_Text>();
+                if (accessoryButtonLabel == null) accessoryButtonLabel = existingChoicesRt.Find("BtnUpgradeAccessory/Label")?.GetComponent<TMP_Text>();
+                if (storyButton == null)
+                {
+                    var existingStoryTr = existingChoicesRt.Find("BtnAskStory");
+                    if (existingStoryTr != null)
+                    {
+                        storyButton = existingStoryTr.GetComponent<Button>();
+                        storyButtonLabel = existingStoryTr.Find("Label")?.GetComponent<TMP_Text>();
+                    }
+                    else
+                    {
+                        storyButton = CreateOptionButton("BtnAskStory", existingChoicesRt, "3", "Hỏi chuyện Thiên Đỉnh", new Vector2(420f, 50f), SelectAskStory, out storyButtonLabel);
+                    }
+                }
+            }
+            if (subBackRow != null && backButtonLabel == null)
+            {
+                backButtonLabel = subBackRow.transform.Find("BtnBack/Label")?.GetComponent<TMP_Text>();
+            }
+            if (panelRect != null)
+            {
+                EnsureStoryHintAndPanelClick(panelRect);
+            }
             return;
         }
 
@@ -630,7 +847,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         choicesRect.anchorMax = new Vector2(0f, 1f);
         choicesRect.pivot = new Vector2(0f, 0f);
         choicesRect.anchoredPosition = new Vector2(0f, 14f);
-        choicesRect.sizeDelta = new Vector2(400f, 112f);
+        choicesRect.sizeDelta = new Vector2(420f, 172f);
 
         VerticalLayoutGroup vlg = choicesRow.AddComponent<VerticalLayoutGroup>();
         vlg.spacing = 10f;
@@ -640,8 +857,11 @@ public class MasterNpcDialogueUI : MonoBehaviour
         vlg.childForceExpandWidth = true;
         vlg.childForceExpandHeight = false;
 
-        skillButton = CreateOptionButton("BtnLearnSkill", choicesRect, "1", skillOptionLabel, new Vector2(400f, 50f), SelectLearnSkill, out skillButtonLabel);
-        accessoryButton = CreateOptionButton("BtnUpgradeAccessory", choicesRect, "2", accessoryOptionLabel, new Vector2(400f, 50f), SelectUpgradeAccessory, out accessoryButtonLabel);
+        skillButton = CreateOptionButton("BtnLearnSkill", choicesRect, "1", skillOptionLabel, new Vector2(420f, 50f), SelectLearnSkill, out skillButtonLabel);
+        accessoryButton = CreateOptionButton("BtnUpgradeAccessory", choicesRect, "2", accessoryOptionLabel, new Vector2(420f, 50f), SelectUpgradeAccessory, out accessoryButtonLabel);
+        storyButton = CreateOptionButton("BtnAskStory", choicesRect, "3", "Hỏi chuyện Thiên Đỉnh", new Vector2(420f, 50f), SelectAskStory, out storyButtonLabel);
+
+        EnsureStoryHintAndPanelClick(panelRect);
 
         // Sub-response Back Row at same top-left position above "SƯ PHỤ"
         subBackRow = CreateUi("SubBackRow", panelRect);
@@ -789,6 +1009,49 @@ public class MasterNpcDialogueUI : MonoBehaviour
             label.color = BoneIvory;
         });
         trigger.triggers.Add(exit);
+    }
+
+    private void EnsureStoryHintAndPanelClick(RectTransform targetPanel)
+    {
+        if (targetPanel == null) return;
+
+        Transform existingHint = targetPanel.Find("StoryContinueHint");
+        if (existingHint != null)
+        {
+            storyContinueHintText = existingHint.GetComponent<TMP_Text>();
+        }
+        else
+        {
+            GameObject hintObj = CreateUi("StoryContinueHint", targetPanel);
+            RectTransform hintRt = hintObj.GetComponent<RectTransform>();
+            hintRt.anchorMin = new Vector2(1f, 0f);
+            hintRt.anchorMax = new Vector2(1f, 0f);
+            hintRt.pivot = new Vector2(1f, 0f);
+            hintRt.anchoredPosition = new Vector2(-28f, 12f);
+            hintRt.sizeDelta = new Vector2(420f, 24f);
+
+            var tmp = hintObj.AddComponent<TextMeshProUGUI>();
+            tmp.font = bodyFont;
+            tmp.fontSize = 14f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = ForgedGold;
+            tmp.alignment = TextAlignmentOptions.MidlineRight;
+            tmp.raycastTarget = false;
+            storyContinueHintText = tmp;
+            hintObj.SetActive(false);
+        }
+
+        EventTrigger panelTrigger = targetPanel.GetComponent<EventTrigger>();
+        if (panelTrigger == null)
+        {
+            panelTrigger = targetPanel.gameObject.AddComponent<EventTrigger>();
+            EventTrigger.Entry click = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            click.callback.AddListener(_ =>
+            {
+                if (IsOpen && inStorySequence) AdvanceStoryOrComplete();
+            });
+            panelTrigger.triggers.Add(click);
+        }
     }
 
     private static GameObject CreateUi(string name, RectTransform parent)

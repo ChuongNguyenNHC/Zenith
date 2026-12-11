@@ -12,13 +12,18 @@ public class ZenithUITests
     byte[] settingsBefore;
     string runtimeBefore;
 
+    string savePathBefore;
+
     [SetUp]
     public void RememberSettings()
     {
         IntroCutscenePlayer.SkipAutoPlayForTests = true;
 #if UNITY_EDITOR
         GameSettingsService.EditorTestSavePath = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid() + ".json");
+        savePathBefore = ZenithSaveService.EditorTestSavePath;
+        ZenithSaveService.EditorTestSavePath = Path.Combine(Application.temporaryCachePath, "zenith-ui-save-" + System.Guid.NewGuid() + ".json");
 #endif
+        ZenithSaveService.SuppressAutoSaveForTests = true;
         settingsBefore = File.Exists(GameSettingsService.SavePath) ? File.ReadAllBytes(GameSettingsService.SavePath) : null;
         runtimeBefore = JsonUtility.ToJson(GameSettingsService.Data);
         GameSettingsService.Initialize();
@@ -35,8 +40,13 @@ public class ZenithUITests
         JsonUtility.FromJsonOverwrite(runtimeBefore, GameSettingsService.Data);
         GameSettingsService.Apply();
         KeybindRebindService.Restore();
+        ZenithSaveService.DeleteSaveForTests();
+        ZenithSaveService.SuppressAutoSaveForTests = false;
+        ZenithProgressionState.IsCampaignSession = false;
+        ZenithProgressionState.Reset(notify: false);
 #if UNITY_EDITOR
         GameSettingsService.EditorTestSavePath = null;
+        ZenithSaveService.EditorTestSavePath = savePathBefore;
 #endif
     }
 
@@ -151,7 +161,18 @@ public class ZenithUITests
         yield return null;
         var menu = Object.FindAnyObjectByType<MainMenuController>();
         Assert.IsNotNull(menu);
+        Assert.IsNotNull(menu.training, "MainMenuController must create a Training button.");
         Assert.AreEqual("BẮT ĐẦU", menu.play.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+        Assert.AreEqual("LUYỆN TẬP", menu.training.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+
+        var playRt = menu.play.transform as RectTransform;
+        var trainingRt = menu.training.transform as RectTransform;
+        var optionsRt = menu.options.transform as RectTransform;
+        var quitRt = menu.quit.transform as RectTransform;
+        Assert.Greater(playRt.anchoredPosition.y - trainingRt.anchoredPosition.y, playRt.rect.height, "Training button must sit cleanly below Play without overlapping.");
+        Assert.Greater(trainingRt.anchoredPosition.y - optionsRt.anchoredPosition.y, trainingRt.rect.height, "Options button must shift below Training without overlapping.");
+        Assert.Greater(optionsRt.anchoredPosition.y - quitRt.anchoredPosition.y, optionsRt.rect.height, "Quit button must shift below Options without overlapping.");
+
         yield return Capture("MainMenu");
         menu.options.onClick.Invoke();
         yield return new WaitForSecondsRealtime(.3f);
@@ -159,15 +180,16 @@ public class ZenithUITests
         GameSettingsService.Data.languageCode = "en";
         GameSettingsService.Apply();
         Assert.AreEqual("BACK",menu.settings.back.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+        Assert.AreEqual("TRAINING", menu.training.GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
         yield return Capture("Settings");
         menu.settings.ShowTab(1);
         Assert.AreEqual(KeybindRebindService.Bindings().Count(),menu.settings.content.GetComponentsInChildren<ZenithKeybindRow>().Length);
         menu.settings.Close();
         yield return new WaitForSecondsRealtime(.3f);
         menu.play.onClick.Invoke();
-        for (float deadline = Time.realtimeSinceStartup + 15; SceneManager.GetActiveScene().name != "ZenithUnity" && Time.realtimeSinceStartup < deadline;)
+        for (float deadline = Time.realtimeSinceStartup + 15; SceneManager.GetActiveScene().name != "Stage1_MountainForest" && Time.realtimeSinceStartup < deadline;)
             yield return null;
-        Assert.AreEqual("ZenithUnity",SceneManager.GetActiveScene().name);
+        Assert.AreEqual("Stage1_MountainForest", SceneManager.GetActiveScene().name);
         yield return null;
         var pause = PauseMenuController.Instance;
         Assert.IsNotNull(pause, "Gameplay scene has no active PauseMenu controller.");
@@ -205,5 +227,24 @@ public class ZenithUITests
         pause.resumeButton.onClick.Invoke();
         Assert.IsFalse(PauseMenuController.IsPaused);
         Assert.AreEqual(1,Time.timeScale);
+    }
+
+    [UnityTest]
+    public IEnumerator TrainingButtonSkipsIntroAndLoadsZenithUnity()
+    {
+        IntroCutscenePlayer.SkipAutoPlayForTests = false;
+        yield return SceneManager.LoadSceneAsync("MainMenu");
+        yield return null;
+        var menu = Object.FindAnyObjectByType<MainMenuController>();
+        Assert.IsNotNull(menu);
+        Assert.IsNotNull(menu.training);
+
+        menu.training.onClick.Invoke();
+        for (float deadline = Time.realtimeSinceStartup + 15; SceneManager.GetActiveScene().name != "ZenithUnity" && Time.realtimeSinceStartup < deadline;)
+        {
+            Assert.IsFalse(IntroCutscenePlayer.IsPlaying, "Training mode must skip the intro cutscene.");
+            yield return null;
+        }
+        Assert.AreEqual("ZenithUnity", SceneManager.GetActiveScene().name);
     }
 }

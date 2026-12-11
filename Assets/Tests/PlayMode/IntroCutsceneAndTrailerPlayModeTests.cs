@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -22,6 +23,7 @@ public class IntroCutsceneAndTrailerPlayModeTests
     [TearDown]
     public void RestoreSettingsState()
     {
+        TrailerCinemaDirector.EnableDirectorMode(false);
         if (TrailerCinemaDirector.Instance != null)
             TrailerCinemaDirector.Instance.ResetAll();
         if (IntroCutscenePlayer.ActiveInstance != null)
@@ -47,12 +49,16 @@ public class IntroCutsceneAndTrailerPlayModeTests
             "UI/Intro/Intro_Panel_04_Master",
             "UI/Intro/Intro_Panel_05_Vow",
             "UI/Intro/Intro_Panel_06_Clash",
+            "UI/Intro/Interlude_01_Seal",
+            "UI/Intro/Interlude_02_Horizon",
+            "UI/Intro/Interlude_03_Threshold",
         };
         for (int i = 0; i < paths.Length; i++)
         {
             Sprite sp = Resources.Load<Sprite>(paths[i]);
             Assert.IsNotNull(sp, $"Expected comic panel sprite at Resources/{paths[i]}.");
             Assert.GreaterOrEqual(sp.rect.width, 1920f, $"Expected 1920px width for {paths[i]}.");
+            Assert.GreaterOrEqual(sp.rect.height, 1080f, $"Expected 1080px height for {paths[i]}.");
         }
     }
 
@@ -158,9 +164,16 @@ public class IntroCutsceneAndTrailerPlayModeTests
         var director = TrailerCinemaDirector.Instance;
         var hud = ZenithGameplayHUD.Instance;
         var camFollow = UnityEngine.Object.FindAnyObjectByType<ThirdPersonCamera>();
+        var playerCtrl = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
+        var playerInput = playerCtrl != null ? playerCtrl.GetComponent<PlayerInput>() : null;
         Assert.IsNotNull(director, "TrailerCinemaDirector auto-spawn missing in Stage1_MountainForest.");
         Assert.IsNotNull(hud, "ZenithGameplayHUD missing in Stage1_MountainForest.");
         Assert.IsNotNull(Camera.main, "Camera.main missing in Stage1_MountainForest.");
+        Assert.IsNotNull(playerCtrl, "PlayerController missing in Stage1_MountainForest.");
+        Assert.IsFalse(TrailerCinemaDirector.IsDirectorModeEnabled, "Director Mode must default to OFF.");
+
+        TrailerCinemaDirector.EnableDirectorMode(true);
+        Assert.IsTrue(TrailerCinemaDirector.IsDirectorModeEnabled);
 
         bool capture = Environment.GetCommandLineArgs().Contains("-introTrailerCaptures");
         string folder = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "UI-Polish", "IntroTrailer");
@@ -178,7 +191,21 @@ public class IntroCutsceneAndTrailerPlayModeTests
         Assert.AreEqual(0.35f, Time.timeScale, 0.001f);
         Assert.AreEqual(0.35f, director.CurrentSlowMoScale, 0.001f);
 
-        // 3. Free-cam + Orbit camera override
+        // 3. Free-cam + Orbit camera override (and verify exiting Free-Cam leaves player input active)
+        director.ToggleFreeCam();
+        yield return null;
+        Assert.IsTrue(director.IsFreeCamActive);
+        Assert.IsTrue(playerCtrl.IsCinematicLocked, "Free-Cam should lock PlayerController via SetCinematicLock.");
+        if (playerInput != null)
+            Assert.IsTrue(playerInput.enabled, "Free-Cam must NOT disable PlayerInput component.");
+
+        director.ToggleFreeCam();
+        yield return null;
+        Assert.IsFalse(director.IsFreeCamActive);
+        Assert.IsFalse(playerCtrl.IsCinematicLocked, "Exiting Free-Cam must restore PlayerController input lock.");
+        if (playerInput != null)
+            Assert.IsTrue(playerInput.enabled, "Exiting Free-Cam must keep PlayerInput.enabled == true.");
+
         director.ToggleFreeCam();
         director.ToggleOrbit();
         yield return null;

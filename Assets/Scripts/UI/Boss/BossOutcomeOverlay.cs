@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,11 +11,16 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     public LavaBossController boss;
     public CanvasGroup panel;
     public Button retry, menu;
+    public Button continueJourney { get; private set; }
     public TMP_Text title;
 
     private bool finished;
     private float revealDelay;
     private bool modalShown;
+    private bool leavingScene;
+    private TMP_Text continueLabel;
+    private Vector2 retryBasePos, retryBaseSize;
+    private Vector2 menuBasePos, menuBaseSize;
 
     public bool Visible => finished;
 
@@ -26,6 +32,99 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         menu.onClick.AddListener(() => Leave("MainMenu"));
         CenterSkewLabel(retry);
         CenterSkewLabel(menu);
+
+        if (retry != null && retry.transform is RectTransform rRt)
+        {
+            retryBasePos = rRt.anchoredPosition;
+            retryBaseSize = rRt.sizeDelta;
+        }
+        if (menu != null && menu.transform is RectTransform mRt)
+        {
+            menuBasePos = mRt.anchoredPosition;
+            menuBaseSize = mRt.sizeDelta;
+        }
+
+        CreateContinueJourneyButton();
+        GameSettingsService.OnSettingsChanged += RefreshContinueLabel;
+    }
+
+    private void CreateContinueJourneyButton()
+    {
+        if (retry == null) return;
+        var parent = retry.transform.parent;
+        var go = Instantiate(retry.gameObject, parent, false);
+        go.name = "continueJourney";
+        go.transform.SetSiblingIndex(retry.transform.GetSiblingIndex());
+        continueJourney = go.GetComponent<Button>();
+
+        continueLabel = go.GetComponentInChildren<TMP_Text>(true);
+        if (continueLabel != null)
+        {
+            var localized = continueLabel.GetComponent<LocalizedTMPText>();
+            if (localized != null)
+            {
+                localized.key = string.Empty;
+                Destroy(localized);
+            }
+        }
+
+        CenterSkewLabel(continueJourney);
+        RefreshContinueLabel();
+
+        if (continueJourney != null)
+        {
+            continueJourney.onClick.AddListener(() =>
+            {
+                if (!leavingScene) StartCoroutine(ContinueJourneyRoutine());
+            });
+            continueJourney.gameObject.SetActive(false);
+        }
+    }
+
+    private void RefreshContinueLabel()
+    {
+        if (continueLabel == null) return;
+        bool isEn = GameSettingsService.Data?.languageCode == "en";
+        continueLabel.text = isEn ? "CONTINUE JOURNEY" : "TIẾP TỤC HÀNH TRÌNH";
+    }
+
+    private void ConfigureButtonsForOutcome(bool isVictory)
+    {
+        if (continueJourney == null) return;
+
+        continueJourney.gameObject.SetActive(isVictory);
+        if (isVictory)
+        {
+            RefreshContinueLabel();
+            if (continueJourney.transform is RectTransform cRt)
+            {
+                cRt.anchoredPosition = new Vector2(0f, -82f);
+                cRt.sizeDelta = new Vector2(420f, 60f);
+            }
+            if (retry != null && retry.transform is RectTransform rRt)
+            {
+                rRt.anchoredPosition = new Vector2(retryBasePos.x, -152f);
+                rRt.sizeDelta = new Vector2(retryBaseSize.x, 58f);
+            }
+            if (menu != null && menu.transform is RectTransform mRt)
+            {
+                mRt.anchoredPosition = new Vector2(menuBasePos.x, -152f);
+                mRt.sizeDelta = new Vector2(menuBaseSize.x, 58f);
+            }
+        }
+        else
+        {
+            if (retry != null && retry.transform is RectTransform rRt)
+            {
+                rRt.anchoredPosition = retryBasePos;
+                rRt.sizeDelta = retryBaseSize;
+            }
+            if (menu != null && menu.transform is RectTransform mRt)
+            {
+                mRt.anchoredPosition = menuBasePos;
+                mRt.sizeDelta = menuBaseSize;
+            }
+        }
     }
 
     private static void CenterSkewLabel(Button btn)
@@ -45,8 +144,18 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     }
 
     public BossCinematicDirector cinematic;
-    private void Win() => Show("bossWin", cinematic && cinematic.FinisherPlaying ? 0f : .65f);
-    private void Lose() => Show("bossLoss", 0.40f);
+    private void Win()
+    {
+        ZenithProgressionState.MarkLavaBossDefeated();
+        ConfigureButtonsForOutcome(true);
+        Show("bossWin", cinematic && cinematic.FinisherPlaying ? 0f : .65f);
+    }
+
+    private void Lose()
+    {
+        ConfigureButtonsForOutcome(false);
+        Show("bossLoss", 0.40f);
+    }
 
     private void Show(string key, float dramaticDelay)
     {
@@ -72,7 +181,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
     private void Update()
     {
-        if (!finished) return;
+        if (!finished || leavingScene) return;
 
         if (!modalShown)
         {
@@ -92,14 +201,42 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         panel.alpha = Mathf.MoveTowards(panel.alpha, 1f, Time.unscaledDeltaTime / 0.32f);
     }
 
+    private IEnumerator ContinueJourneyRoutine()
+    {
+        leavingScene = true;
+        if (continueJourney != null) continueJourney.interactable = false;
+        if (retry != null) retry.interactable = false;
+        if (menu != null) menu.interactable = false;
+        if (panel != null)
+        {
+            panel.interactable = false;
+            panel.blocksRaycasts = false;
+            panel.alpha = 0f;
+            panel.gameObject.SetActive(false);
+        }
+
+        Time.timeScale = 1f;
+
+        if (!IntroCutscenePlayer.SkipAutoPlayForTests)
+            yield return IntroCutscenePlayer.PlayPostBossInterludeBlocking(this);
+
+        SceneManager.LoadScene("Stage2_SunburnRidge");
+    }
+
     private void Leave(string scene)
     {
+        if (leavingScene) return;
+        leavingScene = true;
+        if (continueJourney != null) continueJourney.interactable = false;
+        if (retry != null) retry.interactable = false;
+        if (menu != null) menu.interactable = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(scene);
     }
 
     private void OnDestroy()
     {
+        GameSettingsService.OnSettingsChanged -= RefreshContinueLabel;
         if (health) health.OnDied -= Lose;
         if (boss) boss.Defeated -= Win;
         if (finished) Time.timeScale = 1f;
