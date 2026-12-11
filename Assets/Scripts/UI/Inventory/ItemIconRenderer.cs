@@ -1,13 +1,15 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Builds crisp, stylized Ink & Ember procedural UI icons for Gold, Tier I-III upgrade stones,
-/// and the 4 martial arts consumables so LootToastUI, LootChest 3D reveals, and InventoryPanelUI
-/// display actual visual item tiles instead of plain text lines.
+/// Renders authentic Ink & Ember item and upgrade stone artwork (loaded from Resources/UI/Icons)
+/// across HUD quick slots, InventoryPanelUI, LootToastUI, and LootChest 3D reveals, with
+/// procedural geometric fallbacks if a sprite asset is unavailable.
 /// </summary>
 public static class ItemIconRenderer
 {
+    private static readonly Dictionary<string, Sprite> SpriteCache = new Dictionary<string, Sprite>();
     private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
     private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
     private static readonly Color GoldBright = new Color(1.00f, 0.86f, 0.45f, 1f);
@@ -19,6 +21,25 @@ public static class ItemIconRenderer
     private static readonly Color CyanMist = new Color(0.420f, 0.860f, 0.960f, 1f);
     private static readonly Color SlateSteel = new Color(0.76f, 0.80f, 0.84f, 1f);
     private static readonly Color Ink = new Color(0.055f, 0.050f, 0.062f, 1f);
+
+    private static Sprite TryLoadIconSprite(string resourcePath)
+    {
+        if (string.IsNullOrEmpty(resourcePath)) return null;
+        if (SpriteCache.TryGetValue(resourcePath, out Sprite cached) && cached != null)
+            return cached;
+
+        Sprite loaded = Resources.Load<Sprite>(resourcePath);
+        if (loaded != null)
+            SpriteCache[resourcePath] = loaded;
+        return loaded;
+    }
+
+    private static void BuildSpriteIcon(RectTransform parent, string name, Sprite sprite)
+    {
+        var img = MakePart(parent, name, Color.white, Vector2.zero, new Vector2(0.92f, 0.92f));
+        img.sprite = sprite;
+        img.preserveAspect = true;
+    }
 
     public static void BuildGoldIcon(RectTransform parent, Sprite sunCoinSprite)
     {
@@ -42,6 +63,19 @@ public static class ItemIconRenderer
 
     public static void BuildStoneIcon(RectTransform parent, int tier)
     {
+        string path = tier switch
+        {
+            2 => "UI/Icons/Icon_Stone_Tier2",
+            3 => "UI/Icons/Icon_Stone_Tier3",
+            _ => "UI/Icons/Icon_Stone_Tier1",
+        };
+        Sprite sprite = TryLoadIconSprite(path);
+        if (sprite != null)
+        {
+            BuildSpriteIcon(parent, $"StoneArt_T{tier}", sprite);
+            return;
+        }
+
         Color primary, highlight, deep;
         switch (tier)
         {
@@ -82,6 +116,20 @@ public static class ItemIconRenderer
 
     public static void BuildConsumableIcon(RectTransform parent, int slotIndex)
     {
+        string path = slotIndex switch
+        {
+            0 => "UI/Icons/Icon_Item_Poultice",
+            1 => "UI/Icons/Icon_Item_FocusTea",
+            2 => "UI/Icons/Icon_Item_IronTonic",
+            _ => "UI/Icons/Icon_Item_Kunai",
+        };
+        Sprite sprite = TryLoadIconSprite(path);
+        if (sprite != null)
+        {
+            BuildSpriteIcon(parent, $"ConsumableArt_{slotIndex}", sprite);
+            return;
+        }
+
         switch (slotIndex)
         {
             case 0: // Herbal Poultice — Jade medicine gourd + bright cross emblem
@@ -138,12 +186,13 @@ public static class ItemIconRenderer
 
     public static string GetConsumableShortName(int slotIndex)
     {
+        bool isEn = GameSettingsService.Data?.languageCode == "en";
         switch (slotIndex)
         {
-            case 0: return "Thuốc hồi";
-            case 1: return "Trà tâm";
-            case 2: return "Hộ thân";
-            default: return "Phi tiêu";
+            case 0: return isEn ? "Poultice" : "Thuốc hồi";
+            case 1: return isEn ? "Focus Tea" : "Trà tâm";
+            case 2: return isEn ? "Iron Tonic" : "Hộ thân";
+            default: return isEn ? "Kunai" : "Phi tiêu";
         }
     }
 

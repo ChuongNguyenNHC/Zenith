@@ -72,6 +72,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private readonly Image[] relicArts = new Image[2];
     private readonly TMP_Text[] relicLevels = new TMP_Text[2];
     private readonly GameObject[] relicEmptyMarks = new GameObject[2];
+    private TMP_Text relicHeaderText;
 
     // Active Buff Timer Badges (Iron Skin, Tiger Shield, Ember Fist, Crit Counter)
     private sealed class BuffBadge
@@ -79,6 +80,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         public GameObject Root;
         public Image BarFill;
         public TMP_Text TimeText;
+        public TMP_Text NameText;
     }
     private BuffBadge buffIron;
     private BuffBadge buffTiger;
@@ -115,6 +117,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private readonly RectTransform[] itemSlotRts = new RectTransform[4];
     private readonly Vector2[] itemSlotBasePos = new Vector2[4];
     private readonly Image[] itemSlotBorders = new Image[4];
+    private readonly Image[] itemSlotAccentBars = new Image[4];
     private readonly Image[] itemSlotFlashes = new Image[4];
     private readonly CanvasGroup[] itemSlotIconGroups = new CanvasGroup[4];
     private readonly TMP_Text[] itemKeyTexts = new TMP_Text[4];
@@ -139,6 +142,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     // Brief calligraphy seal ONLY on Guard Break
     private CanvasGroup breakCalloutGroup;
     private RectTransform breakCalloutRt;
+    private TMP_Text breakCalloutText;
     private float breakCalloutTimer;
 
     // Cached visual state for PlayMode verification
@@ -643,7 +647,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         {
             enemyStructFill.fillAmount = enemy.StructureNormalized;
             enemyStructFill.color = Color.Lerp(new Color(0.95f, 0.58f, 0.22f), Vermilion, enemy.StructureNormalized);
-            enemyStructName.text = "MỘC NHÂN TẬP LUYỆN";
+            bool isEn = GameSettingsService.Data?.languageCode == "en";
+            enemyStructName.text = isEn ? "SPARRING DUMMY" : "MỘC NHÂN TẬP LUYỆN";
         }
     }
 
@@ -681,17 +686,21 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             if (itemCountTexts[i] != null)
             {
                 itemCountTexts[i].text = slot.Count.ToString();
-                itemCountTexts[i].color = hasAny ? Bone : new Color(0.55f, 0.32f, 0.30f, 0.9f);
+                itemCountTexts[i].color = hasAny ? Bone : new Color(0.68f, 0.34f, 0.30f, 0.92f);
             }
             if (itemSlotBorders[i] != null)
             {
                 itemSlotBorders[i].color = hasAny
-                    ? new Color(accent.r, accent.g, accent.b, 0.78f)
-                    : new Color(1f, 1f, 1f, 0.12f);
+                    ? new Color(Gold.r, Gold.g, Gold.b, 0.82f)
+                    : new Color(Gold.r, Gold.g, Gold.b, 0.22f);
+            }
+            if (itemSlotAccentBars[i] != null)
+            {
+                itemSlotAccentBars[i].color = new Color(accent.r, accent.g, accent.b, hasAny ? 0.88f : 0.22f);
             }
             if (itemSlotIconGroups[i] != null)
             {
-                itemSlotIconGroups[i].alpha = hasAny ? 1f : 0.28f;
+                itemSlotIconGroups[i].alpha = hasAny ? 1f : 0.32f;
             }
         }
 
@@ -718,7 +727,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
             else
             {
-                relicBorders[s].color = new Color(1f, 1f, 1f, 0.16f);
+                relicBorders[s].color = new Color(Gold.r, Gold.g, Gold.b, 0.32f);
                 relicArts[s].gameObject.SetActive(false);
                 relicLevels[s].gameObject.SetActive(false);
                 relicEmptyMarks[s].SetActive(true);
@@ -728,6 +737,9 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     private void RefreshKeybindLabels()
     {
+        bool isEn = GameSettingsService.Data?.languageCode == "en";
+        string inv = KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
+
         for (int i = 0; i < 4; i++)
         {
             if (itemKeyTexts[i] == null) continue;
@@ -735,9 +747,22 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         }
         if (cornerHintText != null)
         {
-            string inv = KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
-            cornerHintText.text = $"<color=#E5A93C>{inv}</color> Hành trang   ·   <color=#E5A93C>F1</color> Điều khiển   ·   <color=#B5AEA4>Esc</color> Menu";
+            cornerHintText.text = isEn
+                ? $"<color=#E5A93C>[{inv}]</color> Inventory   ·   <color=#E5A93C>[F1]</color> Controls   ·   <color=#C9BFA9>[Esc]</color> Pause"
+                : $"<color=#E5A93C>[{inv}]</color> Hành trang   ·   <color=#E5A93C>[F1]</color> Điều khiển   ·   <color=#C9BFA9>[Esc]</color> Tạm dừng";
         }
+        if (relicHeaderText != null)
+        {
+            relicHeaderText.text = isEn ? $"RELICS [{inv}]" : $"CỔ VẬT [{inv}]";
+        }
+        if (breakCalloutText != null)
+        {
+            breakCalloutText.text = isEn ? "GUARD BREAK" : "PHÁ THẾ";
+        }
+        if (buffIron?.NameText != null) buffIron.NameText.text = isEn ? "IRON SKIN" : "KIM CHUNG";
+        if (buffTiger?.NameText != null) buffTiger.NameText.text = isEn ? "TIGER WARD" : "BẠCH HỔ";
+        if (buffEmber?.NameText != null) buffEmber.NameText.text = isEn ? "EMBER FIST" : "LIỆT DIỄM";
+        if (buffCrit?.NameText != null) buffCrit.NameText.text = isEn ? "COUNTER" : "PHẢN KÍCH";
     }
 
     // =====================================================================
@@ -781,27 +806,32 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         }
         BuildBottomRightQuickItems(rootRt);
         BuildGuardBreakCallout(rootRt);
+        RefreshKeybindLabels();
         ApplyHudScale();
     }
 
     private void BuildTopLeftMicroHint(RectTransform root)
     {
-        var pill = MakeImg(root, "CornerHintPill", new Color(0.032f, 0.030f, 0.040f, 0.56f));
-        var pRt = pill.rectTransform;
+        var border = MakeImg(root, "CornerHintPill", new Color(Gold.r, Gold.g, Gold.b, 0.34f));
+        var pRt = border.rectTransform;
         pRt.anchorMin = pRt.anchorMax = new Vector2(0f, 1f);
         pRt.pivot = new Vector2(0f, 1f);
         pRt.anchoredPosition = new Vector2(24f, -18f);
-        pRt.sizeDelta = new Vector2(368f, 28f);
+        pRt.sizeDelta = new Vector2(580f, 42f);
 
-        var accent = MakeImg(pRt, "Accent", new Color(Gold.r, Gold.g, Gold.b, 0.72f));
-        accent.rectTransform.anchorMin = new Vector2(0f, 0.16f);
-        accent.rectTransform.anchorMax = new Vector2(0f, 0.84f);
+        var bg = MakeImg(pRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
+        Stretch(bg.rectTransform, 1f, 1f);
+
+        var accent = MakeImg(bg.rectTransform, "Accent", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.95f));
+        accent.rectTransform.anchorMin = new Vector2(0f, 0.14f);
+        accent.rectTransform.anchorMax = new Vector2(0f, 0.86f);
         accent.rectTransform.pivot = new Vector2(0f, 0.5f);
-        accent.rectTransform.sizeDelta = new Vector2(2f, 0f);
+        accent.rectTransform.anchoredPosition = new Vector2(2f, 0f);
+        accent.rectTransform.sizeDelta = new Vector2(3f, 0f);
 
-        cornerHintText = MakeTxt(pRt, "CornerHint", bodyFont, 13.2f, new Color(0.93f, 0.90f, 0.85f, 0.92f), TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        cornerHintText = MakeTxt(bg.rectTransform, "CornerHint", bodyFont, 16.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         cornerHintText.textWrappingMode = TextWrappingModes.NoWrap;
-        Stretch(cornerHintText.rectTransform, 12f, 0f);
+        Stretch(cornerHintText.rectTransform, 14f, 0f);
     }
 
     private void BuildTopCenterEnemyStructure(RectTransform root)
@@ -848,16 +878,33 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         vitalsRect = vRt;
         vRt.anchorMin = vRt.anchorMax = new Vector2(0f, 0f);
         vRt.pivot = new Vector2(0f, 0f);
-        vRt.anchoredPosition = new Vector2(36f, 30f);
-        vRt.sizeDelta = new Vector2(460f, 130f);
+        vRt.anchoredPosition = new Vector2(34f, 28f);
+        vRt.sizeDelta = new Vector2(468f, 134f);
 
-        // Active Buff timer badges row above HP bar
+        // Unified Ink & Ember obsidian backing plate enclosing Relic Sockets + HP/Structure bars
+        var backingBorder = MakeImg(vRt, "VitalsBacking", new Color(Gold.r, Gold.g, Gold.b, 0.30f));
+        var bRt = backingBorder.rectTransform;
+        bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 0f);
+        bRt.pivot = new Vector2(0f, 0f);
+        bRt.anchoredPosition = Vector2.zero;
+        bRt.sizeDelta = new Vector2(464f, 84f);
+
+        var backingFill = MakeImg(bRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
+        Stretch(backingFill.rectTransform, 1f, 1f);
+
+        var leftSeal = MakeImg(backingFill.rectTransform, "VermilionSeal", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.88f));
+        leftSeal.rectTransform.anchorMin = new Vector2(0f, 0.12f);
+        leftSeal.rectTransform.anchorMax = new Vector2(0f, 0.88f);
+        leftSeal.rectTransform.pivot = new Vector2(0f, 0.5f);
+        leftSeal.rectTransform.sizeDelta = new Vector2(2.5f, 0f);
+
+        // Active Buff timer badges row above VitalsBacking
         var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         buffRow.transform.SetParent(vRt, false);
         var brRt = buffRow.GetComponent<RectTransform>();
         brRt.anchorMin = brRt.anchorMax = new Vector2(0f, 0f);
         brRt.pivot = new Vector2(0f, 0f);
-        brRt.anchoredPosition = new Vector2(114f, 64f);
+        brRt.anchoredPosition = new Vector2(132f, 90f);
         brRt.sizeDelta = new Vector2(540f, 30f);
         var hlg = buffRow.GetComponent<HorizontalLayoutGroup>();
         hlg.spacing = 8f;
@@ -873,17 +920,26 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         buffSunburned = CreateBuffBadge(brRt, LocalizationService.Get("sunburnOverheatBadge"), SolarBlaze);
         buffCooled = CreateBuffBadge(brRt, LocalizationService.Get("sunburnCooledBadge"), CoolAqua);
 
+        // Label clarifying what the 2 Relic Sockets are + how to open Inventory
+        relicHeaderText = MakeTxt(vRt, "RelicHeader", bodyFont, 10.5f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        relicHeaderText.characterSpacing = 1.4f;
+        var rhRt = relicHeaderText.rectTransform;
+        rhRt.anchorMin = rhRt.anchorMax = new Vector2(0f, 0f);
+        rhRt.pivot = new Vector2(0f, 0f);
+        rhRt.anchoredPosition = new Vector2(10f, 62f);
+        rhRt.sizeDelta = new Vector2(112f, 17f);
+
         // 2 Equipped Relic Medallion Sockets on left of bars
-        BuildRelicSockets(vRt, new Vector2(0f, 2f), 48f, 8f);
+        BuildRelicSockets(vRt, new Vector2(10f, 8f), 52f, 8f);
 
         // HP bar
-        hpFrameBorder = MakeImg(vRt, "HpBorder", new Color(Gold.r, Gold.g, Gold.b, 0.55f), playerHudFrameSprite);
+        hpFrameBorder = MakeImg(vRt, "HpBorder", new Color(Gold.r, Gold.g, Gold.b, 0.65f), playerHudFrameSprite);
         if (playerHudFrameSprite != null) hpFrameBorder.type = Image.Type.Sliced;
         var hbRt = hpFrameBorder.rectTransform;
         hbRt.anchorMin = hbRt.anchorMax = new Vector2(0f, 0f);
         hbRt.pivot = new Vector2(0f, 0f);
-        hbRt.anchoredPosition = new Vector2(114f, 26f);
-        hbRt.sizeDelta = new Vector2(316f, 20f);
+        hbRt.anchoredPosition = new Vector2(132f, 30f);
+        hbRt.sizeDelta = new Vector2(318f, 22f);
 
         var hpBg = MakeImg(hbRt, "Bg", InkBg);
         Stretch(hpBg.rectTransform, 2f, 2f);
@@ -903,21 +959,21 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         hpHealFlash = MakeImg(hpBg.rectTransform, "HealFlash", new Color(Jade.r, Jade.g, Jade.b, 0f));
         Stretch(hpHealFlash.rectTransform);
 
-        hpValueText = MakeTxt(vRt, "HpVal", bodyFont, 13.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        hpValueText = MakeTxt(vRt, "HpVal", bodyFont, 15f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         var hvRt = hpValueText.rectTransform;
         hvRt.anchorMin = hvRt.anchorMax = new Vector2(0f, 0f);
         hvRt.pivot = new Vector2(0f, 0f);
-        hvRt.anchoredPosition = new Vector2(116f, 47f);
-        hvRt.sizeDelta = new Vector2(200f, 18f);
+        hvRt.anchoredPosition = new Vector2(134f, 54f);
+        hvRt.sizeDelta = new Vector2(200f, 20f);
 
         // Structure bar underneath HP
-        var sBorder = MakeImg(vRt, "StructBorder", new Color(1f, 1f, 1f, 0.22f));
+        var sBorder = MakeImg(vRt, "StructBorder", new Color(Gold.r, Gold.g, Gold.b, 0.28f));
         structGroupRt = sBorder.rectTransform;
         structGroupRt.anchorMin = structGroupRt.anchorMax = new Vector2(0f, 0f);
         structGroupRt.pivot = new Vector2(0f, 0f);
-        structBasePos = new Vector2(114f, 9f);
+        structBasePos = new Vector2(132f, 13f);
         structGroupRt.anchoredPosition = structBasePos;
-        structGroupRt.sizeDelta = new Vector2(248f, 9f);
+        structGroupRt.sizeDelta = new Vector2(254f, 10f);
 
         var sBg = MakeImg(structGroupRt, "Bg", InkBg);
         Stretch(sBg.rectTransform, 1.5f, 1.5f);
@@ -929,14 +985,14 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         Stretch(structFill.rectTransform);
 
         // Thin Sunburn gauge tucked cleanly beneath Structure bar (hidden unless Sunburn is active)
-        sunburnBorder = MakeImg(vRt, "SunburnBorder", new Color(SolarAmber.r, SolarAmber.g, SolarAmber.b, 0.50f));
+        sunburnBorder = MakeImg(vRt, "SunburnBorder", new Color(SolarAmber.r, SolarAmber.g, SolarAmber.b, 0.55f));
         sunburnGroupObj = sunburnBorder.gameObject;
         sunburnGroupRt = sunburnBorder.rectTransform;
         sunburnGroupRt.anchorMin = sunburnGroupRt.anchorMax = new Vector2(0f, 0f);
         sunburnGroupRt.pivot = new Vector2(0f, 0f);
-        sunburnBasePos = new Vector2(114f, -3f);
+        sunburnBasePos = new Vector2(132f, 2f);
         sunburnGroupRt.anchoredPosition = sunburnBasePos;
-        sunburnGroupRt.sizeDelta = new Vector2(214f, 7f);
+        sunburnGroupRt.sizeDelta = new Vector2(220f, 6f);
 
         var sbBg = MakeImg(sunburnGroupRt, "Bg", InkBg);
         Stretch(sbBg.rectTransform, 1f, 1f);
@@ -987,7 +1043,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     {
         for (int i = 0; i < 2; i++)
         {
-            var border = MakeImg(parent, $"RelicSocket_{i}", new Color(1f, 1f, 1f, 0.16f));
+            var border = MakeImg(parent, $"RelicSocket_{i}", new Color(Gold.r, Gold.g, Gold.b, 0.32f));
             var rt = border.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0f, 0f);
@@ -999,14 +1055,20 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
             var art = MakeImg(bg.rectTransform, "Art", Color.white);
             art.preserveAspect = true;
-            Stretch(art.rectTransform, 4f, 4f);
+            Stretch(art.rectTransform, 3f, 3f);
             art.gameObject.SetActive(false);
 
-            // Subtle hollow diamond indicator when socket is empty
-            var empty = MakeImg(bg.rectTransform, "EmptyDia", new Color(1f, 1f, 1f, 0.12f));
-            empty.rectTransform.anchorMin = empty.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            empty.rectTransform.sizeDelta = new Vector2(12f, 12f);
-            empty.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            // Carved bronze Roman numeral (I / II) so empty relic sockets read unmistakably
+            var roman = MakeTxt(
+                bg.rectTransform,
+                "EmptyRoman",
+                headerFont != null ? headerFont : bodyFont,
+                Mathf.Max(12f, size * 0.34f),
+                new Color(Gold.r, Gold.g, Gold.b, 0.44f),
+                TextAlignmentOptions.Center,
+                FontStyles.Bold);
+            roman.text = i == 0 ? "I" : "II";
+            Stretch(roman.rectTransform);
 
             var lv = MakeTxt(bg.rectTransform, "Lv", bodyFont, 10.5f, GoldHot, TextAlignmentOptions.BottomRight, FontStyles.Bold);
             Stretch(lv.rectTransform, 3f, 2f);
@@ -1015,7 +1077,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             relicBorders[i] = border;
             relicArts[i] = art;
             relicLevels[i] = lv;
-            relicEmptyMarks[i] = empty.gameObject;
+            relicEmptyMarks[i] = roman.gameObject;
         }
     }
 
@@ -1050,7 +1112,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         tm.rectTransform.offsetMin = Vector2.zero; tm.rectTransform.offsetMax = new Vector2(-6f, 0f);
 
         border.gameObject.SetActive(false);
-        return new BuffBadge { Root = border.gameObject, BarFill = bar, TimeText = tm };
+        return new BuffBadge { Root = border.gameObject, BarFill = bar, TimeText = tm, NameText = txt };
     }
 
     private void BuildBottomRightQuickItems(RectTransform root)
@@ -1062,18 +1124,18 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         cRt.anchorMin = cRt.anchorMax = new Vector2(1f, 0f);
         cRt.pivot = new Vector2(1f, 0f);
         cRt.anchoredPosition = new Vector2(-34f, 28f);
-        cRt.sizeDelta = new Vector2(304f, 106f);
+        cRt.sizeDelta = new Vector2(336f, 118f);
 
         // If BossHUDController is present (LavaBossArena), place buff badges & relic sockets compactly above quick-items
         if (hasBossHud)
         {
-            BuildRelicSockets(cRt, new Vector2(0f, 76f), 34f, 6f);
+            BuildRelicSockets(cRt, new Vector2(0f, 82f), 34f, 6f);
             var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             buffRow.transform.SetParent(cRt, false);
             var brRt = buffRow.GetComponent<RectTransform>();
             brRt.anchorMin = brRt.anchorMax = new Vector2(1f, 0f);
             brRt.pivot = new Vector2(1f, 0f);
-            brRt.anchoredPosition = new Vector2(0f, 118f);
+            brRt.anchoredPosition = new Vector2(0f, 124f);
             brRt.sizeDelta = new Vector2(540f, 26f);
             var hlg = buffRow.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 6f;
@@ -1086,37 +1148,39 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", GoldHot);
         }
 
-        // Sleek Gold Sun-Coin pill above the 4 quick-item slots
-        var gGo = new GameObject("GoldPill", typeof(RectTransform));
-        gGo.transform.SetParent(cRt, false);
-        goldGroupRt = gGo.GetComponent<RectTransform>();
+        // Sleek Gold Sun-Coin obsidian pill above the 4 quick-item slots
+        var goldBorder = MakeImg(cRt, "GoldPill", new Color(Gold.r, Gold.g, Gold.b, 0.34f));
+        goldGroupRt = goldBorder.rectTransform;
         goldGroupRt.anchorMin = goldGroupRt.anchorMax = new Vector2(1f, 1f);
         goldGroupRt.pivot = new Vector2(1f, 1f);
-        goldGroupRt.anchoredPosition = new Vector2(0f, -2f);
-        goldGroupRt.sizeDelta = new Vector2(128f, 24f);
+        goldGroupRt.anchoredPosition = new Vector2(0f, 0f);
+        goldGroupRt.sizeDelta = new Vector2(156f, 34f);
+
+        var goldBg = MakeImg(goldGroupRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
+        Stretch(goldBg.rectTransform, 1f, 1f);
 
         var coinHolder = new GameObject("Coin", typeof(RectTransform));
-        coinHolder.transform.SetParent(goldGroupRt, false);
+        coinHolder.transform.SetParent(goldBg.rectTransform, false);
         var chRt = coinHolder.GetComponent<RectTransform>();
         chRt.anchorMin = chRt.anchorMax = new Vector2(0f, 0.5f);
         chRt.pivot = new Vector2(0f, 0.5f);
-        chRt.anchoredPosition = new Vector2(6f, 0f);
-        chRt.sizeDelta = new Vector2(20f, 20f);
+        chRt.anchoredPosition = new Vector2(9f, 0f);
+        chRt.sizeDelta = new Vector2(22f, 22f);
         ItemIconRenderer.BuildGoldIcon(chRt, sunCoinSprite);
 
-        goldText = MakeTxt(goldGroupRt, "GoldVal", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldText = MakeTxt(goldBg.rectTransform, "GoldVal", bodyFont, 18f, GoldHot, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         goldText.rectTransform.anchorMin = Vector2.zero;
         goldText.rectTransform.anchorMax = Vector2.one;
-        goldText.rectTransform.offsetMin = new Vector2(28f, 0f);
-        goldText.rectTransform.offsetMax = new Vector2(-2f, 0f);
+        goldText.rectTransform.offsetMin = new Vector2(34f, 0f);
+        goldText.rectTransform.offsetMax = new Vector2(-10f, 0f);
 
-        // 4 Framed Quick-Item Slots (68x68, spacing 10)
-        const float slotSize = 68f;
-        const float gap = 10f;
+        // 4 Unified Ink & Ember Quick-Item Slots (74x74, spacing 12 -> 332px total)
+        const float slotSize = 74f;
+        const float gap = 12f;
         for (int i = 0; i < 4; i++)
         {
             Color accent = ItemIconRenderer.GetConsumableAccent(i);
-            var border = MakeImg(cRt, $"QuickItem_{i}", new Color(accent.r, accent.g, accent.b, 0.78f));
+            var border = MakeImg(cRt, $"QuickItem_{i}", new Color(Gold.r, Gold.g, Gold.b, 0.82f));
             var rt = border.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0.5f, 0.5f);
@@ -1124,33 +1188,39 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             rt.anchoredPosition = basePos;
             rt.sizeDelta = new Vector2(slotSize, slotSize);
 
-            var bg = MakeImg(rt, "Bg", SlotBg);
+            var bg = MakeImg(rt, "Bg", new Color(0.055f, 0.052f, 0.064f, 0.94f));
             Stretch(bg.rectTransform, 1.5f, 1.5f);
 
-            // Subtle rarity bottom glow
-            var tint = MakeImg(bg.rectTransform, "Tint", new Color(accent.r, accent.g, accent.b, 0.14f));
-            tint.rectTransform.anchorMin = new Vector2(0f, 0f);
-            tint.rectTransform.anchorMax = new Vector2(1f, 0.36f);
-            tint.rectTransform.offsetMin = Vector2.zero;
-            tint.rectTransform.offsetMax = Vector2.zero;
+            // Crisp 3px bottom accent bar identifying item element cleanly without neon borders
+            var accentBar = MakeImg(bg.rectTransform, "AccentBar", new Color(accent.r, accent.g, accent.b, 0.88f));
+            accentBar.rectTransform.anchorMin = new Vector2(0f, 0f);
+            accentBar.rectTransform.anchorMax = new Vector2(1f, 0f);
+            accentBar.rectTransform.pivot = new Vector2(0.5f, 0f);
+            accentBar.rectTransform.anchoredPosition = Vector2.zero;
+            accentBar.rectTransform.sizeDelta = new Vector2(0f, 3f);
 
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(CanvasGroup));
             iconGo.transform.SetParent(bg.rectTransform, false);
             var icRt = iconGo.GetComponent<RectTransform>();
-            Stretch(icRt, 10f, 10f);
+            Stretch(icRt, 6f, 7f);
             ItemIconRenderer.BuildConsumableIcon(icRt, i);
 
             // Dynamic corner keycap [1]-[4] (top-left)
-            var kc = MakeImg(bg.rectTransform, "Keycap", new Color(0.03f, 0.028f, 0.036f, 0.92f));
+            var kc = MakeImg(bg.rectTransform, "Keycap", new Color(0.03f, 0.028f, 0.036f, 0.94f));
             kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
             kc.rectTransform.pivot = new Vector2(0f, 1f);
-            kc.rectTransform.sizeDelta = new Vector2(21f, 18f);
-            var kt = MakeTxt(kc.rectTransform, "K", bodyFont, 11.5f, Soft, TextAlignmentOptions.Center, FontStyles.Bold);
+            kc.rectTransform.sizeDelta = new Vector2(22f, 19f);
+            var kt = MakeTxt(kc.rectTransform, "K", bodyFont, 12f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
             Stretch(kt.rectTransform);
 
-            // Count pill (bottom-right)
-            var cnt = MakeTxt(bg.rectTransform, "Count", bodyFont, 15f, Bone, TextAlignmentOptions.BottomRight, FontStyles.Bold);
-            Stretch(cnt.rectTransform, 5f, 3f);
+            // Dark readability backing behind count pill (bottom-right)
+            var cntChip = MakeImg(bg.rectTransform, "CountChip", new Color(0.03f, 0.028f, 0.036f, 0.88f));
+            cntChip.rectTransform.anchorMin = cntChip.rectTransform.anchorMax = new Vector2(1f, 0f);
+            cntChip.rectTransform.pivot = new Vector2(1f, 0f);
+            cntChip.rectTransform.anchoredPosition = new Vector2(-2f, 4f);
+            cntChip.rectTransform.sizeDelta = new Vector2(25f, 19f);
+            var cnt = MakeTxt(cntChip.rectTransform, "Count", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(cnt.rectTransform);
 
             // Flash overlay on use / empty shake
             var flash = MakeImg(bg.rectTransform, "Flash", new Color(1f, 1f, 1f, 0f));
@@ -1159,6 +1229,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             itemSlotRts[i] = rt;
             itemSlotBasePos[i] = basePos;
             itemSlotBorders[i] = border;
+            itemSlotAccentBars[i] = accentBar;
             itemSlotFlashes[i] = flash;
             itemSlotIconGroups[i] = iconGo.GetComponent<CanvasGroup>();
             itemKeyTexts[i] = kt;
@@ -1176,10 +1247,10 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         breakCalloutRt.anchorMin = breakCalloutRt.anchorMax = new Vector2(0.5f, 0.72f);
         breakCalloutRt.sizeDelta = new Vector2(420f, 64f);
 
-        var txt = MakeTxt(breakCalloutRt, "Text", headerFont != null ? headerFont : bodyFont, 38f, Vermilion, TextAlignmentOptions.Center, FontStyles.Bold);
-        txt.characterSpacing = 6f;
-        txt.text = "PHÁ THẾ";
-        Stretch(txt.rectTransform);
+        breakCalloutText = MakeTxt(breakCalloutRt, "Text", headerFont != null ? headerFont : bodyFont, 38f, Vermilion, TextAlignmentOptions.Center, FontStyles.Bold);
+        breakCalloutText.characterSpacing = 6f;
+        breakCalloutText.text = "PHÁ THẾ";
+        Stretch(breakCalloutText.rectTransform);
 
         var div = MakeImg(breakCalloutRt, "Line", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.7f), brushDividerSprite);
         div.rectTransform.anchorMin = new Vector2(0.18f, 0f);
