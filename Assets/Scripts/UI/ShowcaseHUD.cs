@@ -138,20 +138,20 @@ public class ShowcaseHUD : MonoBehaviour
             string lockKey = player != null ? player.GetBindingDisplay("LockOn", "MMB") : "MMB";
 
             // Top-Left: Optional Full Controls Guide (toggled via F1)
-            GUILayout.BeginArea(new Rect(18, 48, 390, 278), panelStyle);
+            GUILayout.BeginArea(new Rect(18, 48, 440, 298), panelStyle);
             GUILayout.Label("ZENITH — HƯỚNG DẪN PHÍM", titleStyle);
             GUILayout.Space(4);
             GUILayout.Label(
-                $"<b>WASD</b>                 Move / Lock-On Strafe\n" +
-                $"<b>Hold {sprintKey}/{sprintToggleKey}</b>      Run  (<b>Tap {sprintToggleKey}</b> Toggle Run)\n" +
-                $"<b>{dodgeKey}</b> (Tap)           Directional Step-Dodge\n" +
-                $"<b>{parryKey}</b>                Parry (Tap) / Guard (Hold)\n" +
-                $"<b>Hold {parryKey}+WASD</b>     Sifu Avoid (Slip / Duck / Hop)\n" +
-                $"<b>{atkKey}</b>                Light 5-Hit Combo\n" +
-                $"<b>{FormatKeyRange(player, "Skill", 8)}</b>        Martial Arts Skills\n" +
-                $"<b>{FormatKeyRange(player, "Item", 4)}</b>          Quick Items\n" +
-                $"<b>{invKey}</b> Hành trang | <b>{lockKey}</b> Lock-On\n" +
-                $"<b>{togglePanelsKey}</b> Ẩn hướng dẫn | <b>Esc</b> Menu",
+                $"<b>WASD</b>                 Di chuyển / Lock-On Strafe\n" +
+                $"<b>Giữ {sprintKey}/{sprintToggleKey}</b>      Chạy  (<b>Nhấn {sprintToggleKey}</b> Bật/tắt chạy)\n" +
+                $"<b>{dodgeKey}</b> (Nhấn)          Lướt né (Step-Dodge)\n" +
+                $"<b>{parryKey}</b>                Parry (Nhấn) / Đỡ đòn (Giữ)\n" +
+                $"<b>Giữ {parryKey}+WASD</b>     Sifu Avoid (W nhảy · S hụp · A/D lách)\n" +
+                $"<b>{atkKey}</b>                Đánh thường liên hoàn 5 đòn\n" +
+                $"<b>{FormatKeyRange(player, "Skill", 8)}</b>        Kỹ năng võ học\n" +
+                $"<b>{FormatKeyRange(player, "Item", 4)}</b>          Vật phẩm nhanh\n" +
+                $"<b>{invKey}</b> Hành trang | <b>J</b> Nhiệm vụ | <b>{lockKey}</b> Khóa mục tiêu\n" +
+                $"<b>{togglePanelsKey}</b> Ẩn hướng dẫn | <b>Esc</b> Tạm dừng",
                 bodyStyle);
             GUILayout.EndArea();
         }

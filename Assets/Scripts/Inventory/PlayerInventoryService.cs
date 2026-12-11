@@ -234,13 +234,43 @@ public static class PlayerInventoryService
             new PlayerController.ItemSlot { ActionName = "Item4", DisplayName = "Throwing Kunai",  Description = "Phi tiêu phá thế tầm 10m",     Count = 3, MaxCount = 8 }
         };
 
+        BuildAccessoriesCatalog(ownStarters: true);
+
+        if (notify) OnInventoryChanged?.Invoke();
+    }
+
+    public static void ResetForNewCampaign(bool notify = true)
+    {
+        initialized = true;
+        openedChestIds.Clear();
+
+        gold = 350;
+        stoneTier1 = 2;
+        stoneTier2 = 0;
+        stoneTier3 = 0;
+
+        consumables = new PlayerController.ItemSlot[]
+        {
+            new PlayerController.ItemSlot { ActionName = "Item1", DisplayName = "Herbal Poultice", Description = "Hồi 35 Tư Thế & 25 Sinh Lực", Count = 2, MaxCount = 6 },
+            new PlayerController.ItemSlot { ActionName = "Item2", DisplayName = "Focus Tea",       Description = "Hồi toàn bộ hồi chiêu võ học", Count = 1, MaxCount = 5 },
+            new PlayerController.ItemSlot { ActionName = "Item3", DisplayName = "Iron Skin Tonic", Description = "Bất tử 1.5 giây",              Count = 1, MaxCount = 5 },
+            new PlayerController.ItemSlot { ActionName = "Item4", DisplayName = "Throwing Kunai",  Description = "Phi tiêu phá thế tầm 10m",     Count = 2, MaxCount = 8 }
+        };
+
+        BuildAccessoriesCatalog(ownStarters: false);
+
+        if (notify) OnInventoryChanged?.Invoke();
+    }
+
+    private static void BuildAccessoriesCatalog(bool ownStarters)
+    {
         accessories.Clear();
-        // 2 starter accessories are owned immediately (unequipped by default so baseline combat stays unbuffed until player equips them).
-        // 4 remaining accessories unlock via the 4 chests in ZenithUnity.
+        // When ownStarters is true (unit test defaults), 2 starter accessories begin owned;
+        // in campaign mode (ownStarters == false), the disciple begins empty-handed with 0 relics.
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
             id = "jade_pendant", name = "NGỌC BỘI THANH TÂM", slotTag = "Phụ kiện  •  Tâm pháp",
-            artwork = cachedAccessoryArtworks[0], isOwned = true, isEquipped = false,
+            artwork = cachedAccessoryArtworks[0], isOwned = ownStarters, isEquipped = false,
             description = "Miếng ngọc cổ khắc ấn chú tĩnh tâm, giúp người luyện võ giữ hơi thở trầm ổn và tối ưu nhịp ra chiêu trong liên hoàn quyền cước.",
             passiveUnlockLevel = 1,
             passiveTitle = "Thanh Tâm Quyết",
@@ -255,7 +285,7 @@ public static class PlayerInventoryService
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
             id = "ember_bracer", name = "HỘ UYỂN HỎA ẤN", slotTag = "Phụ kiện  •  Phản đòn",
-            artwork = cachedAccessoryArtworks[1], isOwned = true, isEquipped = false,
+            artwork = cachedAccessoryArtworks[1], isOwned = ownStarters, isEquipped = false,
             description = "Bọc cổ tay tôi từ tro tàn núi lửa, tích tụ hỏa kình tại khớp tay để chấn lùi đối thủ ngay khoảnh khắc giao phong.",
             passiveUnlockLevel = 1,
             passiveTitle = "Hỏa Ấn Chấn",
@@ -265,7 +295,7 @@ public static class PlayerInventoryService
             tier2Note = "Sau khi Parry thành công, đòn phản công đầu tiên được cường hóa +30% hỏa sát.",
             stat1Label = "Phản đòn", stat1Base = 15f, stat1PerLevel = 6f, stat1Suffix = "%",
             stat2Label = "Kháng đòn", stat2Base = 8f, stat2PerLevel = 3f, stat2Suffix = "%",
-            level = 1, maxLevel = 9
+            level = ownStarters ? 1 : 0, maxLevel = 9
         });
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
@@ -280,7 +310,7 @@ public static class PlayerInventoryService
             tier2Note = "Khi Tư Thế vượt ngưỡng 80%, tự động giảm 35% sát thương nhận vào trong 3 giây (hồi 10s).",
             stat1Label = "Hồi Tư Thế", stat1Base = 8f, stat1PerLevel = 3.5f, stat1Suffix = "%",
             stat2Label = "Sinh lực", stat2Base = 20f, stat2PerLevel = 12f, stat2Suffix = "",
-            level = 2, maxLevel = 9
+            level = ownStarters ? 2 : 0, maxLevel = 9
         });
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
@@ -295,7 +325,7 @@ public static class PlayerInventoryService
             tier2Note = "Né đòn hoàn hảo (Avoid) để lại tàn ảnh làm chậm 40% nhịp đánh kế tiếp của địch trong 2.2s.",
             stat1Label = "Phản kích", stat1Base = 12f, stat1PerLevel = 5f, stat1Suffix = "%",
             stat2Label = "Bạo kích", stat2Base = 5f, stat2PerLevel = 2f, stat2Suffix = "%",
-            level = 6, maxLevel = 9
+            level = ownStarters ? 6 : 0, maxLevel = 9
         });
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
@@ -310,7 +340,7 @@ public static class PlayerInventoryService
             tier2Note = "Đòn thứ 5 của chuỗi đánh nhẹ gây thêm chấn động diện hẹp (3.2m).",
             stat1Label = "Tốc đánh", stat1Base = 4f, stat1PerLevel = 2f, stat1Suffix = "%",
             stat2Label = "Sát thương", stat2Base = 6f, stat2PerLevel = 3f, stat2Suffix = "%",
-            level = 2, maxLevel = 9
+            level = ownStarters ? 2 : 0, maxLevel = 9
         });
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
@@ -325,7 +355,7 @@ public static class PlayerInventoryService
             tier2Note = "Đỡ đòn nặng không bị đẩy lùi và phản lại 15% sát thương Tư Thế.",
             stat1Label = "Giảm phá thế", stat1Base = 10f, stat1PerLevel = 4f, stat1Suffix = "%",
             stat2Label = "Sinh lực", stat2Base = 30f, stat2PerLevel = 15f, stat2Suffix = "",
-            level = 4, maxLevel = 9
+            level = ownStarters ? 4 : 0, maxLevel = 9
         });
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
@@ -340,7 +370,7 @@ public static class PlayerInventoryService
             tier2Note = "Khi ở tầng Dương Khí (Scorched Edge), Perfect Parry phóng xung sóng sương 3.5m gây 25 HP + 28 TT lên kẻ địch xung quanh.",
             stat1Label = "Kháng nắng", stat1Base = 20f, stat1PerLevel = 4f, stat1Suffix = "%",
             stat2Label = "Hồi Tư Thế", stat2Base = 6f, stat2PerLevel = 3f, stat2Suffix = "%",
-            level = 2, maxLevel = 9
+            level = ownStarters ? 2 : 0, maxLevel = 9
         });
         accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
         {
@@ -355,8 +385,89 @@ public static class PlayerInventoryService
             tier2Note = "Giảm thời lượng Cháy Nắng xuống 2.5s; khi thoát Cháy Nắng tự kích hoạt Thanh Lương 3.0s và hồi 20 Sinh lực.",
             stat1Label = "Sát thương", stat1Base = 8f, stat1PerLevel = 3.5f, stat1Suffix = "%",
             stat2Label = "Phá giáp", stat2Base = 8f, stat2PerLevel = 3f, stat2Suffix = "%",
-            level = 3, maxLevel = 9
+            level = ownStarters ? 3 : 0, maxLevel = 9
         });
+    }
+
+    public static void ExportSaveState(ZenithSaveData data)
+    {
+        if (data == null) return;
+        EnsureInitialized();
+
+        data.gold = gold;
+        data.stoneTier1 = stoneTier1;
+        data.stoneTier2 = stoneTier2;
+        data.stoneTier3 = stoneTier3;
+
+        data.consumableCounts = new int[ConsumableSlotCount];
+        for (int i = 0; i < ConsumableSlotCount && i < consumables.Length; i++)
+        {
+            data.consumableCounts[i] = consumables[i].Count;
+        }
+
+        data.accessories = new List<SavedAccessoryState>(accessories.Count);
+        for (int i = 0; i < accessories.Count; i++)
+        {
+            var a = accessories[i];
+            data.accessories.Add(new SavedAccessoryState
+            {
+                id = a.id,
+                isOwned = a.isOwned,
+                isEquipped = a.isEquipped,
+                level = a.level
+            });
+        }
+
+        data.openedChestIds = new List<string>(openedChestIds);
+    }
+
+    public static void ApplySaveState(ZenithSaveData data, bool notify = true)
+    {
+        if (data == null) return;
+        ResetForNewCampaign(notify: false);
+
+        gold = Mathf.Max(0, data.gold);
+        stoneTier1 = Mathf.Max(0, data.stoneTier1);
+        stoneTier2 = Mathf.Max(0, data.stoneTier2);
+        stoneTier3 = Mathf.Max(0, data.stoneTier3);
+
+        if (data.consumableCounts != null)
+        {
+            for (int i = 0; i < ConsumableSlotCount && i < consumables.Length && i < data.consumableCounts.Length; i++)
+            {
+                consumables[i].Count = Mathf.Clamp(data.consumableCounts[i], 0, consumables[i].MaxCount);
+            }
+        }
+
+        if (data.accessories != null)
+        {
+            int equipped = 0;
+            for (int i = 0; i < data.accessories.Count; i++)
+            {
+                var saved = data.accessories[i];
+                if (saved == null || string.IsNullOrEmpty(saved.id)) continue;
+                var entry = FindAccessory(saved.id);
+                if (entry == null) continue;
+                entry.isOwned = saved.isOwned;
+                entry.level = Mathf.Clamp(saved.level, 0, entry.maxLevel);
+                bool canEquip = entry.isOwned && saved.isEquipped && equipped < MaxEquippedAccessories;
+                entry.isEquipped = canEquip;
+                if (canEquip) equipped++;
+            }
+        }
+
+        openedChestIds.Clear();
+        if (data.openedChestIds != null)
+        {
+            for (int i = 0; i < data.openedChestIds.Count; i++)
+            {
+                string cid = data.openedChestIds[i];
+                if (!string.IsNullOrWhiteSpace(cid))
+                {
+                    openedChestIds.Add(cid.Trim());
+                }
+            }
+        }
 
         if (notify) OnInventoryChanged?.Invoke();
     }

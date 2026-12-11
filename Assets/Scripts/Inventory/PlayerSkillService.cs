@@ -429,4 +429,52 @@ public static class PlayerSkillService
         }
         return -1;
     }
+
+    public static void ExportSaveState(ZenithSaveData data)
+    {
+        if (data == null) return;
+        EnsureInitialized();
+
+        data.learnedSkillIds = new List<string>(learnedSkillIds);
+        data.equippedSkillSlots = new string[TotalHotbarSlots];
+        for (int i = 0; i < TotalHotbarSlots && i < equippedSlotSkillIds.Length; i++)
+        {
+            data.equippedSkillSlots[i] = equippedSlotSkillIds[i] ?? string.Empty;
+        }
+    }
+
+    public static void ApplySaveState(ZenithSaveData data, bool notify = true)
+    {
+        if (data == null) return;
+        ResetToDefaults(notify: false);
+
+        if (data.learnedSkillIds != null)
+        {
+            for (int i = 0; i < data.learnedSkillIds.Count; i++)
+            {
+                string skillId = data.learnedSkillIds[i];
+                if (FindSkill(skillId) != null)
+                {
+                    learnedSkillIds.Add(skillId);
+                }
+            }
+        }
+
+        if (data.equippedSkillSlots != null)
+        {
+            for (int i = 0; i < TotalHotbarSlots && i < data.equippedSkillSlots.Length; i++)
+            {
+                string skillId = data.equippedSkillSlots[i];
+                if (!string.IsNullOrEmpty(skillId) && learnedSkillIds.Contains(skillId))
+                {
+                    equippedSlotSkillIds[i] = skillId;
+                }
+            }
+        }
+
+        if (notify)
+        {
+            OnSkillsChanged?.Invoke();
+        }
+    }
 }
