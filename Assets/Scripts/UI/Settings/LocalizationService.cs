@@ -182,6 +182,19 @@ public static class LocalizationService
         ["relic_iron_gourd_p2_note"] = ("Đỡ đòn nặng không bị đẩy lùi và phản lại 15% sát thương Tư Thế.", "Heavy blocks resist knockback and reflect 15% Structure damage."),
         ["relic_iron_gourd_s1"] = ("Giảm phá thế", "Guard Stability"),
         ["relic_iron_gourd_s2"] = ("Sinh lực", "Max Vitality"),
+
+        // Sunburn (Stage 2: Xich Nhat Coc)
+        ["sunburnLabel"] = ("NHẬT CHƯỚC", "SUNBURN"),
+        ["sunburnScorchedBadge"] = ("DƯƠNG KHÍ", "SCORCHED"),
+        ["sunburnOverheatBadge"] = ("CHÁY NẮNG", "SUNBURNED"),
+        ["sunburnCooledBadge"] = ("THANH LƯƠNG", "COOLED"),
+        ["sunExposedShort"] = ("NẮNG", "SUN"),
+        ["sunShadeShort"] = ("RÂM", "SHADE"),
+        ["solarFlareTelegraph"] = ("LIỆT NHẬT SẮP ĐẾN — TÌM BÓNG RÂM", "SOLAR FLARE INCOMING — SEEK SHADE"),
+        ["solarFlareActive"] = ("LIỆT NHẬT ĐỈNH NGỌ", "SOLAR FLARE ACTIVE"),
+        ["mirrorRotatePrompt"] = ("Xoay gương đồng", "Rotate Bronze Mirror"),
+        ["mirrorName"] = ("GƯƠNG ĐỒNG CỔ", "BRONZE SUN MIRROR"),
+        ["sunSealLocked"] = ("Phong ấn Liệt Nhật — chiếu ánh dương để mở", "Solar Seal — focus sunlight to unseal"),
     };
 
     public static bool TryGet(string key, out string value)

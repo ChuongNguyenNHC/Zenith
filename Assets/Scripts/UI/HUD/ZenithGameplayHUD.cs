@@ -84,6 +84,27 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private BuffBadge buffTiger;
     private BuffBadge buffEmber;
     private BuffBadge buffCrit;
+    private BuffBadge buffSunScorched;
+    private BuffBadge buffSunburned;
+    private BuffBadge buffCooled;
+
+    // Bottom-Left: Thin Sunburn gauge beneath Structure bar (hidden when PlayerSunburnController is absent)
+    private GameObject sunburnGroupObj;
+    private RectTransform sunburnGroupRt;
+    private Vector2 sunburnBasePos;
+    private Image sunburnFill;
+    private Image sunburnBorder;
+    private TMP_Text sunburnStatusText;
+    public bool IsSunburnBarVisible => sunburnGroupObj != null && sunburnGroupObj.activeSelf;
+    public float SunburnFillAmount => sunburnFill != null ? sunburnFill.fillAmount : 0f;
+
+    // Top-Center: Subtle Solar Flare micro-telegraph banner
+    private CanvasGroup solarFlareGroup;
+    private TMP_Text solarFlareText;
+    private Image solarFlareAccent;
+    private static readonly Color SolarAmber = new Color(0.98f, 0.72f, 0.22f, 1f);
+    private static readonly Color SolarBlaze = new Color(0.98f, 0.34f, 0.12f, 1f);
+    private static readonly Color CoolAqua = new Color(0.38f, 0.86f, 0.84f, 1f);
 
     // Bottom-Right: Gold & 4 Quick-Item Slots
     private RectTransform goldGroupRt;
@@ -338,6 +359,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
         float dt = Time.deltaTime;
         UpdateVitals(dt);
+        UpdateSunburnHud(dt);
         UpdateBuffBadges();
         UpdateSlotAnimations(Time.unscaledDeltaTime);
         UpdateEnemyStructure(dt);
@@ -364,6 +386,30 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             {
                 targetCol = Gold;
                 targetAlpha = ironGlow;
+            }
+        }
+
+        // Diegetic outer heat vignette breath when Player is Scorched or Sunburned
+        var sunburn = player != null ? player.Sunburn : null;
+        if (sunburn != null && sunburn.IsActive)
+        {
+            if (sunburn.CurrentTier == SunburnTier.Sunburned)
+            {
+                float blazeGlow = 0.24f + 0.10f * Mathf.Sin(Time.time * 11f);
+                if (blazeGlow > targetAlpha)
+                {
+                    targetCol = SolarBlaze;
+                    targetAlpha = blazeGlow;
+                }
+            }
+            else if (sunburn.CurrentTier == SunburnTier.ScorchedEdge && sunburn.IsExposedToSun)
+            {
+                float scorchGlow = 0.10f + 0.04f * Mathf.Sin(Time.time * 6f);
+                if (scorchGlow > targetAlpha)
+                {
+                    targetCol = SolarAmber;
+                    targetAlpha = scorchGlow;
+                }
             }
         }
 
@@ -429,15 +475,115 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         SetBuff(buffTiger, player.IsTigerShieldActive, player.TigerShieldRemaining, PlayerController.TigerShieldDuration);
         SetBuff(buffEmber, player.HasEmberParryCounterBuff, player.EmberCounterRemaining, PlayerController.EmberCounterDuration);
         SetBuff(buffCrit, player.HasCritCounterBuff, player.CritCounterRemaining, 1.6f);
+
+        var sb = player.Sunburn;
+        bool sbActive = sb != null && sb.IsActive;
+        SetBuff(buffSunScorched, sbActive && sb.CurrentTier == SunburnTier.ScorchedEdge, sbActive ? sb.SunburnValue : 0f, sbActive ? sb.MaxSunburn : 100f, formatAsPct: true);
+        SetBuff(buffSunburned, sbActive && sb.CurrentTier == SunburnTier.Sunburned, sbActive ? sb.SunburnedTimeRemaining : 0f, sbActive ? sb.Config.sunburnedDuration : 4f);
+        SetBuff(buffCooled, sbActive && sb.IsCooled, sbActive ? sb.CooledTimeRemaining : 0f, sbActive ? sb.CooledDurationMax : 4f);
     }
 
-    private static void SetBuff(BuffBadge badge, bool active, float rem, float max)
+    private void UpdateSunburnHud(float dt)
+    {
+        var sb = player != null ? player.Sunburn : null;
+        bool show = sb != null && sb.IsActive && !hasBossHud;
+
+        if (sunburnGroupObj != null)
+        {
+            if (sunburnGroupObj.activeSelf != show) sunburnGroupObj.SetActive(show);
+            if (show)
+            {
+                float norm = sb.SunburnNormalized;
+                if (sunburnFill != null)
+                {
+                    sunburnFill.fillAmount = norm;
+                    if (sb.IsCooled)
+                    {
+                        sunburnFill.color = CoolAqua;
+                    }
+                    else if (sb.CurrentTier == SunburnTier.Sunburned)
+                    {
+                        sunburnFill.color = Color.Lerp(SolarBlaze, Color.white, 0.25f + 0.25f * Mathf.Sin(Time.time * 18f));
+                    }
+                    else if (sb.CurrentTier == SunburnTier.ScorchedEdge)
+                    {
+                        sunburnFill.color = Color.Lerp(SolarAmber, SolarBlaze, Mathf.Clamp01((norm - 0.5f) * 2f));
+                    }
+                    else
+                    {
+                        sunburnFill.color = Color.Lerp(new Color(0.95f, 0.82f, 0.45f), SolarAmber, norm * 2f);
+                    }
+                }
+
+                if (sunburnBorder != null)
+                {
+                    sunburnBorder.color = sb.IsCooled
+                        ? new Color(CoolAqua.r, CoolAqua.g, CoolAqua.b, 0.72f)
+                        : sb.CurrentTier == SunburnTier.Sunburned
+                            ? new Color(SolarBlaze.r, SolarBlaze.g, SolarBlaze.b, 0.90f)
+                            : new Color(SolarAmber.r, SolarAmber.g, SolarAmber.b, sb.IsExposedToSun ? 0.65f : 0.26f);
+                }
+
+                if (sunburnStatusText != null)
+                {
+                    string lbl = LocalizationService.Get("sunburnLabel");
+                    string stateTag = sb.IsCooled
+                        ? LocalizationService.Get("sunburnCooledBadge")
+                        : sb.CurrentTier == SunburnTier.Sunburned
+                            ? LocalizationService.Get("sunburnOverheatBadge")
+                            : sb.CurrentTier == SunburnTier.ScorchedEdge
+                                ? LocalizationService.Get("sunburnScorchedBadge")
+                                : LocalizationService.Get(sb.IsExposedToSun ? "sunExposedShort" : "sunShadeShort");
+                    sunburnStatusText.text = $"{lbl} {Mathf.RoundToInt(sb.SunburnValue)}%  {stateTag}";
+                }
+
+                if (sunburnGroupRt != null)
+                {
+                    if (sb.CurrentTier == SunburnTier.Sunburned)
+                    {
+                        float jitter = Mathf.Sin(Time.time * 58f) * 2.5f;
+                        sunburnGroupRt.anchoredPosition = sunburnBasePos + new Vector2(jitter, 0f);
+                    }
+                    else
+                    {
+                        sunburnGroupRt.anchoredPosition = sunburnBasePos;
+                    }
+                }
+            }
+        }
+
+        if (solarFlareGroup != null)
+        {
+            SolarFlarePhase phase = SolarFlarePhase.Calm;
+            float rem = 0f;
+            if (SolarFlareBannerBridge.TryGetActiveFlare(out phase, out rem) && phase != SolarFlarePhase.Calm)
+            {
+                solarFlareGroup.alpha = Mathf.MoveTowards(solarFlareGroup.alpha, 1f, dt * 6f);
+                if (solarFlareText != null)
+                {
+                    string key = phase == SolarFlarePhase.Telegraph ? "solarFlareTelegraph" : "solarFlareActive";
+                    solarFlareText.text = $"{LocalizationService.Get(key)}  ·  {rem:0.0}s";
+                    solarFlareText.color = phase == SolarFlarePhase.Active ? SolarBlaze : SolarAmber;
+                }
+                if (solarFlareAccent != null)
+                {
+                    solarFlareAccent.color = phase == SolarFlarePhase.Active ? SolarBlaze : SolarAmber;
+                }
+            }
+            else
+            {
+                solarFlareGroup.alpha = Mathf.MoveTowards(solarFlareGroup.alpha, 0f, dt * 6f);
+            }
+        }
+    }
+
+    private static void SetBuff(BuffBadge badge, bool active, float rem, float max, bool formatAsPct = false)
     {
         if (badge == null) return;
         if (badge.Root.activeSelf != active) badge.Root.SetActive(active);
         if (!active) return;
         badge.BarFill.fillAmount = Mathf.Clamp01(rem / Mathf.Max(0.01f, max));
-        badge.TimeText.text = $"{rem:0.0}s";
+        badge.TimeText.text = formatAsPct ? $"{Mathf.RoundToInt(rem)}%" : $"{rem:0.0}s";
     }
 
     private void UpdateSlotAnimations(float udt)
@@ -630,6 +776,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         {
             BuildTopLeftMicroHint(rootRt);
             BuildTopCenterEnemyStructure(rootRt);
+            BuildTopCenterSolarFlareBanner(rootRt);
             BuildBottomLeftVitals(rootRt);
         }
         BuildBottomRightQuickItems(rootRt);
@@ -722,6 +869,9 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         buffTiger = CreateBuffBadge(brRt, "BẠCH HỔ", Jade);
         buffEmber = CreateBuffBadge(brRt, "LIỆT DIỄM", Vermilion);
         buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", GoldHot);
+        buffSunScorched = CreateBuffBadge(brRt, LocalizationService.Get("sunburnScorchedBadge"), SolarAmber);
+        buffSunburned = CreateBuffBadge(brRt, LocalizationService.Get("sunburnOverheatBadge"), SolarBlaze);
+        buffCooled = CreateBuffBadge(brRt, LocalizationService.Get("sunburnCooledBadge"), CoolAqua);
 
         // 2 Equipped Relic Medallion Sockets on left of bars
         BuildRelicSockets(vRt, new Vector2(0f, 2f), 48f, 8f);
@@ -777,6 +927,60 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         structFill.fillMethod = Image.FillMethod.Horizontal;
         structFill.fillAmount = 0f;
         Stretch(structFill.rectTransform);
+
+        // Thin Sunburn gauge tucked cleanly beneath Structure bar (hidden unless Sunburn is active)
+        sunburnBorder = MakeImg(vRt, "SunburnBorder", new Color(SolarAmber.r, SolarAmber.g, SolarAmber.b, 0.50f));
+        sunburnGroupObj = sunburnBorder.gameObject;
+        sunburnGroupRt = sunburnBorder.rectTransform;
+        sunburnGroupRt.anchorMin = sunburnGroupRt.anchorMax = new Vector2(0f, 0f);
+        sunburnGroupRt.pivot = new Vector2(0f, 0f);
+        sunburnBasePos = new Vector2(114f, -3f);
+        sunburnGroupRt.anchoredPosition = sunburnBasePos;
+        sunburnGroupRt.sizeDelta = new Vector2(214f, 7f);
+
+        var sbBg = MakeImg(sunburnGroupRt, "Bg", InkBg);
+        Stretch(sbBg.rectTransform, 1f, 1f);
+
+        sunburnFill = MakeImg(sbBg.rectTransform, "Fill", SolarAmber, structFillSprite);
+        sunburnFill.type = Image.Type.Filled;
+        sunburnFill.fillMethod = Image.FillMethod.Horizontal;
+        sunburnFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        sunburnFill.fillAmount = 0f;
+        Stretch(sunburnFill.rectTransform);
+
+        sunburnStatusText = MakeTxt(sunburnGroupRt, "Status", bodyFont, 10.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var stRt = sunburnStatusText.rectTransform;
+        stRt.anchorMin = stRt.anchorMax = new Vector2(1f, 0.5f);
+        stRt.pivot = new Vector2(0f, 0.5f);
+        stRt.anchoredPosition = new Vector2(8f, 0f);
+        stRt.sizeDelta = new Vector2(175f, 16f);
+
+        sunburnGroupObj.SetActive(false);
+    }
+
+    private void BuildTopCenterSolarFlareBanner(RectTransform root)
+    {
+        var go = new GameObject("SolarFlareBanner", typeof(RectTransform), typeof(CanvasGroup));
+        go.transform.SetParent(root, false);
+        solarFlareGroup = go.GetComponent<CanvasGroup>();
+        solarFlareGroup.alpha = 0f;
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -72f);
+        rt.sizeDelta = new Vector2(440f, 28f);
+
+        var bg = MakeImg(rt, "Bg", new Color(0.045f, 0.032f, 0.025f, 0.78f));
+        Stretch(bg.rectTransform);
+
+        solarFlareAccent = MakeImg(rt, "BottomLine", SolarAmber, brushDividerSprite);
+        solarFlareAccent.rectTransform.anchorMin = new Vector2(0.06f, 0f);
+        solarFlareAccent.rectTransform.anchorMax = new Vector2(0.94f, 0f);
+        solarFlareAccent.rectTransform.sizeDelta = new Vector2(0f, 2f);
+
+        solarFlareText = MakeTxt(rt, "Label", bodyFont, 13f, SolarAmber, TextAlignmentOptions.Center, FontStyles.Bold);
+        solarFlareText.characterSpacing = 2.2f;
+        Stretch(solarFlareText.rectTransform, 10f, 0f);
     }
 
     private void BuildRelicSockets(RectTransform parent, Vector2 origin, float size, float spacing)

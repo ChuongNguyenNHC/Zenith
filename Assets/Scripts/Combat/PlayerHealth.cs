@@ -32,6 +32,24 @@ public sealed class PlayerHealth : MonoBehaviour
         OnHealthChanged?.Invoke(HP);
         if (IsDead) OnDied?.Invoke();
     }
+
+    /// <summary>
+    /// Non-lethal environmental heat burn (Sunburn): drains HP down to minFloorHp (default 1 HP)
+    /// without ever triggering sudden environmental death.
+    /// </summary>
+    public void ApplyHeatBurnDamage(float damage, float minFloorHp = 1f)
+    {
+        if (CinematicInvulnerable || IsDead || damage <= 0f) return;
+        float floor = Mathf.Clamp(minFloorHp, 0f, MaxHP);
+        if (HP <= floor) return;
+        float next = Mathf.Max(floor, HP - damage);
+        if (!Mathf.Approximately(next, HP))
+        {
+            HP = next;
+            OnHealthChanged?.Invoke(HP);
+        }
+    }
+
     public void Heal(float amount)
     {
         if (IsDead || amount <= 0) return;

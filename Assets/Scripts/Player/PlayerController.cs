@@ -272,6 +272,24 @@ public class PlayerController : MonoBehaviour
     public AccessoryCombatModifiers ActiveAccessoryModifiers => activeAccessoryMods;
     public PlayerHealth Health => playerHealth;
     public PlayerActionVFX ActionVFX => actionVfx;
+    public PlayerSunburnController Sunburn
+    {
+        get
+        {
+            if (playerSunburn == null) playerSunburn = GetComponent<PlayerSunburnController>();
+            return playerSunburn;
+        }
+    }
+    private PlayerSunburnController ActiveSunburn
+    {
+        get
+        {
+            var sb = Sunburn;
+            return sb != null && sb.IsActive ? sb : null;
+        }
+    }
+    public float EffectivePostureBreakMultiplier => activeAccessoryMods.PostureBreakMultiplier * (ActiveSunburn != null ? ActiveSunburn.PostureBreakMultiplier : 1f);
+    public float EffectiveStructureRecoveryMultiplier => activeAccessoryMods.StructureRecoveryMultiplier * (ActiveSunburn != null ? ActiveSunburn.StructureRecoveryMultiplier : 1f);
     public float BaseAttackSpeed => attackSpeedMultiplier;
     public float EffectiveLightAttackSpeed => GetEffectiveAttackSpeed(false);
     public float BaseStructureRecoveryRate => structureRecoveryRate;
@@ -453,6 +471,7 @@ public class PlayerController : MonoBehaviour
     private PlayerHealth playerHealth;
     private PlayerActionVFX actionVfx;
     private CombatAudioController combatAudio;
+    private PlayerSunburnController playerSunburn;
 
     private void Awake()
     {
@@ -1220,8 +1239,11 @@ public class PlayerController : MonoBehaviour
             playerStructure > 0f)
         {
             float baseRecovery = IsGuarding ? structureRecoveryRate * 0.35f : structureRecoveryRate;
-            float recovery = baseRecovery * activeAccessoryMods.StructureRecoveryMultiplier;
-            playerStructure = Mathf.MoveTowards(playerStructure, 0f, recovery * dt);
+            float recovery = baseRecovery * EffectiveStructureRecoveryMultiplier;
+            if (recovery > 0f)
+            {
+                playerStructure = Mathf.MoveTowards(playerStructure, 0f, recovery * dt);
+            }
         }
     }
 
@@ -1953,6 +1975,7 @@ public class PlayerController : MonoBehaviour
                 TriggerDefenseBanner("AVOID!");
                 actionVfx?.PlayPerfectAvoidVFX(awayDir);
                 OnPerfectAvoidVisual?.Invoke();
+                ActiveSunburn?.NotifyPerfectAvoid();
 
                 if (thirdPersonCamera != null)
                 {
@@ -2008,6 +2031,7 @@ public class PlayerController : MonoBehaviour
                 : (transform.position + Vector3.up * 0.55f - awayDir * 0.62f);
             actionVfx?.PlayParryDeflectVFX(parryPos, awayDir, deflectStreak);
             OnParryVisual?.Invoke();
+            ActiveSunburn?.NotifyPerfectParry();
             TriggerDefenseBanner("PARRY!");
             PlayGuardImpactFeedback(attacker);
 
@@ -2052,6 +2076,7 @@ public class PlayerController : MonoBehaviour
             float structGain = rawStructGain * activeAccessoryMods.GuardStructureLossMultiplier;
             playerStructure += structGain;
             timeSinceStructureDamaged = 0f;
+            ActiveSunburn?.NotifyPassiveBlock();
             TryActivateTigerShield();
 
             bool ironHeavyReflect = activeAccessoryMods.IronTier2HeavyGuardReflect &&
@@ -2437,6 +2462,7 @@ public class PlayerController : MonoBehaviour
             case 0: // Herbal Poultice: Restore Structure + Heal HP with jade healing surge VFX (lit by real 3D PointLight)
                 playerStructure = Mathf.Max(0f, playerStructure - 35f);
                 if (playerHealth != null) playerHealth.Heal(25f);
+                ActiveSunburn?.NotifyConsumableUsed(0);
                 OnHealedVisual?.Invoke(25f);
                 actionVfx?.PlayHerbalPoulticeVFX();
                 UIAudioHooks.Play(UISound.RebindComplete);
@@ -2451,6 +2477,7 @@ public class PlayerController : MonoBehaviour
                     }
                 }
                 avoidCounterTimer = avoidCounterWindow;
+                ActiveSunburn?.NotifyConsumableUsed(1);
                 OnSkillsCooldownResetVisual?.Invoke();
                 actionVfx?.PlayFocusTeaVFX();
                 thirdPersonCamera?.AddFovPunch(-2.4f, 0.22f);
@@ -2459,6 +2486,7 @@ public class PlayerController : MonoBehaviour
 
             case 2: // Iron Skin Tonic: 1.5s Golden Bell (Kim Chung Trao) Fresnel aura (lit by real 3D PointLight)
                 ironSkinTimer = Mathf.Max(ironSkinTimer, IronSkinDuration);
+                ActiveSunburn?.NotifyConsumableUsed(2);
                 actionVfx?.UpdateIronSkinVisual(true, ironSkinTimer);
                 thirdPersonCamera?.AddImpactShake(0.04f, 0.07f);
                 UIAudioHooks.Play(UISound.Confirm);
@@ -2539,8 +2567,8 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        float kunaiHp = 34f * activeAccessoryMods.DamageMultiplier;
-        float kunaiPosture = 20f * activeAccessoryMods.PostureBreakMultiplier;
+        float kunaiHp = 34f * activeAccessoryMods.DamageMultiplier * (ActiveSunburn != null ? ActiveSunburn.DamageMultiplier : 1f);
+        float kunaiPosture = 20f * EffectivePostureBreakMultiplier;
         LastThrownKunai = ThrowingKunaiProjectile.Spawn(
             kunaiProjectilePrefab,
             spawnPos,
@@ -2995,13 +3023,13 @@ public class PlayerController : MonoBehaviour
                     if (damageable is IBossDamageable boss)
                     {
                         float hp = (currentAttackIsHeavy ? (isFinisher ? 68 : 46) : (isFinisher ? 52 : 28)) * dmgMul;
-                        float posture = (currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10)) * activeAccessoryMods.PostureBreakMultiplier;
+                        float posture = (currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10)) * EffectivePostureBreakMultiplier;
                         boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow, critical);
                     }
                     else if (damageable is SparringEnemy sparring)
                     {
                         sparring.TakeHit(hitDir, knockbackForce, false);
-                        float extraPosture = knockbackForce * 2.2f * (activeAccessoryMods.PostureBreakMultiplier - 1f);
+                        float extraPosture = knockbackForce * 2.2f * (EffectivePostureBreakMultiplier - 1f);
                         if (extraPosture > 0.01f) sparring.ApplyBonusStructureDamage(extraPosture, hitDir);
                     }
                     else damageable.TakeHit(hitDir, knockbackForce);
@@ -3061,6 +3089,10 @@ public class PlayerController : MonoBehaviour
         triggeredEmberCounter = false;
 
         float dmgMul = activeAccessoryMods.DamageMultiplier;
+        if (ActiveSunburn != null)
+        {
+            dmgMul *= ActiveSunburn.DamageMultiplier;
+        }
         if (activeAccessoryMods.JadeTier1NormalFinisherDmg)
         {
             if (isFinisher) dmgMul *= 1.20f;
@@ -3108,7 +3140,7 @@ public class PlayerController : MonoBehaviour
         bool critical = skillCastWasCritical;
         bool triggeredEmberCounter = skillCastTriggeredEmber;
         float hp = skill.hpDamage * share * skillCastDamageMultiplier;
-        float posture = skill.postureDamage * share * activeAccessoryMods.PostureBreakMultiplier;
+        float posture = skill.postureDamage * share * EffectivePostureBreakMultiplier;
         float effectiveKnockback = (totalHits > 1 && !isFinalHit)
             ? Mathf.Max(2.0f, skill.knockbackForce * skill.multiHitNonFinalKnockbackScale)
             : skill.knockbackForce;
@@ -3252,7 +3284,11 @@ public class PlayerController : MonoBehaviour
 
     private void TriggerThunderShockwave(Vector3 center, Transform primaryTarget, Vector3 forwardDir)
     {
-        const float radius = 3.2f;
+        float radius = 3.2f;
+        if (CooledPuddle.TryGetWetShockwaveBonus(center, radius, out float wetRadius))
+        {
+            radius = wetRadius;
+        }
         int hits = 0;
         GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
         for (int i = 0; i < enemies.Length; i++)

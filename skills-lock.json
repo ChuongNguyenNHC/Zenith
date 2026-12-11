@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "scenario-unity-world-building": {
+      "commit": "65cdc363ac004173c644c0758265946c1fcdef22",
+      "computedHash": "ed7701d3b403208fb88056afb19acba41afb2db94a6f7587b7dc3588e4f848ff",
+      "ref": "main",
+      "skillPath": "skills/game-engines/unity/scenario-unity-world-building/SKILL.md",
+      "source": "scenario-labs/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
