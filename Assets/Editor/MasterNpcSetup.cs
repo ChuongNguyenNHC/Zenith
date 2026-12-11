@@ -28,7 +28,9 @@ public static class MasterNpcSetup
         "Assets/UI/Art/Accessories/Art_Placeholder_Beads.png",
         "Assets/UI/Art/Accessories/Art_Placeholder_Sigil.png",
         "Assets/UI/Art/Accessories/Art_Placeholder_Ring.png",
-        "Assets/UI/Art/Accessories/Art_Placeholder_Gourd.png"
+        "Assets/UI/Art/Accessories/Art_Placeholder_Gourd.png",
+        "Assets/UI/Art/Accessories/Art_Relic_JadeSunFan.png",
+        "Assets/UI/Art/Accessories/Art_Relic_SolarCrownRing.png"
     };
 
     [MenuItem("Zenith/Setup Master NPC (SuFu)")]

@@ -25,6 +25,10 @@ public static class LocalizationService
         ["bossWin"] = ("CHIẾN THẮNG", "VICTORY"),
         ["bossLoss"] = ("THẤT BẠI", "DEFEAT"),
         ["bossRetry"] = ("THỬ LẠI", "RETRY"),
+        ["deathTitle"] = ("TỬ TRẬN", "DEFEATED"),
+        ["deathSubtitle"] = ("Khí huyết đã cạn — đứng dậy tiếp tục con đường võ đạo", "Your vitality has faded — rise again upon the martial path"),
+        ["deathRetryStage"] = ("THỬ LẠI MÀN NÀY", "RETRY STAGE"),
+        ["deathReturnDojo"] = ("VỀ VÕ ĐƯỜNG", "RETURN TO DOJO"),
         ["settings"] = ("CÀI ĐẶT", "SETTINGS"),
         ["quit"] = ("THOÁT", "QUIT"),
         ["pause"] = ("TẠM DỪNG", "PAUSED"),
@@ -183,6 +187,26 @@ public static class LocalizationService
         ["relic_iron_gourd_s1"] = ("Giảm phá thế", "Guard Stability"),
         ["relic_iron_gourd_s2"] = ("Sinh lực", "Max Vitality"),
 
+        ["relic_jade_sun_fan_name"] = ("QUẠT NGỌC TỊ HỎA", "COOL JADE FAN"),
+        ["relic_jade_sun_fan_slot"] = ("Phụ kiện  •  Tị Hỏa", "Relic  •  Sunward"),
+        ["relic_jade_sun_fan_desc"] = ("Chiếc quạt gấp chạm từ ngọc bích hàn tuyền và đồng cổ, tỏa luồng thanh phong dịu nắng giúp người luyện võ giữ hơi thở tỉnh táo giữa hẻm núi Xích Nhật.", "An antique folding war fan carved from chilled jade and weathered bronze, fanning away scorching heat beneath the blazing canyon sun."),
+        ["relic_jade_sun_fan_p1_title"] = ("Thanh Phong Phất", "Cooling Gust"),
+        ["relic_jade_sun_fan_p1_note"] = ("Perfect Parry & Avoid dưới nắng xả thêm +10 Nhật Chước (tổng -25) và tăng ngưng nhiệt lên 2.2s.", "Perfect Parries and Avoids shed an extra -10 Sunburn (-25 total) and extend heat pause to 2.2s."),
+        ["relic_jade_sun_fan_p2_title"] = ("Hàn Sương Phản Chấn", "Frost Riposte"),
+        ["relic_jade_sun_fan_p2_note"] = ("Khi ở tầng Dương Khí, Perfect Parry phóng xung sóng sương 3.5m gây 25 HP + 28 TT lên địch.", "While in Scorched Edge, Perfect Parry unleashes a 3.5m frost wave dealing 25 HP and 28 Structure."),
+        ["relic_jade_sun_fan_s1"] = ("Kháng nắng", "Sun Resist"),
+        ["relic_jade_sun_fan_s2"] = ("Hồi Tư Thế", "Structure Regen"),
+
+        ["relic_solar_crown_ring_name"] = ("NHẬT LUÂN KHUYÊN", "SOLAR CROWN RING"),
+        ["relic_solar_crown_ring_slot"] = ("Phụ kiện  •  Liệt Dương", "Relic  •  Solar"),
+        ["relic_solar_crown_ring_desc"] = ("Chiếc vòng cổ rèn từ hắc đồng khắc hào quang mặt trời tại Thiên Đỉnh Đài, biến sức nóng thiêu đốt thành liệt kình công phá phòng tuyến địch.", "A blackened bronze halo ring forged with radiating solar crests at Zenith Sundial, channeling searing heat into guard-shattering strikes."),
+        ["relic_solar_crown_ring_p1_title"] = ("Liệt Dương Kình", "Blazing Might"),
+        ["relic_solar_crown_ring_p1_note"] = ("Tăng buff Dương Khí (Scorched Edge) từ +15% -> +25% sát thương và +10% -> +20% phá Tư Thế.", "Amplifies Scorched Edge bonuses to +25% damage and +20% posture break."),
+        ["relic_solar_crown_ring_p2_title"] = ("Thiên Đỉnh Bất Diệt", "Zenith Resilience"),
+        ["relic_solar_crown_ring_p2_note"] = ("Giảm Cháy Nắng xuống 2.5s; khi thoát tự kích hoạt Thanh Lương 3.0s và hồi 20 Sinh lực.", "Reduces Sunburned duration to 2.5s; exiting grants 3.0s Cooled and restores 20 HP."),
+        ["relic_solar_crown_ring_s1"] = ("Sát thương", "Damage"),
+        ["relic_solar_crown_ring_s2"] = ("Phá giáp", "Guard Break"),
+
         // Sunburn (Stage 2: Xich Nhat Coc)
         ["sunburnLabel"] = ("NHẬT CHƯỚC", "SUNBURN"),
         ["sunburnScorchedBadge"] = ("DƯƠNG KHÍ", "SCORCHED"),
@@ -193,8 +217,60 @@ public static class LocalizationService
         ["solarFlareTelegraph"] = ("LIỆT NHẬT SẮP ĐẾN — TÌM BÓNG RÂM", "SOLAR FLARE INCOMING — SEEK SHADE"),
         ["solarFlareActive"] = ("LIỆT NHẬT ĐỈNH NGỌ", "SOLAR FLARE ACTIVE"),
         ["mirrorRotatePrompt"] = ("Xoay gương đồng", "Rotate Bronze Mirror"),
+        ["mirrorAlignedStatus"] = ("Đã hội tụ Nhật Quỹ", "Aligned to Sundial"),
         ["mirrorName"] = ("GƯƠNG ĐỒNG CỔ", "BRONZE SUN MIRROR"),
         ["sunSealLocked"] = ("Phong ấn Liệt Nhật — chiếu ánh dương để mở", "Solar Seal — focus sunlight to unseal"),
+        ["solarRitualProgressTitle"] = ("NHẬT QUỸ HỘI TỤ ({0}/{1})", "SUNDIAL ALIGNED ({0}/{1})"),
+        ["solarRitualSubSpeed"] = ("Kim Nhật Quỹ tăng tốc · Xoay các gương đồng còn lại hướng về Trụ Nhật Quỹ", "Sundial Gnomon accelerates · Align remaining mirrors to the Obelisk"),
+        ["solarRitualSubFlare"] = ("Liệt Nhật dâng trào · Còn 1 Gương Đồng cuối cùng để phá phong ấn!", "Solar Flare surging · Align the final mirror to break the seal!"),
+        ["solarRitualCompleteTitle"] = ("THIÊN ĐỈNH KHAI MỞ", "SUMMIT SEAL SHATTERED"),
+        ["solarRitualCompleteSub"] = ("Tia Nhật Quỹ đã phá vỡ phong ấn · Cổng Hỏa Ngục Đài đã mở!", "Converged solar beams broke the seal · Crucible Gate is open!"),
+
+        // Enemy Archetypes (Stage 1 Mountain Forest + Stage 2 Sunburn Ridge)
+        ["enemyDuneAssassin"] = ("SA MẠC ẢNH KHÁCH", "DUNE ASSASSIN"),
+        ["enemySunDuelist"] = ("XÍCH NHẬT VÕ SĨ", "SUN-SCORCHED DUELIST"),
+        ["enemySolarEnforcer"] = ("LIỆT DƯƠNG HỘ PHÁP", "SOLAR ENFORCER"),
+        ["enemyForestScout"] = ("SƠN LÂM THÍCH KHÁCH", "MOUNTAIN SCOUT"),
+        ["enemyForestSwordsman"] = ("THANH SƠN VÕ SĨ", "FOREST DUELIST"),
+        ["enemyForestBrute"] = ("HẮC SƠN LỰC SĨ", "MOUNTAIN ENFORCER"),
+        ["campChestLocked"] = ("Hạ toàn bộ địch để mở phong ấn", "Defeat camp guardians to unseal"),
+        ["campClearedBanner"] = ("PHONG ẤN ĐÃ GIẢI", "SEAL BROKEN"),
+
+        // Connected Campaign Portals
+        ["portalStage1Title"] = ("MÀN I — THUNG LŨNG RỪNG NÚI", "STAGE I — MOUNTAIN FOREST"),
+        ["portalStage1Sub"] = ("Sơn Lâm Cốc  ·  Rừng Trúc & Cổ Tự", "Bamboo Valley & Ruined Temple"),
+        ["portalStage1Act"] = ("Tiến vào Thung Lũng Rừng Núi", "Enter Mountain Forest"),
+
+        ["portalStage2Title"] = ("MÀN II — XÍCH NHẬT CỐC", "STAGE II — SUNBURN RIDGE"),
+        ["portalStage2Sub"] = ("Hẻm Nắng Liệt Nhật  ·  Thiên Đỉnh Đài", "Scorched Canyon & Zenith Sundial"),
+        ["portalStage2Act"] = ("Tiến vào Xích Nhật Cốc", "Enter Sunburn Ridge"),
+
+        ["portalDojoTitle"] = ("VÕ ĐƯỜNG CHÍNH", "ZENITH DOJO"),
+        ["portalDojoSub"] = ("Gặp Sư phụ  ·  Luyện chiêu & Tôi luyện", "Master SuFu · Skills & Tempering"),
+        ["portalDojoAct"] = ("Quay về Võ Đường", "Return to Dojo"),
+
+        ["portalSummitLocked"] = ("Hạ Hộ Pháp Thiên Đỉnh để mở cổng", "Defeat Summit Vanguard to unseal"),
+        ["portalSolarRitualLocked"] = ("Hội tụ 3 Gương Nhật Quỹ để mở phong ấn", "Align 3 Sundial Mirrors to break the seal"),
+
+        // Stage & Zone Discovery Calligraphic Banners
+        ["zoneDojoTitle"] = ("VÕ ĐƯỜNG ZENITH", "ZENITH TRAINING DOJO"),
+        ["zoneDojoSub"] = ("Nơi tôi luyện võ đạo & xuất chinh", "Sanctum of Martial Mastery"),
+        ["zoneS1IntroTitle"] = ("MÀN I · THUNG LŨNG RỪNG NÚI", "STAGE I · MOUNTAIN FOREST"),
+        ["zoneS1IntroSub"] = ("Sơn Môn Cốc", "Mountain Gate Hermitage"),
+        ["zoneS2Z1Title"] = ("MÀN II · XÍCH NHẬT CỐC", "STAGE II · SUNBURN RIDGE"),
+        ["zoneS2Z1Sub"] = ("Cổng Hẻm Nắng  ·  Dưới Ánh Liệt Nhật", "Sun Gate & Water Post"),
+        ["zoneS2Z2Title"] = ("DỊCH TRẠM BỎ HOANG", "ABANDONED WAYSTATION"),
+        ["zoneS2Z2Sub"] = ("Cắt dây bạt râm bằng Phi Tiêu", "Sever Shade Canopies with Kunai"),
+        ["zoneS2Z3Title"] = ("HẺM GIÓ CÁT LIỆT NHẬT", "SCORCHED SAND CANYON"),
+        ["zoneS2Z3Sub"] = ("Tránh Liệt Nhật Đỉnh Ngọ giữa mái vòm", "Hop Arch Shade Through Solar Flares"),
+        ["zoneS2Z4Title"] = ("CỔ TRẤN GƯƠNG ĐỒNG", "BRONZE MIRROR RUINS"),
+        ["zoneS2Z4Sub"] = ("Xoay Gương Đồng giải ấn mật thất", "Align Bronze Mirrors to Unseal Vault"),
+        ["zoneS2Z5Title"] = ("HỒ CẠN KHÔ", "CRACKED DRY LAKEBED"),
+        ["zoneS2Z5Sub"] = ("Bóng râm Cờ Gió & Chum Nước Thanh Lương", "Wind Banner Shade & Cooling Jars"),
+        ["zoneS2Z6Title"] = ("THIÊN ĐỈNH ĐÀI", "ZENITH SUNDIAL ARENA"),
+        ["zoneS2Z6Sub"] = ("Hội Tụ 3 Gương Nhật Quỹ  ·  Phá Phong Ấn Hỏa Ngục Đài", "Align 3 Sundial Mirrors · Unseal the Crucible Gate"),
+        ["zoneBossTitle"] = ("HỎA NGỤC ĐÀI", "CRUCIBLE OF THE MAGMA TITAN"),
+        ["zoneBossSub"] = ("Quyết Chiến Nham Ma", "Final Trial · Magma Titan"),
     };
 
     public static bool TryGet(string key, out string value)

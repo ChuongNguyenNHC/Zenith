@@ -146,7 +146,35 @@ public static class Stage2SunburnVisualAudit
                 sb.AppendLine($"- Eye-level Spawn saturation delta: `{Mathf.Abs(offEye.MeanSaturation - onEye.MeanSaturation):0.000}`");
                 sb.AppendLine();
             }
+            // Extra close-up enemy camp & summit portal captures
+            var campFrames = new List<FrameCheck>();
+            campFrames.Add(CaptureCameraView("s2_z2_camp_enemies", new Vector3(-118f, SampleY(-118f, -84f) + 3.6f, -84f), new Vector3(-111f, SampleY(-111f, -74f) + 1.2f, -74f), 58f));
+            campFrames.Add(CaptureCameraView("s2_z6_vanguard_portal", new Vector3(16f, SampleY(16f, 158f) + 5.8f, 158f), new Vector3(0f, SampleY(0f, 184f) + 2.2f, 184f), 60f));
+            sb.AppendLine("### Stage 2 Live Encounters & Summit Portal");
+            sb.AppendLine();
+            AppendFrameTable(sb, campFrames);
         }
+
+        // 3. Connected Campaign Hub & Stage 1 Visual Audit
+        sb.AppendLine("## 3. Connected Campaign Hub (`ZenithUnity`) & Stage 1 (`Stage1_MountainForest`)");
+        sb.AppendLine();
+        var campaignFrames = new List<FrameCheck>();
+        if (File.Exists("Assets/ZenithUnity.unity"))
+        {
+            Scene dojo = EditorSceneManager.OpenScene("Assets/ZenithUnity.unity", OpenSceneMode.Single);
+            campaignFrames.Add(CaptureCameraView("dojo_campaign_hub", new Vector3(0f, 5.2f, -10.5f), new Vector3(0f, 2.0f, 6.0f), 68f));
+            campaignFrames.Add(CaptureCameraView("dojo_stage2_gate", new Vector3(2.2f, 2.6f, -1.5f), new Vector3(10.8f, 2.2f, 0f), 62f));
+            sb.AppendLine($"- **ZenithUnity Missing Scripts / Error Shaders:** `{CountMissingScripts(dojo)}` / `{CountErrorShaders()}`");
+        }
+        if (File.Exists("Assets/Scenes/Stage1_MountainForest.unity"))
+        {
+            Scene s1 = EditorSceneManager.OpenScene("Assets/Scenes/Stage1_MountainForest.unity", OpenSceneMode.Single);
+            campaignFrames.Add(CaptureCameraView("stage1_gate_camp", new Vector3(12f, 6.5f, -124f), new Vector3(18f, 3.5f, -112f), 60f));
+            campaignFrames.Add(CaptureCameraView("stage1_summit_stage2gate", new Vector3(-4f, 26.5f, 162f), new Vector3(6f, 23.5f, 178f), 62f));
+            sb.AppendLine($"- **Stage1_MountainForest Missing Scripts / Error Shaders:** `{CountMissingScripts(s1)}` / `{CountErrorShaders()}`");
+        }
+        sb.AppendLine();
+        AppendFrameTable(sb, campaignFrames);
 
         File.WriteAllText(AuditReportPath, sb.ToString(), Encoding.UTF8);
         Debug.Log($"[Stage2SunburnVisualAudit] Wrote audit report: {AuditReportPath}");
@@ -280,7 +308,7 @@ public static class Stage2SunburnVisualAudit
             if (mats == null) continue;
             for (int i = 0; i < mats.Length; i++)
             {
-                if (mats[i] == null || mats[i].shader == null || mats[i].shader.name.Contains("Error"))
+                if (mats[i] == null || mats[i].shader == null || mats[i].shader.name.Contains("Error") || mats[i].shader.name == "Standard")
                 {
                     bad++;
                 }

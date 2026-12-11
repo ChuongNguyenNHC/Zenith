@@ -3,19 +3,23 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Evaluates whether the player stands in direct sunlight or real shadow by casting a single ray
-/// from chest height opposite the active Directional Light's forward vector every 0.10s.
-/// Matches real-time URP directional shadows 1:1 (including moving canopies & rotating sundial blades)
-/// while cleanly ignoring the player's own colliders and trigger volumes.
+/// Evaluates whether the player stands in direct sunlight or real shadow by casting rays
+/// from feet/ground-shadow, waist, and chest height opposite the active Directional Light's
+/// forward vector (plus direct overhead shelter). Matches real-time URP directional shadows 1:1
+/// across both waist-pivot CharacterController rigs and feet-pivot test rigs while cleanly
+/// ignoring the player's own colliders and trigger volumes.
 /// </summary>
 public sealed class SunExposureSensor : MonoBehaviour
 {
     [Header("Sunlight Raycast")]
     [SerializeField] private Light sunLightOverride;
     [SerializeField] private LayerMask shadeCasterMask = ~0;
-    [SerializeField] private float sampleInterval = 0.10f;
-    [SerializeField] private float chestOffsetY = 1.20f;
-    [SerializeField] private float maxRayDistance = 120f;
+    [SerializeField] private float sampleInterval = 0.025f;
+    [SerializeField] private float feetOffsetY = 0.22f;
+    [SerializeField] private float waistOffsetY = 0.90f;
+    [SerializeField] private float chestOffsetY = 1.35f;
+    [SerializeField] private float overheadCoverDistance = 10.5f;
+    [SerializeField] private float maxRayDistance = 420f;
 
     [Header("Optional Local Sun Multiplier")]
     [SerializeField] private float baseExposureMultiplier = 1.0f;
@@ -30,10 +34,11 @@ public sealed class SunExposureSensor : MonoBehaviour
     public event Action<bool> OnExposureChanged;
 
     private Light cachedSunLight;
+    private CharacterController cachedController;
     private float sampleTimer;
     private float hotspotMultiplier = 1f;
     private readonly HashSet<object> shadeOverrideTokens = new HashSet<object>();
-    private readonly RaycastHit[] hitBuffer = new RaycastHit[16];
+    private readonly RaycastHit[] hitBuffer = new RaycastHit[32];
     private bool hasSampledOnce;
 
     public void SetSunLight(Light light)
@@ -67,8 +72,14 @@ public sealed class SunExposureSensor : MonoBehaviour
         EvaluateImmediate();
     }
 
+    private void Awake()
+    {
+        cachedController = GetComponent<CharacterController>();
+    }
+
     private void OnEnable()
     {
+        if (cachedController == null) cachedController = GetComponent<CharacterController>();
         sampleTimer = 0f;
         EvaluateImmediate();
     }
@@ -78,7 +89,7 @@ public sealed class SunExposureSensor : MonoBehaviour
         sampleTimer -= Time.deltaTime;
         if (sampleTimer <= 0f)
         {
-            sampleTimer = Mathf.Max(0.02f, sampleInterval);
+            sampleTimer = Mathf.Max(0.016f, sampleInterval);
             EvaluateImmediate();
         }
     }
@@ -114,15 +125,62 @@ public sealed class SunExposureSensor : MonoBehaviour
         }
 
         toSun.Normalize();
-        Vector3 origin = transform.position + Vector3.up * chestOffsetY;
-        LastSampleOrigin = origin;
+
+        float feetY = ResolveFeetWorldY();
+        Vector3 feetBase = new Vector3(transform.position.x, feetY, transform.position.z);
+        Vector3 lowerOrigin = feetBase + Vector3.up * Mathf.Max(0.12f, feetOffsetY);
+        Vector3 waistOrigin = feetBase + Vector3.up * Mathf.Max(0.45f, waistOffsetY);
+        Vector3 chestOrigin = feetBase + Vector3.up * Mathf.Max(0.85f, chestOffsetY);
+        float rayDist = Mathf.Max(240f, maxRayDistance);
+
+        LastSampleOrigin = waistOrigin;
         LastRayDirection = toSun;
 
+        // 1. Feet/ground-shadow probe (matches dark visual shadows cast onto sand 1:1; ignores micro-slope hits < 0.45m)
+        Collider closestBlocker = FindClosestShadeBlocker(lowerOrigin, toSun, rayDist, minTerrainDistance: 0.45f);
+
+        // 2. Waist/torso directional sun probe
+        if (closestBlocker == null)
+        {
+            closestBlocker = FindClosestShadeBlocker(waistOrigin, toSun, rayDist, minTerrainDistance: 0.25f);
+        }
+
+        // 3. Chest/shoulder directional sun probe
+        if (closestBlocker == null)
+        {
+            closestBlocker = FindClosestShadeBlocker(chestOrigin, toSun, rayDist, minTerrainDistance: 0.25f);
+        }
+
+        // 4. Direct overhead shelter probe (pergola roof, pavilion eave, arch ceiling)
+        if (closestBlocker == null)
+        {
+            closestBlocker = FindClosestShadeBlocker(waistOrigin, Vector3.up, Mathf.Max(8.5f, overheadCoverDistance), minTerrainDistance: 0.25f);
+        }
+
+        LastShadeBlocker = closestBlocker;
+        bool exposed = closestBlocker == null && baseExposureMultiplier > 0f;
+        SetExposed(exposed, previous);
+        return exposed;
+    }
+
+    private float ResolveFeetWorldY()
+    {
+        if (cachedController == null) cachedController = GetComponent<CharacterController>();
+        if (cachedController != null && cachedController.enabled)
+        {
+            // Accounts for waist-centered Player rigs (e.g. ZenithUnity CC center.y=0.05, height=2.0 -> feet = pos.y - 0.95).
+            return cachedController.bounds.min.y;
+        }
+        return transform.position.y;
+    }
+
+    private Collider FindClosestShadeBlocker(Vector3 origin, Vector3 dir, float distance, float minTerrainDistance)
+    {
         int hitCount = Physics.RaycastNonAlloc(
             origin,
-            toSun,
+            dir,
             hitBuffer,
-            maxRayDistance,
+            distance,
             shadeCasterMask,
             QueryTriggerInteraction.Ignore);
 
@@ -133,17 +191,14 @@ public sealed class SunExposureSensor : MonoBehaviour
             Collider col = hitBuffer[i].collider;
             if (col == null) continue;
             if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+            if (col is TerrainCollider && hitBuffer[i].distance < minTerrainDistance) continue;
             if (hitBuffer[i].distance < closestDist)
             {
                 closestDist = hitBuffer[i].distance;
                 closestBlocker = col;
             }
         }
-
-        LastShadeBlocker = closestBlocker;
-        bool exposed = closestBlocker == null && baseExposureMultiplier > 0f;
-        SetExposed(exposed, previous);
-        return exposed;
+        return closestBlocker;
     }
 
     private void SetExposed(bool exposed, bool previous)

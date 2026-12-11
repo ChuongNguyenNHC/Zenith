@@ -68,7 +68,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
     [SerializeField] private Sprite vignetteSprite;
     [SerializeField] private Sprite sunCoinIconSprite;
     [SerializeField] private Sprite emberGlowSprite;
-    [SerializeField] private Sprite[] placeholderArtworks = new Sprite[6];
+    [SerializeField] private Sprite[] placeholderArtworks = new Sprite[8];
 
     // ---- Palette (UI_DESIGN_BIBLE tokens) ----
     private static readonly Color Ink = new Color(0.047f, 0.043f, 0.051f, 1f);

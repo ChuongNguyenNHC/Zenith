@@ -32,6 +32,9 @@ public class MainMenuController : MonoBehaviour
             options.Select();
         };
         quit.onClick.AddListener(Quit);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (quit != null) quit.gameObject.SetActive(false);
+#endif
     }
     void Start() => play.Select();
     static void Quit()

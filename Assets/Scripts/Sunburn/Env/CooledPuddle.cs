@@ -102,18 +102,21 @@ public sealed class CooledPuddle : MonoBehaviour
 
     public void CheckPlayerContact()
     {
-        if (cachedSunburn == null)
-        {
-            cachedSunburn = FindAnyObjectByType<PlayerSunburnController>();
-        }
-        if (cachedSunburn == null || !cachedSunburn.IsActive) return;
+        if ((Time.time - lastPlayerCoolTime) < retriggerCooldown) return;
 
-        Vector3 flat = cachedSunburn.transform.position - transform.position;
-        flat.y = 0f;
-        if (flat.magnitude <= radius && (Time.time - lastPlayerCoolTime) >= retriggerCooldown)
+        var controllers = FindObjectsByType<PlayerSunburnController>(FindObjectsSortMode.None);
+        for (int i = 0; i < controllers.Length; i++)
         {
-            lastPlayerCoolTime = Time.time;
-            cachedSunburn.ApplyCooling(coolAmount, cooledBuffDuration);
+            var sb = controllers[i];
+            if (sb == null || !sb.IsActive) continue;
+            Vector3 delta = sb.transform.position - transform.position;
+            float planarSq = delta.x * delta.x + delta.z * delta.z;
+            if (planarSq <= radius * radius && Mathf.Abs(delta.y) <= 3.0f)
+            {
+                lastPlayerCoolTime = Time.time;
+                sb.ApplyCooling(coolAmount, cooledBuffDuration);
+                return;
+            }
         }
     }
 

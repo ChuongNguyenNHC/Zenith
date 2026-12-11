@@ -125,10 +125,22 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     // Top-Left: Subtle corner hint
     private TMP_Text cornerHintText;
 
-    // Top-Center: Enemy Structure (only when sparring / locked-on)
+    // Top-Center: Enemy HP + Structure (for DesertEnemyController & Dojo SparringEnemy)
     private CanvasGroup enemyStructGroup;
+    private GameObject enemyHpFrameObj;
+    private Image enemyHpTrailFill;
+    private Image enemyHpFill;
     private Image enemyStructFill;
     private TMP_Text enemyStructName;
+    private DesertEnemyController lastTrackedEnemy;
+    private float enemyHpTrail = 1f;
+    private float enemyHpTrailDelay;
+    private float lastEnemyHpRatio = 1f;
+    private static Sprite cachedSolidFillSprite;
+
+    public bool IsEnemyHpBarVisible => enemyStructGroup != null && enemyStructGroup.alpha > 0.05f && enemyHpFrameObj != null && enemyHpFrameObj.activeSelf;
+    public float DisplayedEnemyHpFill => enemyHpFill != null ? enemyHpFill.fillAmount : -1f;
+    public bool HasValidEnemyBarSprites => enemyHpFill != null && enemyHpFill.sprite != null && enemyStructFill != null && enemyStructFill.sprite != null;
 
     // Subtle fullscreen diegetic edge lens breath on consumables
     private Image lensPulseImage;
@@ -389,22 +401,22 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
         }
 
-        // Diegetic outer heat vignette breath when Player is Scorched or Sunburned
+        // Diegetic outer heat vignette breath when Player is Scorched or Sunburned (edge-only, clears immediately in shade!)
         var sunburn = player != null ? player.Sunburn : null;
-        if (sunburn != null && sunburn.IsActive)
+        if (sunburn != null && sunburn.IsActive && sunburn.IsExposedToSun)
         {
             if (sunburn.CurrentTier == SunburnTier.Sunburned)
             {
-                float blazeGlow = 0.24f + 0.10f * Mathf.Sin(Time.time * 11f);
+                float blazeGlow = 0.22f + 0.08f * Mathf.Sin(Time.time * 9f);
                 if (blazeGlow > targetAlpha)
                 {
                     targetCol = SolarBlaze;
                     targetAlpha = blazeGlow;
                 }
             }
-            else if (sunburn.CurrentTier == SunburnTier.ScorchedEdge && sunburn.IsExposedToSun)
+            else if (sunburn.CurrentTier == SunburnTier.ScorchedEdge)
             {
-                float scorchGlow = 0.10f + 0.04f * Mathf.Sin(Time.time * 6f);
+                float scorchGlow = 0.10f + 0.03f * Mathf.Sin(Time.time * 5f);
                 if (scorchGlow > targetAlpha)
                 {
                     targetCol = SolarAmber;
@@ -633,16 +645,71 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private void UpdateEnemyStructure(float dt)
     {
         if (hasBossHud || enemyStructGroup == null) return;
-        SparringEnemy enemy = null;
-        if (player.LockedTarget != null) enemy = player.LockedTarget.GetComponent<SparringEnemy>();
-        if (enemy == null && player.TargetEnemy != null) enemy = player.TargetEnemy.GetComponent<SparringEnemy>();
 
-        bool show = enemy != null && (player.IsLockedOn || enemy.StructureNormalized > 0.01f);
-        enemyStructGroup.alpha = Mathf.MoveTowards(enemyStructGroup.alpha, show ? 1f : 0f, dt * 7f);
-        if (enemy != null && enemyStructGroup.alpha > 0.01f)
+        Transform focus = player.LockedTarget != null ? player.LockedTarget : player.TargetEnemy;
+        SparringEnemy sparring = focus != null ? focus.GetComponent<SparringEnemy>() : null;
+        DesertEnemyController combatEnemy = (sparring == null && focus != null) ? focus.GetComponent<DesertEnemyController>() : null;
+
+        // Also keep displaying the most recently struck living combat enemy for 4.5s even without hard Lock-On!
+        if (combatEnemy == null && sparring == null)
         {
-            enemyStructFill.fillAmount = enemy.StructureNormalized;
-            enemyStructFill.color = Color.Lerp(new Color(0.95f, 0.58f, 0.22f), Vermilion, enemy.StructureNormalized);
+            var recent = DesertEnemyController.LastDamagedEnemy;
+            if (recent != null && !recent.IsDead && (Time.time - DesertEnemyController.LastDamagedTime) <= 4.5f)
+            {
+                combatEnemy = recent;
+            }
+        }
+
+        if (combatEnemy != null && !combatEnemy.IsDead)
+        {
+            float hpNorm = combatEnemy.HPNormalized;
+            if (lastTrackedEnemy != combatEnemy)
+            {
+                lastTrackedEnemy = combatEnemy;
+                enemyHpTrail = hpNorm;
+                lastEnemyHpRatio = hpNorm;
+                enemyHpTrailDelay = 0f;
+            }
+            else if (hpNorm < lastEnemyHpRatio - 0.001f)
+            {
+                enemyHpTrailDelay = 0.24f;
+            }
+            lastEnemyHpRatio = hpNorm;
+            if (enemyHpTrailDelay > 0f) enemyHpTrailDelay -= dt;
+            else enemyHpTrail = Mathf.MoveTowards(enemyHpTrail, hpNorm, dt * 1.1f);
+            if (enemyHpTrail < hpNorm) enemyHpTrail = hpNorm;
+
+            bool showCombat = player.IsLockedOn || combatEnemy.StructureNormalized > 0.01f || hpNorm < 0.999f || combatEnemy == DesertEnemyController.LastDamagedEnemy;
+            enemyStructGroup.alpha = Mathf.MoveTowards(enemyStructGroup.alpha, showCombat ? 1f : 0f, dt * 9f);
+            if (enemyHpFrameObj != null && !enemyHpFrameObj.activeSelf) enemyHpFrameObj.SetActive(true);
+            if (enemyHpFill != null)
+            {
+                enemyHpFill.fillAmount = hpNorm;
+                enemyHpFill.color = Color.Lerp(Vermilion, Crimson, hpNorm);
+            }
+            if (enemyHpTrailFill != null) enemyHpTrailFill.fillAmount = enemyHpTrail;
+            if (enemyStructFill != null)
+            {
+                enemyStructFill.fillAmount = combatEnemy.StructureNormalized;
+                enemyStructFill.color = combatEnemy.IsGuardBroken
+                    ? new Color(1.0f, 0.90f, 0.35f)
+                    : Color.Lerp(new Color(0.95f, 0.58f, 0.22f), Vermilion, combatEnemy.StructureNormalized);
+            }
+            if (enemyStructName != null)
+            {
+                enemyStructName.text = $"{combatEnemy.DisplayName}  ·  {Mathf.CeilToInt(combatEnemy.HP)}/{Mathf.CeilToInt(combatEnemy.MaxHP)}";
+            }
+            return;
+        }
+
+        if (enemyHpFrameObj != null && enemyHpFrameObj.activeSelf) enemyHpFrameObj.SetActive(false);
+
+        bool show = sparring != null && (player.IsLockedOn || sparring.StructureNormalized > 0.01f);
+        enemyStructGroup.alpha = Mathf.MoveTowards(enemyStructGroup.alpha, show ? 1f : 0f, dt * 7f);
+        if (sparring != null && enemyStructGroup.alpha > 0.01f)
+        {
+            enemyStructFill.fillAmount = sparring.StructureNormalized;
+            enemyStructFill.color = Color.Lerp(new Color(0.95f, 0.58f, 0.22f), Vermilion, sparring.StructureNormalized);
             enemyStructName.text = "MỘC NHÂN TẬP LUYỆN";
         }
     }
@@ -764,12 +831,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var rootRt = cGo.GetComponent<RectTransform>();
 
         // Diegetic outer-edge vignette breath (behind HUD bars, 0% center obstruction)
-        lensPulseImage = MakeImg(rootRt, "LensBreathVignette", new Color(1f, 1f, 1f, 0f), vignetteSprite);
-        if (vignetteSprite == null)
-        {
-            // Keep completely invisible if sprite not wired rather than tinting center screen
-            lensPulseImage.enabled = false;
-        }
+        Sprite activeVig = vignetteSprite != null ? vignetteSprite : CreateProceduralEdgeVignetteSprite();
+        lensPulseImage = MakeImg(rootRt, "LensBreathVignette", new Color(1f, 1f, 1f, 0f), activeVig);
         Stretch(lensPulseImage.rectTransform);
 
         if (!hasBossHud)
@@ -782,6 +845,36 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         BuildBottomRightQuickItems(rootRt);
         BuildGuardBreakCallout(rootRt);
         ApplyHudScale();
+    }
+
+    private static Sprite cachedProceduralVignette;
+
+    private static Sprite CreateProceduralEdgeVignetteSprite()
+    {
+        if (cachedProceduralVignette != null) return cachedProceduralVignette;
+        const int size = 128;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var px = new Color32[size * size];
+        float invHalf = 2f / size;
+        for (int y = 0; y < size; y++)
+        {
+            float ny = (y + 0.5f) * invHalf - 1f;
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (x + 0.5f) * invHalf - 1f;
+                float r = Mathf.Sqrt(nx * nx + ny * ny);
+                // Keep inner 65% completely clear (alpha = 0), smooth outer-corner glow only!
+                float edge = Mathf.Clamp01((r - 0.65f) / 0.62f);
+                byte a = (byte)Mathf.Clamp(Mathf.RoundToInt(edge * edge * 255f), 0, 255);
+                px[y * size + x] = new Color32(255, 255, 255, a);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply(false, false);
+        cachedProceduralVignette = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+        return cachedProceduralVignette;
     }
 
     private void BuildTopLeftMicroHint(RectTransform root)
@@ -804,8 +897,23 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         Stretch(cornerHintText.rectTransform, 12f, 0f);
     }
 
+    private static Sprite GetSolidFillSprite()
+    {
+        if (cachedSolidFillSprite != null) return cachedSolidFillSprite;
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var px = new Color32[] { new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255) };
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedSolidFillSprite = Sprite.Create(tex, new Rect(0f, 0f, 2f, 2f), new Vector2(0.5f, 0.5f));
+        return cachedSolidFillSprite;
+    }
+
     private void BuildTopCenterEnemyStructure(RectTransform root)
     {
+        Sprite solid = GetSolidFillSprite();
+
         var go = new GameObject("EnemyStructureBar", typeof(RectTransform), typeof(CanvasGroup));
         go.transform.SetParent(root, false);
         enemyStructGroup = go.GetComponent<CanvasGroup>();
@@ -813,26 +921,54 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var rt = go.GetComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
         rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -26f);
-        rt.sizeDelta = new Vector2(360f, 38f);
+        rt.anchoredPosition = new Vector2(0f, -24f);
+        rt.sizeDelta = new Vector2(380f, 52f);
 
         enemyStructName = MakeTxt(rt, "Name", headerFont != null ? headerFont : bodyFont, 17f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
-        enemyStructName.characterSpacing = 3.5f;
+        enemyStructName.characterSpacing = 3.0f;
         enemyStructName.rectTransform.anchorMin = new Vector2(0f, 1f);
         enemyStructName.rectTransform.anchorMax = new Vector2(1f, 1f);
         enemyStructName.rectTransform.pivot = new Vector2(0.5f, 1f);
         enemyStructName.rectTransform.sizeDelta = new Vector2(0f, 22f);
 
-        var border = MakeImg(rt, "Frame", new Color(Gold.r, Gold.g, Gold.b, 0.55f));
+        // Enemy HP bar with delayed gold damage trail (shown for DesertEnemyController, hidden for Dojo SparringEnemy)
+        var hpBorder = MakeImg(rt, "HpFrame", new Color(Gold.r, Gold.g, Gold.b, 0.65f), solid);
+        enemyHpFrameObj = hpBorder.gameObject;
+        hpBorder.rectTransform.anchorMin = new Vector2(0f, 0f);
+        hpBorder.rectTransform.anchorMax = new Vector2(1f, 0f);
+        hpBorder.rectTransform.pivot = new Vector2(0.5f, 0f);
+        hpBorder.rectTransform.anchoredPosition = new Vector2(0f, 12f);
+        hpBorder.rectTransform.sizeDelta = new Vector2(0f, 14f);
+
+        var hpBg = MakeImg(hpBorder.rectTransform, "Bg", InkBg, solid);
+        Stretch(hpBg.rectTransform, 1.5f, 1.5f);
+
+        enemyHpTrailFill = MakeImg(hpBg.rectTransform, "HpTrail", Gold, barDelaySprite != null ? barDelaySprite : solid);
+        enemyHpTrailFill.type = Image.Type.Filled;
+        enemyHpTrailFill.fillMethod = Image.FillMethod.Horizontal;
+        enemyHpTrailFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        enemyHpTrailFill.fillAmount = 1f;
+        Stretch(enemyHpTrailFill.rectTransform);
+
+        enemyHpFill = MakeImg(hpBg.rectTransform, "HpFill", Crimson, barFillSprite != null ? barFillSprite : solid);
+        enemyHpFill.type = Image.Type.Filled;
+        enemyHpFill.fillMethod = Image.FillMethod.Horizontal;
+        enemyHpFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        enemyHpFill.fillAmount = 1f;
+        Stretch(enemyHpFill.rectTransform);
+        enemyHpFrameObj.SetActive(false);
+
+        // Enemy Structure bar underneath
+        var border = MakeImg(rt, "Frame", new Color(Gold.r, Gold.g, Gold.b, 0.55f), solid);
         border.rectTransform.anchorMin = new Vector2(0f, 0f);
         border.rectTransform.anchorMax = new Vector2(1f, 0f);
         border.rectTransform.pivot = new Vector2(0.5f, 0f);
-        border.rectTransform.sizeDelta = new Vector2(0f, 10f);
+        border.rectTransform.sizeDelta = new Vector2(0f, 9f);
 
-        var bg = MakeImg(border.rectTransform, "Bg", InkBg);
+        var bg = MakeImg(border.rectTransform, "Bg", InkBg, solid);
         Stretch(bg.rectTransform, 1.5f, 1.5f);
 
-        enemyStructFill = MakeImg(bg.rectTransform, "Fill", Gold, structFillSprite);
+        enemyStructFill = MakeImg(bg.rectTransform, "Fill", Gold, structFillSprite != null ? structFillSprite : solid);
         enemyStructFill.type = Image.Type.Filled;
         enemyStructFill.fillMethod = Image.FillMethod.Horizontal;
         enemyStructFill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -888,13 +1024,13 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var hpBg = MakeImg(hbRt, "Bg", InkBg);
         Stretch(hpBg.rectTransform, 2f, 2f);
 
-        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", Gold, barDelaySprite);
+        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", Gold, barDelaySprite != null ? barDelaySprite : GetSolidFillSprite());
         hpTrailFill.type = Image.Type.Filled;
         hpTrailFill.fillMethod = Image.FillMethod.Horizontal;
         hpTrailFill.fillAmount = 1f;
         Stretch(hpTrailFill.rectTransform);
 
-        hpMainFill = MakeImg(hpBg.rectTransform, "Fill", Crimson, barFillSprite);
+        hpMainFill = MakeImg(hpBg.rectTransform, "Fill", Crimson, barFillSprite != null ? barFillSprite : GetSolidFillSprite());
         hpMainFill.type = Image.Type.Filled;
         hpMainFill.fillMethod = Image.FillMethod.Horizontal;
         hpMainFill.fillAmount = 1f;
@@ -922,7 +1058,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var sBg = MakeImg(structGroupRt, "Bg", InkBg);
         Stretch(sBg.rectTransform, 1.5f, 1.5f);
 
-        structFill = MakeImg(sBg.rectTransform, "Fill", Gold, structFillSprite);
+        structFill = MakeImg(sBg.rectTransform, "Fill", Gold, structFillSprite != null ? structFillSprite : GetSolidFillSprite());
         structFill.type = Image.Type.Filled;
         structFill.fillMethod = Image.FillMethod.Horizontal;
         structFill.fillAmount = 0f;
@@ -941,7 +1077,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var sbBg = MakeImg(sunburnGroupRt, "Bg", InkBg);
         Stretch(sbBg.rectTransform, 1f, 1f);
 
-        sunburnFill = MakeImg(sbBg.rectTransform, "Fill", SolarAmber, structFillSprite);
+        sunburnFill = MakeImg(sbBg.rectTransform, "Fill", SolarAmber, structFillSprite != null ? structFillSprite : GetSolidFillSprite());
         sunburnFill.type = Image.Type.Filled;
         sunburnFill.fillMethod = Image.FillMethod.Horizontal;
         sunburnFill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -1027,9 +1163,10 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var bg = MakeImg(border.rectTransform, "Bg", InkBg);
         Stretch(bg.rectTransform, 1.2f, 1.2f);
 
-        var bar = MakeImg(bg.rectTransform, "Bar", new Color(color.r, color.g, color.b, 0.34f));
+        var bar = MakeImg(bg.rectTransform, "Bar", new Color(color.r, color.g, color.b, 0.34f), GetSolidFillSprite());
         bar.type = Image.Type.Filled;
         bar.fillMethod = Image.FillMethod.Horizontal;
+        bar.fillOrigin = (int)Image.OriginHorizontal.Left;
         Stretch(bar.rectTransform);
 
         var dot = MakeImg(bg.rectTransform, "Dot", color);

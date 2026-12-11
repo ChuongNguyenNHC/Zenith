@@ -337,6 +337,7 @@ public class PlayerController : MonoBehaviour
     private float jumpLandTimer;
     private float fallAirTime;
     private bool wasGroundedLastFrame = true;
+    private float baseStepOffset = 0.30f;
     private bool isAvoiding;
     private float avoidTimer;
     private float avoidCooldownTimer;
@@ -484,6 +485,7 @@ public class PlayerController : MonoBehaviour
         if (characterController != null)
         {
             characterController.minMoveDistance = 0f;
+            baseStepOffset = Mathf.Max(0.15f, characterController.stepOffset);
         }
         playerInput = GetComponent<PlayerInput>();
 
@@ -524,6 +526,7 @@ public class PlayerController : MonoBehaviour
         GameSettingsService.OnSettingsChanged += HandleSettingsChanged;
         PlayerInventoryService.OnInventoryChanged += RefreshAccessoryModifiers;
         PlayerSkillService.OnSkillsChanged += SyncSkillSlotsFromService;
+        if (playerHealth != null) playerHealth.OnDied += HandlePlayerDied;
         ApplySavedRebinds();
         CacheInputActions();
         RefreshAccessoryModifiers();
@@ -535,6 +538,7 @@ public class PlayerController : MonoBehaviour
         GameSettingsService.OnSettingsChanged -= HandleSettingsChanged;
         PlayerInventoryService.OnInventoryChanged -= RefreshAccessoryModifiers;
         PlayerSkillService.OnSkillsChanged -= SyncSkillSlotsFromService;
+        if (playerHealth != null) playerHealth.OnDied -= HandlePlayerDied;
         SetGrabbedState(false);
         bool wasOpen = isInventoryOpen;
         if (activeInventoryOwner == this)
@@ -830,6 +834,7 @@ public class PlayerController : MonoBehaviour
             if (isInventoryOpen) SetInventoryOpen(false);
             critCounterTimer = 0;
             if (critCounterGlow) critCounterGlow.SetActive(false);
+            UpdatePlayerDeathCollapse();
             return;
         }
         if (BossCinematicDirector.BlocksPause || IsCinematicLocked || PauseMenuController.IsPaused)
@@ -1305,7 +1310,7 @@ public class PlayerController : MonoBehaviour
         externalKnockback = Vector3.MoveTowards(externalKnockback, Vector3.zero, 28f * Time.deltaTime);
 
         Vector3 moveVector = new Vector3(step.x, verticalVelocity * Time.deltaTime, step.z);
-        characterController.Move(moveVector);
+        MoveCharacter(moveVector);
 
         if (hitReactionTimer <= 0f && animator != null)
         {
@@ -1449,7 +1454,7 @@ public class PlayerController : MonoBehaviour
         }
 
         Vector3 moveVector = new Vector3(planarVelocity.x, verticalVelocity, planarVelocity.z) * Time.deltaTime;
-        characterController.Move(moveVector);
+        MoveCharacter(moveVector);
     }
 
     private void FaceTransformPlanar(Transform lookTarget, float degPerSec)
@@ -1483,7 +1488,7 @@ public class PlayerController : MonoBehaviour
         }
 
         Vector3 moveVector = new Vector3(stepVelocity.x, verticalVelocity, stepVelocity.z) * Time.deltaTime;
-        characterController.Move(moveVector);
+        MoveCharacter(moveVector);
 
         if (dodgeTimer >= dodgeDuration)
         {
@@ -1508,7 +1513,7 @@ public class PlayerController : MonoBehaviour
         }
 
         Vector3 moveVector = new Vector3(planarVelocity.x, verticalVelocity, planarVelocity.z) * Time.deltaTime;
-        characterController.Move(moveVector);
+        MoveCharacter(moveVector);
 
         if (avoidTimer >= avoidDuration)
         {
@@ -1606,6 +1611,7 @@ public class PlayerController : MonoBehaviour
             jumpCooldownTimer = jumpCooldown;
             jumpLandTimer = 0f;
             fallAirTime = 0f;
+            characterController.stepOffset = 0f;
 
             if (animator != null && animator.HasState(0, JumpBeginHash))
             {
@@ -1613,6 +1619,10 @@ public class PlayerController : MonoBehaviour
                 animator.CrossFadeInFixedTime(JumpBeginHash, 0.06f, 0, 0f);
             }
         }
+
+        // Disable PhysX CCT stepOffset while airborne so jumping NEVER snags or steps onto phantom air edges.
+        bool groundedStable = isGroundedNow && !isJumping && verticalVelocity <= 0.1f;
+        characterController.stepOffset = groundedStable ? baseStepOffset : 0f;
     }
 
     private void OnLanded()
@@ -1641,12 +1651,25 @@ public class PlayerController : MonoBehaviour
     {
         if (characterController.isGrounded && verticalVelocity <= 0.0f)
         {
-            verticalVelocity = -0.5f;
+            // Strong grounded snap keeps feet firmly planted on desert/mountain slopes without mid-air flicker.
+            verticalVelocity = -3.5f;
         }
         else
         {
             verticalVelocity += gravity * Time.deltaTime;
         }
+    }
+
+    private CollisionFlags MoveCharacter(Vector3 motion)
+    {
+        if (characterController == null) return CollisionFlags.None;
+        CollisionFlags flags = characterController.Move(motion);
+        if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
+        {
+            // Immediately clear upward velocity on ceiling/canopy bump so Player never hovers on air.
+            verticalVelocity = 0f;
+        }
+        return flags;
     }
 
     private void HandleCombatMovement()
@@ -1682,7 +1705,7 @@ public class PlayerController : MonoBehaviour
         }
 
         moveVector.y = verticalVelocity * Time.deltaTime;
-        characterController.Move(moveVector);
+        MoveCharacter(moveVector);
     }
 
     private Transform FindBestTarget(float? rangeOverride = null)
@@ -1738,7 +1761,7 @@ public class PlayerController : MonoBehaviour
     private void ValidateLockOnTarget()
     {
         if (lockedTarget == null) return;
-        if (!lockedTarget.gameObject.activeInHierarchy)
+        if (!lockedTarget.gameObject.activeInHierarchy || !lockedTarget.CompareTag("Enemy"))
         {
             lockedTarget = null;
             return;
@@ -1815,7 +1838,7 @@ public class PlayerController : MonoBehaviour
             float dist = flat.magnitude;
             float align = Vector3.Dot(camForward, flat.sqrMagnitude > 0.001f ? flat.normalized : camForward);
             float score = align * 6.0f + (lockOnMaxRange - dist);
-            if (c.GetComponent<SparringEnemy>() != null) score += 2.5f;
+            if (c.GetComponent<SparringEnemy>() != null || c.GetComponent<DesertEnemyController>() != null) score += 2.5f;
             if (score > bestScore)
             {
                 bestScore = score;
@@ -2180,6 +2203,11 @@ public class PlayerController : MonoBehaviour
         combatAudio?.PlayHurt();
         float damageScale = hyperArmorTimer > 0f ? 0.5f : 1f;
         if (hpDamage > 0) playerHealth?.TakeDamage(ScaleIncomingDamage(hpDamage * damageScale));
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            HandlePlayerDied();
+            return;
+        }
         if (hyperArmorTimer > 0f)
         {
             hitFlashController.TriggerFlash(new Color(0.98f, 0.72f, 0.22f), 0.22f, pulseHz: 0f, baseBlend: 0.45f, emissionIntensity: 1.5f);
@@ -2207,6 +2235,76 @@ public class PlayerController : MonoBehaviour
         if (thirdPersonCamera != null)
         {
             thirdPersonCamera.AddImpactShake(0.11f, 0.10f);
+        }
+    }
+
+    private bool deathHandled;
+    private float deathElapsed;
+    private Quaternion deathStartRot;
+    public bool HasCollapsedOnDeath => deathHandled && deathElapsed > 0.12f;
+
+    private void HandlePlayerDied()
+    {
+        if (deathHandled) return;
+        deathHandled = true;
+        deathElapsed = 0f;
+        deathStartRot = transform.rotation;
+
+        isAttacking = false;
+        isDodging = false;
+        isAvoiding = false;
+        isGuarding = false;
+        isJumping = false;
+        isAirAnimPlaying = false;
+        hitReactionTimer = 0f;
+        guardBreakStunTimer = 0f;
+        hitstopTimer = 0f;
+        planarVelocity = Vector3.zero;
+        externalKnockback = Vector3.zero;
+        lockedTarget = null;
+        targetEnemy = null;
+        ResetSkillCastState();
+
+        if (isInventoryOpen) SetInventoryOpen(false);
+        if (critCounterGlow) critCounterGlow.SetActive(false);
+
+        combatAudio?.PlayGuardBreak();
+        hitFlashController.TriggerFlash(new Color(0.88f, 0.10f, 0.08f), 0.42f, pulseHz: 0f, baseBlend: 0.65f, emissionIntensity: 1.8f);
+
+        if (animator != null)
+        {
+            animator.speed = 0.65f;
+            int hitBackHash = Animator.StringToHash("Hit_B");
+            int hash = animator.HasState(0, hitBackHash) ? hitBackHash : HitFrontHash;
+            if (animator.HasState(0, hash))
+            {
+                animator.Play(hash, 0, 0f);
+            }
+        }
+
+        if (thirdPersonCamera != null)
+        {
+            thirdPersonCamera.AddImpactShake(0.24f, 0.20f);
+            thirdPersonCamera.AddFovPunch(-4.5f, 0.25f);
+        }
+    }
+
+    private void UpdatePlayerDeathCollapse()
+    {
+        if (!deathHandled) HandlePlayerDied();
+
+        float udt = Time.unscaledDeltaTime;
+        deathElapsed += udt;
+        hitFlashController.Update(udt);
+
+        float fallT = Mathf.Clamp01(deathElapsed / 0.48f);
+        float ease = 1f - Mathf.Pow(1f - fallT, 3f);
+        Quaternion fallenRot = Quaternion.Euler(-84f, deathStartRot.eulerAngles.y, 0f);
+        transform.rotation = Quaternion.Slerp(deathStartRot, fallenRot, ease);
+
+        if (animator != null && deathElapsed > 0.42f)
+        {
+            animator.speed = Mathf.MoveTowards(animator.speed, 0f, udt * 4f);
         }
     }
 
@@ -3305,6 +3403,11 @@ public class PlayerController : MonoBehaviour
             {
                 if (!lava.CanReceiveCombatHit) continue;
                 lava.TakeCombatHit(dir, isPrimary ? 2f : 6f, isPrimary ? 12f : 20f, isPrimary ? 8f : 12f, true, false, false);
+                hits++;
+            }
+            else if (go.TryGetComponent(out IBossDamageable combatTarget))
+            {
+                combatTarget.TakeCombatHit(dir, isPrimary ? 2.5f : 7.0f, isPrimary ? 14f : 24f, isPrimary ? 10f : 16f, true, false, false);
                 hits++;
             }
             else if (go.TryGetComponent(out SparringEnemy sparring))

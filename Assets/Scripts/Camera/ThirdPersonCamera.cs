@@ -146,6 +146,7 @@ public class ThirdPersonCamera : MonoBehaviour
     {
         if (PauseMenuController.Instance) return;
         if (PlayerController.IsInventoryOpenAny) return;
+        if (Application.isMobilePlatform) return;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -207,6 +208,16 @@ public class ThirdPersonCamera : MonoBehaviour
     public void SetSprinting(bool sprinting)
     {
         isSprinting = sprinting;
+    }
+
+    public void AddExternalLookDelta(Vector2 delta)
+    {
+        if (!IsLockedOn)
+        {
+            currentYaw += delta.x * mouseSensitivityX * 0.14f;
+        }
+        currentPitch -= delta.y * mouseSensitivityY * (invertY ? -0.12f : 0.12f);
+        currentPitch = Mathf.Clamp(currentPitch, minPitch, maxPitch);
     }
 
     public void AddImpactShake(float intensity, float duration)

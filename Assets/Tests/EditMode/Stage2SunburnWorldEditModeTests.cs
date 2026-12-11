@@ -172,4 +172,82 @@ public sealed class Stage2SunburnWorldEditModeTests
         Assert.AreEqual(1, Object.FindObjectsByType<PlayerSunburnController>(FindObjectsInactive.Exclude).Length,
             "Exactly one PlayerSunburnController should exist (on Player only).");
     }
+
+    [Test]
+    public void Gate6_AllPlayableScenes_ZeroDomedCapsuleCollidersAndZeroOversizedStage2Colliders()
+    {
+        // 1. Verify Stage 2 Sundial Dais uses flat MeshColliders (never giant 52m/26m CapsuleCollider spheres!)
+        Scene stage2 = EditorSceneManager.OpenScene(Stage2ZoneManifest.Stage2ScenePath, OpenSceneMode.Single);
+        Physics.SyncTransforms();
+
+        GameObject outerDisc = GameObject.Find("SundialOuterDisc_52m");
+        GameObject innerDisc = GameObject.Find("SundialBronzeDial_26m");
+        Assert.IsNotNull(outerDisc, "SundialOuterDisc_52m missing in Stage2_SunburnRidge.");
+        Assert.IsNotNull(innerDisc, "SundialBronzeDial_26m missing in Stage2_SunburnRidge.");
+        Assert.IsNull(outerDisc.GetComponent<CapsuleCollider>(), "SundialOuterDisc_52m must NOT have CapsuleCollider (creates 52m invisible dome blocking Zone 6!).");
+        Assert.IsNull(innerDisc.GetComponent<CapsuleCollider>(), "SundialBronzeDial_26m must NOT have CapsuleCollider (creates 26m invisible dome!).");
+        var outerMc = outerDisc.GetComponent<MeshCollider>();
+        var innerMc = innerDisc.GetComponent<MeshCollider>();
+        Assert.IsNotNull(outerMc, "SundialOuterDisc_52m must use flat MeshCollider.");
+        Assert.IsNotNull(innerMc, "SundialBronzeDial_26m must use flat MeshCollider.");
+        Assert.Less(outerMc.bounds.size.y, 1.5f, $"SundialOuterDisc_52m collider height {outerMc.bounds.size.y:0.00}m is domed!");
+        Assert.Less(innerMc.bounds.size.y, 1.0f, $"SundialBronzeDial_26m collider height {innerMc.bounds.size.y:0.00}m is domed!");
+        // Ensure Zone 6 Sundial Dais uses textured PBR materials (never flat untextured gray!)
+        var outerMat = outerDisc.GetComponent<Renderer>().sharedMaterial;
+        var innerMat = innerDisc.GetComponent<Renderer>().sharedMaterial;
+        Assert.IsNotNull(outerMat.GetTexture("_BaseMap"), "SundialOuterDisc_52m must use textured sandstone material (not flat untextured color).");
+        Assert.IsNotNull(innerMat.GetTexture("_BaseMap"), "SundialBronzeDial_26m must use textured volcanic-bronze solar material (not flat gray).");
+
+        // 2. Scan ALL non-trigger colliders in Stage 2 + Gym + Dojo + Boss Arena for ANY oversized/domed mismatch
+        string[] strictScenes =
+        {
+            Stage2ZoneManifest.Stage2ScenePath,
+            Stage2ZoneManifest.GymScenePath,
+            "Assets/ZenithUnity.unity",
+            "Assets/Scenes/LavaBossArena.unity",
+            "Assets/Scenes/Stage1_MountainForest.unity"
+        };
+
+        foreach (string scenePath in strictScenes)
+        {
+            if (!File.Exists(scenePath)) continue;
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+
+            foreach (var col in Object.FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
+            {
+                if (col == null || !col.enabled || col.isTrigger) continue;
+                if (col is TerrainCollider || col is CharacterController) continue;
+
+                Renderer ownRend = col.GetComponent<Renderer>();
+                Bounds? visBounds = null;
+                if (ownRend != null && ownRend.enabled)
+                {
+                    visBounds = ownRend.bounds;
+                }
+                else
+                {
+                    var childRends = col.GetComponentsInChildren<Renderer>(false);
+                    if (childRends.Length > 0)
+                    {
+                        Bounds b = childRends[0].bounds;
+                        for (int i = 1; i < childRends.Length; i++) b.Encapsulate(childRends[i].bounds);
+                        visBounds = b;
+                    }
+                }
+
+                if (!visBounds.HasValue) continue;
+                Bounds cb = col.bounds;
+                Bounds vb = visBounds.Value;
+
+                Assert.LessOrEqual(cb.size.y, vb.size.y * 1.45f + 0.45f,
+                    $"Oversized/domed Y collider on '{col.name}' ({col.GetType().Name}) in {scenePath}: colY={cb.size.y:0.00} vs visY={vb.size.y:0.00}.");
+                Assert.LessOrEqual(cb.size.x, vb.size.x * 1.45f + 0.45f,
+                    $"Oversized X collider on '{col.name}' ({col.GetType().Name}) in {scenePath}: colX={cb.size.x:0.00} vs visX={vb.size.x:0.00}.");
+                Assert.LessOrEqual(cb.size.z, vb.size.z * 1.45f + 0.45f,
+                    $"Oversized Z collider on '{col.name}' ({col.GetType().Name}) in {scenePath}: colZ={cb.size.z:0.00} vs visZ={vb.size.z:0.00}.");
+            }
+        }
+        _ = stage2;
+    }
 }

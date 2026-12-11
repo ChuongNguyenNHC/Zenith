@@ -62,8 +62,9 @@ public struct AccessoryCombatModifiers
     public float CritChancePct;              // void_sigil s2 (capped at 85%)
     public float AttackSpeedBonusPct;        // thunder_ring s1
     public float GuardStructureLossRedPct;   // iron_gourd s1 (capped at 70%)
+    public float SunResistancePct;           // jade_sun_fan s1 (capped at 60%)
 
-    // 12 Tiered Passives (Tier 1 & Tier 2 across 6 accessories)
+    // 16 Tiered Passives (Tier 1 & Tier 2 across 8 accessories)
     public bool JadeTier1NormalFinisherDmg;  // Thanh Tam Quyet (Lv1): +12% light, +20% finisher dmg
     public bool JadeTier2FinisherStructure;  // Tinh Khi Quy Nguyen (Lv5): finisher restores 14 Structure
     public bool EmberTier1ParryPosture;      // Hoa An Chan (Lv1): Parry deals +12 bonus Structure dmg
@@ -76,6 +77,10 @@ public struct AccessoryCombatModifiers
     public bool ThunderTier2FifthHitShock;   // Kinh Loi Tich Tu (Lv6): 5th light hit triggers 3.2m AoE shockwave
     public bool IronTier1GuardLossReduction; // Bat Dong Son (Lv2): extra 20% Structure loss reduction while guarding
     public bool IronTier2HeavyGuardReflect;  // Thiet Moc Phan Chan (Lv7): block heavy -> no knockback + reflect 15% Structure
+    public bool JadeFanTier1ParryCool;       // Thanh Phong Phat (Lv2): Parry/Avoid extra -10 Sunburn (-25 total) & 2.2s pause
+    public bool JadeFanTier2FrostShock;      // Han Suong Phan Chan (Lv6): Parry in Scorched Edge emits 3.5m frost shock (25 HP + 28 TT)
+    public bool SolarRingTier1ScorchedBoost; // Liet Duong Kinh (Lv2): Scorched Edge buffs upgraded to +25% dmg / +20% posture
+    public bool SolarRingTier2SunburnRecovery; // Thien Dinh Bat Diet (Lv7): Sunburned duration 2.5s; exit grants 3s Cooled + 20 HP
 
     public float DamageMultiplier => 1f + DamageBonusPct * 0.01f;
     public float PostureBreakMultiplier => 1f + PostureBreakBonusPct * 0.01f;
@@ -85,6 +90,7 @@ public struct AccessoryCombatModifiers
     public float StructureRecoveryDelayMultiplier => TigerTier1FasterRegenDelay ? 0.65f : 1f;
     public float AvoidCounterDamageMultiplier => 1f + AvoidCounterBonusPct * 0.01f + (VoidTier1AvoidCounterDmg ? 0.25f : 0f);
     public float AttackSpeedMultiplier => 1f + AttackSpeedBonusPct * 0.01f;
+    public float SunGainMultiplier => 1f - Mathf.Clamp(SunResistancePct, 0f, 60f) * 0.01f;
     public float GuardStructureLossMultiplier
     {
         get
@@ -98,7 +104,7 @@ public struct AccessoryCombatModifiers
         DamageBonusPct > 0f || PostureBreakBonusPct > 0f || ParryPostureBonusPct > 0f ||
         DamageMitigationPct > 0f || StructureRecoveryBonusPct > 0f || BonusMaxHP > 0f ||
         AvoidCounterBonusPct > 0f || CritChancePct > 0f || AttackSpeedBonusPct > 0f ||
-        GuardStructureLossRedPct > 0f || HasAnyPassive;
+        GuardStructureLossRedPct > 0f || SunResistancePct > 0f || HasAnyPassive;
 
     public bool HasAnyPassive =>
         JadeTier1NormalFinisherDmg || JadeTier2FinisherStructure ||
@@ -106,7 +112,9 @@ public struct AccessoryCombatModifiers
         TigerTier1FasterRegenDelay || TigerTier2HighStructShield ||
         VoidTier1AvoidCounterDmg || VoidTier2AfterimageSlow ||
         ThunderTier1LightComboSpeed || ThunderTier2FifthHitShock ||
-        IronTier1GuardLossReduction || IronTier2HeavyGuardReflect;
+        IronTier1GuardLossReduction || IronTier2HeavyGuardReflect ||
+        JadeFanTier1ParryCool || JadeFanTier2FrostShock ||
+        SolarRingTier1ScorchedBoost || SolarRingTier2SunburnRecovery;
 
     public List<string> GetActivePassiveNames()
     {
@@ -123,6 +131,10 @@ public struct AccessoryCombatModifiers
         if (ThunderTier2FifthHitShock) list.Add("Kinh Lôi Tích Tụ");
         if (IronTier1GuardLossReduction) list.Add("Bất Động Sơn");
         if (IronTier2HeavyGuardReflect) list.Add("Thiết Mộc Phản Chấn");
+        if (JadeFanTier1ParryCool) list.Add("Thanh Phong Phất");
+        if (JadeFanTier2FrostShock) list.Add("Hàn Sương Phản Chấn");
+        if (SolarRingTier1ScorchedBoost) list.Add("Liệt Dương Kình");
+        if (SolarRingTier2SunburnRecovery) list.Add("Thiên Đỉnh Bất Diệt");
         return list;
     }
 }
@@ -147,9 +159,9 @@ public static class PlayerInventoryService
     private static int stoneTier2;
     private static int stoneTier3;
     private static PlayerController.ItemSlot[] consumables;
-    private static readonly List<AccessoryUpgradeUI.AccessoryEntry> accessories = new List<AccessoryUpgradeUI.AccessoryEntry>(6);
+    private static readonly List<AccessoryUpgradeUI.AccessoryEntry> accessories = new List<AccessoryUpgradeUI.AccessoryEntry>(8);
     private static readonly HashSet<string> openedChestIds = new HashSet<string>(StringComparer.Ordinal);
-    private static readonly Sprite[] cachedAccessoryArtworks = new Sprite[6];
+    private static readonly Sprite[] cachedAccessoryArtworks = new Sprite[8];
 
     public static event Action OnInventoryChanged;
     public static event Action<LootGrantSummary> OnLootGranted;
@@ -314,6 +326,36 @@ public static class PlayerInventoryService
             stat1Label = "Giảm phá thế", stat1Base = 10f, stat1PerLevel = 4f, stat1Suffix = "%",
             stat2Label = "Sinh lực", stat2Base = 30f, stat2PerLevel = 15f, stat2Suffix = "",
             level = 4, maxLevel = 9
+        });
+        accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
+        {
+            id = "jade_sun_fan", name = "QUẠT NGỌC TỊ HỎA", slotTag = "Phụ kiện  •  Tị Hỏa",
+            artwork = cachedAccessoryArtworks[6], isOwned = false, isEquipped = false,
+            description = "Chiếc quạt gấp chạm từ ngọc bích hàn tuyền và đồng cổ, tỏa luồng thanh phong dịu nắng giúp người luyện võ giữ hơi thở tỉnh táo giữa hẻm núi Xích Nhật.",
+            passiveUnlockLevel = 2,
+            passiveTitle = "Thanh Phong Phất",
+            passiveNote = "Perfect Parry và Avoid dưới nắng xả thêm +10 Nhật Chước (tổng -25) và kéo dài thời gian ngưng nhiệt lên 2.2s.",
+            tier2UnlockLevel = 6,
+            tier2Title = "Hàn Sương Phản Chấn",
+            tier2Note = "Khi ở tầng Dương Khí (Scorched Edge), Perfect Parry phóng xung sóng sương 3.5m gây 25 HP + 28 TT lên kẻ địch xung quanh.",
+            stat1Label = "Kháng nắng", stat1Base = 20f, stat1PerLevel = 4f, stat1Suffix = "%",
+            stat2Label = "Hồi Tư Thế", stat2Base = 6f, stat2PerLevel = 3f, stat2Suffix = "%",
+            level = 2, maxLevel = 9
+        });
+        accessories.Add(new AccessoryUpgradeUI.AccessoryEntry
+        {
+            id = "solar_crown_ring", name = "NHẬT LUÂN KHUYÊN", slotTag = "Phụ kiện  •  Liệt Dương",
+            artwork = cachedAccessoryArtworks[7], isOwned = false, isEquipped = false,
+            description = "Chiếc vòng cổ rèn từ hắc đồng khắc hào quang mặt trời tại Thiên Đỉnh Đài, biến sức nóng thiêu đốt thành liệt kình công phá phòng tuyến địch.",
+            passiveUnlockLevel = 2,
+            passiveTitle = "Liệt Dương Kình",
+            passiveNote = "Cường hóa Dương Khí (Scorched Edge) từ +15% -> +25% sát thương và +10% -> +20% phá Tư Thế.",
+            tier2UnlockLevel = 7,
+            tier2Title = "Thiên Đỉnh Bất Diệt",
+            tier2Note = "Giảm thời lượng Cháy Nắng xuống 2.5s; khi thoát Cháy Nắng tự kích hoạt Thanh Lương 3.0s và hồi 20 Sinh lực.",
+            stat1Label = "Sát thương", stat1Base = 8f, stat1PerLevel = 3.5f, stat1Suffix = "%",
+            stat2Label = "Phá giáp", stat2Base = 8f, stat2PerLevel = 3f, stat2Suffix = "%",
+            level = 3, maxLevel = 9
         });
 
         if (notify) OnInventoryChanged?.Invoke();
@@ -675,12 +717,25 @@ public static class PlayerInventoryService
                     mods.IronTier1GuardLossReduction |= t1;
                     mods.IronTier2HeavyGuardReflect |= t2;
                     break;
+                case "jade_sun_fan":
+                    mods.SunResistancePct += s1;
+                    mods.StructureRecoveryBonusPct += s2;
+                    mods.JadeFanTier1ParryCool |= t1;
+                    mods.JadeFanTier2FrostShock |= t2;
+                    break;
+                case "solar_crown_ring":
+                    mods.DamageBonusPct += s1;
+                    mods.PostureBreakBonusPct += s2;
+                    mods.SolarRingTier1ScorchedBoost |= t1;
+                    mods.SolarRingTier2SunburnRecovery |= t2;
+                    break;
             }
         }
 
         mods.DamageMitigationPct = Mathf.Clamp(mods.DamageMitigationPct, 0f, 65f);
         mods.CritChancePct = Mathf.Clamp(mods.CritChancePct, 0f, 85f);
         mods.GuardStructureLossRedPct = Mathf.Clamp(mods.GuardStructureLossRedPct, 0f, 70f);
+        mods.SunResistancePct = Mathf.Clamp(mods.SunResistancePct, 0f, 60f);
         return mods;
     }
 

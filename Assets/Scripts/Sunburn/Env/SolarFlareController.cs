@@ -64,6 +64,18 @@ public sealed class SolarFlareController : MonoBehaviour
         autoRun = enabledAuto;
     }
 
+    /// <summary>
+    /// Escalation hook triggered by Zone 6 Solar Alignment Ritual (2/3 mirrors locked):
+    /// nudges a Calm solar cycle straight into Telegraph so the final mirror unfolds under Solar Flare tension.
+    /// </summary>
+    public void TriggerEscalationSurge(float telegraphSec = 2.5f)
+    {
+        if (CurrentPhase == SolarFlarePhase.Calm)
+        {
+            EnterPhase(SolarFlarePhase.Telegraph, Mathf.Max(0.5f, telegraphSec));
+        }
+    }
+
     public void SetSunLight(Light light)
     {
         RestoreSunBaseline();
@@ -146,33 +158,31 @@ public sealed class SolarFlareController : MonoBehaviour
 
     private void SyncPlayerMultiplier()
     {
-        if (cachedPlayerSunburn == null)
+        var controllers = FindObjectsByType<PlayerSunburnController>(FindObjectsSortMode.None);
+        for (int i = 0; i < controllers.Length; i++)
         {
-            playerLookupCooldown -= Time.deltaTime;
-            if (playerLookupCooldown <= 0f)
+            var sb = controllers[i];
+            if (sb == null) continue;
+            if (CurrentPhase == SolarFlarePhase.Active)
             {
-                playerLookupCooldown = 0.25f;
-                cachedPlayerSunburn = FindAnyObjectByType<PlayerSunburnController>();
+                sb.SetExternalExposureMultiplier(ExposureSourceId, flareExposureMultiplier);
             }
-        }
-
-        if (cachedPlayerSunburn == null) return;
-
-        if (CurrentPhase == SolarFlarePhase.Active)
-        {
-            cachedPlayerSunburn.SetExternalExposureMultiplier(ExposureSourceId, flareExposureMultiplier);
-        }
-        else
-        {
-            cachedPlayerSunburn.ClearExternalExposureMultiplier(ExposureSourceId);
+            else
+            {
+                sb.ClearExternalExposureMultiplier(ExposureSourceId);
+            }
         }
     }
 
     private void ClearPlayerMultiplier()
     {
-        if (cachedPlayerSunburn != null)
+        var controllers = FindObjectsByType<PlayerSunburnController>(FindObjectsSortMode.None);
+        for (int i = 0; i < controllers.Length; i++)
         {
-            cachedPlayerSunburn.ClearExternalExposureMultiplier(ExposureSourceId);
+            if (controllers[i] != null)
+            {
+                controllers[i].ClearExternalExposureMultiplier(ExposureSourceId);
+            }
         }
     }
 

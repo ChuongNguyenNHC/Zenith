@@ -101,15 +101,17 @@ public class LootChest : MonoBehaviour
     private float baseLightIntensity;
     private Coroutine openRoutine;
 
-    public void Configure(string id, string displayName, ChestTier chestTier, LootPayload payload, bool locked = false)
+    public void Configure(string id, string displayName, ChestTier chestTier, LootPayload payload, bool locked = false, string lockedHint = null)
     {
         chestId = id;
         chestDisplayName = displayName;
         tier = chestTier;
         loot = payload;
         isLocked = locked;
+        if (!string.IsNullOrEmpty(lockedHint)) lockedHintText = lockedHint;
 
         if (promptTierLabel != null) UpdatePromptLabels();
+        UpdateSealAndLightState();
     }
 
     public void ConfigureVisualAssets(

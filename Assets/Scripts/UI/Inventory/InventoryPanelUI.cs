@@ -43,7 +43,7 @@ public class InventoryPanelUI : MonoBehaviour
     [SerializeField] private Sprite brushHoverSprite;
     [SerializeField] private Sprite inkBrushBgSprite;
     [SerializeField] private Sprite inkCardSprite;
-    [SerializeField] private Sprite[] accessoryArtworks = new Sprite[6];
+    [SerializeField] private Sprite[] accessoryArtworks = new Sprite[8];
 
     // Contained smoky Sekiro-style ink-wash Design Tokens (zero sharp wireframe borders)
     private static readonly Color InkBackdrop = new Color(0.008f, 0.008f, 0.012f, 0.32f);
@@ -543,7 +543,7 @@ public class InventoryPanelUI : MonoBehaviour
 
             if (!cur.isOwned)
             {
-                detailStatusText.text = "<color=#E03A24>CHƯA SỞ HỮU</color>  ·  Mở rương trong sân tập để nhận";
+                detailStatusText.text = "<color=#E03A24>CHƯA SỞ HỮU</color>  ·  Mở rương tại Võ Đường hoặc các Màn chơi để nhận";
             }
             else if (cur.isEquipped)
             {
@@ -633,7 +633,7 @@ public class InventoryPanelUI : MonoBehaviour
             var rightSb = new StringBuilder();
             rightSb.AppendLine(StatRow("Tư thế tối đa", "100", string.Empty, false));
             rightSb.AppendLine(StatRow("Hồi Tư Thế", $"{Fmt(effRec)}/s", m.TigerTier1FasterRegenDelay ? "chờ -35%" : $"+{Fmt(m.StructureRecoveryBonusPct)}%", m.StructureRecoveryBonusPct > 0.01f || m.TigerTier1FasterRegenDelay, "#66CC94"));
-            rightSb.AppendLine(StatRow("Kháng đòn", $"{Fmt(m.DamageMitigationPct)}%", string.Empty, m.DamageMitigationPct > 0.01f, "#66CC94"));
+            rightSb.AppendLine(StatRow("Kháng đòn", $"{Fmt(m.DamageMitigationPct)}%", m.SunResistancePct > 0.01f ? $"Nắng -{Fmt(m.SunResistancePct)}%" : string.Empty, m.DamageMitigationPct > 0.01f || m.SunResistancePct > 0.01f, "#66CC94"));
             rightSb.AppendLine(StatRow("Phản đòn Parry", $"+{Fmt(m.ParryPostureBonusPct)}%", m.EmberTier1ParryPosture ? "+12 TT" : string.Empty, m.ParryPostureBonusPct > 0.01f || m.EmberTier1ParryPosture));
             rightSb.Append(StatRow("Giảm phá thế", $"{Fmt(guardRedTotal)}%", avoidCounterTotal > 0.01f ? $"Né +{Fmt(avoidCounterTotal)}%" : string.Empty, guardRedTotal > 0.01f || avoidCounterTotal > 0.01f, "#66CC94"));
             totalStatsRightText.text = rightSb.ToString();
@@ -1346,8 +1346,9 @@ public class InventoryPanelUI : MonoBehaviour
         var grid = gridGo.GetComponent<GridLayoutGroup>();
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 2;
-        grid.cellSize = new Vector2(236f, 224f);
-        grid.spacing = new Vector2(16f, 16f);
+        int accCount = Mathf.Max(8, PlayerInventoryService.Accessories.Count);
+        grid.cellSize = accCount > 6 ? new Vector2(236f, 166f) : new Vector2(236f, 224f);
+        grid.spacing = accCount > 6 ? new Vector2(14f, 12f) : new Vector2(16f, 16f);
         grid.childAlignment = TextAnchor.UpperCenter;
 
         accBorders.Clear();
@@ -1359,7 +1360,7 @@ public class InventoryPanelUI : MonoBehaviour
         accEquippedBadges.Clear();
         accLockedBadges.Clear();
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < accCount; i++)
         {
             int idx = i;
             var border = MakeInkCard(gRt, $"AccSlot_{i}", Color.clear, sliced: false);

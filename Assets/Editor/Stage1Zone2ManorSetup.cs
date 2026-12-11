@@ -627,21 +627,7 @@ namespace Zenith.Editor
         {
             if (go == null) return;
             if (go.GetComponentInChildren<Collider>(true) != null) return;
-
-            var renderers = go.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0) return;
-
-            Bounds worldBounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) worldBounds.Encapsulate(renderers[i].bounds);
-            if (worldBounds.size.sqrMagnitude < 0.0001f) return;
-
-            var box = go.AddComponent<BoxCollider>();
-            box.center = go.transform.InverseTransformPoint(worldBounds.center);
-            Vector3 lossy = go.transform.lossyScale;
-            box.size = new Vector3(
-                worldBounds.size.x / Mathf.Max(0.001f, Mathf.Abs(lossy.x)),
-                worldBounds.size.y / Mathf.Max(0.001f, Mathf.Abs(lossy.y)),
-                worldBounds.size.z / Mathf.Max(0.001f, Mathf.Abs(lossy.z)));
+            ZenithEncounterBuilderUtility.FitLocalSpaceBoxCollider(go);
         }
 
         private static float SampleGroundY(MeshCollider terrainCol, float x, float z)

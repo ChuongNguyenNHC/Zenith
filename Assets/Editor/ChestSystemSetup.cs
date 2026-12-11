@@ -46,7 +46,9 @@ public static class ChestSystemSetup
         "Assets/UI/Art/Accessories/Art_Placeholder_Beads.png",
         "Assets/UI/Art/Accessories/Art_Placeholder_Sigil.png",
         "Assets/UI/Art/Accessories/Art_Placeholder_Ring.png",
-        "Assets/UI/Art/Accessories/Art_Placeholder_Gourd.png"
+        "Assets/UI/Art/Accessories/Art_Placeholder_Gourd.png",
+        "Assets/UI/Art/Accessories/Art_Relic_JadeSunFan.png",
+        "Assets/UI/Art/Accessories/Art_Relic_SolarCrownRing.png"
     };
 
     [MenuItem("Zenith/Setup Chests & Inventory System")]
