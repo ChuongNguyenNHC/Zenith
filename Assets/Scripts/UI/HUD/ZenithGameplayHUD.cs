@@ -356,6 +356,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             AccessoryUpgradeUI.IsOpen ||
             MasterSkillLearnUI.IsOpen ||
             PlayerController.IsInventoryOpenAny ||
+            TrailerCinemaDirector.IsHudHidden ||
+            IntroCutscenePlayer.IsPlaying ||
             (player.Health != null && player.Health.IsDead);
 
         rootGroup.alpha = Mathf.MoveTowards(rootGroup.alpha, hidden ? 0f : 1f, Time.unscaledDeltaTime * 10f);

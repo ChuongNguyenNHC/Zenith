@@ -15,6 +15,7 @@ public class ZenithUITests
     [SetUp]
     public void RememberSettings()
     {
+        IntroCutscenePlayer.SkipAutoPlayForTests = true;
 #if UNITY_EDITOR
         GameSettingsService.EditorTestSavePath = Path.Combine(Application.temporaryCachePath, System.Guid.NewGuid() + ".json");
 #endif
@@ -26,6 +27,7 @@ public class ZenithUITests
     [TearDown]
     public void RestoreSettings()
     {
+        IntroCutscenePlayer.SkipAutoPlayForTests = false;
         KeybindRebindService.Cancel();
         if (PauseMenuController.IsPaused) PauseMenuController.Instance.Resume();
         if (settingsBefore != null) File.WriteAllBytes(GameSettingsService.SavePath, settingsBefore);

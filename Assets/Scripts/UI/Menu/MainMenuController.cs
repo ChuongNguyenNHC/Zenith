@@ -62,6 +62,9 @@ public class MainMenuController : MonoBehaviour
             yield break;
         }
 #endif
+        if (IntroCutscenePlayer.ShouldAutoPlayFromMainMenu())
+            yield return IntroCutscenePlayer.PlayBlocking(this);
+
         yield return SceneManager.LoadSceneAsync("ZenithUnity");
     }
 }
