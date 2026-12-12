@@ -68,7 +68,7 @@ public sealed class BossHUDController : MonoBehaviour
             var cinematic = FindAnyObjectByType<BossCinematicDirector>();
             if (cinematic && cinematic.HandlesPhaseBanner) return;
         }
-        banner.color = key == "critCounter" ? new Color(229f / 255, 169f / 255, 60f / 255) : ordinaryBannerColor;
+        banner.color = key == "critCounter" ? ZenithInkTheme.Vermilion : ordinaryBannerColor;
         message = key;
         remaining = key == "critCounter" ? 1.0f : key == "bossPhase" ? 3.8f : 2.6f;
     }

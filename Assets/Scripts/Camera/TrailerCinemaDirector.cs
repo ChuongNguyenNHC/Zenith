@@ -32,10 +32,9 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
     }
 
     private static readonly Color InkObsidian = new Color(0.030f, 0.027f, 0.036f, 1f);
-    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color GoldHot = new Color(1.00f, 0.88f, 0.50f, 1f);
-    private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color CinderWhite = ZenithInkTheme.CinderWhite;
 
     public bool IsFreeCamActive { get; private set; }
     public bool IsOrbitActive { get; private set; }
@@ -541,16 +540,7 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
     {
         header = null;
         body = null;
-        var fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
-        for (int i = 0; i < fonts.Length; i++)
-        {
-            var f = fonts[i];
-            if (f == null) continue;
-            if (header == null && f.name.Contains("CormorantGaramond")) header = f;
-            if (body == null && f.name.Contains("BeVietnamPro")) body = f;
-        }
-        if (body == null) body = TMP_Settings.defaultFontAsset;
-        if (header == null) header = body;
+        ZenithInkTheme.ResolveFonts(ref header, ref body);
     }
 
     private void BuildOverlayCanvas()
@@ -603,7 +593,7 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
         titleBrushRt.anchorMin = titleBrushRt.anchorMax = new Vector2(0.5f, 0.45f);
         titleBrushRt.sizeDelta = new Vector2(60f, 4.5f);
 
-        titleSubText = MakeTxt(cardRt, "SubTitle", bodyFont, 22f, GoldHot, TextAlignmentOptions.Center, FontStyles.Bold);
+        titleSubText = MakeTxt(cardRt, "SubTitle", bodyFont, 22f, CinderWhite, TextAlignmentOptions.Center, FontStyles.Bold);
         titleSubText.characterSpacing = 6f;
         titleSubText.rectTransform.anchorMin = titleSubText.rectTransform.anchorMax = new Vector2(0.5f, 0.37f);
         titleSubText.rectTransform.sizeDelta = new Vector2(860f, 42f);
@@ -621,7 +611,7 @@ public sealed class TrailerCinemaDirector : MonoBehaviour
         tRt.anchoredPosition = new Vector2(0f, 128f);
         tRt.sizeDelta = new Vector2(560f, 36f);
 
-        toastText = MakeTxt(tRt, "Label", bodyFont, 15f, GoldHot, TextAlignmentOptions.Center, FontStyles.Bold);
+        toastText = MakeTxt(tRt, "Label", bodyFont, 15f, CinderWhite, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(toastText.rectTransform, 14f, 0f);
     }
 

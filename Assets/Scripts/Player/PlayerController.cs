@@ -516,6 +516,9 @@ public class PlayerController : MonoBehaviour
 
         if (animator != null)
         {
+            // The local player's combat/IK pose must keep updating through camera occlusion.
+            // Imported rigs can default to CullUpdateTransforms, freezing legs while procedural arms move.
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.applyRootMotion = false;
             if (animator.isHuman)
             {
@@ -863,7 +866,7 @@ public class PlayerController : MonoBehaviour
             if (isInventoryOpen) SetInventoryOpen(false);
             return;
         }
-        if (MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen)
+        if (MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen || WaystoneTeleportUI.IsOpen)
         {
             if (isInventoryOpen) SetInventoryOpen(false);
             planarVelocity = Vector3.zero;
@@ -2596,6 +2599,67 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    public void ResetBonfirePosture()
+    {
+        playerStructure = 0f;
+        timeSinceStructureDamaged = 99f;
+        structureRecoveryFreezeTimer = 0f;
+        guardBreakStunTimer = 0f;
+    }
+
+    public void WarpToBonfire(Vector3 worldPos, Quaternion rot)
+    {
+        if (characterController == null) characterController = GetComponent<CharacterController>();
+        if (characterController != null) characterController.enabled = false;
+        transform.SetPositionAndRotation(worldPos, rot);
+        if (characterController != null) characterController.enabled = true;
+        Physics.SyncTransforms();
+
+        lastYaw = rot.eulerAngles.y;
+        moveInput = Vector2.zero;
+        planarVelocity = Vector3.zero;
+        externalKnockback = Vector3.zero;
+        verticalVelocity = 0f;
+    }
+
+    public void ResetBonfireState(Vector3 worldPos, Quaternion rot)
+    {
+        ResetBonfirePosture();
+        deathHandled = false;
+        deathElapsed = 0f;
+
+        isSprinting = isGuarding = isAttacking = isDodging = isAvoiding = isJumping = isAirAnimPlaying = false;
+        ResetSkillCastState();
+        hasBufferedAttack = testGuardHeld = wasGuardingLastFrame = false;
+        currentAvoidDirection = AvoidDirection.None;
+        parryWindowTimer = guardBufferTimer = hitstopTimer = hitReactionTimer = invulnerableTimer = ironSkinTimer = hyperArmorTimer = 0f;
+        jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
+        wasGroundedLastFrame = true;
+        attackTimer = comboResetTimer = avoidCounterTimer = 0f;
+        comboStep = 0;
+        usingLockOnBlendState = false;
+        usingGuardIdleState = false;
+        lockedTarget = null;
+        targetEnemy = null;
+        if (critCounterGlow) critCounterGlow.SetActive(false);
+        actionVfx?.UpdateIronSkinVisual(false, 0f);
+        hitFlashController.Update(99f);
+
+        WarpToBonfire(worldPos, rot);
+
+        if (animator != null)
+        {
+            animator.speed = 1f;
+            if (animator.HasState(0, LocomotionStateHash))
+            {
+                animator.CrossFadeInFixedTime(LocomotionStateHash, 0.06f, 0);
+            }
+        }
+
+        enabled = true;
+        if (playerInput != null) playerInput.ActivateInput();
+    }
+
     private static bool DoesAvoidMatchAttackHeight(AvoidDirection dir, AttackHeight height)
     {
         if (height == AttackHeight.Low)
@@ -2653,7 +2717,7 @@ public class PlayerController : MonoBehaviour
 
     public void OnAttack(InputValue value)
     {
-        if (attackAction == null && !isInventoryOpen && !PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen
+        if (attackAction == null && !isInventoryOpen && !PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen && !WaystoneTeleportUI.IsOpen
             && !KeybindRebindService.Listening && KeybindRebindService.EndFrame != Time.frameCount && value.isPressed)
         {
             HandleAttackRequest(false);
@@ -2663,7 +2727,7 @@ public class PlayerController : MonoBehaviour
     public bool CanOpenInventory()
     {
         if (BossCinematicDirector.BlocksPause || IsCinematicLocked || IsGrabbed) return false;
-        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen) return false;
+        if (PauseMenuController.IsPaused || MasterNpcDialogueUI.IsOpen || AccessoryUpgradeUI.IsOpen || MasterSkillLearnUI.IsOpen || WaystoneTeleportUI.IsOpen) return false;
         if (playerHealth != null && playerHealth.IsDead) return false;
         return true;
     }
@@ -2726,7 +2790,7 @@ public class PlayerController : MonoBehaviour
         {
             if (activeInventoryOwner == this) activeInventoryOwner = null;
             RestoreInventoryTimeScale();
-            if (!PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen && !MasterSkillLearnUI.IsOpen &&
+            if (!PauseMenuController.IsPaused && !MasterNpcDialogueUI.IsOpen && !AccessoryUpgradeUI.IsOpen && !MasterSkillLearnUI.IsOpen && !WaystoneTeleportUI.IsOpen &&
                 !(playerHealth != null && playerHealth.IsDead))
             {
                 Cursor.lockState = CursorLockMode.Locked;

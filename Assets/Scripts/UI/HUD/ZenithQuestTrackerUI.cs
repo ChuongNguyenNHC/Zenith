@@ -13,14 +13,13 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
 {
     public static ZenithQuestTrackerUI Instance { get; private set; }
 
-    // Ink & Ember Palette
-    private static readonly Color ObsidianFill = new Color(9f / 255f, 8f / 255f, 12f / 255f, 0.84f);
-    private static readonly Color GoldBorder = new Color(0.898f, 0.663f, 0.235f, 0.72f);
-    private static readonly Color GoldBright = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 0.96f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
-    private static readonly Color Soft = new Color(0.76f, 0.73f, 0.69f, 1f);
-    private static readonly Color BadgeBg = new Color(0.055f, 0.050f, 0.068f, 0.92f);
+    // Ink & Ember Palette (sourced from ZenithInkTheme — zero ForgedGold borders)
+    private static readonly Color ObsidianFill = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color InkRim = ZenithInkTheme.InkRimSubtle;
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color Soft = ZenithInkTheme.SoftBone;
+    private static readonly Color BadgeBg = ZenithInkTheme.ObsidianSlot;
 
     private const float WaypointScreenMargin = 64f;
     private const float WaypointFadeDistance = 4.0f;
@@ -609,14 +608,14 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         if (!hasWorldTarget || player == null)
         {
             distanceBadgeText.text = string.IsNullOrEmpty(customBadgeOverride) ? "—" : customBadgeOverride;
-            distanceBadgeText.color = GoldBright;
+            distanceBadgeText.color = Bone;
             return;
         }
 
         float dist = Vector3.Distance(player.transform.position, worldTargetPos);
         int meters = Mathf.Max(0, Mathf.RoundToInt(dist));
         distanceBadgeText.text = $"{meters}m";
-        distanceBadgeText.color = dist <= WaypointFadeDistance ? GoldBright : Bone;
+        distanceBadgeText.color = dist <= WaypointFadeDistance ? Vermilion : Bone;
     }
 
     private void UpdateWaypointMarker(float udt)
@@ -723,8 +722,9 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
 
     private void BuildQuestCard(RectTransform root, TMP_FontAsset headerFont, TMP_FontAsset bodyFont)
     {
-        // Outer antique-gold 1px border container positioned beneath CornerHintPill (y=-18..-60)
-        var cardBorder = MakeImg(root, "QuestCard", GoldBorder);
+        // Translucent obsidian Ink Splash card positioned beneath CornerHintPill (y=-18..-60)
+        var cardBorder = MakeImg(root, "QuestCard", ObsidianFill);
+        ZenithInkTheme.ApplyInkCard(cardBorder, ObsidianFill, sliced: true);
         questCardRect = cardBorder.rectTransform;
         questCardRect.anchorMin = new Vector2(0f, 1f);
         questCardRect.anchorMax = new Vector2(0f, 1f);
@@ -732,20 +732,15 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         questCardRect.anchoredPosition = new Vector2(24f, -74f);
         questCardRect.sizeDelta = new Vector2(340f, 96f);
 
-        // Obsidian dark fill (#09080C, alpha 0.84) inset 1px for crisp 1px antique-gold border
-        var bg = MakeImg(questCardRect, "Bg", ObsidianFill);
+        // Subtle inner obsidian wash
+        var bg = MakeImg(questCardRect, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
         Stretch(bg.rectTransform, 1f, 1f);
 
         // Left vermilion brush accent bar
-        var accent = MakeImg(bg.rectTransform, "VermilionAccent", Vermilion);
-        accent.rectTransform.anchorMin = new Vector2(0f, 0.10f);
-        accent.rectTransform.anchorMax = new Vector2(0f, 0.90f);
-        accent.rectTransform.pivot = new Vector2(0f, 0.5f);
-        accent.rectTransform.anchoredPosition = new Vector2(2f, 0f);
-        accent.rectTransform.sizeDelta = new Vector2(3f, 0f);
+        var accent = ZenithInkTheme.AddInkSplashAccent(bg.rectTransform, Vermilion, 3f);
 
         // Quest Title (top-left inside card)
-        titleText = MakeTxt(bg.rectTransform, "QuestTitle", headerFont, 13.5f, GoldBright, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        titleText = MakeTxt(bg.rectTransform, "QuestTitle", headerFont, 13.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         titleText.characterSpacing = 1.6f;
         titleText.textWrappingMode = TextWrappingModes.NoWrap;
         titleText.overflowMode = TextOverflowModes.Ellipsis;
@@ -757,7 +752,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         tRt.offsetMax = new Vector2(-84f, -7f);
 
         // Distance / Context Badge (top-right inside card)
-        var badgeBorder = MakeImg(bg.rectTransform, "DistanceBadge", new Color(GoldBright.r, GoldBright.g, GoldBright.b, 0.45f));
+        var badgeBorder = MakeImg(bg.rectTransform, "DistanceBadge", InkRim);
+        ZenithInkTheme.ApplyInkCard(badgeBorder, InkRim, sliced: true);
         var bbRt = badgeBorder.rectTransform;
         bbRt.anchorMin = bbRt.anchorMax = new Vector2(1f, 1f);
         bbRt.pivot = new Vector2(1f, 1f);
@@ -771,8 +767,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         distanceBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
         Stretch(distanceBadgeText.rectTransform, 2f, 0f);
 
-        // Subtle gold hairline divider
-        var divider = MakeImg(bg.rectTransform, "Divider", new Color(GoldBright.r, GoldBright.g, GoldBright.b, 0.22f));
+        // Subtle bone-ash hairline divider
+        var divider = MakeImg(bg.rectTransform, "Divider", new Color(Bone.r, Bone.g, Bone.b, 0.16f));
         var dRt = divider.rectTransform;
         dRt.anchorMin = new Vector2(0f, 1f);
         dRt.anchorMax = new Vector2(1f, 1f);
@@ -780,8 +776,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         dRt.offsetMin = new Vector2(14f, -37f);
         dRt.offsetMax = new Vector2(-10f, -36f);
 
-        // Rotated antique-gold diamond bullet for active objective
-        var bullet = MakeImg(bg.rectTransform, "ObjectiveDiamond", GoldBright);
+        // Rotated vermilion diamond bullet for active objective
+        var bullet = MakeImg(bg.rectTransform, "ObjectiveDiamond", Vermilion);
         var bRt = bullet.rectTransform;
         bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 1f);
         bRt.pivot = new Vector2(0.5f, 0.5f);
@@ -816,8 +812,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         waypointGroup.interactable = false;
         waypointGroup.blocksRaycasts = false;
 
-        // Rotated Ink & Ember gold diamond
-        var outer = MakeImg(waypointRect, "DiamondOuter", GoldBright);
+        // Rotated Ink & Ember bone diamond
+        var outer = MakeImg(waypointRect, "DiamondOuter", Bone);
         waypointDiamondRect = outer.rectTransform;
         waypointDiamondRect.anchorMin = waypointDiamondRect.anchorMax = new Vector2(0.5f, 0.5f);
         waypointDiamondRect.pivot = new Vector2(0.5f, 0.5f);
@@ -834,7 +830,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         core.rectTransform.sizeDelta = new Vector2(7f, 7f);
 
         // Meter distance pill beneath diamond
-        var distBorder = MakeImg(waypointRect, "DistancePill", new Color(GoldBright.r, GoldBright.g, GoldBright.b, 0.48f));
+        var distBorder = MakeImg(waypointRect, "DistancePill", InkRim);
+        ZenithInkTheme.ApplyInkCard(distBorder, InkRim, sliced: true);
         var dpRt = distBorder.rectTransform;
         dpRt.anchorMin = dpRt.anchorMax = new Vector2(0.5f, 0.5f);
         dpRt.pivot = new Vector2(0.5f, 0.5f);
@@ -853,16 +850,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
     {
         header = null;
         body = null;
-        var fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
-        for (int i = 0; i < fonts.Length; i++)
-        {
-            var f = fonts[i];
-            if (f == null) continue;
-            if (header == null && f.name.Contains("CormorantGaramond")) header = f;
-            if (body == null && f.name.Contains("BeVietnamPro")) body = f;
-        }
-        if (body == null) body = TMP_Settings.defaultFontAsset;
-        if (header == null) header = body;
+        ZenithInkTheme.ResolveFonts(ref header, ref body);
     }
 
     private static Image MakeImg(Transform parent, string name, Color col)

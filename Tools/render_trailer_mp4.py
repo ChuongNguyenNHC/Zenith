@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FRAMES_DIR = REPO_ROOT / "Logs" / "Trailer" / "Frames"
-DEFAULT_OUTPUT = REPO_ROOT / "Logs" / "Trailer" / "ZENITH_Trailer_v1.mp4"
+DEFAULT_OUTPUT = REPO_ROOT / "Logs" / "Trailer" / "ZENITH_Trailer_v2.mp4"
 DEFAULT_BGM_INTRO = REPO_ROOT / "Assets" / "Audio" / "BGM" / "BGM_MainMenu.mp3"
 DEFAULT_BGM_CLIMAX = REPO_ROOT / "Assets" / "Audio" / "BGM" / "BGM_Boss_Phase2.mp3"
 

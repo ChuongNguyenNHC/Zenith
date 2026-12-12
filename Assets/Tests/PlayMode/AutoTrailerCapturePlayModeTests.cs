@@ -65,19 +65,19 @@ public sealed class AutoTrailerCapturePlayModeTests
             Time.timeScale = 1f;
             Time.fixedDeltaTime = 0.02f;
 
-            // 1. MainMenu Intro Cutscene Highlights
+            // 1. MainMenu Intro Cutscene Highlights (NewMC KeyArt/Comic + Title)
             yield return CaptureMainMenuIntroHighlights(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            // 2. Stage1_MountainForest Smooth Sweep (Clean Cinema HUD Hide)
+            // 2. Stage1_MountainForest Smooth Sweep showcasing NewMC_Rigged & Bonfire Shrine
             yield return CaptureStage1Sweep(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            // Stage2_SunburnRidge is intentionally omitted from this teaser to keep post-boss progression
-            // spoiler-free and because Stage2_SunburnTerrainData.asset currently fails to load (git LF stripping).
+            // 3. Stage2_SunburnRidge Smooth Canyon Sweep showcasing Repaired Terrain & Sunburn Highlands
+            yield return CaptureStage2SunburnSweep(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            // 3. ZenithUnity Combat & Inventory/Relics Glimpse
+            // 4. ZenithUnity Combat + Ink & Ember Skill Cooldown HUD + Relics UI
             yield return CaptureZenithCombatAndRelics(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            // 4. LavaBossArena Boss Clash Slow-Mo + 5. TrailerCinemaDirector Title Card Outro
+            // 5. LavaBossArena Boss Clash Slow-Mo + 6. Spoiler-Free Post-Boss Beat & Outro Title Card
             yield return CaptureBossClashAndOutro(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
             Debug.Log($"TRAILER_FRAMES_CAPTURED count={frameIndex} fps={TargetFps} dir={framesDir}");
@@ -146,8 +146,8 @@ public sealed class AutoTrailerCapturePlayModeTests
             CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
         }
 
-        // Highlight panels: Panel 0, Panel 1, Panel 3, Panel 5
-        int[] targetPanels = { 0, 1, 3, 5 };
+        // Highlight panels: Panel 0, Panel 3 (Master/NewMC), Panel 4 (Vow/NewMC), Panel 5 (Ascent/NewMC)
+        int[] targetPanels = { 0, 3, 4, 5 };
         for (int p = 0; p < targetPanels.Length; p++)
         {
             while (intro != null && intro.CurrentPanelIndex < targetPanels[p])
@@ -162,7 +162,7 @@ public sealed class AutoTrailerCapturePlayModeTests
                 if (settle >= 6)
                     CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
             }
-            for (int hold = 0; hold < 20; hold++)
+            for (int hold = 0; hold < 18; hold++)
             {
                 yield return null;
                 CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
@@ -244,6 +244,66 @@ public sealed class AutoTrailerCapturePlayModeTests
         updateFrameIndex(frameIndex);
     }
 
+    private static IEnumerator CaptureStage2SunburnSweep(
+        string framesDir,
+        RenderTexture rt,
+        Texture2D tex,
+        Action<int> updateFrameIndex,
+        int frameIndex)
+    {
+        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge");
+        yield return WaitForGameplaySceneReady();
+
+        var director = TrailerCinemaDirector.Instance;
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        var camFollow = Object.FindAnyObjectByType<ThirdPersonCamera>();
+        Camera cam = ResolveMainCamera();
+        Assert.IsNotNull(director, "TrailerCinemaDirector missing in Stage2_SunburnRidge.");
+        Assert.IsNotNull(cam, "Camera missing in Stage2_SunburnRidge.");
+
+        director.SetHudHidden(true);
+        float groundY = Terrain.activeTerrain != null
+            ? Terrain.activeTerrain.SampleHeight(new Vector3(0f, 0f, -170f)) + Terrain.activeTerrain.transform.position.y
+            : 4f;
+        if (player != null)
+        {
+            Vector3 spawnPos = new Vector3(0f, groundY + 0.08f, -170f);
+            TeleportActor(player.gameObject, spawnPos, Quaternion.LookRotation(Vector3.forward, Vector3.up));
+        }
+        yield return null;
+
+        Vector3 posA = new Vector3(-6.5f, groundY + 2.4f, -177.5f);
+        Vector3 posB = new Vector3(5.5f, groundY + 3.0f, -172.5f);
+        Vector3 lookTarget = new Vector3(0f, groundY + 2.2f, -154f);
+
+        if (player != null)
+            player.SetTestInputs(new Vector2(0f, 0.38f), false, false);
+
+        const int sweepFrames = 96;
+        for (int i = 0; i < sweepFrames; i++)
+        {
+            float t = i / (float)(sweepFrames - 1);
+            float smooth = t * t * (3f - 2f * t);
+            Vector3 currentAnchor = player != null ? player.transform.position : new Vector3(0f, groundY, -170f);
+            Vector3 look = Vector3.Lerp(lookTarget, new Vector3(currentAnchor.x * 0.5f, groundY + 2.0f, -150f), smooth);
+            Vector3 pos = Vector3.Lerp(posA, posB, smooth);
+            Quaternion rot = Quaternion.LookRotation((look - pos).normalized, Vector3.up);
+            float fov = Mathf.Lerp(62f, 54f, smooth);
+
+            ApplyCinematicCamera(camFollow, cam, pos, rot, fov);
+            yield return null;
+            CaptureFrame(cam, rt, tex, framesDir, ref frameIndex);
+        }
+
+        if (player != null)
+        {
+            player.SetTestInputs(Vector2.zero, false, false);
+            player.ClearTestInputOverride();
+        }
+        director.ResetAll();
+        updateFrameIndex(frameIndex);
+    }
+
     private static IEnumerator CaptureZenithCombatAndRelics(
         string framesDir,
         RenderTexture rt,
@@ -265,6 +325,12 @@ public sealed class AutoTrailerCapturePlayModeTests
         Assert.IsNotNull(cam, "Camera missing in ZenithUnity.");
 
         director.SetHudHidden(false);
+        PlayerSkillService.ResetToDefaults(true);
+        PlayerSkillService.GrantSkillForTests("five_inch_punch", 0);
+        PlayerSkillService.GrantSkillForTests("charge_fist", 2);
+        PlayerSkillService.GrantSkillForTests("super_blast", 5);
+        player.SyncSkillSlotsFromService();
+        yield return null;
         Canvas hudCanvas = hud != null ? hud.GetComponentInChildren<Canvas>(true) : null;
 
         if (enemy != null)
@@ -285,13 +351,14 @@ public sealed class AutoTrailerCapturePlayModeTests
             : player.transform.position + Vector3.up * 1.1f;
         Vector3 baseDir = player.transform.right * 3.1f - player.transform.forward * 2.4f + Vector3.up * 1.5f;
 
-        // Combat Showcase (108 frames = 4.5s)
+        // Combat Showcase (108 frames = 4.5s) showcasing Skill Cooldown sweep + Ink HUD
         const int combatFrames = 108;
         for (int i = 0; i < combatFrames; i++)
         {
             if (i == 6) player.TriggerLightAttack();
-            if (i == 28) player.TriggerHeavyAttack();
-            if (i == 48)
+            if (i == 22) player.UseSkill(0);
+            if (i == 42) player.UseSkill(2);
+            if (i == 52)
             {
                 player.SetTestInputs(Vector2.zero, false, true);
                 if (enemy != null)
@@ -308,7 +375,7 @@ public sealed class AutoTrailerCapturePlayModeTests
             Vector3 orbitOffset = Quaternion.Euler(0f, i * 0.45f, 0f) * baseDir;
             Vector3 camPos = clashCenter + orbitOffset;
             Quaternion camRot = Quaternion.LookRotation((clashCenter - camPos).normalized, Vector3.up);
-            float fov = (i >= 48 && i < 82) ? 48f : 56f;
+            float fov = (i >= 52 && i < 82) ? 48f : 56f;
 
             ApplyCinematicCamera(camFollow, cam, camPos, camRot, fov);
             yield return null;
@@ -319,10 +386,10 @@ public sealed class AutoTrailerCapturePlayModeTests
         player.ClearTestInputOverride();
         director.SetSlowMotion(1.0f);
 
-        // Inventory / Relics Glimpse (60 frames = 2.5s)
+        // Inventory / Relics Glimpse (60 frames = 2.5s) showcasing transparent black Ink Splash UI
         PlayerInventoryService.GrantLoot(new LootPayload { unlockAccessoryId = "jade_pendant" }, "Trailer", ChestTier.Common);
-        PlayerInventoryService.GrantLoot(new LootPayload { unlockAccessoryId = "ember_bracer" }, "Trailer", ChestTier.Common);
-        PlayerInventoryService.GrantLoot(new LootPayload { unlockAccessoryId = "tiger_beads" }, "Trailer", ChestTier.Common);
+        PlayerInventoryService.GrantLoot(new LootPayload { unlockAccessoryId = "jade_sun_fan" }, "Trailer", ChestTier.Rare);
+        PlayerInventoryService.GrantLoot(new LootPayload { unlockAccessoryId = "solar_crown_ring" }, "Trailer", ChestTier.Boss);
 
         var inv = InventoryPanelUI.EnsureInstance();
         player.SetInventoryOpen(true);
@@ -438,13 +505,48 @@ public sealed class AutoTrailerCapturePlayModeTests
             CaptureFrame(cam, rt, tex, framesDir, ref frameIndex);
         }
 
-        // 6. ZENITH Title Card Outro (96 frames = 4.0s at 24fps)
+        // 6. Spoiler-Free Post-Boss Horizon Tease ("To be continued...") + ZENITH Title Card Outro
         director.SetSlowMotion(1.0f);
+        IntroCutscenePlayer.PlayPostBossInterludeStandalone();
+        float waitPost = 3f;
+        while (!IntroCutscenePlayer.IsPlaying && waitPost > 0f)
+        {
+            waitPost -= Time.unscaledDeltaTime;
+            yield return null;
+        }
+        if (IntroCutscenePlayer.IsPlaying)
+        {
+            var post = IntroCutscenePlayer.ActiveInstance;
+            Canvas postCanvas = post.GetRootCanvas();
+            int[] postBeats = { 1, 2 };
+            for (int b = 0; b < postBeats.Length; b++)
+            {
+                while (post != null && post.CurrentPanelIndex < postBeats[b])
+                {
+                    post.AdvancePanelForTest();
+                    yield return null;
+                }
+                for (int settle = 0; settle < 8; settle++)
+                {
+                    yield return null;
+                    if (settle >= 5) CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, postCanvas);
+                }
+                for (int hold = 0; hold < 18; hold++)
+                {
+                    yield return null;
+                    CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, postCanvas);
+                }
+            }
+            post.SkipForTest();
+            yield return null;
+            yield return null;
+        }
+
         director.ToggleTitleCard(true);
         Canvas overlayCanvas = director.GetOverlayCanvas();
         yield return null;
 
-        const int outroFrames = 96;
+        const int outroFrames = 72;
         for (int i = 0; i < outroFrames; i++)
         {
             yield return null;

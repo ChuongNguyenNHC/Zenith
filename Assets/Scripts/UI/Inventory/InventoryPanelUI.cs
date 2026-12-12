@@ -46,21 +46,21 @@ public class InventoryPanelUI : MonoBehaviour
     [SerializeField] private Sprite inkCardSprite;
     [SerializeField] private Sprite[] accessoryArtworks = new Sprite[8];
 
-    // Matte ink surfaces keep illustrations and selected actions ahead of decoration.
-    private static readonly Color InkBackdrop = new Color(0.025f, 0.025f, 0.030f, 0.98f);
-    private static readonly Color PanelBg = new Color(0.060f, 0.060f, 0.072f, 1f);
-    private static readonly Color TileBg = new Color(0.105f, 0.105f, 0.122f, 1f);
-    private static readonly Color TileInset = new Color(0.075f, 0.075f, 0.090f, 1f);
-    private static readonly Color TileSelected = new Color(0.180f, 0.160f, 0.125f, 1f);
-    private static readonly Color TileLocked = new Color(0.062f, 0.062f, 0.074f, 1f);
-    private static readonly Color Bone = new Color(0.950f, 0.928f, 0.885f, 1f);
-    private static readonly Color Soft = new Color(0.76f, 0.73f, 0.69f, 1f);
-    private static readonly Color Ash = new Color(0.65f, 0.63f, 0.59f, 1f);
-    private static readonly Color Dim = new Color(0.53f, 0.51f, 0.48f, 1f);
-    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
+    // Matte transparent obsidian ink surfaces keep illustrations and selected actions ahead of decoration.
+    private static readonly Color InkBackdrop = ZenithInkTheme.InkBackdrop;
+    private static readonly Color PanelBg = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color TileBg = ZenithInkTheme.ObsidianSlot;
+    private static readonly Color TileInset = ZenithInkTheme.ObsidianSurface;
+    private static readonly Color TileSelected = ZenithInkTheme.ObsidianSelected;
+    private static readonly Color TileLocked = new Color(0.035f, 0.035f, 0.045f, 0.80f);
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color Soft = ZenithInkTheme.SoftBone;
+    private static readonly Color Ash = ZenithInkTheme.AshMuted;
+    private static readonly Color Dim = ZenithInkTheme.DimBone;
+    private static readonly Color AccentBone = ZenithInkTheme.CinderWhite;
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
     private static readonly Color TabBrushVermilion = new Color(0.840f, 0.190f, 0.130f, 0.90f);
-    private static readonly Color Jade = new Color(0.400f, 0.800f, 0.580f, 1f);
+    private static readonly Color Jade = ZenithInkTheme.Jade;
     private static readonly Color InkDark = new Color(0.045f, 0.042f, 0.050f, 1f);
 
     private static readonly string[] DefaultSkillKeys = { "Q", "F", "G", "H", "Z", "X", "C", "V" };
@@ -332,6 +332,7 @@ public class InventoryPanelUI : MonoBehaviour
             return;
         }
         Instance = this;
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
         if (accessoryArtworks != null && accessoryArtworks.Length > 0)
         {
             PlayerInventoryService.RegisterAccessoryArtworks(accessoryArtworks);
@@ -346,6 +347,7 @@ public class InventoryPanelUI : MonoBehaviour
         PlayerSkillService.OnSkillsChanged += RefreshIfOpen;
         ZenithProgressionState.OnProgressionChanged += RefreshIfOpen;
         GameSettingsService.OnSettingsChanged += RefreshIfOpen;
+        LocalizationService.OnLanguageChanged += RefreshIfOpen;
     }
 
     private void OnDisable()
@@ -354,6 +356,7 @@ public class InventoryPanelUI : MonoBehaviour
         PlayerSkillService.OnSkillsChanged -= RefreshIfOpen;
         ZenithProgressionState.OnProgressionChanged -= RefreshIfOpen;
         GameSettingsService.OnSettingsChanged -= RefreshIfOpen;
+        LocalizationService.OnLanguageChanged -= RefreshIfOpen;
     }
 
     private void OnDestroy()
@@ -646,9 +649,9 @@ public class InventoryPanelUI : MonoBehaviour
             if (loadSlotSubs[slotIdx] != null)
             {
                 loadSlotSubs[slotIdx].text = $"Lv.{e.level}  ·  " + RelicCopy(e, "s1", e.stat1Label);
-                loadSlotSubs[slotIdx].color = Gold;
+                loadSlotSubs[slotIdx].color = AccentBone;
             }
-            if (loadSlotBorders[slotIdx] != null) loadSlotBorders[slotIdx].color = Gold;
+            if (loadSlotBorders[slotIdx] != null) loadSlotBorders[slotIdx].color = ZenithInkTheme.InkRimActive;
             slotIdx++;
         }
         for (int s = slotIdx; s < 2; s++)
@@ -664,7 +667,7 @@ public class InventoryPanelUI : MonoBehaviour
                 loadSlotSubs[s].text = Copy("Chọn phụ kiện bên dưới để đeo", "Select a relic below to equip");
                 loadSlotSubs[s].color = Ash;
             }
-            if (loadSlotBorders[s] != null) loadSlotBorders[s].color = new Color(1f, 1f, 1f, 0.08f);
+            if (loadSlotBorders[s] != null) loadSlotBorders[s].color = ZenithInkTheme.InkRimSubtle;
         }
 
         // Refresh 6 accessories grid (unowned relics stay clean dark mystery tiles to avoid clutter)
@@ -690,13 +693,13 @@ public class InventoryPanelUI : MonoBehaviour
                 accFallbackLetters[i].text = entry.isOwned
                     ? (entry.name.Length > 0 ? entry.name.Substring(0, 1) : "?")
                     : "?";
-                accFallbackLetters[i].color = entry.isOwned ? Gold : new Color(0.32f, 0.30f, 0.28f, 0.65f);
+                accFallbackLetters[i].color = entry.isOwned ? AccentBone : new Color(0.32f, 0.30f, 0.28f, 0.65f);
             }
 
             accNameLabels[i].text = entry.isOwned ? RelicCopy(entry, "name", entry.name) : Copy("Cổ Vật Bí Ẩn", "Undiscovered Relic");
             accNameLabels[i].color = entry.isOwned ? Bone : Dim;
             accLevelLabels[i].text = entry.isOwned ? $"Lv.{entry.level}" : Copy("Chưa mở", "Locked");
-            accLevelLabels[i].color = !entry.isOwned ? Dim : (entry.level >= 6 ? Vermilion : Gold);
+            accLevelLabels[i].color = !entry.isOwned ? Dim : (entry.level >= 6 ? Vermilion : AccentBone);
             accEquippedBadges[i].SetActive(entry.isOwned && entry.isEquipped);
             accLockedBadges[i].SetActive(false);
         }
@@ -729,8 +732,8 @@ public class InventoryPanelUI : MonoBehaviour
 
             bool t1On = cur.isOwned && cur.level >= cur.passiveUnlockLevel;
             bool t2On = cur.isOwned && cur.level >= cur.tier2UnlockLevel;
-            string t1Col = t1On ? "#E5A93C" : "#B0AAA0";
-            string t2Col = t2On ? "#E5A93C" : "#B0AAA0";
+            string t1Col = t1On ? ZenithInkTheme.HexBone : "#B0AAA0";
+            string t2Col = t2On ? ZenithInkTheme.HexBone : "#B0AAA0";
             string t1Tag = t1On ? Copy("Đã mở", "Active") : Copy("Mở cấp ", "Unlock at Lv.") + cur.passiveUnlockLevel;
             string t2Tag = t2On ? Copy("Đã mở", "Active") : Copy("Mở cấp ", "Unlock at Lv.") + cur.tier2UnlockLevel;
 
@@ -758,9 +761,9 @@ public class InventoryPanelUI : MonoBehaviour
             {
                 bool full = PlayerInventoryService.EquippedCount >= PlayerInventoryService.MaxEquippedAccessories;
                 equipButton.interactable = true;
-                equipButtonBorder.color = full ? TileInset : Gold;
+                equipButtonBorder.color = full ? TileInset : Vermilion;
                 equipButtonFill.color = Color.clear;
-                equipButtonLabel.color = full ? Bone : InkDark;
+                equipButtonLabel.color = Bone;
                 equipButtonLabel.text = full
                     ? Copy("Đã đầy · Tháo một phụ kiện trước", "Full · Unequip a relic first")
                     : Copy("Đeo phụ kiện", "Equip relic") + "   [Space]";
@@ -782,7 +785,7 @@ public class InventoryPanelUI : MonoBehaviour
             float guardRedTotal = (1f - m.GuardStructureLossMultiplier) * 100f;
             float avoidCounterTotal = (m.AvoidCounterDamageMultiplier - 1f) * 100f;
 
-            string StatRow(string label, string val, string bonus, bool boosted, string bonusHex = "#E5A93C")
+            string StatRow(string label, string val, string bonus, bool boosted, string bonusHex = ZenithInkTheme.HexBone)
             {
                 label = StatLabel(label);
                 string vCol = boosted ? "#EAE3D8" : "#C8C2B8";
@@ -880,7 +883,7 @@ public class InventoryPanelUI : MonoBehaviour
             {
                 string key = GetSkillSlotKeyLabel(eqSlot);
                 row.BadgeBg.color = Color.clear;
-                row.BadgeText.color = Gold;
+                row.BadgeText.color = AccentBone;
                 row.BadgeText.text = $"[{key}]";
             }
             else if (learned)
@@ -923,7 +926,7 @@ public class InventoryPanelUI : MonoBehaviour
             if (equipped)
             {
                 skillDetailStatusText.text = Copy("Đang gắn", "Assigned") + $"  ·  [{GetSkillSlotKeyLabel(eqSlot)}]";
-                skillDetailStatusText.color = Gold;
+                skillDetailStatusText.color = AccentBone;
             }
             else if (learned)
             {
@@ -971,9 +974,9 @@ public class InventoryPanelUI : MonoBehaviour
                 skillActionHintText.text = Copy("Chọn ô phím bên dưới để gắn chiêu.", "Click a key slot below to assign this technique.");
                 skillActionHintText.color = Jade;
                 skillQuickActionBtn.interactable = true;
-                skillQuickActionBorder.color = Gold;
+                skillQuickActionBorder.color = Vermilion;
                 skillQuickActionFill.color = Color.clear;
-                skillQuickActionLabel.color = InkDark;
+                skillQuickActionLabel.color = Bone;
                 skillQuickActionLabel.text = Copy("Gắn nhanh", "Quick assign");
             }
         }
@@ -1012,7 +1015,7 @@ public class InventoryPanelUI : MonoBehaviour
                 view.EmptyText.gameObject.SetActive(true);
                 view.EmptyText.text = slotted.displayName.Length > 0 ? slotted.displayName.Substring(0, 1) : "*";
                 view.EmptyText.fontSize = 26f;
-                view.EmptyText.color = Gold;
+                view.EmptyText.color = AccentBone;
             }
             else
             {
@@ -1156,6 +1159,14 @@ public class InventoryPanelUI : MonoBehaviour
     {
         if (rootCanvas != null) return;
 
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+        if (inkCardSprite == null) inkCardSprite = ZenithInkTheme.GetInkCardSprite();
+        if (inkBrushBgSprite == null) inkBrushBgSprite = ZenithInkTheme.GetInkBrushBgSprite();
+        if (brushDividerSprite == null) brushDividerSprite = ZenithInkTheme.GetBrushDividerSprite();
+        if (brushHoverSprite == null) brushHoverSprite = ZenithInkTheme.GetBrushHoverSprite();
+        if (vignetteSprite == null) vignetteSprite = ZenithInkTheme.GetVignetteSprite();
+        if (sunCoinSprite == null) sunCoinSprite = ZenithInkTheme.GetSunCoinSprite();
+
         if (accessoryArtworks != null && accessoryArtworks.Length > 0)
         {
             PlayerInventoryService.RegisterAccessoryArtworks(accessoryArtworks);
@@ -1182,7 +1193,7 @@ public class InventoryPanelUI : MonoBehaviour
         rootGroup = cGo.GetComponent<CanvasGroup>();
         var cRt = cGo.GetComponent<RectTransform>();
 
-        // Opaque enough to read independently of the world lighting behind the menu.
+        // Translucent obsidian ink backdrop + vignette
         var bg = MakeImg(cRt, "Backdrop", InkBackdrop);
         Stretch(bg.rectTransform);
         if (vignetteSprite != null)
@@ -1192,12 +1203,12 @@ public class InventoryPanelUI : MonoBehaviour
             vig.raycastTarget = false;
         }
 
-        // Borderless centered content container (no rectangular Image background)
+        // Ink-splash surface container
         var winRt = MakeUi("WindowContent", cRt);
         winRt.anchorMin = winRt.anchorMax = winRt.pivot = new Vector2(0.5f, 0.5f);
         winRt.sizeDelta = new Vector2(1760f, 920f);
 
-        var surface = MakeImg(winRt, "ContentSurface", PanelBg);
+        var surface = MakeImg(winRt, "ContentSurface", PanelBg, inkBrushBgSprite);
         Stretch(surface.rectTransform);
         surface.raycastTarget = false;
 
@@ -1411,7 +1422,7 @@ public class InventoryPanelUI : MonoBehaviour
             nm.fontSizeMax = 15.5f;
             loadSlotNames[s] = nm;
 
-            var sb = MakeTxt(slotFill.rectTransform, "Sub", bodyFont, 13f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+            var sb = MakeTxt(slotFill.rectTransform, "Sub", bodyFont, 13f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
             sb.rectTransform.anchorMin = new Vector2(0f, 0f);
             sb.rectTransform.anchorMax = new Vector2(1f, 0.50f);
             sb.rectTransform.offsetMin = new Vector2(82f, 8f);
@@ -1473,13 +1484,13 @@ public class InventoryPanelUI : MonoBehaviour
             art.rectTransform.offsetMin = Vector2.zero;
             art.rectTransform.offsetMax = Vector2.zero;
 
-            var letter = MakeTxt(fill.rectTransform, "Letter", headerFont != null ? headerFont : bodyFont, 58f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var letter = MakeTxt(fill.rectTransform, "Letter", headerFont != null ? headerFont : bodyFont, 58f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
             letter.rectTransform.anchorMin = new Vector2(0f, 0.28f);
             letter.rectTransform.anchorMax = new Vector2(1f, 0.88f);
             letter.rectTransform.offsetMin = Vector2.zero;
             letter.rectTransform.offsetMax = Vector2.zero;
 
-            var lv = MakeTxt(fill.rectTransform, "Level", bodyFont, 14f, Gold, TextAlignmentOptions.TopRight, FontStyles.Bold);
+            var lv = MakeTxt(fill.rectTransform, "Level", bodyFont, 14f, AccentBone, TextAlignmentOptions.TopRight, FontStyles.Bold);
             lv.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             lv.rectTransform.anchorMax = new Vector2(1f, 1f);
             lv.rectTransform.pivot = new Vector2(1f, 1f);
@@ -1492,7 +1503,7 @@ public class InventoryPanelUI : MonoBehaviour
             eqBadge.rectTransform.pivot = new Vector2(0f, 1f);
             eqBadge.rectTransform.anchoredPosition = new Vector2(8f, -8f);
             eqBadge.rectTransform.sizeDelta = new Vector2(88f, 24f);
-            var eqTxt = MakeTxt(eqBadge.rectTransform, "T", bodyFont, 12f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var eqTxt = MakeTxt(eqBadge.rectTransform, "T", bodyFont, 12f, Vermilion, TextAlignmentOptions.Center, FontStyles.Bold);
             Label(eqTxt, "Đang đeo", "Equipped");
             Stretch(eqTxt.rectTransform);
 
@@ -1584,7 +1595,7 @@ public class InventoryPanelUI : MonoBehaviour
         feedbackText = MakeTxt(dRt, "Feedback", bodyFont, 13.5f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         PinBottom(feedbackText.rectTransform, 86f, 20f, 22f, 22f);
 
-        equipButtonBorder = MakeInkCard(dRt, "BtnEquip", Gold, sliced: true);
+        equipButtonBorder = MakeInkCard(dRt, "BtnEquip", Vermilion, sliced: true);
         PinBottom(equipButtonBorder.rectTransform, 34f, 46f, 22f, 22f);
         equipButton = equipButtonBorder.gameObject.AddComponent<Button>();
         StyleButton(equipButton, equipButtonBorder);
@@ -1594,7 +1605,7 @@ public class InventoryPanelUI : MonoBehaviour
         equipButtonFill.raycastTarget = false;
         Stretch(equipButtonFill.rectTransform);
 
-        equipButtonLabel = MakeTxt(equipButtonBorder.rectTransform, "Label", bodyFont, 17f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        equipButtonLabel = MakeTxt(equipButtonBorder.rectTransform, "Label", bodyFont, 17f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         equipButtonLabel.characterSpacing = 1.5f;
         Stretch(equipButtonLabel.rectTransform);
 
@@ -1603,7 +1614,7 @@ public class InventoryPanelUI : MonoBehaviour
         PinBottom(sufuHint.rectTransform, 8f, 18f, 22f, 22f);
 
         // Always-visible 2-column Character Stat Sheet (borderless smoky ink card)
-        var totTitle = MakeTxt(parent, "TotTitle", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var totTitle = MakeTxt(parent, "TotTitle", bodyFont, 15f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         totTitle.characterSpacing = 2.5f;
         Label(totTitle, "CHỈ SỐ NHÂN VẬT", "CHARACTER STATS");
         PinTop(totTitle.rectTransform, 526f, 26f);
@@ -1638,7 +1649,7 @@ public class InventoryPanelUI : MonoBehaviour
         var pLine = MakeImg(totBox.rectTransform, "PassiveDiv", new Color(1f, 1f, 1f, 0.06f));
         PinBottom(pLine.rectTransform, 38f, 1f, 16f, 16f);
 
-        activePassivesText = MakeTxt(totBox.rectTransform, "ActivePassives", bodyFont, 13.5f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        activePassivesText = MakeTxt(totBox.rectTransform, "ActivePassives", bodyFont, 13.5f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         activePassivesText.overflowMode = TextOverflowModes.Ellipsis;
         PinBottom(activePassivesText.rectTransform, 8f, 26f, 18f, 16f);
     }
@@ -1708,7 +1719,7 @@ public class InventoryPanelUI : MonoBehaviour
             fbGo.transform.SetParent(iconBg.rectTransform, false);
             var fbRt = fbGo.GetComponent<RectTransform>();
             Stretch(fbRt);
-            var fbGlyph = MakeTxt(fbRt, "Glyph", headerFont != null ? headerFont : bodyFont, 34f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var fbGlyph = MakeTxt(fbRt, "Glyph", headerFont != null ? headerFont : bodyFont, 34f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
             Stretch(fbGlyph.rectTransform);
 
             var nm = MakeTxt(fill.rectTransform, "Name", bodyFont, 18f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
@@ -1787,7 +1798,7 @@ public class InventoryPanelUI : MonoBehaviour
         skillDetailFallbackRoot.transform.SetParent(iconBg.rectTransform, false);
         var fbRt = skillDetailFallbackRoot.GetComponent<RectTransform>();
         Stretch(fbRt);
-        skillDetailFallbackGlyph = MakeTxt(fbRt, "Glyph", headerFont != null ? headerFont : bodyFont, 64f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        skillDetailFallbackGlyph = MakeTxt(fbRt, "Glyph", headerFont != null ? headerFont : bodyFont, 64f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(skillDetailFallbackGlyph.rectTransform);
 
         // Right-of-icon metadata
@@ -1808,14 +1819,14 @@ public class InventoryPanelUI : MonoBehaviour
         var statsRow = MakeUi("StatsRow", cRt);
         PinTop(statsRow, 94f, 62f, 194f, 22f);
         skillStatDamageText = BuildStatChip(statsRow, 0, "SÁT THƯƠNG", Bone);
-        skillStatPostureText = BuildStatChip(statsRow, 1, "PHÁ THẾ", Gold);
+        skillStatPostureText = BuildStatChip(statsRow, 1, "PHÁ THẾ", AccentBone);
         skillStatCooldownText = BuildStatChip(statsRow, 2, "HỒI CHIÊU", Soft);
         skillStatRangeText = BuildStatChip(statsRow, 3, "CỰ LY", Jade);
 
         var div1 = MakeImg(cRt, "Div1", new Color(1f, 1f, 1f, 0.06f));
         PinTop(div1.rectTransform, 188f, 1f, 22f, 22f);
 
-        skillDetailEffectText = MakeTxt(cRt, "Effect", bodyFont, 15f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        skillDetailEffectText = MakeTxt(cRt, "Effect", bodyFont, 15f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         PinTop(skillDetailEffectText.rectTransform, 198f, 26f, 22f, 22f);
 
         skillDetailDescText = MakeTxt(cRt, "Desc", bodyFont, 14.5f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
@@ -1829,7 +1840,7 @@ public class InventoryPanelUI : MonoBehaviour
         skillActionHintText = MakeTxt(cRt, "ActionHint", bodyFont, 14f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         PinBottom(skillActionHintText.rectTransform, 12f, 38f, 22f, 200f);
 
-        skillQuickActionBorder = MakeInkCard(cRt, "QuickActionBtn", Gold, sliced: true);
+        skillQuickActionBorder = MakeInkCard(cRt, "QuickActionBtn", Vermilion, sliced: true);
         skillQuickActionBorder.rectTransform.anchorMin = skillQuickActionBorder.rectTransform.anchorMax = new Vector2(1f, 0f);
         skillQuickActionBorder.rectTransform.pivot = new Vector2(1f, 0f);
         skillQuickActionBorder.rectTransform.anchoredPosition = new Vector2(-22f, 12f);
@@ -1842,7 +1853,7 @@ public class InventoryPanelUI : MonoBehaviour
         skillQuickActionFill.raycastTarget = false;
         Stretch(skillQuickActionFill.rectTransform);
 
-        skillQuickActionLabel = MakeTxt(skillQuickActionBorder.rectTransform, "Label", bodyFont, 14.5f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        skillQuickActionLabel = MakeTxt(skillQuickActionBorder.rectTransform, "Label", bodyFont, 14.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         skillQuickActionLabel.characterSpacing = 1f;
         Stretch(skillQuickActionLabel.rectTransform);
     }
@@ -1931,7 +1942,7 @@ public class InventoryPanelUI : MonoBehaviour
             keyBg.rectTransform.anchoredPosition = new Vector2(8f, -8f);
             keyBg.rectTransform.sizeDelta = new Vector2(28f, 24f);
 
-            var keyTxt = MakeTxt(keyBg.rectTransform, "Key", bodyFont, 13f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var keyTxt = MakeTxt(keyBg.rectTransform, "Key", bodyFont, 13f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
             Stretch(keyTxt.rectTransform);
 
             var activeBadge = MakeTxt(fill.rectTransform, "Active", bodyFont, 11f, Jade, TextAlignmentOptions.TopRight, FontStyles.Bold);
@@ -2041,7 +2052,7 @@ public class InventoryPanelUI : MonoBehaviour
             kc.rectTransform.pivot = new Vector2(0f, 1f);
             kc.rectTransform.sizeDelta = new Vector2(22f, 20f);
 
-            var kt = MakeTxt(kc.rectTransform, "Key", bodyFont, 12f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var kt = MakeTxt(kc.rectTransform, "Key", bodyFont, 12f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
             Stretch(kt.rectTransform);
             itemKeyTexts.Add(kt);
 
@@ -2070,7 +2081,7 @@ public class InventoryPanelUI : MonoBehaviour
             cnt.rectTransform.sizeDelta = new Vector2(76f, 0f);
             itemCountTexts.Add(cnt);
 
-            var uFill = MakeInkCard(cardFill.rectTransform, "BtnUse", Gold, sliced: true);
+            var uFill = MakeInkCard(cardFill.rectTransform, "BtnUse", Vermilion, sliced: true);
             uFill.rectTransform.anchorMin = new Vector2(1f, 0f);
             uFill.rectTransform.anchorMax = new Vector2(1f, 0f);
             uFill.rectTransform.pivot = new Vector2(1f, 0f);
@@ -2095,7 +2106,7 @@ public class InventoryPanelUI : MonoBehaviour
         }
 
         // 2. Nguyên liệu & Tiền (2x2)
-        var matTitle = MakeTxt(left, "SecBagMats", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var matTitle = MakeTxt(left, "SecBagMats", bodyFont, 14f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         matTitle.characterSpacing = 1.5f;
         Label(matTitle, "NGUYÊN LIỆU & TIỀN TỆ", "MATERIALS & CURRENCY");
         PinTop(matTitle.rectTransform, 272f, 26f);
@@ -2107,8 +2118,8 @@ public class InventoryPanelUI : MonoBehaviour
 
         stone1Text = BuildBagMaterialTile(matBox, "MatStone1", 0, 0, "Đá Bậc I", "Tier I stone", Bone, rt => ItemIconRenderer.BuildStoneIcon(rt, 1));
         stone2Text = BuildBagMaterialTile(matBox, "MatStone2", 1, 1, "Đá Bậc II", "Tier II stone", Vermilion, rt => ItemIconRenderer.BuildStoneIcon(rt, 2));
-        stone3Text = BuildBagMaterialTile(matBox, "MatStone3", 2, 2, "Đá Bậc III", "Tier III stone", Gold, rt => ItemIconRenderer.BuildStoneIcon(rt, 3));
-        goldText = BuildBagMaterialTile(matBox, "MatGold", 3, 3, "Vàng Thiên Đỉnh", "Sun Gold", Gold, rt => ItemIconRenderer.BuildGoldIcon(rt, sunCoinSprite));
+        stone3Text = BuildBagMaterialTile(matBox, "MatStone3", 2, 2, "Đá Bậc III", "Tier III stone", AccentBone, rt => ItemIconRenderer.BuildStoneIcon(rt, 3));
+        goldText = BuildBagMaterialTile(matBox, "MatGold", 3, 3, "Vàng Thiên Đỉnh", "Sun Gold", AccentBone, rt => ItemIconRenderer.BuildGoldIcon(rt, sunCoinSprite));
 
         // 3. Kỳ vật cốt truyện (bottom)
         var keyTitle = MakeTxt(left, "SecBagKeys", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
@@ -2148,7 +2159,7 @@ public class InventoryPanelUI : MonoBehaviour
             seal.rectTransform.pivot = new Vector2(0f, 0.5f);
             seal.rectTransform.anchoredPosition = new Vector2(14f, 0f);
             seal.rectTransform.sizeDelta = new Vector2(54f, 54f);
-            var glyph = MakeTxt(seal.rectTransform, "Glyph", headerFont != null ? headerFont : bodyFont, 26f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var glyph = MakeTxt(seal.rectTransform, "Glyph", headerFont != null ? headerFont : bodyFont, 26f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
             glyph.text = k == 0 ? "I" : "II";
             Stretch(glyph.rectTransform);
 
@@ -2197,7 +2208,7 @@ public class InventoryPanelUI : MonoBehaviour
         bagDetailIconHost = MakeUi("IconHost", iconWell.rectTransform);
         Stretch(bagDetailIconHost, 10f, 10f);
 
-        bagDetailTagText = MakeTxt(cRt, "Tag", bodyFont, 13f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        bagDetailTagText = MakeTxt(cRt, "Tag", bodyFont, 13f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         bagDetailTagText.characterSpacing = 2f;
         PinTop(bagDetailTagText.rectTransform, 24f, 20f, 138f, 24f);
 
@@ -2226,13 +2237,13 @@ public class InventoryPanelUI : MonoBehaviour
         bagFeedbackText = MakeTxt(cRt, "Feedback", bodyFont, 14f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         PinBottom(bagFeedbackText.rectTransform, 92f, 22f, 24f, 24f);
 
-        bagUseBorder = MakeInkCard(cRt, "BtnUseDetail", Gold, sliced: true);
+        bagUseBorder = MakeInkCard(cRt, "BtnUseDetail", Vermilion, sliced: true);
         PinBottom(bagUseBorder.rectTransform, 34f, 48f, 24f, 24f);
         bagUseButton = bagUseBorder.gameObject.AddComponent<Button>();
         StyleButton(bagUseButton, bagUseBorder);
         bagUseButton.onClick.AddListener(TryUseSelectedBagItem);
 
-        bagUseLabel = MakeTxt(bagUseBorder.rectTransform, "Label", bodyFont, 16.5f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        bagUseLabel = MakeTxt(bagUseBorder.rectTransform, "Label", bodyFont, 16.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         bagUseLabel.characterSpacing = 1.5f;
         Stretch(bagUseLabel.rectTransform);
     }
@@ -2397,7 +2408,7 @@ public class InventoryPanelUI : MonoBehaviour
             bagKeyTitles[k].text = owned ? Copy(info.NameVi, info.NameEn) : Copy("Kỳ Vật Chưa Mở", "Locked Key Item");
             bagKeyTitles[k].color = owned ? Bone : Dim;
             bagKeyStatusTexts[k].text = owned ? Copy("Đã thu thập · Xem chi tiết", "Collected · Inspect") : Copy("Khám phá cốt truyện để nhận", "Progress main story to obtain");
-            bagKeyStatusTexts[k].color = owned ? Gold : Dim;
+            bagKeyStatusTexts[k].color = owned ? AccentBone : Dim;
         }
 
         RefreshBagDetailPane(consNamesVi, consDescsEn);
@@ -2430,8 +2441,8 @@ public class InventoryPanelUI : MonoBehaviour
 
             bool canUse = slot.Count > 0 && activePlayer != null && !activePlayer.IsInBossArena;
             bagUseButton.interactable = canUse;
-            bagUseBorder.color = canUse ? Gold : TileInset;
-            bagUseLabel.color = canUse ? InkDark : Ash;
+            bagUseBorder.color = canUse ? Vermilion : TileInset;
+            bagUseLabel.color = canUse ? Bone : Ash;
             bagUseLabel.text = canUse ? Copy("SỬ DỤNG NGAY  [Space]", "USE ITEM  [Space]") : Copy("KHÔNG THỂ DÙNG", "UNAVAILABLE");
         }
         else if (selectedBagKind == 1)
@@ -2463,7 +2474,7 @@ public class InventoryPanelUI : MonoBehaviour
             bagDetailTagText.text = Copy(info.tVi, info.tEn);
             bagDetailNameText.text = Copy(info.nVi, info.nEn);
             bagDetailCountText.text = Copy($"Hiện có: {info.cnt:N0}", $"Owned: {info.cnt:N0}");
-            bagDetailCountText.color = Gold;
+            bagDetailCountText.color = AccentBone;
             bagDetailDescText.text = Copy(info.dVi, info.dEn);
             bagDetailLoreText.text = Copy(info.lVi, info.lEn);
 
@@ -2479,14 +2490,14 @@ public class InventoryPanelUI : MonoBehaviour
             var info = catalog[idx];
             bool owned = ZenithProgressionState.HasKeyItem(info.Id);
 
-            var emblem = MakeTxt(bagDetailIconHost, "Emblem", headerFont != null ? headerFont : bodyFont, 46f, owned ? Gold : Dim, TextAlignmentOptions.Center, FontStyles.Bold);
+            var emblem = MakeTxt(bagDetailIconHost, "Emblem", headerFont != null ? headerFont : bodyFont, 46f, owned ? AccentBone : Dim, TextAlignmentOptions.Center, FontStyles.Bold);
             emblem.text = idx == 0 ? "I" : "II";
             Stretch(emblem.rectTransform);
 
             bagDetailTagText.text = Copy(info.TagVi, info.TagEn);
             bagDetailNameText.text = owned ? Copy(info.NameVi, info.NameEn) : Copy("KỲ VẬT BÍ ẨN", "UNDISCOVERED KEY ITEM");
             bagDetailCountText.text = owned ? Copy("Đã thu thập", "Collected") : Copy("Chưa sở hữu", "Not yet obtained");
-            bagDetailCountText.color = owned ? Gold : Dim;
+            bagDetailCountText.color = owned ? AccentBone : Dim;
             bagDetailDescText.text = owned
                 ? Copy(info.DescVi, info.DescEn)
                 : Copy("Tiếp tục hành trình và trò chuyện với Sư Phụ để khám phá manh mối về Thiên Đỉnh.", "Continue your journey and speak with Master SuFu to uncover clues of Zenith.");
@@ -2537,23 +2548,23 @@ public class InventoryPanelUI : MonoBehaviour
             btn.onClick.AddListener(() => SelectQuest(idx));
 
             var selection = SelectionMark(fill.rectTransform);
-            var stripe = MakeImg(fill.rectTransform, "Stripe", i == 0 ? Vermilion : Gold);
+            var stripe = MakeImg(fill.rectTransform, "Stripe", i == 0 ? Vermilion : AccentBone);
             stripe.rectTransform.anchorMin = new Vector2(0f, 0.14f);
             stripe.rectTransform.anchorMax = new Vector2(0f, 0.86f);
             stripe.rectTransform.pivot = new Vector2(0f, 0.5f);
             stripe.rectTransform.anchoredPosition = new Vector2(8f, 0f);
             stripe.rectTransform.sizeDelta = new Vector2(4f, 0f);
 
-            var cat = MakeTxt(fill.rectTransform, "Cat", bodyFont, 12.5f, i == 0 ? Vermilion : Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            var cat = MakeTxt(fill.rectTransform, "Cat", bodyFont, 12.5f, i == 0 ? Vermilion : AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
             cat.characterSpacing = 1.5f;
             PinTop(cat.rectTransform, 14f, 20f, 24f, 140f);
 
-            var trackPip = MakeInkCard(fill.rectTransform, "TrackPip", new Color(0.898f, 0.663f, 0.235f, 0.16f), sliced: true);
+            var trackPip = MakeInkCard(fill.rectTransform, "TrackPip", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.22f), sliced: true);
             trackPip.rectTransform.anchorMin = trackPip.rectTransform.anchorMax = new Vector2(1f, 1f);
             trackPip.rectTransform.pivot = new Vector2(1f, 1f);
             trackPip.rectTransform.anchoredPosition = new Vector2(-14f, -12f);
             trackPip.rectTransform.sizeDelta = new Vector2(156f, 24f);
-            var pipTxt = MakeTxt(trackPip.rectTransform, "Txt", bodyFont, 11.5f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+            var pipTxt = MakeTxt(trackPip.rectTransform, "Txt", bodyFont, 11.5f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
             pipTxt.textWrappingMode = TextWrappingModes.NoWrap;
             Label(pipTxt, "• ĐANG THEO DÕI", "• TRACKING");
             Stretch(pipTxt.rectTransform, 6f, 0f);
@@ -2603,7 +2614,7 @@ public class InventoryPanelUI : MonoBehaviour
         questDetailCatText.characterSpacing = 2f;
         PinTop(questDetailCatText.rectTransform, 20f, 22f, 28f, 320f);
 
-        questDetailRegionText = MakeTxt(dRt, "Region", bodyFont, 13.5f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        questDetailRegionText = MakeTxt(dRt, "Region", bodyFont, 13.5f, AccentBone, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         PinTop(questDetailRegionText.rectTransform, 20f, 22f, 320f, 28f);
 
         questDetailTitleText = MakeTxt(dRt, "Title", headerFont != null ? headerFont : bodyFont, 34f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
@@ -2619,7 +2630,7 @@ public class InventoryPanelUI : MonoBehaviour
         questDetailSynopsisText.lineSpacing = 5f;
         PinTop(questDetailSynopsisText.rectTransform, 114f, 108f, 28f, 28f);
 
-        var stepHdr = MakeTxt(dRt, "SecSteps", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var stepHdr = MakeTxt(dRt, "SecSteps", bodyFont, 14f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         stepHdr.characterSpacing = 2f;
         Label(stepHdr, "CÁC BƯỚC THỰC HIỆN", "OBJECTIVES");
         PinTop(stepHdr.rectTransform, 234f, 24f, 28f, 28f);
@@ -2630,7 +2641,7 @@ public class InventoryPanelUI : MonoBehaviour
         questDetailStepsText.lineSpacing = 9f;
         Stretch(questDetailStepsText.rectTransform, 20f, 18f);
 
-        var rewardHdr = MakeTxt(dRt, "SecReward", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var rewardHdr = MakeTxt(dRt, "SecReward", bodyFont, 14f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         rewardHdr.characterSpacing = 2f;
         Label(rewardHdr, "PHẦN THƯỞNG & GHI CHÚ", "REWARDS & NOTES");
         PinBottom(rewardHdr.rectTransform, 134f, 24f, 28f, 28f);
@@ -2639,13 +2650,13 @@ public class InventoryPanelUI : MonoBehaviour
         questDetailRewardText.lineSpacing = 4f;
         PinBottom(questDetailRewardText.rectTransform, 92f, 40f, 28f, 28f);
 
-        questTrackBorder = MakeInkCard(dRt, "BtnTrackQuest", Gold, sliced: true);
+        questTrackBorder = MakeInkCard(dRt, "BtnTrackQuest", Vermilion, sliced: true);
         PinBottom(questTrackBorder.rectTransform, 28f, 48f, 28f, 28f);
         questTrackBtn = questTrackBorder.gameObject.AddComponent<Button>();
         StyleButton(questTrackBtn, questTrackBorder);
         questTrackBtn.onClick.AddListener(TrackSelectedQuest);
 
-        questTrackLabel = MakeTxt(questTrackBorder.rectTransform, "Label", bodyFont, 16.5f, InkDark, TextAlignmentOptions.Center, FontStyles.Bold);
+        questTrackLabel = MakeTxt(questTrackBorder.rectTransform, "Label", bodyFont, 16.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         questTrackLabel.characterSpacing = 1.5f;
         Stretch(questTrackLabel.rectTransform);
     }
@@ -2765,7 +2776,7 @@ public class InventoryPanelUI : MonoBehaviour
         {
             int opened = Mathf.Min(4, PlayerInventoryService.OpenedChestCount);
             questDetailCatText.text = Copy("NHIỆM VỤ KHÁM PHÁ", "EXPLORATION QUEST");
-            questDetailCatText.color = Gold;
+            questDetailCatText.color = AccentBone;
             questDetailRegionText.text = regionLabel;
             questDetailTitleText.text = Copy("DI VẬT SƠN TRANG", "RELICS OF THE VALLEY");
             questDetailSynopsisText.text = Copy(
@@ -2790,7 +2801,7 @@ public class InventoryPanelUI : MonoBehaviour
             int learned = PlayerSkillService.LearnedCount;
             int total = Mathf.Max(6, PlayerSkillService.AllSkills.Count);
             questDetailCatText.text = Copy("NHIỆM VỤ VÕ ĐẠO", "MARTIAL MASTERY QUEST");
-            questDetailCatText.color = Gold;
+            questDetailCatText.color = AccentBone;
             questDetailRegionText.text = Copy("Trà Thất & Luyện Võ Đường", "Teahouse & Training Dojo");
             questDetailTitleText.text = Copy("LĨNH HỘI TUYỆT KỸ", "MASTER'S TECHNIQUES");
             questDetailSynopsisText.text = Copy(
@@ -2812,8 +2823,8 @@ public class InventoryPanelUI : MonoBehaviour
         }
 
         questTrackBtn.interactable = !isTrackingSel;
-        questTrackBorder.color = isTrackingSel ? new Color(0.16f, 0.24f, 0.19f, 0.95f) : Gold;
-        questTrackLabel.color = isTrackingSel ? Jade : InkDark;
+        questTrackBorder.color = isTrackingSel ? new Color(0.16f, 0.24f, 0.19f, 0.95f) : Vermilion;
+        questTrackLabel.color = isTrackingSel ? Jade : Bone;
         questTrackLabel.text = isTrackingSel
             ? Copy("ĐANG THEO DÕI TRÊN MÀN HÌNH", "CURRENTLY TRACKED ON HUD")
             : Copy("THEO DÕI NHIỆM VỤ NÀY  [Space]", "TRACK THIS QUEST  [Space]");
@@ -2822,7 +2833,7 @@ public class InventoryPanelUI : MonoBehaviour
     private static string FormatQuestStep(bool completed, bool active, string text)
     {
         if (completed) return $"<color=#66CC94>{Copy("[Xong]", "[Done]")}  {text}</color>";
-        if (active) return $"<color=#E5A93C><b>>  {text}</b></color>";
+        if (active) return $"<color={ZenithInkTheme.HexBone}><b>>  {text}</b></color>";
         return $"<color=#8A857B>-  {text}</color>";
     }
 
@@ -2909,12 +2920,18 @@ public class InventoryPanelUI : MonoBehaviour
 
     private Image MakeInkCard(RectTransform parent, string name, Color color, bool sliced = true)
     {
-        return MakeImg(parent, name, color);
+        if (inkCardSprite == null) inkCardSprite = ZenithInkTheme.GetInkCardSprite();
+        var img = MakeImg(parent, name, color, inkCardSprite);
+        if (sliced && img.sprite != null && img.sprite.border != Vector4.zero)
+        {
+            img.type = Image.Type.Sliced;
+        }
+        return img;
     }
 
     private static Image SelectionMark(RectTransform parent)
     {
-        var mark = MakeImg(parent, "Selection", Gold);
+        var mark = MakeImg(parent, "Selection", Vermilion);
         mark.raycastTarget = false;
         mark.rectTransform.anchorMin = new Vector2(0, 0);
         mark.rectTransform.anchorMax = new Vector2(0, 1);
@@ -2939,7 +2956,8 @@ public class InventoryPanelUI : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var t = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) t.font = font;
+        TMP_FontAsset resolved = font != null ? font : ZenithInkTheme.BodyFont;
+        if (resolved != null) t.font = resolved;
         t.fontSize = size;
         t.color = color;
         t.alignment = align;

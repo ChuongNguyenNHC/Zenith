@@ -326,6 +326,11 @@ public sealed class QuestSaveAndMasterStoryPlayModeTests
         Assert.Less(Vector3.Distance(
             new Vector3(reloadedPlayer.transform.position.x, 0f, reloadedPlayer.transform.position.z),
             new Vector3(savedPos.x, 0f, savedPos.z)), 0.75f, "Loaded player must spawn near saved position.");
+        yield return null;
+        var checkpoint = ZenithSaveService.PeekSaveSummary();
+        Assert.IsTrue(checkpoint.hasPlayerPosition, "Continue must preserve the checkpoint for the next Continue.");
+        Assert.AreEqual(savedPos.x, checkpoint.posX, 0.75f);
+        Assert.AreEqual(savedPos.z, checkpoint.posZ, 0.75f);
     }
 
     [UnityTest]

@@ -52,6 +52,15 @@ public sealed class Stage2SunburnWorldEditModeTests
         Assert.IsTrue(File.Exists(Stage2ZoneManifest.TerrainDataPath),
             "Stage2_SunburnTerrainData.asset must be built before running EditMode audit.");
 
+        // Git newline conversion of a native binary asset can remove bytes while leaving
+        // its serialized file-size header intact. Catch that before Unity attempts to load it.
+        byte[] binary = File.ReadAllBytes(Stage2ZoneManifest.TerrainDataPath);
+        Assert.GreaterOrEqual(binary.Length, 48, "TerrainData must have a complete binary header.");
+        long declaredSize = 0;
+        for (int i = 24; i < 32; i++) declaredSize = (declaredSize << 8) | binary[i];
+        Assert.AreEqual(binary.LongLength, declaredSize,
+            "TerrainData byte length disagrees with its header; check Git binary/-eol attributes.");
+
         var td = AssetDatabase.LoadAssetAtPath<TerrainData>(Stage2ZoneManifest.TerrainDataPath);
         Assert.IsNotNull(td);
         Assert.AreEqual(Stage2ZoneManifest.HeightmapResolution, td.heightmapResolution, "Heightmap must be 1025 (2^10+1).");

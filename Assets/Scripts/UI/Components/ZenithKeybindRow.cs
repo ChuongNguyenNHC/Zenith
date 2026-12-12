@@ -55,8 +55,8 @@ public class ZenithKeybindRow : MonoBehaviour
         if (listening)
         {
             button.image.color = Color.Lerp(
-                new Color32(224, 58, 36, 255),
-                new Color32(229, 169, 60, 255),
+                ZenithInkTheme.Vermilion,
+                ZenithInkTheme.BoneIvory,
                 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f));
         }
     }

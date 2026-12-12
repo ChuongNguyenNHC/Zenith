@@ -48,11 +48,10 @@ public sealed class StageTransitionPortal : MonoBehaviour
     [SerializeField] private Sprite skewMaskSprite;
     [SerializeField] private Sprite brushDividerSprite;
 
-    private static readonly Color InkObsidian = new Color(0.043f, 0.043f, 0.055f, 0.92f);
-    private static readonly Color SlateSurface = new Color(0.086f, 0.086f, 0.110f, 0.94f);
-    private static readonly Color BoneIvory = new Color(0.937f, 0.914f, 0.867f, 1.00f);
-    private static readonly Color VermilionEmber = new Color(0.878f, 0.227f, 0.141f, 1.00f);
-    private static readonly Color ForgedGold = new Color(0.898f, 0.663f, 0.235f, 1.00f);
+    private static readonly Color InkObsidian = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color SlateSurface = ZenithInkTheme.ObsidianSurface;
+    private static readonly Color BoneIvory = ZenithInkTheme.BoneIvory;
+    private static readonly Color VermilionEmber = ZenithInkTheme.Vermilion;
 
     public string TargetSceneName => targetSceneName;
     public bool IsLocked => isLocked;
@@ -319,7 +318,7 @@ public sealed class StageTransitionPortal : MonoBehaviour
         }
         if (promptFrameImg != null)
         {
-            promptFrameImg.color = isLocked ? VermilionEmber : accentColor;
+            promptFrameImg.color = isLocked ? VermilionEmber : ZenithInkTheme.InkRimSubtle;
         }
     }
 
@@ -406,7 +405,7 @@ public sealed class StageTransitionPortal : MonoBehaviour
             promptActionLabel.text = LocalizationService.Get(isLocked ? lockedLocKey : actionLocKey);
             promptActionLabel.color = isLocked ? new Color(0.86f, 0.56f, 0.52f, 1f) : BoneIvory;
         }
-        if (nameplateDivider != null) nameplateDivider.color = accentColor;
+        if (nameplateDivider != null) nameplateDivider.color = ZenithInkTheme.Vermilion;
     }
 
     private void UpdateBillboardTransforms()
@@ -485,7 +484,7 @@ public sealed class StageTransitionPortal : MonoBehaviour
         titleTmp.fontStyle = FontStyles.Bold;
         titleTmp.characterSpacing = 3.5f;
         titleTmp.alignment = TextAlignmentOptions.Center;
-        titleTmp.color = ForgedGold;
+        titleTmp.color = ZenithInkTheme.CinderWhite;
         titleTmp.raycastTarget = false;
         nameplateTitle = titleTmp;
 
@@ -494,7 +493,7 @@ public sealed class StageTransitionPortal : MonoBehaviour
         divRt.anchorMax = new Vector2(0.86f, 0.35f);
         divRt.sizeDelta = new Vector2(0f, 5f);
         nameplateDivider = divRt.gameObject.AddComponent<Image>();
-        nameplateDivider.color = accentColor;
+        nameplateDivider.color = ZenithInkTheme.Vermilion;
         nameplateDivider.raycastTarget = false;
         if (brushDividerSprite != null) nameplateDivider.sprite = brushDividerSprite;
 
@@ -544,14 +543,13 @@ public sealed class StageTransitionPortal : MonoBehaviour
         var cardRt = CreateRect("PromptCard", promptRootRect);
         Stretch(cardRt, 0f, 0f);
         var cardBg = cardRt.gameObject.AddComponent<Image>();
-        cardBg.color = InkObsidian;
+        ZenithInkTheme.ApplyInkCard(cardBg, InkObsidian);
         cardBg.raycastTarget = false;
-        if (skewMaskSprite != null) { cardBg.sprite = skewMaskSprite; cardBg.type = Image.Type.Sliced; }
 
         var frameRt = CreateRect("Frame", cardRt);
         Stretch(frameRt, 0f, 0f);
         promptFrameImg = frameRt.gameObject.AddComponent<Image>();
-        promptFrameImg.color = accentColor;
+        promptFrameImg.color = ZenithInkTheme.InkRimSubtle;
         promptFrameImg.raycastTarget = false;
         if (skewFrameSprite != null) { promptFrameImg.sprite = skewFrameSprite; promptFrameImg.type = Image.Type.Sliced; }
         else promptFrameImg.enabled = false;
@@ -571,7 +569,7 @@ public sealed class StageTransitionPortal : MonoBehaviour
         keyTmp.fontSize = 26f;
         keyTmp.fontStyle = FontStyles.Bold;
         keyTmp.alignment = TextAlignmentOptions.Center;
-        keyTmp.color = ForgedGold;
+        keyTmp.color = ZenithInkTheme.CinderWhite;
         keyTmp.raycastTarget = false;
         promptKeyLabel = keyTmp;
 
@@ -593,10 +591,26 @@ public sealed class StageTransitionPortal : MonoBehaviour
 
     private void ApplyVisualAssets()
     {
-        if (nameplateTitle != null && headerFont != null) nameplateTitle.font = headerFont;
-        if (nameplateSubtitle != null && bodyFont != null) nameplateSubtitle.font = bodyFont;
-        if (promptKeyLabel != null && bodyFont != null) promptKeyLabel.font = bodyFont;
-        if (promptActionLabel != null && bodyFont != null) promptActionLabel.font = bodyFont;
+        if (nameplateTitle != null)
+        {
+            if (headerFont != null) nameplateTitle.font = headerFont;
+            else ZenithInkTheme.ApplyFont(nameplateTitle, heading: true);
+        }
+        if (nameplateSubtitle != null)
+        {
+            if (bodyFont != null) nameplateSubtitle.font = bodyFont;
+            else ZenithInkTheme.ApplyFont(nameplateSubtitle, heading: false);
+        }
+        if (promptKeyLabel != null)
+        {
+            if (bodyFont != null) promptKeyLabel.font = bodyFont;
+            else ZenithInkTheme.ApplyFont(promptKeyLabel, heading: false);
+        }
+        if (promptActionLabel != null)
+        {
+            if (bodyFont != null) promptActionLabel.font = bodyFont;
+            else ZenithInkTheme.ApplyFont(promptActionLabel, heading: false);
+        }
     }
 
     private static RectTransform CreateRect(string name, Transform parent)

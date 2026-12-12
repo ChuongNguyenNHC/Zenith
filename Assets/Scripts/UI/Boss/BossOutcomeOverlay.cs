@@ -12,13 +12,16 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     public CanvasGroup panel;
     public Button retry, menu;
     public Button continueJourney { get; private set; }
+    public Button respawnAtBonfire { get; private set; }
     public TMP_Text title;
 
     private bool finished;
+    private bool lastOutcomeVictory;
     private float revealDelay;
     private bool modalShown;
     private bool leavingScene;
     private TMP_Text continueLabel;
+    private TMP_Text respawnLabel;
     private Vector2 retryBasePos, retryBaseSize;
     private Vector2 menuBasePos, menuBaseSize;
 
@@ -28,7 +31,11 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     {
         health.OnDied += Lose;
         boss.Defeated += Win;
-        retry.onClick.AddListener(() => Leave(SceneManager.GetActiveScene().name));
+        retry.onClick.AddListener(() =>
+        {
+            if (!lastOutcomeVictory) LeaveToBonfire();
+            else Leave(SceneManager.GetActiveScene().name);
+        });
         menu.onClick.AddListener(() => Leave("MainMenu"));
         CenterSkewLabel(retry);
         CenterSkewLabel(menu);
@@ -45,7 +52,10 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         }
 
         CreateContinueJourneyButton();
+        CreateRespawnAtBonfireButton();
+        if (panel != null && !panel.gameObject.activeSelf) panel.alpha = 0f;
         GameSettingsService.OnSettingsChanged += RefreshContinueLabel;
+        LocalizationService.OnLanguageChanged += RefreshContinueLabel;
     }
 
     private void CreateContinueJourneyButton()
@@ -81,22 +91,59 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         }
     }
 
+    private void CreateRespawnAtBonfireButton()
+    {
+        if (retry == null) return;
+        var parent = retry.transform.parent;
+        var go = Instantiate(retry.gameObject, parent, false);
+        go.name = "respawnAtBonfire";
+        go.transform.SetSiblingIndex(retry.transform.GetSiblingIndex());
+        respawnAtBonfire = go.GetComponent<Button>();
+
+        respawnLabel = go.GetComponentInChildren<TMP_Text>(true);
+        if (respawnLabel != null)
+        {
+            var localized = respawnLabel.GetComponent<LocalizedTMPText>();
+            if (localized != null)
+            {
+                localized.key = string.Empty;
+                Destroy(localized);
+            }
+        }
+
+        CenterSkewLabel(respawnAtBonfire);
+        RefreshContinueLabel();
+
+        if (respawnAtBonfire != null)
+        {
+            respawnAtBonfire.onClick.AddListener(LeaveToBonfire);
+            respawnAtBonfire.gameObject.SetActive(false);
+        }
+    }
+
     private void RefreshContinueLabel()
     {
-        if (continueLabel == null) return;
         bool isEn = GameSettingsService.Data?.languageCode == "en";
-        continueLabel.text = isEn ? "CONTINUE JOURNEY" : "TIẾP TỤC HÀNH TRÌNH";
+        if (continueLabel != null)
+        {
+            continueLabel.text = isEn ? "EPILOGUE  ·  TO BE CONTINUED" : "VĨ THANH  ·  CÒN TIẾP";
+        }
+        if (respawnLabel != null)
+        {
+            respawnLabel.text = BonfireLocalization.Get("bossReviveAtBonfire");
+        }
     }
 
     private void ConfigureButtonsForOutcome(bool isVictory)
     {
-        if (continueJourney == null) return;
+        if (continueJourney != null) continueJourney.gameObject.SetActive(isVictory);
+        if (respawnAtBonfire != null) respawnAtBonfire.gameObject.SetActive(!isVictory);
 
-        continueJourney.gameObject.SetActive(isVictory);
+        RefreshContinueLabel();
+
         if (isVictory)
         {
-            RefreshContinueLabel();
-            if (continueJourney.transform is RectTransform cRt)
+            if (continueJourney != null && continueJourney.transform is RectTransform cRt)
             {
                 cRt.anchoredPosition = new Vector2(0f, -82f);
                 cRt.sizeDelta = new Vector2(420f, 60f);
@@ -114,15 +161,20 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         }
         else
         {
+            if (respawnAtBonfire != null && respawnAtBonfire.transform is RectTransform bRt)
+            {
+                bRt.anchoredPosition = new Vector2(0f, -82f);
+                bRt.sizeDelta = new Vector2(420f, 60f);
+            }
             if (retry != null && retry.transform is RectTransform rRt)
             {
-                rRt.anchoredPosition = retryBasePos;
-                rRt.sizeDelta = retryBaseSize;
+                rRt.anchoredPosition = new Vector2(retryBasePos.x, respawnAtBonfire != null ? -152f : retryBasePos.y);
+                rRt.sizeDelta = new Vector2(retryBaseSize.x, respawnAtBonfire != null ? 58f : retryBaseSize.y);
             }
             if (menu != null && menu.transform is RectTransform mRt)
             {
-                mRt.anchoredPosition = menuBasePos;
-                mRt.sizeDelta = menuBaseSize;
+                mRt.anchoredPosition = new Vector2(menuBasePos.x, respawnAtBonfire != null ? -152f : menuBasePos.y);
+                mRt.sizeDelta = new Vector2(menuBaseSize.x, respawnAtBonfire != null ? 58f : menuBaseSize.y);
             }
         }
     }
@@ -146,6 +198,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     public BossCinematicDirector cinematic;
     private void Win()
     {
+        lastOutcomeVictory = true;
         ZenithProgressionState.MarkLavaBossDefeated();
         ConfigureButtonsForOutcome(true);
         Show("bossWin", cinematic && cinematic.FinisherPlaying ? 0f : .65f);
@@ -153,6 +206,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
     private void Lose()
     {
+        lastOutcomeVictory = false;
         ConfigureButtonsForOutcome(false);
         Show("bossLoss", 0.40f);
     }
@@ -220,7 +274,23 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         if (!IntroCutscenePlayer.SkipAutoPlayForTests)
             yield return IntroCutscenePlayer.PlayPostBossInterludeBlocking(this);
 
-        SceneManager.LoadScene("Stage2_SunburnRidge");
+        if (ZenithProgressionState.IsCampaignSession)
+        {
+            ZenithSaveService.SaveCurrentProgress(capturePlayerTransform: false);
+        }
+
+        SceneManager.LoadScene("MainMenu");
+    }
+
+    private void LeaveToBonfire()
+    {
+        if (leavingScene) return;
+        leavingScene = true;
+        if (continueJourney != null) continueJourney.interactable = false;
+        if (respawnAtBonfire != null) respawnAtBonfire.interactable = false;
+        if (retry != null) retry.interactable = false;
+        if (menu != null) menu.interactable = false;
+        BonfireCheckpointService.TryRespawnOutsideBossArena();
     }
 
     private void Leave(string scene)
@@ -228,6 +298,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         if (leavingScene) return;
         leavingScene = true;
         if (continueJourney != null) continueJourney.interactable = false;
+        if (respawnAtBonfire != null) respawnAtBonfire.interactable = false;
         if (retry != null) retry.interactable = false;
         if (menu != null) menu.interactable = false;
         Time.timeScale = 1f;
@@ -237,6 +308,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     private void OnDestroy()
     {
         GameSettingsService.OnSettingsChanged -= RefreshContinueLabel;
+        LocalizationService.OnLanguageChanged -= RefreshContinueLabel;
         if (health) health.OnDied -= Lose;
         if (boss) boss.Defeated -= Win;
         if (finished) Time.timeScale = 1f;
