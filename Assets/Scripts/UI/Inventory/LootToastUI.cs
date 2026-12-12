@@ -21,15 +21,15 @@ public class LootToastUI : MonoBehaviour
     [SerializeField] private Sprite emberGlowSprite;
     [SerializeField] private float holdDuration = 3.6f;
 
-    private static readonly Color InkBg = new Color(0.050f, 0.046f, 0.056f, 0.95f);
-    private static readonly Color SlotBg = new Color(0.095f, 0.090f, 0.105f, 0.96f);
-    private static readonly Color ShowcaseBg = new Color(0.088f, 0.078f, 0.064f, 0.96f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
-    private static readonly Color Soft = new Color(0.78f, 0.75f, 0.71f, 1f);
-    private static readonly Color Ash = new Color(0.56f, 0.54f, 0.50f, 1f);
-    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
-    private static readonly Color Jade = new Color(0.400f, 0.800f, 0.580f, 1f);
+    private static readonly Color InkBg = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color SlotBg = ZenithInkTheme.ObsidianSlot;
+    private static readonly Color ShowcaseBg = ZenithInkTheme.ObsidianSurface;
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color Soft = ZenithInkTheme.SoftBone;
+    private static readonly Color Ash = ZenithInkTheme.AshMuted;
+    private static readonly Color AccentBone = ZenithInkTheme.CinderWhite;
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
+    private static readonly Color Jade = ZenithInkTheme.Jade;
 
     private CanvasGroup rootCanvasGroup;
     private RectTransform stackRoot;
@@ -89,6 +89,7 @@ public class LootToastUI : MonoBehaviour
             return;
         }
         Instance = this;
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
         EnsureCanvas();
     }
 
@@ -120,6 +121,10 @@ public class LootToastUI : MonoBehaviour
 
     private void EnsureCanvas()
     {
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+        if (brushDividerSprite == null) brushDividerSprite = ZenithInkTheme.GetBrushDividerSprite();
+        if (sunCoinSprite == null) sunCoinSprite = ZenithInkTheme.GetSunCoinSprite();
+        if (emberGlowSprite == null) emberGlowSprite = ZenithInkTheme.GetEmberGlowSprite();
         if (stackRoot != null) return;
 
         var canvasGo = new GameObject("LootToastCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
@@ -170,16 +175,31 @@ public class LootToastUI : MonoBehaviour
         StartCoroutine(ShowCardRoutine(summary));
     }
 
+    private static string GetLocalizedTierLabel(ChestTier tier)
+    {
+        return tier switch
+        {
+            ChestTier.Rare => LocalizationService.Get("lootTierRare"),
+            ChestTier.Boss => LocalizationService.Get("lootTierBoss"),
+            _ => LocalizationService.Get("lootTierCommon")
+        };
+    }
+
+    private static Color GetInkTierAccent(ChestTier tier)
+    {
+        return tier == ChestTier.Boss || tier == ChestTier.Rare ? Vermilion : Bone;
+    }
+
     private IEnumerator ShowCardRoutine(LootGrantSummary summary)
     {
-        Color accent = LootChest.GetTierAccentColor(summary.Tier);
+        Color accent = GetInkTierAccent(summary.Tier);
 
         var cardBorder = new GameObject("LootToastCard", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
         cardBorder.transform.SetParent(stackRoot, false);
         activeCards.Add(cardBorder);
 
         var bg = cardBorder.GetComponent<Image>();
-        bg.color = InkBg;
+        ZenithInkTheme.ApplyInkCard(bg, InkBg, sliced: true);
 
         var cg = cardBorder.GetComponent<CanvasGroup>();
         cg.alpha = 0f;
@@ -212,7 +232,7 @@ public class LootToastUI : MonoBehaviour
         // Header
         var hdr = CreateText(cardBorder.transform, headerFont != null ? headerFont : bodyFont, 21f, accent, FontStyles.Bold);
         hdr.characterSpacing = 1.8f;
-        hdr.text = $"{PlayerInventoryService.GetTierLabel(summary.Tier)}  ·  <color=#EAE3D8>{summary.SourceTitle.ToUpperInvariant()}</color>";
+        hdr.text = $"{GetLocalizedTierLabel(summary.Tier)}  ·  <color=#EAE3D8>{summary.SourceTitle.ToUpperInvariant()}</color>";
 
         var divGo = new GameObject("Divider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
         divGo.transform.SetParent(cardBorder.transform, false);
@@ -235,7 +255,7 @@ public class LootToastUI : MonoBehaviour
         else if (summary.ConvertedDuplicateAccessory)
         {
             var dup = CreateText(cardBorder.transform, bodyFont, 14f, Soft, FontStyles.Italic);
-            dup.text = $"Trùng {summary.DuplicateAccessoryName} → quy đổi +{summary.DuplicateBonusGold:N0} Vàng & đá";
+            dup.text = string.Format(LocalizationService.Get("lootDuplicateFmt"), summary.DuplicateAccessoryName, summary.DuplicateBonusGold);
         }
 
         // 2. Grid of visual item icon tiles (5 columns max, clean square Ink & Ember frames)
@@ -252,28 +272,28 @@ public class LootToastUI : MonoBehaviour
 
         if (summary.GoldAdded > 0)
         {
-            var t = CreateItemTile(gridRt, Gold, $"+{summary.GoldAdded:N0}", "Vàng", false,
+            var t = CreateItemTile(gridRt, Bone, $"+{summary.GoldAdded:N0}", LocalizationService.Get("lootGold"), false,
                 iconRt => ItemIconRenderer.BuildGoldIcon(iconRt, sunCoinSprite));
             tileTransforms.Add(t);
             tileCount++;
         }
         if (summary.StoneTier1Added > 0)
         {
-            var t = CreateItemTile(gridRt, Bone, $"×{summary.StoneTier1Added}", "Đá I", false,
+            var t = CreateItemTile(gridRt, Bone, $"×{summary.StoneTier1Added}", LocalizationService.Get("lootStone1"), false,
                 iconRt => ItemIconRenderer.BuildStoneIcon(iconRt, 1));
             tileTransforms.Add(t);
             tileCount++;
         }
         if (summary.StoneTier2Added > 0)
         {
-            var t = CreateItemTile(gridRt, Vermilion, $"×{summary.StoneTier2Added}", "Đá II", false,
+            var t = CreateItemTile(gridRt, Vermilion, $"×{summary.StoneTier2Added}", LocalizationService.Get("lootStone2"), false,
                 iconRt => ItemIconRenderer.BuildStoneIcon(iconRt, 2));
             tileTransforms.Add(t);
             tileCount++;
         }
         if (summary.StoneTier3Added > 0)
         {
-            var t = CreateItemTile(gridRt, Gold, $"×{summary.StoneTier3Added}", "Đá III", false,
+            var t = CreateItemTile(gridRt, AccentBone, $"×{summary.StoneTier3Added}", LocalizationService.Get("lootStone3"), false,
                 iconRt => ItemIconRenderer.BuildStoneIcon(iconRt, 3));
             tileTransforms.Add(t);
             tileCount++;
@@ -283,9 +303,9 @@ public class LootToastUI : MonoBehaviour
             var c = summary.Consumables[i];
             int sIdx = c.SlotIndex;
             bool isFull = c.Added <= 0 && c.Overflow > 0;
-            string qty = isFull ? "ĐẦY" : $"×{c.Added}";
-            Color borderCol = isFull ? Ash : ItemIconRenderer.GetConsumableAccent(sIdx);
-            var t = CreateItemTile(gridRt, borderCol, qty, ItemIconRenderer.GetConsumableShortName(sIdx), isFull,
+            string qty = isFull ? LocalizationService.Get("lootFull") : $"×{c.Added}";
+            Color borderCol = isFull ? Ash : Bone;
+            var t = CreateItemTile(gridRt, borderCol, qty, LocalizationService.Get($"itemShort{Mathf.Clamp(sIdx, 0, 3)}"), isFull,
                 iconRt => ItemIconRenderer.BuildConsumableIcon(iconRt, sIdx));
             tileTransforms.Add(t);
             tileCount++;
@@ -310,7 +330,7 @@ public class LootToastUI : MonoBehaviour
             string invKey = KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
             var hint = CreateText(cardBorder.transform, bodyFont, 12.5f, Ash, FontStyles.Italic);
             hint.alignment = TextAlignmentOptions.MidlineRight;
-            hint.text = $"Nhấn <color=#E5A93C><b>[{invKey}]</b></color> để xem & đeo phụ kiện";
+            hint.text = string.Format(LocalizationService.Get("lootInspectHintFmt"), invKey);
         }
 
         // Slide + staggered tile pop-in animation
@@ -366,21 +386,21 @@ public class LootToastUI : MonoBehaviour
     {
         var borderGo = new GameObject("AccessoryShowcase", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
         borderGo.transform.SetParent(parent, false);
-        borderGo.GetComponent<Image>().color = Gold;
+        ZenithInkTheme.ApplyInkCard(borderGo.GetComponent<Image>(), ZenithInkTheme.InkRimSubtle, sliced: true);
         var le = borderGo.GetComponent<LayoutElement>();
         le.preferredHeight = 104f;
         var bRt = borderGo.GetComponent<RectTransform>();
 
         var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fillGo.transform.SetParent(bRt, false);
-        fillGo.GetComponent<Image>().color = ShowcaseBg;
+        ZenithInkTheme.ApplyInkCard(fillGo.GetComponent<Image>(), ShowcaseBg, sliced: true);
         var fRt = fillGo.GetComponent<RectTransform>();
         Stretch(fRt, 1.5f, 1.5f);
 
         // Left 84x84 framed relic artwork slot
         var artBorder = new GameObject("ArtFrame", typeof(RectTransform), typeof(Image));
         artBorder.transform.SetParent(fRt, false);
-        artBorder.GetComponent<Image>().color = new Color(Gold.r, Gold.g, Gold.b, 0.85f);
+        ZenithInkTheme.ApplyInkCard(artBorder.GetComponent<Image>(), ZenithInkTheme.InkRimSubtle, sliced: true);
         var abRt = artBorder.GetComponent<RectTransform>();
         abRt.anchorMin = abRt.anchorMax = new Vector2(0f, 0.5f);
         abRt.pivot = new Vector2(0f, 0.5f);
@@ -393,11 +413,11 @@ public class LootToastUI : MonoBehaviour
         var bgRt = artBg.GetComponent<RectTransform>();
         Stretch(bgRt, 1.5f, 1.5f);
 
-        // Soft warm aura behind the relic sprite
+        // Soft ink-ember aura behind the relic sprite
         var glowGo = new GameObject("Aura", typeof(RectTransform), typeof(Image));
         glowGo.transform.SetParent(bgRt, false);
         var glowImg = glowGo.GetComponent<Image>();
-        glowImg.color = new Color(Gold.r, Gold.g, Gold.b, emberGlowSprite != null ? 0.42f : 0.14f);
+        glowImg.color = new Color(Vermilion.r, Vermilion.g, Vermilion.b, emberGlowSprite != null ? 0.35f : 0.12f);
         if (emberGlowSprite != null) glowImg.sprite = emberGlowSprite;
         Stretch(glowImg.rectTransform, 2f, 2f);
 
@@ -414,7 +434,7 @@ public class LootToastUI : MonoBehaviour
         }
         else
         {
-            var letter = CreateText(bgRt, headerFont != null ? headerFont : bodyFont, 38f, Gold, FontStyles.Bold);
+            var letter = CreateText(bgRt, headerFont != null ? headerFont : bodyFont, 38f, AccentBone, FontStyles.Bold);
             letter.alignment = TextAlignmentOptions.Center;
             letter.text = summary.UnlockedAccessoryName.Substring(0, 1);
             Stretch(letter.rectTransform);
@@ -428,7 +448,7 @@ public class LootToastUI : MonoBehaviour
         lvRt.anchorMin = lvRt.anchorMax = new Vector2(1f, 1f);
         lvRt.pivot = new Vector2(1f, 1f);
         lvRt.sizeDelta = new Vector2(36f, 18f);
-        var lvTxt = CreateText(lvRt, bodyFont, 11f, Gold, FontStyles.Bold);
+        var lvTxt = CreateText(lvRt, bodyFont, 11f, AccentBone, FontStyles.Bold);
         lvTxt.alignment = TextAlignmentOptions.Center;
         lvTxt.text = $"Lv.{summary.UnlockedAccessoryLevel}";
         Stretch(lvTxt.rectTransform);
@@ -454,7 +474,7 @@ public class LootToastUI : MonoBehaviour
 
         var tag = CreateText(iRt, bodyFont, 11.5f, Jade, FontStyles.Bold);
         tag.characterSpacing = 1.8f;
-        tag.text = "MỞ KHÓA PHỤ KIỆN MỚI";
+        tag.text = LocalizationService.Get("lootUnlockAccessory");
         PinTop(tag.rectTransform, 0f, 16f);
         tag.rectTransform.offsetMin = new Vector2(14f, tag.rectTransform.offsetMin.y);
 
@@ -467,7 +487,7 @@ public class LootToastUI : MonoBehaviour
 
         var statsDia = new GameObject("StatDiamond", typeof(RectTransform), typeof(Image));
         statsDia.transform.SetParent(iRt, false);
-        statsDia.GetComponent<Image>().color = Gold;
+        statsDia.GetComponent<Image>().color = Vermilion;
         var sdRt = statsDia.GetComponent<RectTransform>();
         sdRt.anchorMin = sdRt.anchorMax = new Vector2(0f, 1f);
         sdRt.pivot = new Vector2(0.5f, 0.5f);
@@ -478,7 +498,7 @@ public class LootToastUI : MonoBehaviour
         var statsTxt = CreateText(iRt, bodyFont, 12.2f, Soft, FontStyles.Bold);
         string s1 = summary.UnlockedAccessoryStat1 ?? string.Empty;
         string s2 = summary.UnlockedAccessoryStat2 ?? string.Empty;
-        statsTxt.text = $"{s1}   <color=#E5A93C>·</color>   {s2}";
+        statsTxt.text = $"{s1}   <color={ZenithInkTheme.HexBone}>·</color>   {s2}";
         PinTop(statsTxt.rectTransform, 49f, 34f);
         statsTxt.rectTransform.offsetMin = new Vector2(13f, statsTxt.rectTransform.offsetMin.y);
 
@@ -500,7 +520,7 @@ public class LootToastUI : MonoBehaviour
         // Framed icon box (scales cleanly for both 5-col 74x92 and 6-col 63x82 grids)
         var frameGo = new GameObject("Frame", typeof(RectTransform), typeof(Image));
         frameGo.transform.SetParent(sRt, false);
-        frameGo.GetComponent<Image>().color = new Color(borderColor.r, borderColor.g, borderColor.b, dimmed ? 0.35f : 0.85f);
+        ZenithInkTheme.ApplyInkCard(frameGo.GetComponent<Image>(), new Color(borderColor.r, borderColor.g, borderColor.b, dimmed ? 0.35f : 0.72f), sliced: true);
         var frRt = frameGo.GetComponent<RectTransform>();
         frRt.anchorMin = new Vector2(0f, 0.22f);
         frRt.anchorMax = new Vector2(1f, 1f);
@@ -577,7 +597,8 @@ public class LootToastUI : MonoBehaviour
         var go = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var txt = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) txt.font = font;
+        TMP_FontAsset resolved = font != null ? font : ZenithInkTheme.BodyFont;
+        if (resolved != null) txt.font = resolved;
         txt.fontSize = size;
         txt.color = color;
         txt.fontStyle = style;

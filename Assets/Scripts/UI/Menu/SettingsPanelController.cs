@@ -262,7 +262,7 @@ public class SettingsPanelController : MonoBehaviour
             if (tabIcon)
             {
                 tabIcon.color = active
-                    ? new Color32(229, 169, 60, 255)
+                    ? ZenithInkTheme.Vermilion
                     : new Color32(142, 136, 126, 210);
             }
         }

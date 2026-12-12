@@ -56,4 +56,12 @@ public sealed class PlayerHealth : MonoBehaviour
         HP = Mathf.Min(MaxHP, HP + amount);
         OnHealthChanged?.Invoke(HP);
     }
+
+    public void RestoreFull() => ReviveFull();
+
+    public void ReviveFull()
+    {
+        HP = MaxHP;
+        OnHealthChanged?.Invoke(HP);
+    }
 }

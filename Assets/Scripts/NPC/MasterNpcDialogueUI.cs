@@ -53,13 +53,13 @@ public class MasterNpcDialogueUI : MonoBehaviour
     public event Action OnUpgradeAccessorySelected;
     public event Action OnDialogueClosed;
 
-    // Ink & Ember Design Tokens (UI_DESIGN_BIBLE.md)
-    private static readonly Color InkObsidian = new Color(0.043f, 0.043f, 0.055f, 0.94f);
-    private static readonly Color SlateSurface = new Color(0.086f, 0.086f, 0.110f, 0.90f);
-    private static readonly Color BoneIvory = new Color(0.937f, 0.914f, 0.867f, 1.00f);
-    private static readonly Color AshMuted = new Color(0.557f, 0.533f, 0.494f, 1.00f);
-    private static readonly Color VermilionEmber = new Color(0.878f, 0.227f, 0.141f, 1.00f);
-    private static readonly Color ForgedGold = new Color(0.898f, 0.663f, 0.235f, 1.00f);
+    // Ink & Ember Design Tokens
+    private static readonly Color InkObsidian = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color SlateSurface = ZenithInkTheme.ObsidianSlot;
+    private static readonly Color BoneIvory = ZenithInkTheme.BoneIvory;
+    private static readonly Color AshMuted = ZenithInkTheme.AshMuted;
+    private static readonly Color VermilionEmber = ZenithInkTheme.Vermilion;
+    private static readonly Color SoftRim = new Color(ZenithInkTheme.SoftBone.r, ZenithInkTheme.SoftBone.g, ZenithInkTheme.SoftBone.b, 0.45f);
 
     private MasterNpcInteractable npcInteractable;
 
@@ -676,6 +676,13 @@ public class MasterNpcDialogueUI : MonoBehaviour
 
     private void EnsureDialogueUI()
     {
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+        if (panelBevelSprite == null) panelBevelSprite = ZenithInkTheme.GetInkCardSprite();
+        if (brushDividerSprite == null) brushDividerSprite = ZenithInkTheme.GetBrushDividerSprite();
+        if (keycapSprite == null) keycapSprite = ZenithInkTheme.GetInkCardSprite();
+        if (skewMaskSprite == null) skewMaskSprite = ZenithInkTheme.GetInkCardSprite();
+        if (skewFrameSprite == null) skewFrameSprite = ZenithInkTheme.GetInkCardSprite();
+
         Transform existing = transform.Find("SuFuDialogueCanvas");
         if (existing != null)
         {
@@ -684,6 +691,8 @@ public class MasterNpcDialogueUI : MonoBehaviour
             panelRect = existing.Find("DialoguePanel") as RectTransform;
             speakerText = existing.Find("DialoguePanel/Header/SpeakerName")?.GetComponent<TMP_Text>();
             bodyText = existing.Find("DialoguePanel/BodyText")?.GetComponent<TMP_Text>();
+            if (speakerText != null && headerFont != null) speakerText.font = headerFont;
+            if (bodyText != null && bodyFont != null) bodyText.font = bodyFont;
             choicesRow = existing.Find("DialoguePanel/ChoicesRow")?.gameObject;
             subBackRow = existing.Find("DialoguePanel/SubBackRow")?.gameObject;
             if (choicesRow != null && choicesRow.transform is RectTransform existingChoicesRt)
@@ -701,7 +710,8 @@ public class MasterNpcDialogueUI : MonoBehaviour
                     }
                     else
                     {
-                        storyButton = CreateOptionButton("BtnAskStory", existingChoicesRt, "3", "Hỏi chuyện Thiên Đỉnh", new Vector2(420f, 50f), SelectAskStory, out storyButtonLabel);
+                        string storyLabel = LocalizationService.TryGet("dlgOptStory", out string locStory) ? locStory : "Hỏi chuyện Thiên Đỉnh";
+                        storyButton = CreateOptionButton("BtnAskStory", existingChoicesRt, "3", storyLabel, new Vector2(420f, 50f), SelectAskStory, out storyButtonLabel);
                     }
                 }
             }
@@ -762,12 +772,17 @@ public class MasterNpcDialogueUI : MonoBehaviour
             panelBg.sprite = panelBevelSprite;
             panelBg.type = Image.Type.Sliced;
         }
+        else
+        {
+            ZenithInkTheme.ApplyInkCard(panelBg, InkObsidian, sliced: true);
+        }
+        ZenithInkTheme.AddInkSplashAccent(panelRect, VermilionEmber, 3f);
 
-        // Gold inner frame outline
+        // Subtle ink rim outline
         GameObject borderObj = CreateUi("BevelBorder", panelRect);
         Stretch(borderObj.GetComponent<RectTransform>(), 0f, 0f);
         Image borderImg = borderObj.AddComponent<Image>();
-        borderImg.color = new Color(ForgedGold.r, ForgedGold.g, ForgedGold.b, 0.45f);
+        borderImg.color = ZenithInkTheme.InkEdge;
         borderImg.raycastTarget = false;
         if (panelBevelSprite != null)
         {
@@ -801,7 +816,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         spTmp.fontSize = 30f;
         spTmp.fontStyle = FontStyles.Bold;
         spTmp.characterSpacing = 4f;
-        spTmp.color = ForgedGold;
+        spTmp.color = BoneIvory;
         spTmp.alignment = TextAlignmentOptions.MidlineLeft;
         spTmp.raycastTarget = false;
         speakerText = spTmp;
@@ -815,7 +830,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         divRect.anchoredPosition = new Vector2(0f, -64f);
         divRect.sizeDelta = new Vector2(-72f, 6f);
         Image divImg = divObj.AddComponent<Image>();
-        divImg.color = new Color(ForgedGold.r, ForgedGold.g, ForgedGold.b, 0.55f);
+        divImg.color = new Color(VermilionEmber.r, VermilionEmber.g, VermilionEmber.b, 0.72f);
         divImg.raycastTarget = false;
         if (brushDividerSprite != null)
         {
@@ -859,7 +874,8 @@ public class MasterNpcDialogueUI : MonoBehaviour
 
         skillButton = CreateOptionButton("BtnLearnSkill", choicesRect, "1", skillOptionLabel, new Vector2(420f, 50f), SelectLearnSkill, out skillButtonLabel);
         accessoryButton = CreateOptionButton("BtnUpgradeAccessory", choicesRect, "2", accessoryOptionLabel, new Vector2(420f, 50f), SelectUpgradeAccessory, out accessoryButtonLabel);
-        storyButton = CreateOptionButton("BtnAskStory", choicesRect, "3", "Hỏi chuyện Thiên Đỉnh", new Vector2(420f, 50f), SelectAskStory, out storyButtonLabel);
+        string defaultStoryLabel = LocalizationService.TryGet("dlgOptStory", out string locStoryText) ? locStoryText : "Hỏi chuyện Thiên Đỉnh";
+        storyButton = CreateOptionButton("BtnAskStory", choicesRect, "3", defaultStoryLabel, new Vector2(420f, 50f), SelectAskStory, out storyButtonLabel);
 
         EnsureStoryHintAndPanelClick(panelRect);
 
@@ -872,7 +888,8 @@ public class MasterNpcDialogueUI : MonoBehaviour
         subRect.anchoredPosition = new Vector2(0f, 14f);
         subRect.sizeDelta = new Vector2(280f, 50f);
 
-        backButton = CreateOptionButton("BtnBack", subRect, null, "Quay lại", new Vector2(280f, 50f), () => ShowMainChoices(), out backButtonLabel);
+        string defaultBackLabel = LocalizationService.Get("dlgBack");
+        backButton = CreateOptionButton("BtnBack", subRect, null, defaultBackLabel, new Vector2(280f, 50f), () => ShowMainChoices(), out backButtonLabel);
         RectTransform backBtnRect = backButton.GetComponent<RectTransform>();
         backBtnRect.anchorMin = Vector2.zero;
         backBtnRect.anchorMax = Vector2.one;
@@ -909,7 +926,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         Stretch(frameRect, 0f, 0f);
         frameRect.localScale = new Vector3(-1f, 1f, 1f);
         Image frameImg = frameObj.AddComponent<Image>();
-        frameImg.color = new Color(ForgedGold.r, ForgedGold.g, ForgedGold.b, compact ? 0.55f : 0.78f);
+        frameImg.color = new Color(SoftRim.r, SoftRim.g, SoftRim.b, compact ? 0.35f : SoftRim.a);
         frameImg.raycastTarget = false;
         if (skewFrameSprite != null)
         {
@@ -932,7 +949,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
             keyRect.sizeDelta = new Vector2(keyHint.Length > 1 ? 44f : 32f, 32f);
 
             Image keyImg = keyObj.AddComponent<Image>();
-            keyImg.color = ForgedGold;
+            keyImg.color = SlateSurface;
             keyImg.raycastTarget = false;
             if (keycapSprite != null)
             {
@@ -947,7 +964,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
             keyTmp.font = bodyFont;
             keyTmp.fontSize = keyHint.Length > 1 ? 13f : 18f;
             keyTmp.fontStyle = FontStyles.Bold;
-            keyTmp.color = ForgedGold;
+            keyTmp.color = BoneIvory;
             keyTmp.alignment = TextAlignmentOptions.Center;
             keyTmp.raycastTarget = false;
         }
@@ -996,7 +1013,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         {
             UIAudioHooks.Play(UISound.Hover);
             bg.color = new Color(VermilionEmber.r * 0.45f, VermilionEmber.g * 0.25f, VermilionEmber.b * 0.22f, 0.96f);
-            frame.color = ForgedGold;
+            frame.color = BoneIvory;
             label.color = Color.white;
         });
         trigger.triggers.Add(enter);
@@ -1005,7 +1022,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         exit.callback.AddListener(_ =>
         {
             bg.color = SlateSurface;
-            frame.color = new Color(ForgedGold.r, ForgedGold.g, ForgedGold.b, 0.78f);
+            frame.color = SoftRim;
             label.color = BoneIvory;
         });
         trigger.triggers.Add(exit);
@@ -1034,7 +1051,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
             tmp.font = bodyFont;
             tmp.fontSize = 14f;
             tmp.fontStyle = FontStyles.Bold;
-            tmp.color = ForgedGold;
+            tmp.color = ZenithInkTheme.SoftBone;
             tmp.alignment = TextAlignmentOptions.MidlineRight;
             tmp.raycastTarget = false;
             storyContinueHintText = tmp;

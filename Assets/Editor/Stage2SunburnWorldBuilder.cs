@@ -676,14 +676,83 @@ public static class Stage2SunburnWorldBuilder
     // =========================================================================
     // TERRAIN PERSISTENCE (Persist Asset FIRST -> Splat AFTER!)
     // =========================================================================
-    private static TerrainData CreateAndPersistTerrainData(Stage2TerrainRecipe.TerrainBuildResult recipe)
+    /// <summary>Restores only the generated terrain asset, preserving all scene references and its GUID.</summary>
+    public static void RepairTerrainDataOnly()
     {
-        TerrainLayer[] layers = CreateOrUpdateTerrainLayers();
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Stop Play Mode before repairing terrain data.");
+
+        string path = Stage2ZoneManifest.TerrainDataPath;
+        string metaPath = path + ".meta";
+        byte[] previousData = File.ReadAllBytes(path);
+        byte[] previousMeta = File.ReadAllBytes(metaPath);
+        if (previousData.Length >= 48)
+        {
+            long declaredSize = 0;
+            for (int i = 24; i < 32; i++) declaredSize = (declaredSize << 8) | previousData[i];
+            if (declaredSize == previousData.LongLength && AssetDatabase.LoadAssetAtPath<TerrainData>(path) != null)
+            {
+                Debug.Log("[Stage2SunburnWorldBuilder] TerrainData is already readable; repair skipped.");
+                return;
+            }
+        }
+        string guid = AssetDatabase.AssetPathToGUID(path);
+        if (string.IsNullOrEmpty(guid)) throw new InvalidOperationException("TerrainData GUID is missing.");
+
+        var layerNames = new[]
+        {
+            "Stage2_Layer0_SunSand", "Stage2_Layer1_RedClay",
+            "Stage2_Layer2_CanyonRock", "Stage2_Layer3_PackedRoad"
+        };
+        TerrainLayer[] layers = layerNames.Select(name =>
+            AssetDatabase.LoadAssetAtPath<TerrainLayer>($"{MatDir}/{name}.terrainlayer")).ToArray();
+        if (layers.Any(layer => layer == null))
+            throw new InvalidOperationException("All four existing terrain layers are required for repair.");
+
+        var recipe = Stage2TerrainRecipe.Build(Stage2ZoneManifest.RecipeSeed);
+        string temporaryPath = AssetDatabase.GenerateUniqueAssetPath($"{MatDir}/_TerrainRepair.asset");
+        try
+        {
+            // Stage a complete persisted asset so height/splat subassets are saved before replacement.
+            var staged = CreateAndPersistTerrainData(recipe, temporaryPath, layers);
+            staged.name = Path.GetFileNameWithoutExtension(path);
+            EditorUtility.SetDirty(staged);
+            AssetDatabase.SaveAssetIfDirty(staged);
+            File.Copy(temporaryPath, path, overwrite: true);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+
+            var repaired = AssetDatabase.LoadAssetAtPath<TerrainData>(path);
+            if (repaired == null || repaired.heightmapResolution != recipe.HeightRes ||
+                repaired.alphamapResolution != recipe.AlphaRes || repaired.terrainLayers.Length != layers.Length ||
+                AssetDatabase.AssetPathToGUID(path) != guid || !File.ReadAllBytes(metaPath).SequenceEqual(previousMeta))
+                throw new InvalidDataException("TerrainData repair failed validation or changed its GUID.");
+
+            Debug.Log($"[Stage2SunburnWorldBuilder] Repaired only TerrainData: seed={recipe.Seed}, " +
+                $"heightHash=0x{recipe.HeightHash:X16}, GUID={guid}, bytes={new FileInfo(path).Length}");
+        }
+        catch
+        {
+            File.WriteAllBytes(path, previousData);
+            File.WriteAllBytes(metaPath, previousMeta);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            throw;
+        }
+        finally
+        {
+            AssetDatabase.DeleteAsset(temporaryPath);
+        }
+    }
+
+    private static TerrainData CreateAndPersistTerrainData(Stage2TerrainRecipe.TerrainBuildResult recipe,
+        string assetPath = null, TerrainLayer[] existingLayers = null)
+    {
+        assetPath = assetPath ?? Stage2ZoneManifest.TerrainDataPath;
+        TerrainLayer[] layers = existingLayers ?? CreateOrUpdateTerrainLayers();
 
         // Remove stale asset cleanly so regeneration is 100% deterministic
-        if (AssetDatabase.LoadAssetAtPath<TerrainData>(Stage2ZoneManifest.TerrainDataPath) != null)
+        if (AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath) != null)
         {
-            AssetDatabase.DeleteAsset(Stage2ZoneManifest.TerrainDataPath);
+            AssetDatabase.DeleteAsset(assetPath);
         }
 
         var td = new TerrainData();
@@ -694,7 +763,7 @@ public static class Stage2SunburnWorldBuilder
         td.size = new Vector3(Stage2ZoneManifest.WorldSize, Stage2ZoneManifest.MaxTerrainHeight, Stage2ZoneManifest.WorldSize);
 
         // 2. Persist TerrainData asset BEFORE painting splat alphamaps (prevents world.splat_lost!)
-        AssetDatabase.CreateAsset(td, Stage2ZoneManifest.TerrainDataPath);
+        AssetDatabase.CreateAsset(td, assetPath);
         AssetDatabase.SaveAssets();
 
         // 3. Apply heightmap & layers & splat alphamaps onto the persisted asset

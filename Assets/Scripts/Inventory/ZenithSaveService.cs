@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -45,6 +46,13 @@ public sealed class ZenithSaveData
     // Martial skills
     public List<string> learnedSkillIds = new List<string>();
     public string[] equippedSkillSlots = new string[PlayerSkillService.TotalHotbarSlots];
+
+    // Bonfire & Waystone checkpoints (additive v1-compatible)
+    public List<string> unlockedBonfireIds = new List<string>();
+    public string activeBonfireId = string.Empty;
+    public string activeBonfireScene = string.Empty;
+    public string preBossBonfireId = string.Empty;
+    public string preBossBonfireScene = string.Empty;
 }
 
 /// <summary>
@@ -76,8 +84,7 @@ public static class ZenithSaveService
     {
         get
         {
-            string path = SavePath;
-            return !string.IsNullOrEmpty(path) && File.Exists(path);
+            return PeekSaveSummary() != null;
         }
     }
 
@@ -90,6 +97,7 @@ public static class ZenithSaveService
     private static float pendingSpawnRotY;
     private static bool isSavingInternal;
     private static bool isLoadingInternal;
+    private static bool autoSavePending;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnSubsystemInit()
@@ -101,6 +109,7 @@ public static class ZenithSaveService
         pendingSpawnScene = null;
         isSavingInternal = false;
         isLoadingInternal = false;
+        autoSavePending = false;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -109,44 +118,48 @@ public static class ZenithSaveService
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         SceneManager.sceneLoaded += HandleSceneLoaded;
 
-        PlayerInventoryService.OnLootGranted -= HandleLootGrantedAutoSave;
-        PlayerInventoryService.OnLootGranted += HandleLootGrantedAutoSave;
+        PlayerInventoryService.OnInventoryChanged -= RequestAutoSave;
+        PlayerInventoryService.OnInventoryChanged += RequestAutoSave;
 
-        PlayerSkillService.OnSkillLearned -= HandleSkillLearnedAutoSave;
-        PlayerSkillService.OnSkillLearned += HandleSkillLearnedAutoSave;
+        PlayerSkillService.OnSkillsChanged -= RequestAutoSave;
+        PlayerSkillService.OnSkillsChanged += RequestAutoSave;
 
-        PlayerSkillService.OnSkillSlotEquipped -= HandleSkillSlotAutoSave;
-        PlayerSkillService.OnSkillSlotEquipped += HandleSkillSlotAutoSave;
+        ZenithProgressionState.OnProgressionChanged -= RequestAutoSave;
+        ZenithProgressionState.OnProgressionChanged += RequestAutoSave;
 
-        ZenithProgressionState.OnProgressionChanged -= HandleProgressionAutoSave;
-        ZenithProgressionState.OnProgressionChanged += HandleProgressionAutoSave;
+        BonfireCheckpointService.OnBonfireStateChanged -= RequestAutoSave;
+        BonfireCheckpointService.OnBonfireStateChanged += RequestAutoSave;
+
+        if (UnityEngine.Object.FindAnyObjectByType<ZenithSaveLifecycle>() == null)
+        {
+            var lifecycle = new GameObject("ZenithSaveLifecycle");
+            lifecycle.AddComponent<ZenithSaveLifecycle>();
+            UnityEngine.Object.DontDestroyOnLoad(lifecycle);
+        }
 
         HandleSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
     }
 
-    private static void HandleLootGrantedAutoSave(LootGrantSummary _)
+    private static bool CanAutoSave => !SuppressAutoSaveForTests && !isSavingInternal &&
+        !isLoadingInternal && ZenithProgressionState.IsCampaignSession;
+
+    private static void RequestAutoSave()
     {
-        TryAutoSave();
+        // Inventory and skill transactions can emit several events before they are complete.
+        // Commit their final state together, after gameplay/UI updates have finished.
+        if (CanAutoSave) autoSavePending = true;
     }
 
-    private static void HandleSkillLearnedAutoSave(SkillDefinitionSO _)
+    internal static void FlushPendingAutoSave()
     {
-        TryAutoSave();
+        if (!autoSavePending) return;
+        autoSavePending = false;
+        SaveBeforeApplicationSuspends();
     }
 
-    private static void HandleSkillSlotAutoSave(int _, SkillDefinitionSO __)
+    internal static void SaveBeforeApplicationSuspends()
     {
-        TryAutoSave();
-    }
-
-    private static void HandleProgressionAutoSave()
-    {
-        TryAutoSave();
-    }
-
-    private static void TryAutoSave()
-    {
-        if (SuppressAutoSaveForTests || isSavingInternal || isLoadingInternal || !ZenithProgressionState.IsCampaignSession) return;
+        if (!CanAutoSave || !IsCampaignScene(SceneManager.GetActiveScene().name)) return;
         SaveCurrentProgress(capturePlayerTransform: true);
     }
 
@@ -165,6 +178,7 @@ public static class ZenithSaveService
             PlayerInventoryService.ResetForNewCampaign(notify: false);
             PlayerSkillService.ResetToDefaults(notify: false);
             ZenithProgressionState.Reset(notify: false);
+            BonfireCheckpointService.ResetForNewCampaign();
         }
 
         if (hasPendingSpawn && string.Equals(sceneName, pendingSpawnScene, StringComparison.OrdinalIgnoreCase))
@@ -188,25 +202,61 @@ public static class ZenithSaveService
 
         if (!justAutoBooted && ZenithProgressionState.IsCampaignSession && !SuppressAutoSaveForTests && IsPositionSaveScene(sceneName))
         {
-            SaveCurrentProgress(capturePlayerTransform: false);
+            // Wait for Start/teleport setup; saving without a transform here erased the
+            // restored checkpoint as soon as Continue finished loading the scene.
+            RequestAutoSave();
         }
     }
 
     public static ZenithSaveData PeekSaveSummary()
     {
-        if (!HasSaveFile) return null;
+        string path = SavePath;
+        if (TryReadSaveFile(path, out ZenithSaveData data)) return data;
+        if (TryReadSaveFile(path + ".bak", out data)) return data;
+        return null;
+    }
+
+    private static bool TryReadSaveFile(string path, out ZenithSaveData data)
+    {
+        data = null;
         try
         {
-            string json = File.ReadAllText(SavePath);
-            if (string.IsNullOrWhiteSpace(json)) return null;
-            return JsonUtility.FromJson<ZenithSaveData>(json);
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+            string json = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            data = JsonUtility.FromJson<ZenithSaveData>(json);
+            if (data == null || data.version != 1 || string.IsNullOrWhiteSpace(data.savedAtUtc) ||
+                !IsCampaignScene(data.sceneName) || data.consumableCounts == null ||
+                data.consumableCounts.Length != 4 || data.accessories == null ||
+                data.openedChestIds == null || data.learnedSkillIds == null ||
+                data.equippedSkillSlots == null || data.equippedSkillSlots.Length != PlayerSkillService.TotalHotbarSlots)
+            {
+                data = null;
+                return false;
+            }
+
+            if (data.hasPlayerPosition && (!IsFinite(data.posX) || !IsFinite(data.posY) ||
+                !IsFinite(data.posZ) || !IsFinite(data.rotY)))
+            {
+                data = null;
+                return false;
+            }
+
+            data.unlockedBonfireIds ??= new List<string>();
+            data.activeBonfireId ??= string.Empty;
+            data.activeBonfireScene ??= string.Empty;
+            data.preBossBonfireId ??= string.Empty;
+            data.preBossBonfireScene ??= string.Empty;
+            return true;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
         {
-            Debug.LogWarning("[ZenithSaveService] Failed to read save file: " + ex.Message);
-            return null;
+            data = null;
+            return false;
         }
     }
+
+    private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
     public static bool SaveCurrentProgress(bool capturePlayerTransform = true)
     {
@@ -259,8 +309,10 @@ public static class ZenithSaveService
             ZenithProgressionState.ExportTo(data);
             PlayerInventoryService.ExportSaveState(data);
             PlayerSkillService.ExportSaveState(data);
+            BonfireCheckpointService.ExportTo(data);
 
             WriteSaveFileAtomic(data);
+            autoSavePending = false;
             OnGameSaved?.Invoke(true);
             return true;
         }
@@ -282,6 +334,7 @@ public static class ZenithSaveService
         ZenithSaveData data = PeekSaveSummary();
         if (data == null) return false;
 
+        autoSavePending = false;
         targetScene = IsCampaignScene(data.sceneName) ? data.sceneName : "Stage1_MountainForest";
         hasExplicitSessionBoot = true;
         ZenithProgressionState.IsCampaignSession = true;
@@ -292,6 +345,7 @@ public static class ZenithSaveService
             PlayerInventoryService.ApplySaveState(data, notify: true);
             PlayerSkillService.ApplySaveState(data, notify: true);
             ZenithProgressionState.ImportFrom(data, notify: true);
+            BonfireCheckpointService.ImportFrom(data);
         }
         finally
         {
@@ -315,6 +369,7 @@ public static class ZenithSaveService
 
     public static void StartNewCampaign()
     {
+        autoSavePending = false;
         hasExplicitSessionBoot = true;
         hasPendingSpawn = false;
         ZenithProgressionState.IsCampaignSession = true;
@@ -325,6 +380,7 @@ public static class ZenithSaveService
             PlayerInventoryService.ResetForNewCampaign(notify: true);
             PlayerSkillService.ResetToDefaults(notify: true);
             ZenithProgressionState.Reset(notify: true);
+            BonfireCheckpointService.ResetForNewCampaign();
         }
         finally
         {
@@ -334,6 +390,7 @@ public static class ZenithSaveService
 
     public static void PrepareTrainingSession()
     {
+        autoSavePending = false;
         hasExplicitSessionBoot = true;
         hasPendingSpawn = false;
 
@@ -347,6 +404,7 @@ public static class ZenithSaveService
                 PlayerInventoryService.ApplySaveState(saved, notify: true);
                 PlayerSkillService.ApplySaveState(saved, notify: true);
                 ZenithProgressionState.ImportFrom(saved, notify: true);
+                BonfireCheckpointService.ImportFrom(saved);
             }
             else
             {
@@ -354,6 +412,7 @@ public static class ZenithSaveService
                 PlayerInventoryService.ResetForNewCampaign(notify: true);
                 PlayerSkillService.ResetToDefaults(notify: true);
                 ZenithProgressionState.Reset(notify: true);
+                BonfireCheckpointService.ResetForNewCampaign();
             }
         }
         finally
@@ -364,10 +423,12 @@ public static class ZenithSaveService
 
     public static void DeleteSaveForTests()
     {
+        autoSavePending = false;
         string path = SavePath;
-        if (!string.IsNullOrEmpty(path) && File.Exists(path))
+        if (string.IsNullOrEmpty(path)) return;
+        foreach (string file in new[] { path, path + ".bak", path + ".tmp" })
         {
-            File.Delete(path);
+            if (File.Exists(file)) File.Delete(file);
         }
     }
 
@@ -382,12 +443,76 @@ public static class ZenithSaveService
 
         string json = JsonUtility.ToJson(data, prettyPrint: true);
         string tmpPath = path + ".tmp";
-        File.WriteAllText(tmpPath, json);
-        File.Copy(tmpPath, path, overwrite: true);
-        if (File.Exists(tmpPath))
+        try
         {
-            File.Delete(tmpPath);
+            using (var stream = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+            {
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+
+            if (File.Exists(path))
+            {
+                // Preserve the last distinct backup when an explicit save flushes immediately after an auto-save
+                // of the same progression state, while never rotating a corrupt primary over .bak.
+                string backupPath = null;
+                if (TryReadSaveFile(path, out ZenithSaveData previous))
+                {
+                    if (!File.Exists(path + ".bak") || !HasEquivalentProgressionSnapshot(previous, data))
+                    {
+                        backupPath = path + ".bak";
+                    }
+                }
+
+                File.Replace(tmpPath, path, backupPath);
+            }
+            else
+            {
+                // Same-directory rename for the first save. Never fall back to destructive copy.
+                File.Move(tmpPath, path);
+            }
         }
+        finally
+        {
+            if (File.Exists(tmpPath)) File.Delete(tmpPath);
+        }
+    }
+
+    private static bool HasEquivalentProgressionSnapshot(ZenithSaveData a, ZenithSaveData b)
+    {
+        if (a == null || b == null) return false;
+        if (!string.Equals(a.sceneName, b.sceneName, StringComparison.Ordinal) ||
+            !string.Equals(a.activeBonfireId, b.activeBonfireId, StringComparison.Ordinal) ||
+            !string.Equals(a.activeBonfireScene, b.activeBonfireScene, StringComparison.Ordinal) ||
+            !string.Equals(a.preBossBonfireId, b.preBossBonfireId, StringComparison.Ordinal) ||
+            !string.Equals(a.preBossBonfireScene, b.preBossBonfireScene, StringComparison.Ordinal) ||
+            !string.Equals(a.trackedQuestId, b.trackedQuestId, StringComparison.Ordinal) ||
+            a.hasSpokenToMasterStory != b.hasSpokenToMasterStory ||
+            a.hasDefeatedLavaBoss != b.hasDefeatedLavaBoss ||
+            a.hasVisitedStage2 != b.hasVisitedStage2 ||
+            a.hasExperiencedStage2Shade != b.hasExperiencedStage2Shade ||
+            a.gold != b.gold ||
+            a.stoneTier1 != b.stoneTier1 ||
+            a.stoneTier2 != b.stoneTier2 ||
+            a.stoneTier3 != b.stoneTier3 ||
+            (a.unlockedBonfireIds?.Count ?? 0) != (b.unlockedBonfireIds?.Count ?? 0) ||
+            (a.learnedSkillIds?.Count ?? 0) != (b.learnedSkillIds?.Count ?? 0) ||
+            (a.openedChestIds?.Count ?? 0) != (b.openedChestIds?.Count ?? 0) ||
+            (a.keyItemIds?.Count ?? 0) != (b.keyItemIds?.Count ?? 0))
+        {
+            return false;
+        }
+
+        if (a.hasPlayerPosition && b.hasPlayerPosition)
+        {
+            Vector3 pa = new Vector3(a.posX, a.posY, a.posZ);
+            Vector3 pb = new Vector3(b.posX, b.posY, b.posZ);
+            if ((pa - pb).sqrMagnitude > 1.0f) return false;
+        }
+
+        return true;
     }
 
     private static bool IsCampaignScene(string sceneName)

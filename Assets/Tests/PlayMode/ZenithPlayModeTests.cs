@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 public class ZenithPlayModeTests
 {
-    private const string SprintClipName = "Zenith_Run_Sifu";
+    private const string SprintClipName = "UAL1_Sprint_Tuned";
     private PlayerController player;
     private ThirdPersonCamera thirdPersonCamera;
     private DummyEnemy dummy;
@@ -188,7 +188,7 @@ public class ZenithPlayModeTests
 
     static void AssertMainCharacter(Animator animator)
     {
-        Assert.AreEqual("MC-rigged", animator.name);
+        Assert.AreEqual("NewMC_Rigged", animator.name);
         Assert.IsTrue(animator.isHuman && animator.avatar.isValid);
         Assert.IsFalse(animator.applyRootMotion);
         var skins = animator.GetComponentsInChildren<SkinnedMeshRenderer>();
@@ -312,8 +312,8 @@ public class ZenithPlayModeTests
         }
 
         float walkSpeedObserved = player.CurrentPlanarSpeed;
-        Assert.Greater(walkSpeedObserved, 3.2f, $"Walk speed should converge cleanly above 3.2 m/s, got {walkSpeedObserved:F2}");
-        Assert.Less(walkSpeedObserved, 4.5f, $"Walk speed overshot unexpectedly: {walkSpeedObserved:F2}");
+        Assert.AreEqual(2.7f, walkSpeedObserved, 0.15f,
+            $"Walk speed should converge to the current 2.7 m/s locomotion tuning, got {walkSpeedObserved:F2}");
         Assert.IsFalse(player.IsSprinting, "Player should not report sprinting while walking.");
 
         // Sprint along open -Z lane for 0.55s
@@ -334,8 +334,9 @@ public class ZenithPlayModeTests
 
         Assert.Greater(sprintSpeedObserved, 6.0f, $"Sprint speed should reach >6.0 m/s, got {sprintSpeedObserved:F2}");
         Assert.IsTrue(player.IsSprinting, "Player.IsSprinting should be true.");
-        Assert.AreEqual(1.0f, sprintAnimSpeed, 0.02f, "Sprint uses dedicated Run_F AnimationClip at natural 1.0x speed instead of accelerating Walk_F.");
-        Assert.Greater(sprintLean, 4.0f, "Upper body should lean slightly forward during sprint.");
+        Assert.AreEqual(1.0f, sprintAnimSpeed, 0.02f, $"Sprint uses {SprintClipName} at natural 1.0x speed.");
+        Assert.AreEqual(-11f, sprintLean, 0.8f,
+            "Sprint should approach ZenithUnity's -11-degree NewMC pose compensation.");
         Assert.Greater(sprintFov, 60.5f, "Dynamic FOV should boost slightly during sprint.");
 
         // Release keys -> verify crisp grounded deceleration back to stop (not lingering slide)
@@ -630,15 +631,17 @@ public class ZenithPlayModeTests
         }
 
         float speedAtExit = player.CurrentPlanarSpeed;
-        yield return new WaitForSeconds(0.08f);
+        // Current main uses 16 m/s² acceleration and a 2.7 m/s walk target.
+        // Require half walking speed within 100ms, while retaining the immediate-cancel checks below.
+        yield return new WaitForSeconds(0.10f);
         float speedAfterRamp = player.CurrentPlanarSpeed;
 
-        Debug.Log($"[Telemetry][RecoveryCancel] maxProgressObserved={maxProgressWhileAttacking:F2} speedAtExit={speedAtExit:F3} speedAfter0.08s={speedAfterRamp:F2}");
+        Debug.Log($"[Telemetry][RecoveryCancel] maxProgressObserved={maxProgressWhileAttacking:F2} speedAtExit={speedAtExit:F3} speedAfter0.10s={speedAfterRamp:F2}");
         Assert.IsFalse(player.IsAttacking, "Recovery cancel should exit attacking state.");
         Assert.GreaterOrEqual(maxProgressWhileAttacking, 0.70f, "Cancel should wait until recoveryCancelRatio (~0.72) rather than canceling mid-hit.");
         Assert.Less(maxProgressWhileAttacking, 0.96f, $"Directional input should cancel attack recovery early instead of waiting until clip end ({maxProgressWhileAttacking:F2}).");
         Assert.Greater(speedAtExit, 0.0f, "HandleFreeMovement should begin accelerating immediately on the cancel frame.");
-        Assert.Greater(speedAfterRamp, 1.5f, $"Player should accelerate crisply after recovery cancel (speedAfter0.08s={speedAfterRamp:F2}).");
+        Assert.GreaterOrEqual(speedAfterRamp, 1.35f, $"Player should reach half walking speed within 100ms after recovery cancel (observed={speedAfterRamp:F2}).");
         player.ClearTestInputOverride();
     }
 
@@ -687,6 +690,59 @@ public class ZenithPlayModeTests
         Assert.Greater(handSwing, 0.12f, $"Sprint should visibly pump arms forward/back (handSwing={handSwing:F2}m).");
         Assert.Greater(footStride, 0.35f, $"Sprint should drive full front-to-back running stride (footStride={footStride:F2}m).");
         player.ClearTestInputOverride();
+    }
+
+    [UnityTest]
+    public IEnumerator FootIK_PreservesSprintStrideComparedWithAnimatedPose()
+    {
+        yield return LoadShowcaseScene();
+        var footIK = playerAnimator.GetComponent<PlayerFootIK>();
+        Assert.IsNotNull(footIK, "The current player rig should have the slope-placement solver.");
+        var foot = playerAnimator.GetBoneTransform(HumanBodyBones.LeftFoot);
+        Assert.IsNotNull(foot);
+        Assert.AreEqual(AnimatorCullingMode.AlwaysAnimate, playerAnimator.cullingMode,
+            "Player combat and foot placement must continue when the renderer is culled.");
+        var skins = playerAnimator.GetComponentsInChildren<SkinnedMeshRenderer>();
+        bool[] rendererStates = new bool[skins.Length];
+        for (int i = 0; i < skins.Length; i++)
+        {
+            rendererStates[i] = skins[i].enabled;
+            skins[i].enabled = false;
+        }
+        player.SetTestInputs(new Vector2(0f, -1f), sprint: true, guard: false);
+        float[] stride = new float[2];
+        try
+        {
+            for (int phase = 0; phase < stride.Length; phase++)
+            {
+                if (phase == 1)
+                {
+                    footIK.enabled = false;
+                    playerAnimator.Rebind();
+                }
+                yield return new WaitForSeconds(0.5f);
+                float minZ = float.MaxValue, maxZ = float.MinValue;
+                for (float elapsed = 0f; elapsed < 0.65f; elapsed += Time.deltaTime)
+                {
+                    float z = player.transform.InverseTransformPoint(foot.position).z;
+                    minZ = Mathf.Min(minZ, z);
+                    maxZ = Mathf.Max(maxZ, z);
+                    yield return null;
+                }
+                stride[phase] = maxZ - minZ;
+            }
+
+            Debug.Log($"[Telemetry][FootIK] hiddenRendererSolved={stride[0]:F3}m animated={stride[1]:F3}m");
+            Assert.Greater(stride[1], 0.35f, "The source sprint itself must have a full animated stride.");
+            Assert.Greater(stride[0], 0.35f, "The normal player startup must preserve stride with hidden renderers.");
+            Assert.Greater(stride[0], stride[1] * 0.65f, "Ground placement must preserve most animated foot travel.");
+        }
+        finally
+        {
+            footIK.enabled = true;
+            for (int i = 0; i < skins.Length; i++) skins[i].enabled = rendererStates[i];
+            player.ClearTestInputOverride();
+        }
     }
 
     [UnityTest]

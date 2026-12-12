@@ -50,6 +50,6 @@ public class ZenithMenuButton : MonoBehaviour, IPointerEnterHandler, IPointerExi
         seal.canvasRenderer.SetAlpha(stamp);
         seal.transform.localScale = Vector3.one * Mathf.Lerp(1.32f, 1, stamp);
         transform.localScale = Vector3.one * (1 - .04f * Mathf.Sin(punch * Mathf.PI));
-        label.color = Color.Lerp(new Color32(184, 176, 165, 255), punch > 0 ? new Color32(229, 169, 60, 255) : new Color32(255, 247, 234, 255), eased);
+        label.color = Color.Lerp(new Color32(184, 176, 165, 255), punch > 0 ? (Color32)ZenithInkTheme.Vermilion : (Color32)ZenithInkTheme.CinderWhite, eased);
     }
 }

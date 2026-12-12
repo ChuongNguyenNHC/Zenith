@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 /// <summary>
 /// Studio renderer for Sifu-style monochrome white-silhouette + charcoal ink contour +
 /// smoky sumi-ink motion plume skill icons.
-/// Poses the real 3D player character (MC-rigged) at each skill's true peak impact frame,
+/// Poses the real 3D player character (NewMC_Rigged) at each skill's true peak impact frame,
 /// runs a 2-pass render (Sifu white silhouette + linear view-space depth), extracts crisp
 /// limb-overlap & outer ink contours, and composites smoky charcoal ink-wash plumes behind
 /// the figure into 512x512 transparent RGBA PNGs.
@@ -21,7 +21,7 @@ public static class SkillIconStudioRenderer
     private const string ShaderPath = "Assets/UI/Materials/Zenith_SkillIcon_InkRim.shader";
     private const string AnimRoot = "Assets/Animators/AttackVariants/FreeFighterAnimations/Animations/";
     private const string IconRoot = "Assets/UI/Art/SkillIcons/";
-    private const string FallbackModelPath = "Assets/Characters/MC-rigged.fbx";
+    private const string FallbackModelPath = "Assets/Characters/NewMC_Rigged.fbx";
 
     private static readonly Color InkCharcoal   = new Color(0.135f, 0.140f, 0.165f, 1f);
     private static readonly Color SmokeDark     = new Color(0.105f, 0.110f, 0.135f, 1f);
@@ -160,7 +160,7 @@ public static class SkillIconStudioRenderer
         if (!Directory.Exists(IconRoot)) Directory.CreateDirectory(IconRoot);
 
         GameObject sourceModel = FindSourceCharacter();
-        if (sourceModel == null) throw new InvalidOperationException("Could not find Player/MC-rigged or Assets/Characters/MC-rigged.fbx.");
+        if (sourceModel == null) throw new InvalidOperationException("Could not find Player/NewMC_Rigged or Assets/Characters/NewMC_Rigged.fbx.");
 
         GameObject clone = null;
         GameObject camObj = null;
@@ -408,11 +408,11 @@ public static class SkillIconStudioRenderer
         GameObject player = GameObject.Find("Player");
         if (player != null)
         {
-            Transform child = player.transform.Find("MC-rigged");
+            Transform child = player.transform.Find("NewMC_Rigged");
             if (child != null) return child.gameObject;
         }
 
-        GameObject direct = GameObject.Find("MC-rigged");
+        GameObject direct = GameObject.Find("NewMC_Rigged");
         if (direct != null) return direct;
 
         return AssetDatabase.LoadAssetAtPath<GameObject>(FallbackModelPath);
@@ -1331,5 +1331,100 @@ public static class SkillIconStudioRenderer
             }
         }
         return dst;
+    }
+
+    public static void RenderNewMcReferenceFromCli()
+    {
+        GameObject sourceModel = AssetDatabase.LoadAssetAtPath<GameObject>(FallbackModelPath);
+        if (sourceModel == null)
+        {
+            throw new InvalidOperationException("Missing model at " + FallbackModelPath);
+        }
+
+        string outDir = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "Logs", "McReference"));
+        Directory.CreateDirectory(outDir);
+
+        GameObject clone = null;
+        GameObject camObj = null;
+        GameObject lightObj = null;
+        RenderTexture rt = null;
+        Texture2D tex = null;
+
+        try
+        {
+            clone = UnityEngine.Object.Instantiate(sourceModel, Vector3.zero, Quaternion.identity);
+            clone.name = "__NewMcRefClone";
+            clone.hideFlags = HideFlags.HideAndDontSave;
+            clone.SetActive(true);
+            foreach (Transform t in clone.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.layer = IsolatedLayer;
+            }
+
+            AnimationClip idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
+                "Assets/Animators/Custom/Zenith_Walk_Flow.anim");
+            if (idleClip != null)
+            {
+                idleClip.SampleAnimation(clone, 0.1f);
+            }
+
+            Bounds b = new Bounds(Vector3.up * 0.9f, Vector3.one);
+            bool hasBounds = false;
+            foreach (Renderer r in clone.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!hasBounds) { b = r.bounds; hasBounds = true; }
+                else b.Encapsulate(r.bounds);
+            }
+
+            lightObj = new GameObject("__McRefLight");
+            lightObj.hideFlags = HideFlags.HideAndDontSave;
+            Light dirLight = lightObj.AddComponent<Light>();
+            dirLight.type = LightType.Directional;
+            dirLight.intensity = 1.6f;
+            dirLight.color = new Color(1f, 0.97f, 0.92f, 1f);
+            lightObj.transform.rotation = Quaternion.Euler(32f, -145f, 0f);
+
+            camObj = new GameObject("__McRefCam");
+            camObj.hideFlags = HideFlags.HideAndDontSave;
+            Camera cam = camObj.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.16f, 0.17f, 0.20f, 1f);
+            cam.fieldOfView = 30f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 50f;
+            cam.cullingMask = 1 << IsolatedLayer;
+
+            rt = new RenderTexture(1024, 1024, 24, RenderTextureFormat.ARGB32);
+            tex = new Texture2D(1024, 1024, TextureFormat.RGBA32, false);
+            cam.targetTexture = rt;
+
+            Vector3 center = b.center;
+            float dist = Mathf.Max(2.8f, b.size.y * 2.15f);
+
+            void Snap(string fileName, Vector3 dirFromCenter)
+            {
+                cam.transform.position = center + dirFromCenter.normalized * dist;
+                cam.transform.LookAt(center, Vector3.up);
+                cam.Render();
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, 1024, 1024), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(Path.Combine(outDir, fileName), tex.EncodeToPNG());
+                RenderTexture.active = null;
+            }
+
+            Snap("NewMC_Front.png", new Vector3(0f, 0.08f, 1f));
+            Snap("NewMC_ThreeQuarter.png", new Vector3(0.55f, 0.12f, 0.85f));
+            Snap("NewMC_Back.png", new Vector3(-0.35f, 0.14f, -0.92f));
+            Debug.Log("[SkillIconStudioRenderer] Rendered NewMC reference sheets to " + outDir);
+        }
+        finally
+        {
+            if (camObj != null) UnityEngine.Object.DestroyImmediate(camObj);
+            if (lightObj != null) UnityEngine.Object.DestroyImmediate(lightObj);
+            if (clone != null) UnityEngine.Object.DestroyImmediate(clone);
+            if (rt != null) UnityEngine.Object.DestroyImmediate(rt);
+            if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
+        }
     }
 }

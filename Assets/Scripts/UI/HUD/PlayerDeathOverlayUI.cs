@@ -32,12 +32,13 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
     private float revealDelay;
     private bool changedTimeScale;
 
-    private static readonly Color InkBackdrop = new Color(0.025f, 0.018f, 0.022f, 0.88f);
+    private static readonly Color InkBackdrop = BonfireInkTheme.InkBackdrop;
     private static readonly Color CrimsonBand = new Color(0.76f, 0.11f, 0.08f, 0.90f);
-    private static readonly Color BoneIvory = new Color(0.95f, 0.92f, 0.87f, 1f);
-    private static readonly Color SoftAsh = new Color(0.74f, 0.70f, 0.65f, 1f);
-    private static readonly Color ForgedGold = new Color(0.90f, 0.66f, 0.24f, 1f);
-    private static readonly Color ButtonFill = new Color(0.11f, 0.10f, 0.12f, 0.94f);
+    private static readonly Color BoneIvory = BonfireInkTheme.BoneIvory;
+    private static readonly Color SoftAsh = BonfireInkTheme.AshMuted;
+    private static readonly Color VermilionAccent = BonfireInkTheme.Vermilion;
+    private static readonly Color ButtonFill = new Color(0.08f, 0.075f, 0.09f, 0.94f);
+    private static readonly Color SubtleBorder = BonfireInkTheme.InkBorderSubtle;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void HookSceneLoad()
@@ -80,12 +81,14 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
     {
         BindPlayerHealth();
         LocalizationService.OnLanguageChanged += RefreshLocalizedLabels;
+        GameSettingsService.OnSettingsChanged += RefreshLocalizedLabels;
     }
 
     private void OnDisable()
     {
         UnbindPlayerHealth();
         LocalizationService.OnLanguageChanged -= RefreshLocalizedLabels;
+        GameSettingsService.OnSettingsChanged -= RefreshLocalizedLabels;
     }
 
     private void OnDestroy()
@@ -197,6 +200,36 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
 
     public void RetryCurrentStage()
     {
+        ReviveAtNearestBonfire();
+    }
+
+    public void ReviveAtNearestBonfire()
+    {
+        if (BonfireCheckpointService.TryRespawnAtNearestBonfireInScene())
+        {
+            triggered = false;
+            modalShown = false;
+            revealDelay = 0f;
+            if (panelGroup != null)
+            {
+                panelGroup.alpha = 0f;
+                panelGroup.interactable = false;
+                panelGroup.blocksRaycasts = false;
+            }
+            if (crimsonVignetteGroup != null) crimsonVignetteGroup.alpha = 0f;
+            if (rootCanvas != null) rootCanvas.gameObject.SetActive(false);
+
+            Time.timeScale = 1f;
+            changedTimeScale = false;
+            if (PauseMenuController.Instance != null) PauseMenuController.Instance.enabled = true;
+            var cam = FindAnyObjectByType<ThirdPersonCamera>();
+            if (cam != null) cam.enabled = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            UIAudioHooks.Play(UISound.Confirm);
+            return;
+        }
+
         LoadSceneClean(SceneManager.GetActiveScene().name);
     }
 
@@ -232,7 +265,10 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
     {
         if (titleText != null) titleText.text = LocalizationService.Get("deathTitle");
         if (subtitleText != null) subtitleText.text = LocalizationService.Get("deathSubtitle");
-        SetButtonLabel(retryButton, LocalizationService.Get("deathRetryStage"));
+        string retryLabel = BonfireWaystoneInteractable.ActiveBonfires.Count > 0
+            ? BonfireLocalization.Get("reviveAtBonfire")
+            : LocalizationService.Get("deathRetryStage");
+        SetButtonLabel(retryButton, retryLabel);
         SetButtonLabel(dojoButton, LocalizationService.Get("deathReturnDojo"));
         SetButtonLabel(menuButton, LocalizationService.Get("menu"));
 
@@ -282,12 +318,19 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         vigImg.raycastTarget = false;
         Stretch(vigImg.rectTransform);
 
+        TMP_FontAsset headerFont = BonfireInkTheme.GetHeaderFont();
+        TMP_FontAsset bodyFont = BonfireInkTheme.GetBodyFont();
+        Sprite inkBgSprite = BonfireInkTheme.GetInkBrushBackdropSprite();
+        Sprite inkCardSprite = BonfireInkTheme.GetInkCardSprite();
+        Sprite dividerSprite = BonfireInkTheme.GetBrushDividerSprite();
+
         // 2. Main modal container
         var modalGo = new GameObject("ModalPanel", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
         modalGo.transform.SetParent(rootRt, false);
         panelGroup = modalGo.GetComponent<CanvasGroup>();
         panelGroup.alpha = 0f;
         var modalImg = modalGo.GetComponent<Image>();
+        modalImg.sprite = inkBgSprite;
         modalImg.color = InkBackdrop;
         Stretch(modalImg.rectTransform);
 
@@ -295,7 +338,9 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         var band = new GameObject("DefeatBand", typeof(RectTransform), typeof(Image));
         band.transform.SetParent(modalImg.rectTransform, false);
         var bandImg = band.GetComponent<Image>();
-        bandImg.color = new Color(0.05f, 0.035f, 0.04f, 0.94f);
+        bandImg.sprite = inkCardSprite;
+        bandImg.type = Image.Type.Sliced;
+        bandImg.color = new Color(0.045f, 0.032f, 0.038f, 0.92f);
         var bRt = bandImg.rectTransform;
         bRt.anchorMin = new Vector2(0f, 0.5f);
         bRt.anchorMax = new Vector2(1f, 0.5f);
@@ -303,14 +348,15 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         bRt.anchoredPosition = new Vector2(0f, 58f);
         bRt.sizeDelta = new Vector2(0f, 220f);
 
-        // Top & bottom thin crimson brush strokes
-        AddRule(bRt, "TopRule", 1f, CrimsonBand, 3f);
-        AddRule(bRt, "BottomRule", 0f, ForgedGold, 2f);
+        // Top & bottom thin crimson brush strokes (zero gold/orange borders)
+        AddRule(bRt, "TopRule", 1f, CrimsonBand, 6f, dividerSprite);
+        AddRule(bRt, "BottomRule", 0f, CrimsonBand, 6f, dividerSprite);
 
         // Main calligraphic title: TỬ TRẬN / DEFEATED
         var tGo = new GameObject("DeathTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         tGo.transform.SetParent(bRt, false);
         titleText = tGo.GetComponent<TextMeshProUGUI>();
+        titleText.font = headerFont;
         titleText.fontSize = 86f;
         titleText.fontStyle = FontStyles.Bold;
         titleText.characterSpacing = 12f;
@@ -327,6 +373,7 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         var sGo = new GameObject("DeathSubtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         sGo.transform.SetParent(bRt, false);
         subtitleText = sGo.GetComponent<TextMeshProUGUI>();
+        subtitleText.font = bodyFont;
         subtitleText.fontSize = 22f;
         subtitleText.characterSpacing = 2f;
         subtitleText.alignment = TextAlignmentOptions.Center;
@@ -344,42 +391,48 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         var rowRt = rowGo.GetComponent<RectTransform>();
         rowRt.anchorMin = rowRt.anchorMax = rowRt.pivot = new Vector2(0.5f, 0.5f);
         rowRt.anchoredPosition = new Vector2(0f, -126f);
-        rowRt.sizeDelta = new Vector2(960f, 68f);
+        rowRt.sizeDelta = new Vector2(1040f, 68f);
         var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
         hlg.spacing = 28f;
         hlg.childAlignment = TextAnchor.MiddleCenter;
         hlg.childControlWidth = false;
         hlg.childControlHeight = false;
 
-        retryButton = CreateActionButton(rowRt, "BtnRetry", LocalizationService.Get("deathRetryStage"), ForgedGold, RetryCurrentStage);
-        dojoButton = CreateActionButton(rowRt, "BtnDojo", LocalizationService.Get("deathReturnDojo"), BoneIvory, ReturnToDojo);
-        menuButton = CreateActionButton(rowRt, "BtnMenu", LocalizationService.Get("menu"), SoftAsh, ReturnToMainMenu);
+        retryButton = CreateActionButton(rowRt, "BtnRetry", LocalizationService.Get("deathRetryStage"), VermilionAccent, bodyFont, inkCardSprite, RetryCurrentStage);
+        dojoButton = CreateActionButton(rowRt, "BtnDojo", LocalizationService.Get("deathReturnDojo"), SubtleBorder, bodyFont, inkCardSprite, ReturnToDojo);
+        menuButton = CreateActionButton(rowRt, "BtnMenu", LocalizationService.Get("menu"), SubtleBorder, bodyFont, inkCardSprite, ReturnToMainMenu);
         RefreshLocalizedLabels();
     }
 
-    private static Button CreateActionButton(RectTransform parent, string name, string label, Color accent, UnityEngine.Events.UnityAction onClick)
+    private static Button CreateActionButton(RectTransform parent, string name, string label, Color accent,
+        TMP_FontAsset bodyFont, Sprite cardSprite, UnityEngine.Events.UnityAction onClick)
     {
         var borderGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         borderGo.transform.SetParent(parent, false);
         var bRt = borderGo.GetComponent<RectTransform>();
-        bRt.sizeDelta = new Vector2(280f, 58f);
+        bRt.sizeDelta = new Vector2(310f, 58f);
         var borderImg = borderGo.GetComponent<Image>();
+        borderImg.sprite = cardSprite;
+        borderImg.type = Image.Type.Sliced;
         borderImg.color = accent;
 
         var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fillGo.transform.SetParent(bRt, false);
         var fillImg = fillGo.GetComponent<Image>();
+        fillImg.sprite = cardSprite;
+        fillImg.type = Image.Type.Sliced;
         fillImg.color = ButtonFill;
         Stretch(fillImg.rectTransform, 2f, 2f);
 
         var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtGo.transform.SetParent(fillImg.rectTransform, false);
         var tmp = txtGo.GetComponent<TextMeshProUGUI>();
-        tmp.fontSize = 21f;
+        tmp.font = bodyFont;
+        tmp.fontSize = 20f;
         tmp.fontStyle = FontStyles.Bold;
-        tmp.characterSpacing = 2.5f;
+        tmp.characterSpacing = 2.0f;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = accent == ForgedGold ? ForgedGold : BoneIvory;
+        tmp.color = BoneIvory;
         tmp.text = label;
         Stretch(tmp.rectTransform, 10f, 4f);
 
@@ -387,23 +440,24 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         btn.targetGraphic = fillImg;
         var colors = btn.colors;
         colors.normalColor = ButtonFill;
-        colors.highlightedColor = new Color(0.22f, 0.16f, 0.14f, 0.98f);
-        colors.pressedColor = new Color(0.32f, 0.14f, 0.10f, 1f);
+        colors.highlightedColor = new Color(0.18f, 0.08f, 0.08f, 0.98f);
+        colors.pressedColor = new Color(0.28f, 0.09f, 0.08f, 1f);
         btn.colors = colors;
         btn.onClick.AddListener(onClick);
         return btn;
     }
 
-    private static void AddRule(RectTransform parent, string name, float anchorY, Color color, float height)
+    private static void AddRule(RectTransform parent, string name, float anchorY, Color color, float height, Sprite dividerSprite)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
         var img = go.GetComponent<Image>();
+        img.sprite = dividerSprite;
         img.color = color;
         img.raycastTarget = false;
         var rt = img.rectTransform;
-        rt.anchorMin = new Vector2(0.16f, anchorY);
-        rt.anchorMax = new Vector2(0.84f, anchorY);
+        rt.anchorMin = new Vector2(0.14f, anchorY);
+        rt.anchorMax = new Vector2(0.86f, anchorY);
         rt.pivot = new Vector2(0.5f, anchorY);
         rt.anchoredPosition = Vector2.zero;
         rt.sizeDelta = new Vector2(0f, height);

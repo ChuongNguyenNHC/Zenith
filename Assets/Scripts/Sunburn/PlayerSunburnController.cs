@@ -146,6 +146,12 @@ public sealed class PlayerSunburnController : MonoBehaviour
         }
     }
 
+    public void ResetHeat()
+    {
+        ResetState();
+        heatPauseTimer = 3.0f;
+    }
+
     public void ResetState()
     {
         SunburnValue = 0f;

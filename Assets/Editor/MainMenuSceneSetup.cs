@@ -18,7 +18,7 @@ public static class MainMenuSceneSetup
 {
     const string UI = "Assets/UI/", Prefabs = UI + "Prefabs/";
     const string Main = "Assets/Scenes/MainMenu.unity", Game = "Assets/ZenithUnity.unity";
-    static readonly Color Ivory = new Color32(239,233,221,255), Gold = new Color32(229,169,60,255);
+    static readonly Color Ivory = new Color32(234,228,215,255), Vermilion = new Color32(214,56,36,255);
     static TMP_FontAsset body, title;
     static Material ink;
     static readonly Dictionary<string,Vector4> borders = new()
@@ -151,9 +151,9 @@ public static class MainMenuSceneSetup
         var button=r.gameObject.AddComponent<Button>(); button.targetGraphic=img;
         var colors=button.colors;
         colors.normalColor=Color.white;
-        colors.highlightedColor=new Color(1.15f,1.02f,0.88f,1f);
-        colors.pressedColor=new Color(0.88f,0.68f,0.52f,1f);
-        colors.selectedColor=new Color(1.12f,1.0f,0.86f,1f);
+        colors.highlightedColor=new Color(1.12f,1.12f,1.12f,1f);
+        colors.pressedColor=new Color(0.85f,0.82f,0.80f,1f);
+        colors.selectedColor=new Color(1.08f,1.08f,1.08f,1f);
         colors.fadeDuration=0.08f;
         button.colors=colors;
         Text(key,r,20); return button;
@@ -173,8 +173,8 @@ public static class MainMenuSceneSetup
         var baseImage=Image(r,null,true); baseImage.color=Color.clear;
         var b=r.gameObject.AddComponent<ZenithMenuButton>();
         b.button=r.gameObject.AddComponent<Button>(); b.button.targetGraphic=baseImage;
-        // Forged-gold Hỏa Ấn seal sits cleanly to the LEFT of the vermilion brush stroke (zero red-on-red overlap)
-        b.seal=Art("Seal",r,"UI_Seal_Mask",-198,0,42,42); b.seal.color=Gold; b.seal.preserveAspect=true;
+        // Bone-ivory Hỏa Ấn seal sits cleanly to the LEFT of the vermilion brush stroke (zero red-on-red overlap)
+        b.seal=Art("Seal",r,"UI_Seal_Mask",-198,0,42,42); b.seal.color=Ivory; b.seal.preserveAspect=true;
         b.brush=Art("Ink",r,"UI_Brush_Hover",34,0,396,74); b.brush.material=ink;
         b.brush.color=new Color32(224,58,36,232);
         b.label=Text("play",r,34); Place(b.label.rectTransform,36,0,340,74);
@@ -184,7 +184,7 @@ public static class MainMenuSceneSetup
     static RectTransform Row(string name)
     {
         var r=Rect(name); Place(r,0,0,850,64);
-        Image(r,"UI_Button_SkewMask").color=new Color32(36,35,39,195);
+        Image(r,"UI_Button_SkewMask").color=new Color32(8,8,10,209);
         r.gameObject.AddComponent<LayoutElement>().preferredHeight=64;
         var label=Text("language",r,20); Place(label.rectTransform,180,0,310,64,0,.5f);
         label.alignment=TextAlignmentOptions.MidlineLeft;
@@ -200,13 +200,14 @@ public static class MainMenuSceneSetup
         var fillArea=Rect("FillArea",track); Place(fillArea,0,0,248,26);
         var fill=Rect("Fill",fillArea); Fill(fill);
         var fillImg=Image(fill,"UI_Slider_Fill");
-        // Simple stretch preserves the full crimson-to-gold gradient cleanly without 9-slice vertical collapse
+        // Simple stretch preserves the crisp white slider fill cleanly without 9-slice vertical collapse
         fillImg.type=UnityEngine.UI.Image.Type.Simple;
         var area=Rect("HandleArea",track); Fill(area);
-        var handle=Rect("Handle",area); Place(handle,0,0,34,0); handle.anchorMin=Vector2.zero; handle.anchorMax=Vector2.up;
-        var grip=Image(handle,"UI_Slider_Handle"); grip.preserveAspect=true;
+        var handle=Rect("Handle",area); Place(handle,0,0,22,0); handle.anchorMin=Vector2.zero; handle.anchorMax=Vector2.up;
+        handle.localEulerAngles=new Vector3(0f,0f,-12f);
+        var grip=Image(handle,"UI_Slider_Handle"); grip.preserveAspect=false;
         c.slider=track.gameObject.AddComponent<Slider>(); c.slider.fillRect=fill; c.slider.handleRect=handle; c.slider.targetGraphic=grip;
-        c.value=Text("",r,18,false,false); Place(c.value.rectTransform,-72,0,110,50,1,.5f); c.value.color=Gold;
+        c.value=Text("",r,18,false,false); Place(c.value.rectTransform,-72,0,110,50,1,.5f); c.value.color=Ivory;
         return c;
     }
     static ZenithToggleControl ToggleRow()
@@ -225,7 +226,7 @@ public static class MainMenuSceneSetup
             var b=img.gameObject.AddComponent<Button>(); b.targetGraphic=img; return b;
         }
         c.previous=Arrow("Icon_Arrow_Left",55); c.next=Arrow("Icon_Arrow_Right",330);
-        c.value=Text("",r,18,false,false); Place(c.value.rectTransform,190,0,230,60); c.value.color=Gold; return c;
+        c.value=Text("",r,18,false,false); Place(c.value.rectTransform,190,0,230,60); c.value.color=Ivory; return c;
     }
     static ZenithKeybindRow KeyRow()
     {
@@ -244,7 +245,8 @@ public static class MainMenuSceneSetup
         var sheet=Rect("Sheet",root); Place(sheet,0,0,1000,790); c.sheet=sheet;
         Image(sheet,"UI_Panel_BevelFrame");
         var heading=Text("settings",sheet,42,true); Place(heading.rectTransform,0,326,900,66); heading.characterSpacing=6;
-        Art("HeaderDivider",sheet,"UI_Brush_Divider",0,282,420,12).color=Gold;
+        var divColor = new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.82f);
+        Art("HeaderDivider",sheet,"UI_Brush_Divider",0,282,420,12).color=divColor;
         string[] keys={"gameplay","controls","audio","video"};
         c.tabs=new Button[4]; c.underlines=new Image[4];
         for (int i=0;i<4;i++)
@@ -306,7 +308,7 @@ public static class MainMenuSceneSetup
         var menu=Rect("Pause",root); Fill(menu); Image(menu,null,true).color=new Color32(11,11,14,190);
         var sheet=Rect("Sheet",menu); Place(sheet,0,0,530,540); Image(sheet,"UI_Panel_BevelFrame");
         var h=Text("pause",sheet,42,true); Place(h.rectTransform,0,178,400,72); h.characterSpacing=6;
-        Art("HeaderDivider",sheet,"UI_Brush_Divider",0,130,280,12).color=Gold;
+        Art("HeaderDivider",sheet,"UI_Brush_Divider",0,130,280,12).color=new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.82f);
         c.resumeButton=ButtonAt("resume",sheet,0,52,350,72);
         c.settingsButton=ButtonAt("settings",sheet,0,-42,350,72);
         c.mainButton=ButtonAt("menu",sheet,0,-136,350,72);
@@ -375,7 +377,7 @@ public static class MainMenuSceneSetup
         // Left-aligned asymmetrical navigation column
         var nav=Rect("Navigation",root); Place(nav,336,0,520,900,0,.5f); nav.gameObject.AddComponent<CanvasGroup>(); c.navigation=nav.gameObject;
         Art("Zenith",nav,"UI_Logo_Zenith",-8,220,510,285).preserveAspect=true;
-        Art("Divider",nav,"UI_Brush_Divider",-14,62,446,16).color=Gold;
+        Art("Divider",nav,"UI_Brush_Divider",-14,62,446,16).color=new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.82f);
 
         Button Nav(string key,int y)
         {

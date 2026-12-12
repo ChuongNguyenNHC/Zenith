@@ -9,7 +9,7 @@ Shader "Zenith/UI/InkWipe"
         _WipeProgress ("Wipe Progress", Range(0, 1)) = 1.0
         _WipeAngle ("Slash Slope", Range(-0.5, 0.5)) = 0.21
         _EdgeSoftness ("Edge Softness", Range(0.005, 0.25)) = 0.06
-        _EmberEdgeColor ("Ember Edge Color", Color) = (0.90, 0.66, 0.24, 1)
+        _EmberEdgeColor ("Ember Edge Color", Color) = (0.839, 0.220, 0.141, 1)
         _EmberEdgeWidth ("Ember Edge Width", Range(0, 0.2)) = 0.055
         _EmberGlowBoost ("Ember Glow Boost", Range(0, 3)) = 1.4
 
@@ -119,7 +119,7 @@ Shader "Zenith/UI/InkWipe"
 
                 float wipeMask = smoothstep(0.0, _EdgeSoftness, dist);
 
-                // Subtle forged-gold ember edge only while wiping (fades out cleanly at 0 and 1)
+                // Subtle vermilion ember edge only while wiping (fades out cleanly at 0 and 1)
                 float activeWipe = smoothstep(0.0, 0.08, _WipeProgress) * smoothstep(1.0, 0.92, _WipeProgress);
                 float edgeBand = (1.0 - smoothstep(0.0, _EmberEdgeWidth, abs(dist))) * activeWipe;
                 col.rgb += _EmberEdgeColor.rgb * edgeBand * _EmberGlowBoost;

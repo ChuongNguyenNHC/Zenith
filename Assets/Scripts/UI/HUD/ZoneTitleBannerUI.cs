@@ -20,7 +20,6 @@ public sealed class ZoneTitleBannerUI : MonoBehaviour
     private Coroutine displayRoutine;
 
     private static readonly Color BoneIvory = new Color(0.95f, 0.92f, 0.86f, 1f);
-    private static readonly Color ForgedGold = new Color(0.92f, 0.69f, 0.25f, 1f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void RegisterSceneBannerHook()
@@ -148,7 +147,7 @@ public sealed class ZoneTitleBannerUI : MonoBehaviour
         var bgGo = new GameObject("SmokeBand", typeof(RectTransform), typeof(Image));
         bgGo.transform.SetParent(hRt, false);
         var bgImg = bgGo.GetComponent<Image>();
-        bgImg.color = new Color(0.03f, 0.028f, 0.036f, 0.58f);
+        ZenithInkTheme.ApplyInkCard(bgImg, ZenithInkTheme.ObsidianPanel);
         bgImg.raycastTarget = false;
         var bgRt = bgImg.rectTransform;
         bgRt.anchorMin = Vector2.zero;
@@ -160,34 +159,46 @@ public sealed class ZoneTitleBannerUI : MonoBehaviour
         var tGo = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
         tGo.transform.SetParent(hRt, false);
         titleText = tGo.GetComponent<TextMeshProUGUI>();
+        ZenithInkTheme.ApplyFont(titleText, heading: true);
         titleText.fontSize = 36f;
+        titleText.enableAutoSizing = true;
+        titleText.fontSizeMin = 20f;
+        titleText.fontSizeMax = 36f;
+        titleText.textWrappingMode = TextWrappingModes.NoWrap;
         titleText.fontStyle = FontStyles.Bold;
         titleText.characterSpacing = 5f;
         titleText.alignment = TextAlignmentOptions.Center;
-        titleText.color = ForgedGold;
+        titleText.color = ZenithInkTheme.CinderWhite;
         titleText.raycastTarget = false;
         var tRt = titleText.rectTransform;
         tRt.anchorMin = new Vector2(0f, 0.42f);
         tRt.anchorMax = new Vector2(1f, 0.96f);
-        tRt.offsetMin = Vector2.zero;
-        tRt.offsetMax = Vector2.zero;
+        tRt.offsetMin = new Vector2(24f, 0f);
+        tRt.offsetMax = new Vector2(-24f, 0f);
 
-        // Hairline gold divider
+        // Hairline vermilion brush divider
         var dGo = new GameObject("Divider", typeof(RectTransform), typeof(Image));
         dGo.transform.SetParent(hRt, false);
         dividerImg = dGo.GetComponent<Image>();
-        dividerImg.color = new Color(ForgedGold.r, ForgedGold.g, ForgedGold.b, 0.72f);
+        Sprite brushDivider = ZenithInkTheme.GetBrushDividerSprite();
+        if (brushDivider != null) dividerImg.sprite = brushDivider;
+        dividerImg.color = ZenithInkTheme.Vermilion;
         dividerImg.raycastTarget = false;
         var dRt = dividerImg.rectTransform;
         dRt.anchorMin = new Vector2(0.24f, 0.41f);
         dRt.anchorMax = new Vector2(0.76f, 0.41f);
-        dRt.sizeDelta = new Vector2(0f, 2f);
+        dRt.sizeDelta = new Vector2(0f, 3f);
 
         // Subtitle
         var sGo = new GameObject("Subtitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         sGo.transform.SetParent(hRt, false);
         subtitleText = sGo.GetComponent<TextMeshProUGUI>();
+        ZenithInkTheme.ApplyFont(subtitleText, heading: false);
         subtitleText.fontSize = 19f;
+        subtitleText.enableAutoSizing = true;
+        subtitleText.fontSizeMin = 14f;
+        subtitleText.fontSizeMax = 19f;
+        subtitleText.textWrappingMode = TextWrappingModes.NoWrap;
         subtitleText.characterSpacing = 2f;
         subtitleText.alignment = TextAlignmentOptions.Center;
         subtitleText.color = BoneIvory;
@@ -195,7 +206,7 @@ public sealed class ZoneTitleBannerUI : MonoBehaviour
         var sRt = subtitleText.rectTransform;
         sRt.anchorMin = new Vector2(0f, 0.06f);
         sRt.anchorMax = new Vector2(1f, 0.40f);
-        sRt.offsetMin = Vector2.zero;
-        sRt.offsetMax = Vector2.zero;
+        sRt.offsetMin = new Vector2(24f, 0f);
+        sRt.offsetMax = new Vector2(-24f, 0f);
     }
 }

@@ -19,6 +19,8 @@ public class MainMenuController : MonoBehaviour
 #endif
     TMP_Text continueLabel;
     TMP_Text trainingLabel;
+    AsyncOperation pendingScenePreload;
+    TMP_Text loadingLabel;
 
     void Awake()
     {
@@ -26,8 +28,17 @@ public class MainMenuController : MonoBehaviour
         Cursor.visible = true;
 
         bool hasSave = ZenithSaveService.HasSaveFile && ZenithSaveService.PeekSaveSummary() != null;
+        if (navigation != null)
+        {
+            var navDivider = navigation.transform.Find("Divider")?.GetComponent<Image>();
+            if (navDivider != null)
+            {
+                navDivider.color = new Color(ZenithInkTheme.Vermilion.r, ZenithInkTheme.Vermilion.g, ZenithInkTheme.Vermilion.b, 0.82f);
+            }
+        }
         CreateDynamicButtons(hasSave);
         GameSettingsService.OnSettingsChanged += RefreshDynamicLabels;
+        LocalizationService.OnLanguageChanged += RefreshDynamicLabels;
 
         if (continueButton != null)
         {
@@ -74,6 +85,11 @@ public class MainMenuController : MonoBehaviour
     void OnDestroy()
     {
         GameSettingsService.OnSettingsChanged -= RefreshDynamicLabels;
+        LocalizationService.OnLanguageChanged -= RefreshDynamicLabels;
+        if (pendingScenePreload != null && !pendingScenePreload.isDone)
+        {
+            pendingScenePreload.allowSceneActivation = true;
+        }
     }
 
     void Start()
@@ -193,6 +209,14 @@ public class MainMenuController : MonoBehaviour
 
     void RefreshDynamicLabels()
     {
+        if (navigation != null)
+        {
+            foreach (var loc in navigation.GetComponentsInChildren<LocalizedTMPText>(true))
+            {
+                if (loc != null) loc.Refresh();
+            }
+        }
+
         bool isEn = GameSettingsService.Data?.languageCode == "en";
         if (continueLabel != null)
         {
@@ -227,6 +251,33 @@ public class MainMenuController : MonoBehaviour
             Keyboard.current?.escapeKey.wasPressedThisFrame == true) settings.Close();
     }
 
+    void EnsureLoadingLabel()
+    {
+        if (fade == null) return;
+        if (loadingLabel == null)
+        {
+            var go = new GameObject("LoadingLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(fade.transform, false);
+            loadingLabel = go.GetComponent<TextMeshProUGUI>();
+            ZenithInkTheme.ApplyFont(loadingLabel, heading: false);
+            loadingLabel.fontSize = 18f;
+            loadingLabel.fontStyle = FontStyles.Bold;
+            loadingLabel.characterSpacing = 3.5f;
+            loadingLabel.alignment = TextAlignmentOptions.BottomRight;
+            loadingLabel.color = ZenithInkTheme.CinderWhite;
+            loadingLabel.raycastTarget = false;
+            var rt = loadingLabel.rectTransform;
+            rt.anchorMin = new Vector2(0.55f, 0.04f);
+            rt.anchorMax = new Vector2(0.96f, 0.12f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        bool isEn = GameSettingsService.Data?.languageCode == "en";
+        loadingLabel.text = isEn ? "ENTERING WORLD..." : "ĐANG VÀO THẾ GIỚI...";
+        loadingLabel.gameObject.SetActive(true);
+    }
+
     IEnumerator EnterGame(bool skipIntro, string targetScene)
     {
         if (fade.blocksRaycasts) yield break;
@@ -243,8 +294,43 @@ public class MainMenuController : MonoBehaviour
         }
 #endif
         if (!skipIntro && IntroCutscenePlayer.ShouldAutoPlayFromMainMenu())
-            yield return IntroCutscenePlayer.PlayBlocking(this);
+        {
+            bool introDone = false;
+            IEnumerator RunIntro()
+            {
+                yield return IntroCutscenePlayer.PlayBlocking(this);
+                introDone = true;
+            }
+            StartCoroutine(RunIntro());
 
-        yield return SceneManager.LoadSceneAsync(targetScene);
+            // Let IntroCutscenePlayer finish loading panel sprites cleanly before streaming the gameplay scene in background.
+            yield return null;
+            yield return null;
+            if (!introDone)
+            {
+                pendingScenePreload = SceneManager.LoadSceneAsync(targetScene);
+                if (pendingScenePreload != null)
+                {
+                    pendingScenePreload.allowSceneActivation = false;
+                }
+            }
+
+            while (!introDone)
+            {
+                yield return null;
+            }
+        }
+
+        EnsureLoadingLabel();
+        if (pendingScenePreload != null)
+        {
+            pendingScenePreload.allowSceneActivation = true;
+            yield return pendingScenePreload;
+            pendingScenePreload = null;
+        }
+        else
+        {
+            yield return SceneManager.LoadSceneAsync(targetScene);
+        }
     }
 }

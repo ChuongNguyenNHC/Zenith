@@ -30,18 +30,19 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     [SerializeField] private Sprite structFillSprite;
     [SerializeField] private Sprite vignetteSprite;
 
-    // Ink & Ember Design Tokens
-    private static readonly Color InkBg = new Color(0.045f, 0.042f, 0.052f, 0.88f);
-    private static readonly Color SlotBg = new Color(0.075f, 0.070f, 0.084f, 0.92f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
-    private static readonly Color Soft = new Color(0.76f, 0.73f, 0.69f, 1f);
-    private static readonly Color Ash = new Color(0.52f, 0.50f, 0.46f, 0.85f);
-    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color GoldHot = new Color(1.00f, 0.88f, 0.48f, 1f);
-    private static readonly Color Crimson = new Color(0.80f, 0.17f, 0.13f, 1f);
-    private static readonly Color Vermilion = new Color(0.92f, 0.26f, 0.14f, 1f);
-    private static readonly Color Jade = new Color(0.32f, 0.84f, 0.56f, 1f);
-    private static readonly Color CyanQi = new Color(0.34f, 0.88f, 0.98f, 1f);
+    // Ink & Ember Design Tokens (sourced from ZenithInkTheme — zero ForgedGold borders)
+    private static readonly Color InkBg = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color SlotBg = ZenithInkTheme.ObsidianSlot;
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color Soft = ZenithInkTheme.SoftBone;
+    private static readonly Color Ash = ZenithInkTheme.AshMuted;
+    private static readonly Color Crimson = ZenithInkTheme.Crimson;
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
+    private static readonly Color Jade = ZenithInkTheme.Jade;
+    private static readonly Color CyanQi = ZenithInkTheme.CyanQi;
+    private static readonly Color Cinder = ZenithInkTheme.CinderWhite;
+    private static readonly Color InkRim = ZenithInkTheme.InkRimSubtle;
+    private static readonly string[] DefaultSkillKeys = { "Q", "F", "G", "H", "Z", "X", "C", "V" };
 
     private Canvas rootCanvas;
     private CanvasGroup rootGroup;
@@ -157,6 +158,68 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private TMP_Text breakCalloutText;
     private float breakCalloutTimer;
 
+    // Bottom-Center: Equipped Skill Bar (Q F G H Z X C V) with dark cooldown sweep & seconds counter
+    private sealed class SkillSlotWidget
+    {
+        public GameObject Root;
+        public RectTransform Rect;
+        public Image Background;
+        public Image BottomAccent;
+        public Image Icon;
+        public TMP_Text Monogram;
+        public Image CooldownSweep;
+        public TMP_Text CooldownText;
+        public TMP_Text KeycapText;
+        public Image Flash;
+        public float PunchTimer;
+        public float ShakeTimer;
+        public float FlashAlpha;
+        public Color FlashColor;
+        public Vector2 BasePos;
+    }
+
+    private GameObject skillBarRoot;
+    private RectTransform skillBarRect;
+    private readonly SkillSlotWidget[] skillSlotWidgets = new SkillSlotWidget[PlayerSkillService.TotalHotbarSlots];
+    private readonly string[] cachedSlotSkillIds = new string[PlayerSkillService.TotalHotbarSlots];
+
+    public RectTransform SkillBarRect => skillBarRect;
+    public int ActiveSkillSlotCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < skillSlotWidgets.Length; i++)
+            {
+                if (skillSlotWidgets[i]?.Root != null && skillSlotWidgets[i].Root.activeSelf) count++;
+            }
+            return count;
+        }
+    }
+
+    public RectTransform GetSkillSlotRect(int slotIndex) =>
+        (slotIndex >= 0 && slotIndex < skillSlotWidgets.Length) ? skillSlotWidgets[slotIndex]?.Rect : null;
+
+    public bool IsSkillSlotVisible(int slotIndex) =>
+        slotIndex >= 0 && slotIndex < skillSlotWidgets.Length &&
+        skillSlotWidgets[slotIndex]?.Root != null && skillSlotWidgets[slotIndex].Root.activeSelf;
+
+    public float GetSkillCooldownSweepFill(int slotIndex) =>
+        (slotIndex >= 0 && slotIndex < skillSlotWidgets.Length && skillSlotWidgets[slotIndex]?.CooldownSweep != null)
+            ? skillSlotWidgets[slotIndex].CooldownSweep.fillAmount
+            : 0f;
+
+    public string GetSkillCooldownText(int slotIndex) =>
+        (slotIndex >= 0 && slotIndex < skillSlotWidgets.Length && skillSlotWidgets[slotIndex]?.CooldownText != null &&
+         skillSlotWidgets[slotIndex].CooldownText.gameObject.activeSelf)
+            ? skillSlotWidgets[slotIndex].CooldownText.text
+            : string.Empty;
+
+    public string GetSkillKeycapText(int slotIndex) =>
+        (slotIndex >= 0 && slotIndex < skillSlotWidgets.Length && skillSlotWidgets[slotIndex]?.KeycapText != null)
+            ? skillSlotWidgets[slotIndex].KeycapText.text
+            : string.Empty;
+
     // Cached visual state for PlayMode verification
     public bool IsCanvasActive => rootCanvas != null && rootCanvas.gameObject.activeInHierarchy;
     public int QuickSlotCount => itemSlotRts.Length;
@@ -218,15 +281,20 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         }
         Instance = this;
         hasBossHud = FindAnyObjectByType<BossHUDController>() != null;
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
         EnsureCanvas();
     }
 
     private void OnEnable()
     {
         PlayerInventoryService.OnInventoryChanged += RefreshInventoryVisuals;
+        PlayerSkillService.OnSkillsChanged += RefreshSkillBarVisuals;
+        PlayerSkillService.OnSkillSlotEquipped += HandleSkillSlotEquipped;
         GameSettingsService.OnSettingsChanged += HandleSettingsChanged;
+        LocalizationService.OnLanguageChanged += HandleSettingsChanged;
         BindPlayer();
         RefreshInventoryVisuals();
+        RefreshSkillBarVisuals();
         RefreshKeybindLabels();
         ApplyHudScale();
     }
@@ -234,13 +302,22 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private void OnDisable()
     {
         PlayerInventoryService.OnInventoryChanged -= RefreshInventoryVisuals;
+        PlayerSkillService.OnSkillsChanged -= RefreshSkillBarVisuals;
+        PlayerSkillService.OnSkillSlotEquipped -= HandleSkillSlotEquipped;
         GameSettingsService.OnSettingsChanged -= HandleSettingsChanged;
+        LocalizationService.OnLanguageChanged -= HandleSettingsChanged;
         UnbindPlayer();
+    }
+
+    private void HandleSkillSlotEquipped(int slotIndex, SkillDefinitionSO skill)
+    {
+        RefreshSkillBarVisuals();
     }
 
     private void HandleSettingsChanged()
     {
         RefreshKeybindLabels();
+        RefreshSkillBarVisuals();
         ApplyHudScale();
     }
 
@@ -250,6 +327,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         float scale = Mathf.Clamp(raw <= 0.01f ? 1f : raw, 0.7f, 1.35f);
         if (vitalsRect != null) vitalsRect.localScale = Vector3.one * scale;
         if (quickItemsRect != null) quickItemsRect.localScale = Vector3.one * scale;
+        if (skillBarRect != null) skillBarRect.localScale = Vector3.one * scale;
     }
 
     private void OnDestroy()
@@ -268,6 +346,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             player.OnItemUsedVisual += HandleItemUsedVisual;
             player.OnHealedVisual += HandleHealedVisual;
             player.OnSkillsCooldownResetVisual += HandleCooldownResetVisual;
+            player.OnSkillUsedVisual += HandleSkillUsedVisual;
             player.OnGuardBrokenVisual += HandleGuardBrokenVisual;
             player.OnParryVisual += HandleParryVisual;
             player.OnPerfectAvoidVisual += HandlePerfectAvoidVisual;
@@ -281,6 +360,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         player.OnItemUsedVisual -= HandleItemUsedVisual;
         player.OnHealedVisual -= HandleHealedVisual;
         player.OnSkillsCooldownResetVisual -= HandleCooldownResetVisual;
+        player.OnSkillUsedVisual -= HandleSkillUsedVisual;
         player.OnGuardBrokenVisual -= HandleGuardBrokenVisual;
         player.OnParryVisual -= HandleParryVisual;
         player.OnPerfectAvoidVisual -= HandlePerfectAvoidVisual;
@@ -327,6 +407,34 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
                 itemSlotFlashes[i].color = new Color(CyanQi.r, CyanQi.g, CyanQi.b, 0.35f);
             }
         }
+        for (int i = 0; i < skillSlotWidgets.Length; i++)
+        {
+            var w = skillSlotWidgets[i];
+            if (w != null && w.Root != null && w.Root.activeSelf)
+            {
+                w.FlashColor = CyanQi;
+                w.FlashAlpha = 0.55f;
+            }
+        }
+    }
+
+    private void HandleSkillUsedVisual(int slotIndex, bool succeeded)
+    {
+        if (slotIndex < 0 || slotIndex >= skillSlotWidgets.Length) return;
+        var w = skillSlotWidgets[slotIndex];
+        if (w == null) return;
+        if (succeeded)
+        {
+            w.PunchTimer = 0.24f;
+            w.FlashColor = Cinder;
+            w.FlashAlpha = 0.55f;
+        }
+        else
+        {
+            w.ShakeTimer = 0.26f;
+            w.FlashColor = Vermilion;
+            w.FlashAlpha = 0.60f;
+        }
     }
 
     private void TriggerLensPulse(Color col, float peakAlpha, float fadeSpeed)
@@ -344,7 +452,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     private void HandleParryVisual()
     {
-        TriggerLensPulse(GoldHot, 0.22f, 2.2f);
+        TriggerLensPulse(Cinder, 0.22f, 2.2f);
     }
 
     private void HandlePerfectAvoidVisual()
@@ -380,6 +488,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         UpdateSunburnHud(dt);
         UpdateBuffBadges();
         UpdateSlotAnimations(Time.unscaledDeltaTime);
+        UpdateSkillCooldowns(Time.unscaledDeltaTime);
         UpdateEnemyStructure(dt);
         UpdateBreakCallout(dt);
         UpdateLensPulse(Time.unscaledDeltaTime);
@@ -396,13 +505,13 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         Color targetCol = lensPulseColor;
         float targetAlpha = lensPulseAlpha;
 
-        // Subtle pulsing hammered-gold edge glow while Iron Skin (Kim Chung Trao) is active
+        // Subtle pulsing bone-ivory edge glow while Iron Skin (Kim Chung Trao) is active
         if (player != null && player.IsIronSkinActive)
         {
             float ironGlow = 0.16f + 0.06f * Mathf.Sin(Time.time * 10f);
             if (ironGlow > targetAlpha)
             {
-                targetCol = Gold;
+                targetCol = Bone;
                 targetAlpha = ironGlow;
             }
         }
@@ -467,7 +576,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
 
             float bonusHp = ph.MaxHP - PlayerHealth.Maximum;
-            hpFrameBorder.color = bonusHp > 0.5f ? new Color(Jade.r, Jade.g, Jade.b, 0.72f) : new Color(Gold.r, Gold.g, Gold.b, 0.55f);
+            hpFrameBorder.color = bonusHp > 0.5f ? new Color(Jade.r, Jade.g, Jade.b, 0.72f) : InkRim;
             hpValueText.text = bonusHp > 0.5f
                 ? $"{Mathf.RoundToInt(ph.HP)}<color=#D4CEC3>/{Mathf.RoundToInt(ph.MaxHP)}</color>  <size=12><color=#52D68E>+{Mathf.RoundToInt(bonusHp)}</color></size>"
                 : $"{Mathf.RoundToInt(ph.HP)}<color=#D4CEC3>/{Mathf.RoundToInt(ph.MaxHP)}</color>";
@@ -475,7 +584,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
         float sNorm = player.StructureNormalized;
         structFill.fillAmount = sNorm;
-        structFill.color = Color.Lerp(Gold, Vermilion, Mathf.Clamp01(sNorm * 1.15f));
+        structFill.color = Color.Lerp(Bone, Vermilion, Mathf.Clamp01(sNorm * 1.15f));
         if (sNorm > 0.72f)
         {
             float jitter = (sNorm - 0.72f) * 8f;
@@ -538,8 +647,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
                     sunburnBorder.color = sb.IsCooled
                         ? new Color(CoolAqua.r, CoolAqua.g, CoolAqua.b, 0.72f)
                         : sb.CurrentTier == SunburnTier.Sunburned
-                            ? new Color(SolarBlaze.r, SolarBlaze.g, SolarBlaze.b, 0.90f)
-                            : new Color(SolarAmber.r, SolarAmber.g, SolarAmber.b, sb.IsExposedToSun ? 0.65f : 0.26f);
+                            ? new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.90f)
+                            : InkRim;
                 }
 
                 if (sunburnStatusText != null)
@@ -585,7 +694,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
                 }
                 if (solarFlareAccent != null)
                 {
-                    solarFlareAccent.color = phase == SolarFlarePhase.Active ? SolarBlaze : SolarAmber;
+                    solarFlareAccent.color = phase == SolarFlarePhase.Active ? SolarBlaze : Vermilion;
                 }
             }
             else
@@ -716,8 +825,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         {
             enemyStructFill.fillAmount = sparring.StructureNormalized;
             enemyStructFill.color = Color.Lerp(new Color(0.95f, 0.58f, 0.22f), Vermilion, sparring.StructureNormalized);
-            bool isEn = GameSettingsService.Data?.languageCode == "en";
-            enemyStructName.text = isEn ? "SPARRING DUMMY" : "MỘC NHÂN TẬP LUYỆN";
+            enemyStructName.text = LocalizationService.Get("hudSparringDummy");
         }
     }
 
@@ -759,9 +867,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
             if (itemSlotBorders[i] != null)
             {
-                itemSlotBorders[i].color = hasAny
-                    ? new Color(Gold.r, Gold.g, Gold.b, 0.82f)
-                    : new Color(Gold.r, Gold.g, Gold.b, 0.22f);
+                itemSlotBorders[i].color = hasAny ? Bone : InkRim;
             }
             if (itemSlotAccentBars[i] != null)
             {
@@ -787,7 +893,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             {
                 var acc = equipped[s];
                 Sprite art = acc.artwork != null ? acc.artwork : acc.icon;
-                relicBorders[s].color = acc.level >= 6 ? Vermilion : Gold;
+                relicBorders[s].color = acc.level >= 6 ? Vermilion : Bone;
                 relicArts[s].gameObject.SetActive(art != null);
                 if (art != null) relicArts[s].sprite = art;
                 relicLevels[s].gameObject.SetActive(true);
@@ -796,7 +902,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
             else
             {
-                relicBorders[s].color = new Color(Gold.r, Gold.g, Gold.b, 0.32f);
+                relicBorders[s].color = InkRim;
                 relicArts[s].gameObject.SetActive(false);
                 relicLevels[s].gameObject.SetActive(false);
                 relicEmptyMarks[s].SetActive(true);
@@ -806,7 +912,6 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     private void RefreshKeybindLabels()
     {
-        bool isEn = GameSettingsService.Data?.languageCode == "en";
         string inv = KeybindRebindService.GetDisplayLabel("Inventory", "Tab");
 
         for (int i = 0; i < 4; i++)
@@ -814,24 +919,159 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             if (itemKeyTexts[i] == null) continue;
             itemKeyTexts[i].text = KeybindRebindService.GetDisplayLabel($"Item{i + 1}", (i + 1).ToString());
         }
+        for (int i = 0; i < skillSlotWidgets.Length; i++)
+        {
+            var w = skillSlotWidgets[i];
+            if (w?.KeycapText != null)
+            {
+                w.KeycapText.text = KeybindRebindService.GetDisplayLabel($"Skill{i + 1}", DefaultSkillKeys[i]);
+            }
+        }
         if (cornerHintText != null)
         {
-            cornerHintText.text = isEn
-                ? $"<color=#E5A93C>[{inv}]</color> Inventory   ·   <color=#E5A93C>[J]</color> Quests   ·   <color=#E5A93C>[F1]</color> Controls   ·   <color=#C9BFA9>[Esc]</color> Pause"
-                : $"<color=#E5A93C>[{inv}]</color> Hành trang   ·   <color=#E5A93C>[J]</color> Nhiệm vụ   ·   <color=#E5A93C>[F1]</color> Điều khiển   ·   <color=#C9BFA9>[Esc]</color> Tạm dừng";
+            cornerHintText.text = string.Format(LocalizationService.Get("hudCornerHintFmt"), inv);
         }
         if (relicHeaderText != null)
         {
-            relicHeaderText.text = isEn ? $"RELICS [{inv}]" : $"CỔ VẬT [{inv}]";
+            relicHeaderText.text = string.Format(LocalizationService.Get("hudRelicsHeader"), inv);
         }
         if (breakCalloutText != null)
         {
-            breakCalloutText.text = isEn ? "GUARD BREAK" : "PHÁ THẾ";
+            breakCalloutText.text = LocalizationService.Get("hudGuardBreak");
         }
-        if (buffIron?.NameText != null) buffIron.NameText.text = isEn ? "IRON SKIN" : "KIM CHUNG";
-        if (buffTiger?.NameText != null) buffTiger.NameText.text = isEn ? "TIGER WARD" : "BẠCH HỔ";
-        if (buffEmber?.NameText != null) buffEmber.NameText.text = isEn ? "EMBER FIST" : "LIỆT DIỄM";
-        if (buffCrit?.NameText != null) buffCrit.NameText.text = isEn ? "COUNTER" : "PHẢN KÍCH";
+        if (buffIron?.NameText != null) buffIron.NameText.text = LocalizationService.Get("hudBuffIron");
+        if (buffTiger?.NameText != null) buffTiger.NameText.text = LocalizationService.Get("hudBuffTiger");
+        if (buffEmber?.NameText != null) buffEmber.NameText.text = LocalizationService.Get("hudBuffEmber");
+        if (buffCrit?.NameText != null) buffCrit.NameText.text = LocalizationService.Get("hudBuffCrit");
+    }
+
+    public void RefreshSkillBarVisuals()
+    {
+        if (skillBarRoot == null) return;
+
+        int activeCount = 0;
+        for (int i = 0; i < skillSlotWidgets.Length; i++)
+        {
+            var w = skillSlotWidgets[i];
+            if (w == null || w.Root == null) continue;
+
+            SkillDefinitionSO def = PlayerSkillService.GetSkillInSlot(i);
+            bool equipped = def != null;
+            cachedSlotSkillIds[i] = equipped ? def.skillId : string.Empty;
+            if (w.Root.activeSelf != equipped) w.Root.SetActive(equipped);
+
+            if (!equipped) continue;
+            activeCount++;
+
+            if (w.KeycapText != null)
+            {
+                w.KeycapText.text = KeybindRebindService.GetDisplayLabel($"Skill{i + 1}", DefaultSkillKeys[i]);
+            }
+
+            bool hasIcon = def.icon != null;
+            if (w.Icon != null)
+            {
+                w.Icon.gameObject.SetActive(hasIcon);
+                if (hasIcon) w.Icon.sprite = def.icon;
+            }
+            if (w.Monogram != null)
+            {
+                w.Monogram.gameObject.SetActive(!hasIcon);
+                if (!hasIcon)
+                {
+                    w.Monogram.text = string.IsNullOrEmpty(def.displayName)
+                        ? DefaultSkillKeys[i]
+                        : def.displayName.Substring(0, 1).ToUpperInvariant();
+                }
+            }
+        }
+
+        if (skillBarRoot.activeSelf != (activeCount > 0))
+        {
+            skillBarRoot.SetActive(activeCount > 0);
+        }
+    }
+
+    private void UpdateSkillCooldowns(float udt)
+    {
+        if (skillBarRoot == null) return;
+
+        // Detect external changes to PlayerSkillService even if a test swaps slots directly
+        for (int i = 0; i < skillSlotWidgets.Length; i++)
+        {
+            SkillDefinitionSO def = PlayerSkillService.GetSkillInSlot(i);
+            string id = def != null ? def.skillId : string.Empty;
+            if (!string.Equals(cachedSlotSkillIds[i], id, System.StringComparison.Ordinal))
+            {
+                RefreshSkillBarVisuals();
+                break;
+            }
+        }
+
+        if (!skillBarRoot.activeSelf) return;
+
+        for (int i = 0; i < skillSlotWidgets.Length; i++)
+        {
+            var w = skillSlotWidgets[i];
+            if (w == null || w.Root == null || !w.Root.activeSelf) continue;
+
+            float rem = 0f;
+            float maxCd = 1f;
+            SkillDefinitionSO def = PlayerSkillService.GetSkillInSlot(i);
+            if (def != null) maxCd = Mathf.Max(0.25f, def.cooldown);
+
+            if (player != null && i < player.SkillCount)
+            {
+                var slot = player.GetSkillSlot(i);
+                rem = slot.CooldownRemaining;
+                if (slot.Cooldown > 0.01f) maxCd = slot.Cooldown;
+            }
+
+            bool onCooldown = rem > 0.05f;
+            if (w.CooldownSweep != null)
+            {
+                w.CooldownSweep.enabled = onCooldown;
+                w.CooldownSweep.fillAmount = onCooldown ? Mathf.Clamp01(rem / Mathf.Max(0.25f, maxCd)) : 0f;
+            }
+            if (w.CooldownText != null)
+            {
+                if (w.CooldownText.gameObject.activeSelf != onCooldown)
+                    w.CooldownText.gameObject.SetActive(onCooldown);
+                w.CooldownText.text = onCooldown ? $"{rem:0.0}s" : string.Empty;
+            }
+            if (w.Icon != null)
+            {
+                w.Icon.color = onCooldown ? new Color(0.50f, 0.48f, 0.48f, 0.85f) : Color.white;
+            }
+            if (w.BottomAccent != null)
+            {
+                w.BottomAccent.color = onCooldown ? Ash : Vermilion;
+            }
+
+            if (w.PunchTimer > 0f)
+            {
+                w.PunchTimer = Mathf.Max(0f, w.PunchTimer - udt);
+                float n = w.PunchTimer / 0.24f;
+                w.Rect.localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.14f);
+            }
+            else
+            {
+                w.Rect.localScale = Vector3.one;
+            }
+
+            if (w.Flash != null)
+            {
+                if (w.FlashAlpha > 0.005f)
+                {
+                    w.FlashAlpha = Mathf.MoveTowards(w.FlashAlpha, 0f, udt * 2.5f);
+                    w.Flash.color = new Color(w.FlashColor.r, w.FlashColor.g, w.FlashColor.b, w.FlashAlpha);
+                }
+                else if (w.Flash.color.a > 0f)
+                {
+                    w.Flash.color = new Color(1f, 1f, 1f, 0f);
+                }
+            }
+        }
     }
 
     // =====================================================================
@@ -840,6 +1080,12 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private void EnsureCanvas()
     {
         if (rootCanvas != null) return;
+
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+        if (brushDividerSprite == null) brushDividerSprite = ZenithInkTheme.GetBrushDividerSprite();
+        if (sunCoinSprite == null) sunCoinSprite = ZenithInkTheme.GetSunCoinSprite();
+        if (emberGlowSprite == null) emberGlowSprite = ZenithInkTheme.GetEmberGlowSprite();
+        if (vignetteSprite == null) vignetteSprite = ZenithInkTheme.GetVignetteSprite();
 
         var cGo = new GameObject("GameplayHudCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
         cGo.transform.SetParent(transform, false);
@@ -869,8 +1115,10 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             BuildTopCenterSolarFlareBanner(rootRt);
             BuildBottomLeftVitals(rootRt);
         }
+        BuildBottomCenterSkillBar(rootRt);
         BuildBottomRightQuickItems(rootRt);
         BuildGuardBreakCallout(rootRt);
+        RefreshSkillBarVisuals();
         RefreshKeybindLabels();
         ApplyHudScale();
     }
@@ -907,22 +1155,18 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     private void BuildTopLeftMicroHint(RectTransform root)
     {
-        var border = MakeImg(root, "CornerHintPill", new Color(Gold.r, Gold.g, Gold.b, 0.34f));
+        var border = MakeImg(root, "CornerHintPill", InkRim);
+        ZenithInkTheme.ApplyInkCard(border, InkBg, sliced: true);
         var pRt = border.rectTransform;
         pRt.anchorMin = pRt.anchorMax = new Vector2(0f, 1f);
         pRt.pivot = new Vector2(0f, 1f);
         pRt.anchoredPosition = new Vector2(24f, -18f);
         pRt.sizeDelta = new Vector2(690f, 42f);
 
-        var bg = MakeImg(pRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
+        var bg = MakeImg(pRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.45f));
         Stretch(bg.rectTransform, 1f, 1f);
 
-        var accent = MakeImg(bg.rectTransform, "Accent", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.95f));
-        accent.rectTransform.anchorMin = new Vector2(0f, 0.14f);
-        accent.rectTransform.anchorMax = new Vector2(0f, 0.86f);
-        accent.rectTransform.pivot = new Vector2(0f, 0.5f);
-        accent.rectTransform.anchoredPosition = new Vector2(2f, 0f);
-        accent.rectTransform.sizeDelta = new Vector2(3f, 0f);
+        ZenithInkTheme.AddInkSplashAccent(bg.rectTransform, new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.95f), 3f);
 
         cornerHintText = MakeTxt(bg.rectTransform, "CornerHint", bodyFont, 16.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         cornerHintText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -963,8 +1207,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         enemyStructName.rectTransform.pivot = new Vector2(0.5f, 1f);
         enemyStructName.rectTransform.sizeDelta = new Vector2(0f, 22f);
 
-        // Enemy HP bar with delayed gold damage trail (shown for DesertEnemyController, hidden for Dojo SparringEnemy)
-        var hpBorder = MakeImg(rt, "HpFrame", new Color(Gold.r, Gold.g, Gold.b, 0.65f), solid);
+        // Enemy HP bar with delayed bone damage trail (shown for DesertEnemyController, hidden for Dojo SparringEnemy)
+        var hpBorder = MakeImg(rt, "HpFrame", InkRim, solid);
         enemyHpFrameObj = hpBorder.gameObject;
         hpBorder.rectTransform.anchorMin = new Vector2(0f, 0f);
         hpBorder.rectTransform.anchorMax = new Vector2(1f, 0f);
@@ -975,7 +1219,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var hpBg = MakeImg(hpBorder.rectTransform, "Bg", InkBg, solid);
         Stretch(hpBg.rectTransform, 1.5f, 1.5f);
 
-        enemyHpTrailFill = MakeImg(hpBg.rectTransform, "HpTrail", Gold, barDelaySprite != null ? barDelaySprite : solid);
+        enemyHpTrailFill = MakeImg(hpBg.rectTransform, "HpTrail", Bone, barDelaySprite != null ? barDelaySprite : solid);
         enemyHpTrailFill.type = Image.Type.Filled;
         enemyHpTrailFill.fillMethod = Image.FillMethod.Horizontal;
         enemyHpTrailFill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -991,7 +1235,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         enemyHpFrameObj.SetActive(false);
 
         // Enemy Structure bar underneath
-        var border = MakeImg(rt, "Frame", new Color(Gold.r, Gold.g, Gold.b, 0.55f), solid);
+        var border = MakeImg(rt, "Frame", InkRim, solid);
         border.rectTransform.anchorMin = new Vector2(0f, 0f);
         border.rectTransform.anchorMax = new Vector2(1f, 0f);
         border.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -1000,7 +1244,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var bg = MakeImg(border.rectTransform, "Bg", InkBg, solid);
         Stretch(bg.rectTransform, 1.5f, 1.5f);
 
-        enemyStructFill = MakeImg(bg.rectTransform, "Fill", Gold, structFillSprite != null ? structFillSprite : solid);
+        enemyStructFill = MakeImg(bg.rectTransform, "Fill", Vermilion, structFillSprite != null ? structFillSprite : solid);
         enemyStructFill.type = Image.Type.Filled;
         enemyStructFill.fillMethod = Image.FillMethod.Horizontal;
         enemyStructFill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -1020,21 +1264,18 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         vRt.sizeDelta = new Vector2(468f, 134f);
 
         // Unified Ink & Ember obsidian backing plate enclosing Relic Sockets + HP/Structure bars
-        var backingBorder = MakeImg(vRt, "VitalsBacking", new Color(Gold.r, Gold.g, Gold.b, 0.30f));
+        var backingBorder = MakeImg(vRt, "VitalsBacking", InkBg);
+        ZenithInkTheme.ApplyInkCard(backingBorder, InkBg, sliced: true);
         var bRt = backingBorder.rectTransform;
         bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 0f);
         bRt.pivot = new Vector2(0f, 0f);
         bRt.anchoredPosition = Vector2.zero;
         bRt.sizeDelta = new Vector2(464f, 84f);
 
-        var backingFill = MakeImg(bRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
+        var backingFill = MakeImg(bRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
         Stretch(backingFill.rectTransform, 1f, 1f);
 
-        var leftSeal = MakeImg(backingFill.rectTransform, "VermilionSeal", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.88f));
-        leftSeal.rectTransform.anchorMin = new Vector2(0f, 0.12f);
-        leftSeal.rectTransform.anchorMax = new Vector2(0f, 0.88f);
-        leftSeal.rectTransform.pivot = new Vector2(0f, 0.5f);
-        leftSeal.rectTransform.sizeDelta = new Vector2(2.5f, 0f);
+        var leftSeal = ZenithInkTheme.AddInkSplashAccent(backingFill.rectTransform, new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.90f), 2.5f);
 
         // Active Buff timer badges row above VitalsBacking
         var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -1050,16 +1291,16 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         hlg.childControlHeight = false;
         hlg.childAlignment = TextAnchor.MiddleLeft;
 
-        buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Gold);
+        buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Bone);
         buffTiger = CreateBuffBadge(brRt, "BẠCH HỔ", Jade);
         buffEmber = CreateBuffBadge(brRt, "LIỆT DIỄM", Vermilion);
-        buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", GoldHot);
-        buffSunScorched = CreateBuffBadge(brRt, LocalizationService.Get("sunburnScorchedBadge"), SolarAmber);
+        buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", Cinder);
+        buffSunScorched = CreateBuffBadge(brRt, LocalizationService.Get("sunburnScorchedBadge"), Vermilion);
         buffSunburned = CreateBuffBadge(brRt, LocalizationService.Get("sunburnOverheatBadge"), SolarBlaze);
         buffCooled = CreateBuffBadge(brRt, LocalizationService.Get("sunburnCooledBadge"), CoolAqua);
 
         // Label clarifying what the 2 Relic Sockets are + how to open Inventory
-        relicHeaderText = MakeTxt(vRt, "RelicHeader", bodyFont, 10.5f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        relicHeaderText = MakeTxt(vRt, "RelicHeader", bodyFont, 10.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         relicHeaderText.characterSpacing = 1.4f;
         var rhRt = relicHeaderText.rectTransform;
         rhRt.anchorMin = rhRt.anchorMax = new Vector2(0f, 0f);
@@ -1071,8 +1312,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         BuildRelicSockets(vRt, new Vector2(10f, 8f), 52f, 8f);
 
         // HP bar
-        hpFrameBorder = MakeImg(vRt, "HpBorder", new Color(Gold.r, Gold.g, Gold.b, 0.65f), playerHudFrameSprite);
-        if (playerHudFrameSprite != null) hpFrameBorder.type = Image.Type.Sliced;
+        hpFrameBorder = MakeImg(vRt, "HpBorder", InkRim);
+        ZenithInkTheme.ApplyInkCard(hpFrameBorder, InkRim, sliced: true);
         var hbRt = hpFrameBorder.rectTransform;
         hbRt.anchorMin = hbRt.anchorMax = new Vector2(0f, 0f);
         hbRt.pivot = new Vector2(0f, 0f);
@@ -1082,7 +1323,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var hpBg = MakeImg(hbRt, "Bg", InkBg);
         Stretch(hpBg.rectTransform, 2f, 2f);
 
-        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", Gold, barDelaySprite != null ? barDelaySprite : GetSolidFillSprite());
+        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", Bone, barDelaySprite != null ? barDelaySprite : GetSolidFillSprite());
         hpTrailFill.type = Image.Type.Filled;
         hpTrailFill.fillMethod = Image.FillMethod.Horizontal;
         hpTrailFill.fillAmount = 1f;
@@ -1105,7 +1346,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         hvRt.sizeDelta = new Vector2(200f, 20f);
 
         // Structure bar underneath HP
-        var sBorder = MakeImg(vRt, "StructBorder", new Color(Gold.r, Gold.g, Gold.b, 0.28f));
+        var sBorder = MakeImg(vRt, "StructBorder", InkRim);
         structGroupRt = sBorder.rectTransform;
         structGroupRt.anchorMin = structGroupRt.anchorMax = new Vector2(0f, 0f);
         structGroupRt.pivot = new Vector2(0f, 0f);
@@ -1116,14 +1357,14 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var sBg = MakeImg(structGroupRt, "Bg", InkBg);
         Stretch(sBg.rectTransform, 1.5f, 1.5f);
 
-        structFill = MakeImg(sBg.rectTransform, "Fill", Gold, structFillSprite != null ? structFillSprite : GetSolidFillSprite());
+        structFill = MakeImg(sBg.rectTransform, "Fill", Bone, structFillSprite != null ? structFillSprite : GetSolidFillSprite());
         structFill.type = Image.Type.Filled;
         structFill.fillMethod = Image.FillMethod.Horizontal;
         structFill.fillAmount = 0f;
         Stretch(structFill.rectTransform);
 
         // Thin Sunburn gauge tucked cleanly beneath Structure bar (hidden unless Sunburn is active)
-        sunburnBorder = MakeImg(vRt, "SunburnBorder", new Color(SolarAmber.r, SolarAmber.g, SolarAmber.b, 0.55f));
+        sunburnBorder = MakeImg(vRt, "SunburnBorder", InkRim);
         sunburnGroupObj = sunburnBorder.gameObject;
         sunburnGroupRt = sunburnBorder.rectTransform;
         sunburnGroupRt.anchorMin = sunburnGroupRt.anchorMax = new Vector2(0f, 0f);
@@ -1167,7 +1408,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var bg = MakeImg(rt, "Bg", new Color(0.045f, 0.032f, 0.025f, 0.78f));
         Stretch(bg.rectTransform);
 
-        solarFlareAccent = MakeImg(rt, "BottomLine", SolarAmber, brushDividerSprite);
+        solarFlareAccent = MakeImg(rt, "BottomLine", Vermilion, brushDividerSprite);
         solarFlareAccent.rectTransform.anchorMin = new Vector2(0.06f, 0f);
         solarFlareAccent.rectTransform.anchorMax = new Vector2(0.94f, 0f);
         solarFlareAccent.rectTransform.sizeDelta = new Vector2(0f, 2f);
@@ -1181,7 +1422,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     {
         for (int i = 0; i < 2; i++)
         {
-            var border = MakeImg(parent, $"RelicSocket_{i}", new Color(Gold.r, Gold.g, Gold.b, 0.32f));
+            var border = MakeImg(parent, $"RelicSocket_{i}", InkRim);
+            ZenithInkTheme.ApplyInkCard(border, InkRim, sliced: true);
             var rt = border.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0f, 0f);
@@ -1196,19 +1438,19 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             Stretch(art.rectTransform, 3f, 3f);
             art.gameObject.SetActive(false);
 
-            // Carved bronze Roman numeral (I / II) so empty relic sockets read unmistakably
+            // Carved Roman numeral (I / II) so empty relic sockets read unmistakably
             var roman = MakeTxt(
                 bg.rectTransform,
                 "EmptyRoman",
                 headerFont != null ? headerFont : bodyFont,
                 Mathf.Max(12f, size * 0.34f),
-                new Color(Gold.r, Gold.g, Gold.b, 0.44f),
+                new Color(Soft.r, Soft.g, Soft.b, 0.50f),
                 TextAlignmentOptions.Center,
                 FontStyles.Bold);
             roman.text = i == 0 ? "I" : "II";
             Stretch(roman.rectTransform);
 
-            var lv = MakeTxt(bg.rectTransform, "Lv", bodyFont, 10.5f, GoldHot, TextAlignmentOptions.BottomRight, FontStyles.Bold);
+            var lv = MakeTxt(bg.rectTransform, "Lv", bodyFont, 10.5f, Cinder, TextAlignmentOptions.BottomRight, FontStyles.Bold);
             Stretch(lv.rectTransform, 3f, 2f);
             lv.gameObject.SetActive(false);
 
@@ -1254,6 +1496,101 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         return new BuffBadge { Root = border.gameObject, BarFill = bar, TimeText = tm, NameText = txt };
     }
 
+    private void BuildBottomCenterSkillBar(RectTransform root)
+    {
+        var barGo = new GameObject("EquippedSkillBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        barGo.transform.SetParent(root, false);
+        skillBarRoot = barGo;
+        skillBarRect = barGo.GetComponent<RectTransform>();
+        skillBarRect.anchorMin = skillBarRect.anchorMax = new Vector2(0.5f, 0f);
+        skillBarRect.pivot = new Vector2(0.5f, 0f);
+        skillBarRect.anchoredPosition = new Vector2(36f, 28f);
+        skillBarRect.sizeDelta = new Vector2(496f, 64f);
+
+        var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 8f;
+        hlg.childAlignment = TextAnchor.LowerCenter;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        Sprite solid = ZenithInkTheme.GetSolidSprite();
+
+        for (int i = 0; i < skillSlotWidgets.Length; i++)
+        {
+            var slotGo = new GameObject($"SkillSlot_{i}", typeof(RectTransform), typeof(Image));
+            slotGo.transform.SetParent(skillBarRect, false);
+            var rt = slotGo.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(54f, 54f);
+
+            var bgImg = slotGo.GetComponent<Image>();
+            bgImg.raycastTarget = false;
+            ZenithInkTheme.ApplyInkCard(bgImg, SlotBg, sliced: true);
+
+            var bottomAccent = MakeImg(rt, "BottomAccent", Vermilion, solid);
+            bottomAccent.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bottomAccent.rectTransform.anchorMax = new Vector2(1f, 0f);
+            bottomAccent.rectTransform.pivot = new Vector2(0.5f, 0f);
+            bottomAccent.rectTransform.anchoredPosition = Vector2.zero;
+            bottomAccent.rectTransform.sizeDelta = new Vector2(0f, 2.5f);
+
+            var iconImg = MakeImg(rt, "Icon", Color.white);
+            iconImg.preserveAspect = true;
+            Stretch(iconImg.rectTransform, 5f, 6f);
+
+            var mono = MakeTxt(rt, "Monogram", headerFont != null ? headerFont : bodyFont, 20f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            Stretch(mono.rectTransform, 4f, 4f);
+            mono.gameObject.SetActive(false);
+
+            var sweep = MakeImg(rt, "CooldownSweep", new Color(0.02f, 0.02f, 0.03f, 0.78f), solid);
+            sweep.type = Image.Type.Filled;
+            sweep.fillMethod = Image.FillMethod.Radial360;
+            sweep.fillOrigin = (int)Image.Origin360.Top;
+            sweep.fillClockwise = false;
+            sweep.fillAmount = 0f;
+            sweep.enabled = false;
+            Stretch(sweep.rectTransform, 1.5f, 1.5f);
+
+            var cdTxt = MakeTxt(rt, "CooldownText", bodyFont, 15f, Cinder, TextAlignmentOptions.Center, FontStyles.Bold);
+            cdTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(cdTxt.rectTransform, 2f, 2f);
+            cdTxt.gameObject.SetActive(false);
+
+            var kc = MakeImg(rt, "Keycap", InkBg, solid);
+            kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
+            kc.rectTransform.pivot = new Vector2(0f, 1f);
+            kc.rectTransform.sizeDelta = new Vector2(20f, 17f);
+
+            var kcTxt = MakeTxt(kc.rectTransform, "Key", bodyFont, 11f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            kcTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            kcTxt.enableAutoSizing = true;
+            kcTxt.fontSizeMin = 8.5f;
+            kcTxt.fontSizeMax = 11f;
+            kcTxt.text = DefaultSkillKeys[i];
+            Stretch(kcTxt.rectTransform, 1f, 0f);
+
+            var flash = MakeImg(rt, "Flash", new Color(1f, 1f, 1f, 0f), solid);
+            Stretch(flash.rectTransform);
+
+            slotGo.SetActive(false);
+            skillSlotWidgets[i] = new SkillSlotWidget
+            {
+                Root = slotGo,
+                Rect = rt,
+                Background = bgImg,
+                BottomAccent = bottomAccent,
+                Icon = iconImg,
+                Monogram = mono,
+                CooldownSweep = sweep,
+                CooldownText = cdTxt,
+                KeycapText = kcTxt,
+                Flash = flash,
+                BasePos = rt.anchoredPosition
+            };
+        }
+    }
+
     private void BuildBottomRightQuickItems(RectTransform root)
     {
         var container = new GameObject("BottomRightQuickItems", typeof(RectTransform));
@@ -1281,21 +1618,22 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
             hlg.childAlignment = TextAnchor.MiddleRight;
-            buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Gold);
+            buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Bone);
             buffTiger = CreateBuffBadge(brRt, "BẠCH HỔ", Jade);
             buffEmber = CreateBuffBadge(brRt, "LIỆT DIỄM", Vermilion);
-            buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", GoldHot);
+            buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", Cinder);
         }
 
         // Sleek Gold Sun-Coin obsidian pill above the 4 quick-item slots
-        var goldBorder = MakeImg(cRt, "GoldPill", new Color(Gold.r, Gold.g, Gold.b, 0.34f));
+        var goldBorder = MakeImg(cRt, "GoldPill", InkBg);
+        ZenithInkTheme.ApplyInkCard(goldBorder, InkBg, sliced: true);
         goldGroupRt = goldBorder.rectTransform;
         goldGroupRt.anchorMin = goldGroupRt.anchorMax = new Vector2(1f, 1f);
         goldGroupRt.pivot = new Vector2(1f, 1f);
         goldGroupRt.anchoredPosition = new Vector2(0f, 0f);
         goldGroupRt.sizeDelta = new Vector2(156f, 34f);
 
-        var goldBg = MakeImg(goldGroupRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.86f));
+        var goldBg = MakeImg(goldGroupRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
         Stretch(goldBg.rectTransform, 1f, 1f);
 
         var coinHolder = new GameObject("Coin", typeof(RectTransform));
@@ -1307,7 +1645,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         chRt.sizeDelta = new Vector2(22f, 22f);
         ItemIconRenderer.BuildGoldIcon(chRt, sunCoinSprite);
 
-        goldText = MakeTxt(goldBg.rectTransform, "GoldVal", bodyFont, 18f, GoldHot, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldText = MakeTxt(goldBg.rectTransform, "GoldVal", bodyFont, 18f, Cinder, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         goldText.rectTransform.anchorMin = Vector2.zero;
         goldText.rectTransform.anchorMax = Vector2.one;
         goldText.rectTransform.offsetMin = new Vector2(34f, 0f);
@@ -1319,7 +1657,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             Color accent = ItemIconRenderer.GetConsumableAccent(i);
-            var border = MakeImg(cRt, $"QuickItem_{i}", new Color(Gold.r, Gold.g, Gold.b, 0.82f));
+            var border = MakeImg(cRt, $"QuickItem_{i}", InkRim);
+            ZenithInkTheme.ApplyInkCard(border, InkRim, sliced: true);
             var rt = border.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0.5f, 0.5f);
@@ -1413,7 +1752,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var t = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) t.font = font;
+        TMP_FontAsset resolved = font != null ? font : ZenithInkTheme.BodyFont;
+        if (resolved != null) t.font = resolved;
         t.fontSize = size;
         t.color = col;
         t.alignment = align;

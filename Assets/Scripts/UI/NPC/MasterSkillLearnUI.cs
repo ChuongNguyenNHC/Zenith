@@ -38,30 +38,30 @@ public class MasterSkillLearnUI : MonoBehaviour
     [SerializeField] private Sprite keycapSprite;
     [SerializeField] private Material inkWipeMaterial;
 
-    // Ink & Ember Design Tokens (UI_DESIGN_BIBLE.md)
-    private static readonly Color InkBackdrop = new Color(0.028f, 0.026f, 0.034f, 0.93f);
+    // Ink & Ember Design Tokens (sourced from ZenithInkTheme — zero ForgedGold borders)
+    private static readonly Color InkBackdrop = ZenithInkTheme.InkBackdrop;
     private static readonly Color InkDark = new Color(0.043f, 0.043f, 0.055f, 1f);
-    private static readonly Color PanelBg = new Color(0.055f, 0.052f, 0.064f, 0.96f);
-    private static readonly Color TileBg = new Color(0.086f, 0.086f, 0.110f, 0.92f);
-    private static readonly Color TileSelected = new Color(0.160f, 0.150f, 0.168f, 0.97f);
-    private static readonly Color TileLocked = new Color(0.062f, 0.060f, 0.068f, 0.88f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
-    private static readonly Color Soft = new Color(0.765f, 0.735f, 0.695f, 1f);
-    private static readonly Color Ash = new Color(0.557f, 0.533f, 0.494f, 1f);
-    private static readonly Color Dimmed = new Color(0.400f, 0.385f, 0.360f, 0.88f);
-    private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
-    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color Jade = new Color(0.400f, 0.800f, 0.580f, 1f);
-    private static readonly Color CinderWhite = new Color(1.000f, 0.969f, 0.918f, 1f);
+    private static readonly Color PanelBg = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color TileBg = ZenithInkTheme.ObsidianSlot;
+    private static readonly Color TileSelected = ZenithInkTheme.ObsidianSelected;
+    private static readonly Color TileLocked = new Color(0.035f, 0.035f, 0.045f, 0.84f);
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color Soft = ZenithInkTheme.SoftBone;
+    private static readonly Color Ash = ZenithInkTheme.AshMuted;
+    private static readonly Color Dimmed = ZenithInkTheme.DimBone;
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
+    private static readonly Color AccentBone = ZenithInkTheme.CinderWhite;
+    private static readonly Color Jade = ZenithInkTheme.Jade;
+    private static readonly Color CinderWhite = ZenithInkTheme.CinderWhite;
     private static readonly Color Hair = new Color(1f, 1f, 1f, 0.11f);
     private static readonly Color ActionBarLight = new Color(0.845f, 0.818f, 0.770f, 0.96f);
     private static readonly Color ActionBarDisabled = new Color(0.095f, 0.090f, 0.100f, 0.92f);
 
-    private const string HexGold = "#E5A93C";
-    private const string HexJade = "#66CC94";
-    private const string HexAsh = "#8E887E";
-    private const string HexBone = "#EFE9DD";
-    private const string HexVermilion = "#E03A24";
+    private const string HexAccent = ZenithInkTheme.HexBone;
+    private const string HexJade = ZenithInkTheme.HexJade;
+    private const string HexAsh = ZenithInkTheme.HexAsh;
+    private const string HexBone = ZenithInkTheme.HexBone;
+    private const string HexVermilion = ZenithInkTheme.HexVermilion;
 
     private MasterNpcDialogueUI dialogueUI;
     private PlayerController activePlayer;
@@ -71,8 +71,16 @@ public class MasterSkillLearnUI : MonoBehaviour
     private RectTransform windowRect;
 
     // Header
+    private TMP_Text headerTitleText;
     private TMP_Text learnedCounterText;
     private TMP_Text goldBalanceText;
+    private TMP_Text headerBackText;
+    private TMP_Text categoryLabelText;
+    private TMP_Text effectHeaderText;
+    private TMP_Text costOwnedHeaderText;
+    private TMP_Text costNeedHeaderText;
+    private TMP_Text costRowNameText;
+    private TMP_Text footerHintsText;
 
     // Left: Skill Roster Cards
     private RectTransform rosterContentRect;
@@ -241,6 +249,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         PlayerSkillService.OnSkillsChanged += HandleSkillsOrInventoryChanged;
         PlayerInventoryService.OnInventoryChanged += HandleSkillsOrInventoryChanged;
         GameSettingsService.OnSettingsChanged += HandleSkillsOrInventoryChanged;
+        LocalizationService.OnLanguageChanged += HandleSkillsOrInventoryChanged;
     }
 
     private void OnDisable()
@@ -252,6 +261,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         PlayerSkillService.OnSkillsChanged -= HandleSkillsOrInventoryChanged;
         PlayerInventoryService.OnInventoryChanged -= HandleSkillsOrInventoryChanged;
         GameSettingsService.OnSettingsChanged -= HandleSkillsOrInventoryChanged;
+        LocalizationService.OnLanguageChanged -= HandleSkillsOrInventoryChanged;
 
         if (IsOpen)
         {
@@ -309,8 +319,15 @@ public class MasterSkillLearnUI : MonoBehaviour
             CopyFieldIfNull(ref emberGlowSprite, upgrade, "emberGlowSprite");
         }
 
-        if (headerFont == null && TMP_Settings.defaultFontAsset != null) headerFont = TMP_Settings.defaultFontAsset;
-        if (bodyFont == null && TMP_Settings.defaultFontAsset != null) bodyFont = TMP_Settings.defaultFontAsset;
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+        if (brushDividerSprite == null) brushDividerSprite = ZenithInkTheme.GetBrushDividerSprite();
+        if (brushHoverSprite == null) brushHoverSprite = ZenithInkTheme.GetBrushHoverSprite();
+        if (vignetteSprite == null) vignetteSprite = ZenithInkTheme.GetVignetteSprite();
+        if (sunCoinIconSprite == null) sunCoinIconSprite = ZenithInkTheme.GetSunCoinSprite();
+        if (emberGlowSprite == null) emberGlowSprite = ZenithInkTheme.GetEmberGlowSprite();
+        if (panelBevelSprite == null) panelBevelSprite = ZenithInkTheme.GetPanelBevelSprite();
+        if (sealVermilionSprite == null) sealVermilionSprite = ZenithInkTheme.GetSealVermilionSprite();
+        if (keycapSprite == null) keycapSprite = ZenithInkTheme.GetKeycapSprite();
     }
 
     private static void CopyFieldIfNull<T>(ref T target, Component source, string fieldName) where T : UnityEngine.Object
@@ -387,7 +404,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             if (card.HoverBrush != null)
             {
                 float maxAlpha = i == selectedSkillIndex ? 0.24f : 0.16f;
-                Color baseCol = i == selectedSkillIndex ? Gold : Vermilion;
+                Color baseCol = i == selectedSkillIndex ? Bone : Vermilion;
                 card.HoverBrush.color = new Color(baseCol.r, baseCol.g, baseCol.b, eased * maxAlpha);
             }
         }
@@ -536,10 +553,19 @@ public class MasterSkillLearnUI : MonoBehaviour
         var skills = PlayerSkillService.AllSkills;
         EnsureCardCount(skills.Count);
 
+        if (headerTitleText != null) headerTitleText.text = LocalizationService.Get("skillLearnTitle");
+        if (headerBackText != null) headerBackText.text = LocalizationService.Get("skillLearnBtnBack");
+        if (categoryLabelText != null) categoryLabelText.text = LocalizationService.Get("skillLearnCatHeader");
+        if (effectHeaderText != null) effectHeaderText.text = LocalizationService.Get("skillLearnEffectHeader");
+        if (costOwnedHeaderText != null) costOwnedHeaderText.text = LocalizationService.Get("upgOwnedHeader");
+        if (costNeedHeaderText != null) costNeedHeaderText.text = LocalizationService.Get("upgNeedHeader");
+        if (costRowNameText != null) costRowNameText.text = LocalizationService.Get("skillLearnCostName");
+        if (footerHintsText != null) footerHintsText.text = LocalizationService.Get("skillLearnFooterHint");
+
         int learnedCount = PlayerSkillService.LearnedCount;
         if (learnedCounterText != null)
         {
-            learnedCounterText.text = $"ĐÃ LĨNH HỘI  <color={HexGold}><b>{learnedCount}/{skills.Count}</b></color>";
+            learnedCounterText.text = string.Format(LocalizationService.Get("skillLearnLearnedFmt"), learnedCount, skills.Count);
         }
         if (goldBalanceText != null)
         {
@@ -570,7 +596,7 @@ public class MasterSkillLearnUI : MonoBehaviour
 
             card.Border.color = selected
                 ? Bone
-                : (hovered ? new Color(Gold.r, Gold.g, Gold.b, 0.72f)
+                : (hovered ? new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.72f)
                     : (learned ? new Color(Jade.r, Jade.g, Jade.b, 0.60f)
                         : (prereqOk ? new Color(1f, 1f, 1f, 0.14f) : new Color(1f, 1f, 1f, 0.07f))));
 
@@ -588,30 +614,30 @@ public class MasterSkillLearnUI : MonoBehaviour
             else
             {
                 card.FallbackGlyph.text = GetFallbackMonogram(skill.displayName);
-                card.FallbackGlyph.color = learned ? Gold : (prereqOk ? Bone : Dimmed);
+                card.FallbackGlyph.color = learned ? AccentBone : (prereqOk ? Bone : Dimmed);
             }
 
             card.EquippedDiamond.SetActive(false);
 
             card.TierLabel.text = skill.tierTag;
-            card.TierLabel.color = skill.goldCost >= 1000 ? Vermilion : (skill.goldCost >= 550 ? Gold : Ash);
+            card.TierLabel.color = skill.goldCost >= 1000 ? Vermilion : (skill.goldCost >= 550 ? AccentBone : Ash);
             card.NameLabel.text = skill.displayName;
             card.NameLabel.color = (learned || prereqOk) ? Bone : Ash;
 
             if (learned)
             {
-                card.SubLabel.text = $"Đã lĩnh hội  •  Hồi {skill.cooldown:0.#}s";
+                card.SubLabel.text = string.Format(LocalizationService.Get("skillLearnSubLearnedFmt"), skill.cooldown);
                 card.SubLabel.color = Jade;
             }
             else if (!prereqOk)
             {
                 PlayerSkillService.ArePrerequisitesMet(skill.skillId, out string missing);
-                card.SubLabel.text = $"Yêu cầu: {missing}";
+                card.SubLabel.text = string.Format(LocalizationService.Get("skillLearnReqFmt"), missing);
                 card.SubLabel.color = new Color(Vermilion.r, Vermilion.g * 1.3f, Vermilion.b * 1.3f, 0.9f);
             }
             else
             {
-                card.SubLabel.text = $"ST {skill.hpDamage:0}  •  Phá thế {skill.postureDamage:0}  •  Hồi {skill.cooldown:0.#}s";
+                card.SubLabel.text = string.Format(LocalizationService.Get("skillLearnSubStatsFmt"), skill.hpDamage, skill.postureDamage, skill.cooldown);
                 card.SubLabel.color = Soft;
             }
 
@@ -620,7 +646,7 @@ public class MasterSkillLearnUI : MonoBehaviour
                 card.CostGroup.SetActive(false);
                 card.StatusPillBg.SetActive(true);
                 card.StatusPillBorder.color = Jade;
-                card.StatusText.text = "ĐÃ HỌC";
+                card.StatusText.text = LocalizationService.Get("skillLearnStatusLearned");
                 card.StatusText.color = Jade;
             }
             else if (!prereqOk)
@@ -628,7 +654,7 @@ public class MasterSkillLearnUI : MonoBehaviour
                 card.CostGroup.SetActive(false);
                 card.StatusPillBg.SetActive(true);
                 card.StatusPillBorder.color = Vermilion;
-                card.StatusText.text = "KHÓA";
+                card.StatusText.text = LocalizationService.Get("skillLearnStatusLocked");
                 card.StatusText.color = Vermilion;
             }
             else
@@ -636,7 +662,7 @@ public class MasterSkillLearnUI : MonoBehaviour
                 card.StatusPillBg.SetActive(false);
                 card.CostGroup.SetActive(true);
                 card.CostText.text = $"{skill.goldCost:N0}";
-                card.CostText.color = affordable ? Gold : Vermilion;
+                card.CostText.color = affordable ? AccentBone : Vermilion;
                 card.CostCoinIcon.color = affordable ? Color.white : new Color(0.8f, 0.4f, 0.4f, 0.8f);
             }
         }
@@ -663,15 +689,15 @@ public class MasterSkillLearnUI : MonoBehaviour
             if (!hasIcon && showcaseFallbackGlyph != null)
             {
                 showcaseFallbackGlyph.text = GetFallbackMonogram(skill.displayName);
-                showcaseFallbackGlyph.color = learned ? Gold : Bone;
+                showcaseFallbackGlyph.color = learned ? AccentBone : Bone;
             }
         }
 
         if (showcaseGlowImage != null)
         {
             Color glowCol = learned
-                ? (skill.goldCost >= 1000 ? Vermilion : Gold)
-                : (prereqOk ? new Color(Gold.r, Gold.g, Gold.b, 0.5f) : Ash);
+                ? (skill.goldCost >= 1000 ? Vermilion : AccentBone)
+                : (prereqOk ? new Color(Bone.r, Bone.g, Bone.b, 0.5f) : Ash);
             float alpha = learned ? 0.24f : (prereqOk ? 0.14f : 0.06f);
             showcaseGlowImage.color = new Color(glowCol.r, glowCol.g, glowCol.b, alpha);
         }
@@ -705,31 +731,31 @@ public class MasterSkillLearnUI : MonoBehaviour
 
         if (learned)
         {
-            detailStatusPillText.text = $"<color={HexJade}><b>[ĐÃ LĨNH HỘI]</b></color>";
+            detailStatusPillText.text = $"<color={HexJade}><b>{LocalizationService.Get("skillLearnDetailLearned")}</b></color>";
         }
         else if (!prereqOk)
         {
-            detailStatusPillText.text = $"<color={HexVermilion}><b>[CHƯA ĐỦ ĐIỀU KIỆN]</b></color>";
+            detailStatusPillText.text = $"<color={HexVermilion}><b>{LocalizationService.Get("skillLearnDetailLocked")}</b></color>";
         }
         else
         {
-            detailStatusPillText.text = $"<color={HexAsh}>CHƯA LĨNH HỘI</color>";
+            detailStatusPillText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnDetailUnlearned")}</color>";
         }
 
         // 2-column combat stats
-        string dmgExtra = skill.piercesGuard ? $" <color={HexGold}>(Xuyên thủ)</color>" : string.Empty;
-        statDamageText.text = $"<color={HexAsh}>Sát thương:</color>  <color={HexBone}><b>{skill.hpDamage:0}</b></color>{dmgExtra}";
-        statPostureText.text = $"<color={HexAsh}>Phá Tư Thế:</color>  <color={HexGold}><b>{skill.postureDamage:0}</b></color>";
-        statCooldownText.text = $"<color={HexAsh}>Hồi chiêu:</color>  <color={HexBone}><b>{skill.cooldown:0.#}s</b></color>";
+        string dmgExtra = skill.piercesGuard ? $" <color={HexVermilion}>{LocalizationService.Get("skillLearnPierce")}</color>" : string.Empty;
+        statDamageText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnStatDmg")}</color>  <color={HexBone}><b>{skill.hpDamage:0}</b></color>{dmgExtra}";
+        statPostureText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnStatPosture")}</color>  <color={HexAccent}><b>{skill.postureDamage:0}</b></color>";
+        statCooldownText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnStatCd")}</color>  <color={HexBone}><b>{skill.cooldown:0.#}s</b></color>";
 
         string reachLabel = skill.aoeRadius > 0.05f
-            ? $"Diện rộng <color={HexJade}><b>{skill.aoeRadius:0.#}m</b></color>"
-            : $"Lướt <color={HexBone}><b>{skill.lungeRange:0.#}m</b></color>";
+            ? string.Format(LocalizationService.Get("skillLearnAoeFmt"), skill.aoeRadius)
+            : string.Format(LocalizationService.Get("skillLearnLungeFmt"), skill.lungeRange);
         if (skill.startupInvulnDuration > 0.01f)
-            reachLabel += $"  •  Né <color={HexJade}><b>{skill.startupInvulnDuration:0.##}s</b></color>";
+            reachLabel += $"  •  {string.Format(LocalizationService.Get("skillLearnEvadeFmt"), skill.startupInvulnDuration)}";
         else if (skill.grantsHyperArmor)
-            reachLabel += $"  •  <color={HexGold}><b>Bá thể</b></color>";
-        statRangeText.text = $"<color={HexAsh}>Phạm vi:</color>  {reachLabel}";
+            reachLabel += $"  •  <color={HexAccent}><b>{LocalizationService.Get("skillLearnHyperArmor")}</b></color>";
+        statRangeText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnStatRange")}</color>  {reachLabel}";
 
         detailEffectSummaryText.text = skill.effectSummary;
         detailDescriptionText.text = skill.description;
@@ -748,12 +774,12 @@ public class MasterSkillLearnUI : MonoBehaviour
                     names.Add(req != null ? req.displayName : skill.prerequisiteSkillIds[i]);
                 }
                 prereqBulletImage.color = Jade;
-                prereqValueText.text = $"<color={HexAsh}>Chiêu tiền đề:</color>  <color={HexJade}><b>{string.Join(", ", names)} (Đã đạt)</b></color>";
+                prereqValueText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnPrereqLabel")}</color>  <color={HexJade}><b>{string.Format(LocalizationService.Get("skillLearnPrereqMetFmt"), string.Join(", ", names))}</b></color>";
             }
             else
             {
                 prereqBulletImage.color = Vermilion;
-                prereqValueText.text = $"<color={HexAsh}>Chiêu tiền đề:</color>  <color={HexVermilion}><b>Cần lĩnh hội {missingPrereqs}</b></color>";
+                prereqValueText.text = $"<color={HexAsh}>{LocalizationService.Get("skillLearnPrereqLabel")}</color>  <color={HexVermilion}><b>{string.Format(LocalizationService.Get("skillLearnPrereqNeedFmt"), missingPrereqs)}</b></color>";
             }
         }
 
@@ -768,7 +794,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             costOwnedText.text = $"{gold:N0}";
             costOwnedText.color = affordable ? Bone : Vermilion;
             costNeedText.text = $"{skill.goldCost:N0}";
-            costNeedText.color = Gold;
+            costNeedText.color = AccentBone;
 
             bool canLearn = PlayerSkillService.CanLearn(skill.skillId, out _);
             secondaryBtn.gameObject.SetActive(true);
@@ -776,7 +802,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             secondaryBorder.color = new Color(1f, 1f, 1f, 0.22f);
             secondaryFill.color = TileBg;
             secondaryLabel.color = Bone;
-            secondaryLabel.text = "QUAY LẠI  [ESC]";
+            secondaryLabel.text = LocalizationService.Get("skillLearnBtnBack");
 
             primaryBtn.interactable = true;
             primaryBorder.color = canLearn ? Bone : new Color(1f, 1f, 1f, 0.12f);
@@ -784,8 +810,8 @@ public class MasterSkillLearnUI : MonoBehaviour
             Color pCol = canLearn ? InkDark : Ash;
             primaryLabel.color = pCol;
             primaryLabel.text = canLearn
-                ? "LĨNH HỘI CHIÊU THỨC  [Space]"
-                : (!prereqOk ? "CHƯA ĐỦ ĐIỀU KIỆN" : "KHÔNG ĐỦ VÀNG");
+                ? LocalizationService.Get("skillLearnBtnLearn")
+                : (!prereqOk ? LocalizationService.Get("skillLearnBtnLocked") : LocalizationService.Get("skillLearnBtnNoGold"));
             if (primaryCostGroupObj != null) primaryCostGroupObj.SetActive(true);
             primaryCoinIcon.gameObject.SetActive(true);
             primaryCoinIcon.color = canLearn ? Color.white : new Color(0.55f, 0.55f, 0.55f, 0.65f);
@@ -797,20 +823,20 @@ public class MasterSkillLearnUI : MonoBehaviour
         {
             costSectionObj.SetActive(false);
             learnedLoadoutBoxObj.SetActive(true);
-            learnedLoadoutStatusText.text = $"<color={HexJade}><b>Đã lĩnh hội chiêu thức này.</b></color>";
+            learnedLoadoutStatusText.text = $"<color={HexJade}><b>{LocalizationService.Get("skillLearnDoneBox")}</b></color>";
 
             secondaryBtn.gameObject.SetActive(true);
             secondaryBtn.interactable = true;
             secondaryBorder.color = new Color(1f, 1f, 1f, 0.22f);
             secondaryFill.color = TileBg;
             secondaryLabel.color = Bone;
-            secondaryLabel.text = "QUAY LẠI  [ESC]";
+            secondaryLabel.text = LocalizationService.Get("skillLearnBtnBack");
 
             primaryBtn.interactable = false;
             primaryBorder.color = Jade;
             primaryFill.color = new Color(0.09f, 0.18f, 0.14f, 0.95f);
             primaryLabel.color = Jade;
-            primaryLabel.text = "ĐÃ LĨNH HỘI";
+            primaryLabel.text = LocalizationService.Get("skillLearnBtnDone");
             if (primaryCostGroupObj != null) primaryCostGroupObj.SetActive(false);
             primaryCoinIcon.gameObject.SetActive(false);
             primaryCostLabel.gameObject.SetActive(false);
@@ -839,8 +865,8 @@ public class MasterSkillLearnUI : MonoBehaviour
         {
             showcaseLearnedSealImage.gameObject.SetActive(true);
         }
-        Color baseGlow = showcaseGlowImage != null ? showcaseGlowImage.color : Gold;
-        Color basePrimaryFill = primaryFill != null ? primaryFill.color : Gold;
+        Color baseGlow = showcaseGlowImage != null ? showcaseGlowImage.color : AccentBone;
+        Color basePrimaryFill = primaryFill != null ? primaryFill.color : AccentBone;
 
         for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.28f)
         {
@@ -853,7 +879,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             }
             if (showcaseGlowImage != null)
             {
-                showcaseGlowImage.color = Color.Lerp(baseGlow, new Color(Gold.r, Gold.g, Gold.b, 0.58f), pulse);
+                showcaseGlowImage.color = Color.Lerp(baseGlow, new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.52f), pulse);
             }
             if (primaryFill != null)
             {
@@ -979,13 +1005,13 @@ public class MasterSkillLearnUI : MonoBehaviour
         accent.rectTransform.anchoredPosition = new Vector2(0f, 2f);
         accent.rectTransform.sizeDelta = new Vector2(4f, 34f);
 
-        var title = MakeTxt(header, "Title", headerFont, 34f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 5f);
-        title.text = "TRUYỀN THỤ VÕ HỌC";
-        title.rectTransform.anchorMin = new Vector2(0f, 0f);
-        title.rectTransform.anchorMax = new Vector2(0f, 1f);
-        title.rectTransform.pivot = new Vector2(0f, 0.5f);
-        title.rectTransform.anchoredPosition = new Vector2(20f, 0f);
-        title.rectTransform.sizeDelta = new Vector2(480f, 0f);
+        headerTitleText = MakeTxt(header, "Title", headerFont, 34f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 5f);
+        headerTitleText.text = LocalizationService.Get("skillLearnTitle");
+        headerTitleText.rectTransform.anchorMin = new Vector2(0f, 0f);
+        headerTitleText.rectTransform.anchorMax = new Vector2(0f, 1f);
+        headerTitleText.rectTransform.pivot = new Vector2(0f, 0.5f);
+        headerTitleText.rectTransform.anchoredPosition = new Vector2(20f, 0f);
+        headerTitleText.rectTransform.sizeDelta = new Vector2(480f, 0f);
 
         learnedCounterText = MakeTxt(header, "LearnedCounter", bodyFont, 17f, Soft, TextAlignmentOptions.MidlineRight, FontStyles.Normal, 1.5f);
         learnedCounterText.rectTransform.anchorMin = learnedCounterText.rectTransform.anchorMax = learnedCounterText.rectTransform.pivot = new Vector2(1f, 0.5f);
@@ -1003,7 +1029,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         coinHolder.sizeDelta = new Vector2(28f, 28f);
         ItemIconRenderer.BuildGoldIcon(coinHolder, sunCoinIconSprite);
 
-        goldBalanceText = MakeTxt(goldGroup, "GoldText", bodyFont, 22f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        goldBalanceText = MakeTxt(goldGroup, "GoldText", bodyFont, 22f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         Stretch(goldBalanceText.rectTransform);
         goldBalanceText.rectTransform.offsetMin = new Vector2(36f, 0f);
 
@@ -1017,14 +1043,14 @@ public class MasterSkillLearnUI : MonoBehaviour
         var closeBtn = closeBorder.gameObject.AddComponent<Button>();
         closeBtn.transition = Selectable.Transition.None;
         closeBtn.onClick.AddListener(Close);
-        var closeTxt = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 1.5f);
-        closeTxt.text = "[ESC]  QUAY LẠI";
-        Stretch(closeTxt.rectTransform);
+        headerBackText = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 1.5f);
+        headerBackText.text = LocalizationService.Get("skillLearnBtnBack");
+        Stretch(headerBackText.rectTransform);
         AddHover(closeBorder.gameObject,
             () => { closeBorder.color = Vermilion; closeFill.color = new Color(0.20f, 0.08f, 0.07f, 0.96f); UIAudioHooks.Play(UISound.Hover); },
             () => { closeBorder.color = new Color(1f, 1f, 1f, 0.18f); closeFill.color = TileBg; });
 
-        var div = MakeImg(parent, "HeaderDivider", new Color(Gold.r, Gold.g, Gold.b, brushDividerSprite != null ? 0.45f : 0.22f), brushDividerSprite);
+        var div = MakeImg(parent, "HeaderDivider", new Color(Vermilion.r, Vermilion.g, Vermilion.b, brushDividerSprite != null ? 0.65f : 0.35f), brushDividerSprite);
         SetTop(div.rectTransform, 72f, brushDividerSprite != null ? 5f : 1f);
     }
 
@@ -1037,14 +1063,14 @@ public class MasterSkillLearnUI : MonoBehaviour
         left.offsetMin = new Vector2(0f, 0f);
         left.offsetMax = new Vector2(464f, 0f);
 
-        var label = MakeTxt(left, "CategoryLabel", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 4f);
-        label.text = "VÕ HỌC MÔN PHÁI";
-        SetTop(label.rectTransform, 6f, 26f);
+        categoryLabelText = MakeTxt(left, "CategoryLabel", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 4f);
+        categoryLabelText.text = LocalizationService.Get("skillLearnCatHeader");
+        SetTop(categoryLabelText.rectTransform, 6f, 26f);
 
         var catLine = MakeImg(left, "CategoryRule", new Color(1f, 1f, 1f, 0.16f));
         SetTop(catLine.rectTransform, 38f, 1f);
 
-        var catHighlight = MakeImg(left, "CategoryUnderline", Gold);
+        var catHighlight = MakeImg(left, "CategoryUnderline", Vermilion);
         catHighlight.rectTransform.anchorMin = catHighlight.rectTransform.anchorMax = new Vector2(0.5f, 1f);
         catHighlight.rectTransform.pivot = new Vector2(0.5f, 1f);
         catHighlight.rectTransform.anchoredPosition = new Vector2(0f, -37f);
@@ -1158,7 +1184,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         iconImg.preserveAspect = true;
         Stretch(iconImg.rectTransform, 5f, 5f);
 
-        var fbGlyph = MakeTxt(iconBg.rectTransform, "Fallback", headerFont, 32f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        var fbGlyph = MakeTxt(iconBg.rectTransform, "Fallback", headerFont, 32f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(fbGlyph.rectTransform);
 
         // Equipped diamond marker top-left of icon
@@ -1223,9 +1249,9 @@ public class MasterSkillLearnUI : MonoBehaviour
         cCoin.rectTransform.anchorMin = cCoin.rectTransform.anchorMax = cCoin.rectTransform.pivot = new Vector2(0f, 0.5f);
         cCoin.rectTransform.anchoredPosition = new Vector2(0f, 0f);
         cCoin.rectTransform.sizeDelta = new Vector2(20f, 20f);
-        if (sunCoinIconSprite == null) cCoin.color = Gold;
+        if (sunCoinIconSprite == null) cCoin.color = AccentBone;
 
-        var cTxt = MakeTxt(costRt, "Val", bodyFont, 16f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        var cTxt = MakeTxt(costRt, "Val", bodyFont, 16f, AccentBone, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         cTxt.textWrappingMode = TextWrappingModes.NoWrap;
         Stretch(cTxt.rectTransform);
         cTxt.rectTransform.offsetMin = new Vector2(22f, 0f);
@@ -1298,7 +1324,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             emblemInnerGlow.preserveAspect = true;
             Stretch(emblemInnerGlow.rectTransform, 14f, 14f);
         }
-        var frameEdge = MakeImg(showcaseArtworkRect, "GoldEdge", new Color(Gold.r, Gold.g, Gold.b, 0.52f), panelBevelSprite, sliced: true);
+        var frameEdge = MakeImg(showcaseArtworkRect, "InkEdge", ZenithInkTheme.InkRimSubtle, panelBevelSprite, sliced: true);
         if (panelBevelSprite != null) frameEdge.fillCenter = false;
         else frameEdge.color = Color.clear;
         Stretch(frameEdge.rectTransform);
@@ -1309,7 +1335,7 @@ public class MasterSkillLearnUI : MonoBehaviour
 
         showcaseFallbackRoot = CreateUi("FallbackRoot", showcaseArtworkRect);
         Stretch(showcaseFallbackRoot.GetComponent<RectTransform>(), 18f, 18f);
-        showcaseFallbackGlyph = MakeTxt(showcaseFallbackRoot.GetComponent<RectTransform>(), "Glyph", headerFont, 92f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        showcaseFallbackGlyph = MakeTxt(showcaseFallbackRoot.GetComponent<RectTransform>(), "Glyph", headerFont, 92f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(showcaseFallbackGlyph.rectTransform);
         showcaseFallbackRoot.SetActive(false);
 
@@ -1341,7 +1367,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         detailTierText = MakeTxt(right, "TierTag", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 2f);
         SetTop(detailTierText.rectTransform, 4f, 22f, 0f, 260f);
 
-        detailStatusPillText = MakeTxt(right, "StatusTag", bodyFont, 14f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        detailStatusPillText = MakeTxt(right, "StatusTag", bodyFont, 14f, AccentBone, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         SetTop(detailStatusPillText.rectTransform, 4f, 22f, 240f, 0f);
 
         detailNameText = MakeTxt(right, "Name", headerFont, 42f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 1f);
@@ -1351,7 +1377,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         detailNameText.fontSizeMax = 42f;
         SetTop(detailNameText.rectTransform, 30f, 52f);
 
-        // 2x2 Combat Stats Grid with Gold Diamond markers
+        // 2x2 Combat Stats Grid with Ink Diamond markers
         statDamageText = BuildStatRow(right, "StatDmg", 96f, 0f, 340f);
         statPostureText = BuildStatRow(right, "StatPosture", 96f, 356f, 0f);
         statCooldownText = BuildStatRow(right, "StatCooldown", 132f, 0f, 340f);
@@ -1360,9 +1386,9 @@ public class MasterSkillLearnUI : MonoBehaviour
         Hairline(right, 178f);
 
         // Mechanical Summary + Lore Description
-        var effTitle = MakeTxt(right, "EffectHeader", bodyFont, 14.5f, Gold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 2.5f);
-        effTitle.text = "UY LỰC & ĐẶC TÍNH CHIÊU THỨC";
-        SetTop(effTitle.rectTransform, 194f, 24f);
+        effectHeaderText = MakeTxt(right, "EffectHeader", bodyFont, 14.5f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 2.5f);
+        effectHeaderText.text = LocalizationService.Get("skillLearnEffectHeader");
+        SetTop(effectHeaderText.rectTransform, 194f, 24f);
 
         detailEffectSummaryText = MakeTxt(right, "EffectSummary", bodyFont, 18f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         detailEffectSummaryText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1395,15 +1421,15 @@ public class MasterSkillLearnUI : MonoBehaviour
         var cSec = costSectionObj.GetComponent<RectTransform>();
         SetBottom(cSec, 136f, 92f);
 
-        var hOwned = MakeTxt(cSec, "HeadOwned", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
-        hOwned.text = "Hiện có";
-        SetRightCol(hOwned.rectTransform, 118f, 96f);
-        ClampToTop(hOwned.rectTransform, 22f);
+        costOwnedHeaderText = MakeTxt(cSec, "HeadOwned", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
+        costOwnedHeaderText.text = LocalizationService.Get("upgOwnedHeader");
+        SetRightCol(costOwnedHeaderText.rectTransform, 118f, 96f);
+        ClampToTop(costOwnedHeaderText.rectTransform, 22f);
 
-        var hCost = MakeTxt(cSec, "HeadCost", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
-        hCost.text = "Cần";
-        SetRightCol(hCost.rectTransform, 10f, 96f);
-        ClampToTop(hCost.rectTransform, 22f);
+        costNeedHeaderText = MakeTxt(cSec, "HeadCost", bodyFont, 14f, Ash, TextAlignmentOptions.Center, FontStyles.Normal);
+        costNeedHeaderText.text = LocalizationService.Get("upgNeedHeader");
+        SetRightCol(costNeedHeaderText.rectTransform, 10f, 96f);
+        ClampToTop(costNeedHeaderText.rectTransform, 22f);
 
         var headLine = MakeImg(cSec, "HeadLine", Hair);
         SetTop(headLine.rectTransform, 24f, 1f);
@@ -1418,16 +1444,16 @@ public class MasterSkillLearnUI : MonoBehaviour
         rowCoin.sizeDelta = new Vector2(24f, 24f);
         ItemIconRenderer.BuildGoldIcon(rowCoin, sunCoinIconSprite);
 
-        var rowName = MakeTxt(row, "Name", bodyFont, 18.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-        rowName.text = "Ngân lượng truyền thụ (Vàng)";
-        Stretch(rowName.rectTransform);
-        rowName.rectTransform.offsetMin = new Vector2(36f, 0f);
-        rowName.rectTransform.offsetMax = new Vector2(-224f, 0f);
+        costRowNameText = MakeTxt(row, "Name", bodyFont, 18.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        costRowNameText.text = LocalizationService.Get("skillLearnCostName");
+        Stretch(costRowNameText.rectTransform);
+        costRowNameText.rectTransform.offsetMin = new Vector2(36f, 0f);
+        costRowNameText.rectTransform.offsetMax = new Vector2(-224f, 0f);
 
         costOwnedText = MakeTxt(row, "Owned", bodyFont, 20f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         costOwnedText.textWrappingMode = TextWrappingModes.NoWrap;
         SetRightCol(costOwnedText.rectTransform, 118f, 96f);
-        costNeedText = MakeTxt(row, "Need", bodyFont, 20f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        costNeedText = MakeTxt(row, "Need", bodyFont, 20f, AccentBone, TextAlignmentOptions.Center, FontStyles.Bold);
         costNeedText.textWrappingMode = TextWrappingModes.NoWrap;
         SetRightCol(costNeedText.rectTransform, 10f, 96f);
 
@@ -1440,7 +1466,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         SetBottom(lSec, 136f, 92f);
         var lBg = MakeImg(lSec, "Bg", new Color(0.082f, 0.080f, 0.092f, 0.90f));
         Stretch(lBg.rectTransform);
-        var lAccent = MakeImg(lBg.rectTransform, "Accent", Gold);
+        var lAccent = MakeImg(lBg.rectTransform, "Accent", Vermilion);
         lAccent.rectTransform.anchorMin = new Vector2(0f, 0f);
         lAccent.rectTransform.anchorMax = new Vector2(0f, 1f);
         lAccent.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -1455,10 +1481,10 @@ public class MasterSkillLearnUI : MonoBehaviour
 
         BuildActionBar(right);
 
-        var keyHints = MakeTxt(right, "FooterKeyHints", bodyFont, 13.5f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
-        keyHints.text = "[W/S] Chọn chiêu   ·   [Space] Lĩnh hội   ·   [ESC] Quay lại";
-        keyHints.textWrappingMode = TextWrappingModes.NoWrap;
-        SetBottom(keyHints.rectTransform, 0f, 24f);
+        footerHintsText = MakeTxt(right, "FooterKeyHints", bodyFont, 13.5f, Ash, TextAlignmentOptions.MidlineRight, FontStyles.Normal);
+        footerHintsText.text = LocalizationService.Get("skillLearnFooterHint");
+        footerHintsText.textWrappingMode = TextWrappingModes.NoWrap;
+        SetBottom(footerHintsText.rectTransform, 0f, 24f);
     }
 
     private TMP_Text BuildStatRow(RectTransform parent, string name, float topY, float padL, float padR)
@@ -1466,7 +1492,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         var container = CreateUi(name, parent).GetComponent<RectTransform>();
         SetTop(container, topY, 32f, padL, padR);
 
-        var dia = MakeImg(container, "Mark", Gold);
+        var dia = MakeImg(container, "Mark", Vermilion);
         dia.rectTransform.anchorMin = dia.rectTransform.anchorMax = new Vector2(0f, 0.5f);
         dia.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         dia.rectTransform.anchoredPosition = new Vector2(6f, 0f);
@@ -1562,7 +1588,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         var coinLe = primaryCoinIcon.gameObject.AddComponent<LayoutElement>();
         coinLe.preferredWidth = 22f;
         coinLe.preferredHeight = 22f;
-        if (sunCoinIconSprite == null) primaryCoinIcon.color = Gold;
+        if (sunCoinIconSprite == null) primaryCoinIcon.color = AccentBone;
 
         primaryCostLabel = MakeTextInternal(costGroup, "CostLabel", bodyFont, 19f, InkDark, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         primaryCostLabel.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1612,7 +1638,8 @@ public class MasterSkillLearnUI : MonoBehaviour
     {
         var go = CreateUi(name, parent);
         var t = go.AddComponent<TextMeshProUGUI>();
-        if (font != null) t.font = font;
+        TMP_FontAsset resolved = font != null ? font : ZenithInkTheme.BodyFont;
+        if (resolved != null) t.font = resolved;
         t.fontSize = size;
         t.color = color;
         t.alignment = align;

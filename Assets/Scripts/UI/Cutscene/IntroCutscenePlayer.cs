@@ -74,8 +74,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
             ResourcePath = "UI/Intro/Intro_Panel_04_Master",
             TagVi = "HỒI IV  ·  TRÀ THẤT DƯỚI ĐÈN LỒNG",
             TagEn = "CHAPTER IV  ·  SCROLLS BY LANTERN LIGHT",
-            CaptionVi = "Trong trà thất le lói ánh đèn, Sư Phụ trao lại cuộn trúc cổ cùng những di vật đồng cho kẻ tầm đạo.",
-            CaptionEn = "Inside a lantern-lit teahouse, the white-bearded Master passed down woven bamboo scrolls and bronze relics to his hooded disciple.",
+            CaptionVi = "Trong trà thất le lói ánh đèn, Sư Phụ trao lại cuộn trúc cổ cùng những di vật đồng cho người đệ tử trẻ.",
+            CaptionEn = "Inside a lantern-lit teahouse, the white-bearded Master passed down woven bamboo scrolls and bronze relics to his young disciple.",
             StartScale = 1.05f, EndScale = 1.00f, StartPan = new Vector2(12f, 0f), EndPan = new Vector2(-12f, 4f),
         },
         new ComicBeat
@@ -83,8 +83,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
             ResourcePath = "UI/Intro/Intro_Panel_05_Vow",
             TagVi = "HỒI V  ·  TÂM TĨNH HÓA HỎA",
             TagEn = "CHAPTER V  ·  FIRE IN THE STANCE",
-            CaptionVi = "Trước sức nóng sắp tràn qua tán lá, người giữ tâm bất động học cách thu lấy tàn hỏa vào từng thế thủ.",
-            CaptionEn = "Before that scorching noon reached the canopy, calm stance and measured deflect turned sunfire into clenched knuckles.",
+            CaptionVi = "Siết chặt băng vải quanh cổ tay, người võ giả giữ tâm bất động để thu lấy tàn hỏa vào từng thế thủ.",
+            CaptionEn = "Tightening the white wraps around his wrists, the young fighter turned stillness, sharp deflect, and stance into ember-lit knuckles.",
             StartScale = 1.00f, EndScale = 1.07f, StartPan = new Vector2(-12f, 8f), EndPan = new Vector2(10f, -6f),
         },
         new ComicBeat
@@ -105,26 +105,26 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
             ResourcePath = "UI/Intro/Interlude_01_Seal",
             TagVi = "VĨ THANH I  ·  DẤU TÍCH TRONG TRO TÀN",
             TagEn = "EPILOGUE I  ·  EMBERS OF A BROKEN SEAL",
-            CaptionVi = "Khi tro bụi lắng xuống, mảnh nhật quỹ đồng nứt vỡ hé lộ một phong ấn cổ xưa hơn cả kẻ canh giữ.",
-            CaptionEn = "As the ash settled, a cracked bronze sundial revealed a seal far older than the fallen guardian.",
+            CaptionVi = "Kẻ canh giữ gục ngã trong tro tàn — mảnh nhật quỹ đồng nứt vỡ hé lộ, người võ giả ngước lên chờ mặt trời lặn xuống.",
+            CaptionEn = "As the guardian fell to ash and a cracked bronze sundial emerged, the warrior looked skyward expecting the sun to descend.",
             StartScale = 1.00f, EndScale = 1.07f, StartPan = new Vector2(-12f, -6f), EndPan = new Vector2(12f, 6f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Interlude_02_Horizon",
-            TagVi = "VĨ THANH II  ·  RỜI KHỎI TÁN RỪNG",
-            TagEn = "EPILOGUE II  ·  BEYOND THE FOREST SHADE",
-            CaptionVi = "Tán rừng phía sau khép lại — trước mắt là hẻm núi trơ trọi dưới Liệt Nhật không một bóng râm.",
-            CaptionEn = "The forest canopy fell away behind—opening onto a shade-less canyon scorched beneath the unblinking sun.",
+            TagVi = "VĨ THANH II  ·  LIỆT NHẬT BẤT ĐỘNG",
+            TagEn = "EPILOGUE II  ·  THE UNBLINKING ZENITH",
+            CaptionVi = "Thế nhưng trên Thiên Đỉnh, vầng thái dương chẳng hề nhúc nhích — trái lại càng bốc cháy dữ dội và chói lòa hơn trước.",
+            CaptionEn = "Yet the sun at Zenith did not move—instead it burned even brighter and fiercer overhead.",
             StartScale = 1.06f, EndScale = 1.00f, StartPan = new Vector2(14f, 6f), EndPan = new Vector2(-14f, -6f),
         },
         new ComicBeat
         {
             ResourcePath = "UI/Intro/Interlude_03_Threshold",
-            TagVi = "VĨ THANH III  ·  NGƯỠNG CỬA LIỆT NHẬT",
-            TagEn = "EPILOGUE III  ·  INTO THE BLINDING NOON",
-            CaptionVi = "Bước qua lằn ranh bóng tối, sức nóng Thiên Đỉnh thức tỉnh — và hành trình thực sự mới bắt đầu.",
-            CaptionEn = "Across the shadow's edge, the heat of Zenith awakened—and the true ascent had only just begun.",
+            TagVi = "VĨ THANH III  ·  BÍ ẨN CHƯA LỜI GIẢI",
+            TagEn = "EPILOGUE III  ·  AN UNANSWERED HORIZON",
+            CaptionVi = "Đứng dưới ánh Liệt Nhật thiêu đốt không nguôi, câu trả lời vẫn ẩn khuất phía chân trời... Còn tiếp...",
+            CaptionEn = "Standing beneath the unyielding sun, the true mystery remains veiled beyond the horizon... To be continued...",
             StartScale = 1.00f, EndScale = 1.08f, StartPan = new Vector2(0f, 10f), EndPan = new Vector2(0f, -10f),
         },
     };
@@ -139,8 +139,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private static readonly SequenceConfig PostBossSequence = new SequenceConfig
     {
         Beats = PostBossBeats,
-        FinaleSubVi = "HÀNH TRÌNH VẪN TIẾP DIỄN",
-        FinaleSubEn = "THE ASCENT CONTINUES",
+        FinaleSubVi = "MẶT TRỜI VẪN CHÁY RỰC  ·  CÒN TIẾP...",
+        FinaleSubEn = "THE SUN BURNS FIERCER  ·  TO BE CONTINUED...",
     };
 
     private static SequenceConfig? pendingSequenceConfig;
@@ -149,12 +149,12 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     private const float TitleDuration = 2.6f;
     private const float CrossfadeDuration = 0.42f;
 
-    private static readonly Color InkObsidian = new Color(0.030f, 0.027f, 0.036f, 1f);
-    private static readonly Color Gold = new Color(0.898f, 0.663f, 0.235f, 1f);
-    private static readonly Color GoldHot = new Color(1.00f, 0.88f, 0.50f, 1f);
-    private static readonly Color Vermilion = new Color(0.878f, 0.227f, 0.141f, 1f);
-    private static readonly Color Bone = new Color(0.937f, 0.914f, 0.867f, 1f);
-    private static readonly Color Soft = new Color(0.78f, 0.74f, 0.69f, 1f);
+    private static readonly Color InkObsidian = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color FullscreenBackdropInk = new Color(0.030f, 0.027f, 0.036f, 1f);
+    private static readonly Color Vermilion = ZenithInkTheme.Vermilion;
+    private static readonly Color Bone = ZenithInkTheme.BoneIvory;
+    private static readonly Color CinderWhite = ZenithInkTheme.CinderWhite;
+    private static readonly Color Soft = ZenithInkTheme.SoftBone;
 
     private SequenceConfig activeConfig;
     private Sprite[] sprites;
@@ -253,8 +253,12 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     {
         if (ActiveInstance != null && ActiveInstance != this)
         {
-            Destroy(gameObject);
-            return;
+            if (ActiveInstance.isPlayingInternal)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Destroy(ActiveInstance.gameObject);
         }
         ActiveInstance = this;
         activeConfig = pendingSequenceConfig ?? IntroSequence;
@@ -302,7 +306,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
 
         // Fade canvas cleanly in
         rootGroup.alpha = 0f;
-        for (float t = 0f; t < 0.25f && !skipRequested; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < 0.25f && !skipRequested && !advanceRequested; t += Time.unscaledDeltaTime)
         {
             if (this == null || rootGroup == null) yield break;
             rootGroup.alpha = Mathf.Clamp01(t / 0.25f);
@@ -368,6 +372,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         if (this == null || rootGroup == null) yield break;
         rootGroup.alpha = 0f;
         isPlayingInternal = false;
+        if (ActiveInstance == this) ActiveInstance = null;
 
         if (destroyOnFinish && this != null && gameObject != null)
             Destroy(gameObject);
@@ -400,7 +405,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         {
             if (progressPips[p] == null) continue;
             progressPips[p].color = p < index
-                ? new Color(Gold.r, Gold.g, Gold.b, 0.72f)
+                ? new Color(Bone.r, Bone.g, Bone.b, 0.72f)
                 : (p == index ? Vermilion : new Color(1f, 1f, 1f, 0.22f));
             progressPips[p].rectTransform.localScale = Vector3.one * (p == index ? 1.32f : 1.0f);
         }
@@ -455,16 +460,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
     {
         header = null;
         body = null;
-        var fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
-        for (int i = 0; i < fonts.Length; i++)
-        {
-            var f = fonts[i];
-            if (f == null) continue;
-            if (header == null && f.name.Contains("CormorantGaramond")) header = f;
-            if (body == null && f.name.Contains("BeVietnamPro")) body = f;
-        }
-        if (body == null) body = TMP_Settings.defaultFontAsset;
-        if (header == null) header = body;
+        ZenithInkTheme.ResolveFonts(ref header, ref body);
     }
 
     private void BuildCanvas()
@@ -485,8 +481,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         rootGroup = cGo.GetComponent<CanvasGroup>();
         var rootRt = cGo.GetComponent<RectTransform>();
 
-        // Full black backdrop + click-to-advance trigger
-        var backdrop = MakeImg(rootRt, "Backdrop", InkObsidian);
+        // Full opaque obsidian backdrop + click-to-advance trigger
+        var backdrop = MakeImg(rootRt, "Backdrop", FullscreenBackdropInk);
         backdrop.raycastTarget = true;
         Stretch(backdrop.rectTransform);
         var bgBtn = backdrop.gameObject.AddComponent<Button>();
@@ -502,14 +498,14 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         Stretch(comicRt);
 
         // Framed 16:9 Art Viewport nestled between 2.39:1 letterbox bars
-        var stageFrame = MakeImg(comicRt, "ComicPanelFrame", new Color(Gold.r, Gold.g, Gold.b, 0.55f));
+        var stageFrame = MakeImg(comicRt, "ComicPanelFrame", ZenithInkTheme.InkRimSubtle);
         var sfRt = stageFrame.rectTransform;
         sfRt.anchorMin = new Vector2(0.055f, 0.145f);
         sfRt.anchorMax = new Vector2(0.945f, 0.915f);
         sfRt.offsetMin = Vector2.zero;
         sfRt.offsetMax = Vector2.zero;
 
-        var maskBg = MakeImg(sfRt, "MaskClip", InkObsidian);
+        var maskBg = MakeImg(sfRt, "MaskClip", new Color(0.02f, 0.02f, 0.025f, 1f));
         Stretch(maskBg.rectTransform, 2f, 2f);
         maskBg.gameObject.AddComponent<RectMask2D>();
 
@@ -527,7 +523,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         Stretch(flashOverlay.rectTransform);
 
         // Top-left Chapter Tag pill
-        var tagBg = MakeImg(comicRt, "ChapterTagBg", new Color(0.032f, 0.028f, 0.038f, 0.88f));
+        var tagBg = MakeImg(comicRt, "ChapterTagBg", InkObsidian);
+        ZenithInkTheme.ApplyInkCard(tagBg, InkObsidian);
         var tRt = tagBg.rectTransform;
         tRt.anchorMin = new Vector2(0.055f, 0.915f);
         tRt.anchorMax = new Vector2(0.055f, 0.915f);
@@ -541,12 +538,13 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         accent.rectTransform.pivot = new Vector2(0f, 0.5f);
         accent.rectTransform.sizeDelta = new Vector2(4f, 0f);
 
-        tagText = MakeTxt(tRt, "Tag", headerFont, 21f, GoldHot, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        tagText = MakeTxt(tRt, "Tag", headerFont, 21f, CinderWhite, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         tagText.characterSpacing = 2.4f;
         Stretch(tagText.rectTransform, 16f, 0f);
 
         // Bottom Subtitle Bar
-        var capBg = MakeImg(comicRt, "CaptionBar", new Color(0.025f, 0.022f, 0.030f, 0.92f));
+        var capBg = MakeImg(comicRt, "CaptionBar", InkObsidian);
+        ZenithInkTheme.ApplyInkCard(capBg, InkObsidian);
         var cbRt = capBg.rectTransform;
         cbRt.anchorMin = new Vector2(0.055f, 0.022f);
         cbRt.anchorMax = new Vector2(0.945f, 0.135f);
@@ -587,7 +585,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         hintText.alignment = TextAlignmentOptions.MidlineRight;
 
         // Top-right Skip Button (interactive above backdrop)
-        var skipBorder = MakeImg(rootRt, "SkipButton", new Color(Gold.r, Gold.g, Gold.b, 0.58f));
+        var skipBorder = MakeImg(rootRt, "SkipButton", ZenithInkTheme.InkRimSubtle);
         skipBorder.raycastTarget = true;
         var skRt = skipBorder.rectTransform;
         skRt.anchorMin = new Vector2(0.945f, 0.950f);
@@ -596,7 +594,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         skRt.anchoredPosition = Vector2.zero;
         skRt.sizeDelta = new Vector2(168f, 38f);
 
-        var skipFill = MakeImg(skRt, "Fill", new Color(0.055f, 0.050f, 0.064f, 0.94f));
+        var skipFill = MakeImg(skRt, "Fill", InkObsidian);
+        ZenithInkTheme.ApplyInkCard(skipFill, InkObsidian);
         Stretch(skipFill.rectTransform, 1.5f, 1.5f);
         skipLabel = MakeTxt(skipFill.rectTransform, "Text", bodyFont, 15.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(skipLabel.rectTransform);
@@ -632,7 +631,7 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
         titleBrushBar.anchorMin = titleBrushBar.anchorMax = new Vector2(0.5f, 0.46f);
         titleBrushBar.sizeDelta = new Vector2(360f, 4f);
 
-        titleSubText = MakeTxt(tfRt, "Subtitle", bodyFont, 21f, GoldHot, TextAlignmentOptions.Center, FontStyles.Bold);
+        titleSubText = MakeTxt(tfRt, "Subtitle", bodyFont, 21f, CinderWhite, TextAlignmentOptions.Center, FontStyles.Bold);
         titleSubText.characterSpacing = 4.0f;
         titleSubText.rectTransform.anchorMin = titleSubText.rectTransform.anchorMax = new Vector2(0.5f, 0.39f);
         titleSubText.rectTransform.sizeDelta = new Vector2(1200f, 56f);

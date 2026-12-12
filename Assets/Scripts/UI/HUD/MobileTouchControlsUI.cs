@@ -24,10 +24,11 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
     private bool touchGuardHeld;
     private bool usingTouchInput;
 
-    private static readonly Color InkPanel = new Color(0.05f, 0.05f, 0.06f, 0.62f);
-    private static readonly Color GoldRim = new Color(0.90f, 0.66f, 0.24f, 0.88f);
-    private static readonly Color VermilionRim = new Color(0.88f, 0.23f, 0.14f, 0.88f);
-    private static readonly Color BoneIvory = new Color(0.94f, 0.91f, 0.87f, 1f);
+    private static readonly Color InkPanel = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color InkRim = ZenithInkTheme.InkRimSubtle;
+    private static readonly Color VermilionRim = ZenithInkTheme.Vermilion;
+    private static readonly Color BoneIvory = ZenithInkTheme.BoneIvory;
+    private TMP_Text invLabel;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void HookMobileControls()
@@ -63,6 +64,27 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         BuildTouchCanvas();
+    }
+
+    private void OnEnable()
+    {
+        LocalizationService.OnLanguageChanged += RefreshLocalizedLabels;
+        GameSettingsService.OnSettingsChanged += RefreshLocalizedLabels;
+        RefreshLocalizedLabels();
+    }
+
+    private void OnDisable()
+    {
+        LocalizationService.OnLanguageChanged -= RefreshLocalizedLabels;
+        GameSettingsService.OnSettingsChanged -= RefreshLocalizedLabels;
+    }
+
+    private void RefreshLocalizedLabels()
+    {
+        if (invLabel != null)
+        {
+            invLabel.text = LocalizationService.Get("touchBag");
+        }
     }
 
     private void OnDestroy()
@@ -196,17 +218,17 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
 
         // Right Combat Action Cluster
         CreateTapButton(rootRt, "BtnAttack", "ATK", new Vector2(-150f, 195f), 132f, VermilionRim, () => player?.TriggerLightAttack());
-        CreateTapButton(rootRt, "BtnHeavy", "HVY", new Vector2(-295f, 255f), 104f, GoldRim, () => player?.TriggerHeavyAttack());
-        CreateHoldButton(rootRt, "BtnGuard", "PARRY", new Vector2(-315f, 128f), 112f, GoldRim,
+        CreateTapButton(rootRt, "BtnHeavy", "HVY", new Vector2(-295f, 255f), 104f, BoneIvory, () => player?.TriggerHeavyAttack());
+        CreateHoldButton(rootRt, "BtnGuard", "PARRY", new Vector2(-315f, 128f), 112f, VermilionRim,
             down: () => touchGuardHeld = true,
             up: () => touchGuardHeld = false);
         CreateTapButton(rootRt, "BtnDodge", "DODGE", new Vector2(-180f, 345f), 96f, BoneIvory, () => player?.TriggerDodge());
         CreateTapButton(rootRt, "BtnJump", "JUMP", new Vector2(-72f, 355f), 84f, BoneIvory, () => player?.TriggerJump());
-        CreateTapButton(rootRt, "BtnLock", "LOCK", new Vector2(-425f, 235f), 80f, GoldRim, () => player?.ToggleLockOn());
-        CreateTapButton(rootRt, "BtnInteract", "E", new Vector2(-425f, 335f), 84f, GoldRim, TriggerNearestInteractable);
+        CreateTapButton(rootRt, "BtnLock", "LOCK", new Vector2(-425f, 235f), 80f, InkRim, () => player?.ToggleLockOn());
+        CreateTapButton(rootRt, "BtnInteract", "E", new Vector2(-425f, 335f), 84f, BoneIvory, TriggerNearestInteractable);
 
         // Top-Right utility buttons (Tab Inventory + Pause)
-        CreateTopButton(rootRt, "BtnInv", "TÚI", new Vector2(-160f, -44f), () => player?.ToggleInventory());
+        invLabel = CreateTopButton(rootRt, "BtnInv", LocalizationService.Get("touchBag"), new Vector2(-160f, -44f), () => player?.ToggleInventory());
         CreateTopButton(rootRt, "BtnPause", "II", new Vector2(-56f, -44f), () =>
         {
             if (PauseMenuController.Instance == null) return;
@@ -220,7 +242,7 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         var padGo = new GameObject("VirtualStickBase", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
         padGo.transform.SetParent(parent, false);
         var padImg = padGo.GetComponent<Image>();
-        padImg.color = InkPanel;
+        ZenithInkTheme.ApplyInkCard(padImg, InkPanel, sliced: true);
         var padRt = padImg.rectTransform;
         padRt.anchorMin = padRt.anchorMax = padRt.pivot = new Vector2(0f, 0f);
         padRt.anchoredPosition = new Vector2(170f, 230f);
@@ -229,7 +251,7 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         var knobGo = new GameObject("StickKnob", typeof(RectTransform), typeof(Image));
         knobGo.transform.SetParent(padRt, false);
         var knobImg = knobGo.GetComponent<Image>();
-        knobImg.color = GoldRim;
+        ZenithInkTheme.ApplyInkCard(knobImg, BoneIvory, sliced: true);
         knobImg.raycastTarget = false;
         var knobRt = knobImg.rectTransform;
         knobRt.anchorMin = knobRt.anchorMax = knobRt.pivot = new Vector2(0.5f, 0.5f);
@@ -267,12 +289,12 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
         rt.anchoredPosition = offsetFromBottomRight;
         rt.sizeDelta = new Vector2(size, size);
-        go.GetComponent<Image>().color = rimColor;
+        ZenithInkTheme.ApplyInkCard(go.GetComponent<Image>(), rimColor, sliced: true);
 
         var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fillGo.transform.SetParent(rt, false);
         var fillImg = fillGo.GetComponent<Image>();
-        fillImg.color = InkPanel;
+        ZenithInkTheme.ApplyInkCard(fillImg, InkPanel, sliced: true);
         var fRt = fillImg.rectTransform;
         fRt.anchorMin = Vector2.zero; fRt.anchorMax = Vector2.one;
         fRt.offsetMin = new Vector2(3f, 3f); fRt.offsetMax = new Vector2(-3f, -3f);
@@ -280,6 +302,7 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtGo.transform.SetParent(fRt, false);
         var tmp = txtGo.GetComponent<TextMeshProUGUI>();
+        ZenithInkTheme.ApplyFont(tmp);
         tmp.text = label;
         tmp.fontSize = size * 0.24f;
         tmp.fontStyle = FontStyles.Bold;
@@ -302,12 +325,12 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
         rt.anchoredPosition = offsetFromBottomRight;
         rt.sizeDelta = new Vector2(size, size);
-        go.GetComponent<Image>().color = rimColor;
+        ZenithInkTheme.ApplyInkCard(go.GetComponent<Image>(), rimColor, sliced: true);
 
         var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fillGo.transform.SetParent(rt, false);
         var fillImg = fillGo.GetComponent<Image>();
-        fillImg.color = InkPanel;
+        ZenithInkTheme.ApplyInkCard(fillImg, InkPanel, sliced: true);
         var fRt = fillImg.rectTransform;
         fRt.anchorMin = Vector2.zero; fRt.anchorMax = Vector2.one;
         fRt.offsetMin = new Vector2(3f, 3f); fRt.offsetMax = new Vector2(-3f, -3f);
@@ -315,6 +338,7 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtGo.transform.SetParent(fRt, false);
         var tmp = txtGo.GetComponent<TextMeshProUGUI>();
+        ZenithInkTheme.ApplyFont(tmp);
         tmp.text = label;
         tmp.fontSize = size * 0.22f;
         tmp.fontStyle = FontStyles.Bold;
@@ -334,7 +358,7 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         trig.triggers.Add(uEntry);
     }
 
-    private static void CreateTopButton(RectTransform parent, string name, string label, Vector2 offsetFromTopRight, System.Action onClick)
+    private static TMP_Text CreateTopButton(RectTransform parent, string name, string label, Vector2 offsetFromTopRight, System.Action onClick)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         go.transform.SetParent(parent, false);
@@ -342,21 +366,23 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
         rt.anchoredPosition = offsetFromTopRight;
         rt.sizeDelta = new Vector2(82f, 54f);
-        go.GetComponent<Image>().color = InkPanel;
+        ZenithInkTheme.ApplyInkCard(go.GetComponent<Image>(), InkPanel, sliced: true);
 
         var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtGo.transform.SetParent(rt, false);
         var tmp = txtGo.GetComponent<TextMeshProUGUI>();
+        ZenithInkTheme.ApplyFont(tmp);
         tmp.text = label;
         tmp.fontSize = 22f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = GoldRim;
+        tmp.color = BoneIvory;
         tmp.raycastTarget = false;
         var tRt = tmp.rectTransform;
         tRt.anchorMin = Vector2.zero; tRt.anchorMax = Vector2.one;
         tRt.offsetMin = Vector2.zero; tRt.offsetMax = Vector2.zero;
 
         go.GetComponent<Button>().onClick.AddListener(() => onClick?.Invoke());
+        return tmp;
     }
 }

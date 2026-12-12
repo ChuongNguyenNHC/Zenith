@@ -611,7 +611,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
 
         // Framed level transition ([0] >> [1])
         curLevelBoxNum.text = owned ? current.level.ToString() : "—";
-        curLevelBoxFrame.color = !owned ? Dimmed : (current.level >= 6 ? Vermilion : Gold);
+        curLevelBoxFrame.color = !owned ? Dimmed : (current.level >= 6 ? Vermilion : Bone);
         levelArrowObj.SetActive(owned && !isMax);
         nextLevelBoxObj.SetActive(owned && !isMax);
         maxLevelBadgeText.gameObject.SetActive(owned && isMax);
@@ -628,10 +628,10 @@ public class AccessoryUpgradeUI : MonoBehaviour
         // Tier 1 passive + description
         bool t1Unlocked = owned && current.level >= current.passiveUnlockLevel;
         tier1BoxNum.text = current.passiveUnlockLevel.ToString();
-        tier1BoxFrame.color = t1Unlocked ? Gold : Dimmed;
+        tier1BoxFrame.color = t1Unlocked ? Bone : Dimmed;
         tier1BoxNum.color = t1Unlocked ? Bone : Ash;
         tier1TitleText.text = t1Unlocked
-            ? $"<color={HexGold}>{locP1Title}</color>"
+            ? $"<color={HexBone}>{locP1Title}</color>"
             : $"<color={HexAsh}>{locP1Title}</color>  <size=14><color={HexDim}>({string.Format(LocalizationService.Get("upgTierLockedFormat"), current.passiveUnlockLevel)})</color></size>";
 
         detailDescText.text = $"{locDesc}\n<color={HexBone}>{locP1Note}</color>";
@@ -668,7 +668,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         var rows = new List<(string name, int owned, int cost, Color tint)>(3);
         if (needT1 > 0) rows.Add((LocalizationService.Get("upgStone1"), curT1, needT1, Bone));
         if (needT2 > 0) rows.Add((LocalizationService.Get("upgStone2"), curT2, needT2, Vermilion));
-        if (needT3 > 0) rows.Add((LocalizationService.Get("upgStone3"), curT3, needT3, Gold));
+        if (needT3 > 0) rows.Add((LocalizationService.Get("upgStone3"), curT3, needT3, Bone));
 
         for (int r = 0; r < matRows.Count; r++)
         {
@@ -715,9 +715,9 @@ public class AccessoryUpgradeUI : MonoBehaviour
         {
             bool full = eqCount >= maxEq;
             equipBtn.interactable = true;
-            equipBorder.color = full ? Ash : Gold;
-            equipFill.color = full ? new Color(0.14f, 0.13f, 0.15f, 0.95f) : new Color(0.18f, 0.15f, 0.08f, 0.96f);
-            equipLabel.color = full ? Ash : Gold;
+            equipBorder.color = full ? Ash : Bone;
+            equipFill.color = full ? new Color(0.14f, 0.13f, 0.15f, 0.95f) : new Color(0.08f, 0.08f, 0.095f, 0.92f);
+            equipLabel.color = full ? Ash : Bone;
             equipLabel.text = string.Format(LocalizationService.Get("upgEquipFmt"), eqCount, maxEq);
         }
     }
@@ -746,7 +746,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         {
             Color glowTint = entry.level >= 6
                 ? new Color(Vermilion.r, Vermilion.g * 1.4f, Vermilion.b, 0.24f)
-                : new Color(Gold.r, Gold.g, Gold.b, 0.14f + entry.level * 0.015f);
+                : new Color(Bone.r, Bone.g, Bone.b, 0.10f + entry.level * 0.012f);
             showcaseGlowImage.color = glowTint;
         }
 
@@ -765,7 +765,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
             bool selected = i == selectedIndex;
             bool hovered = i == hoveredIndex && !selected;
 
-            slotBorders[i].color = selected ? Bone : (hovered ? new Color(Gold.r, Gold.g, Gold.b, 0.65f) : new Color(1f, 1f, 1f, 0.14f));
+            slotBorders[i].color = selected ? Bone : (hovered ? new Color(Bone.r, Bone.g, Bone.b, 0.55f) : new Color(1f, 1f, 1f, 0.14f));
             slotFills[i].color = selected ? TileSelected : Tile;
 
             bool usingRealArt = (entry.icon != null || entry.artwork != null);
@@ -778,7 +778,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
 
             slotEquippedBadges[i].SetActive(entry.isOwned && entry.isEquipped);
             slotLevelTexts[i].text = entry.isOwned ? entry.level.ToString() : "—";
-            slotBadgeFrames[i].color = !entry.isOwned ? Dimmed : (entry.level >= 6 ? Vermilion : Gold);
+            slotBadgeFrames[i].color = !entry.isOwned ? Dimmed : (entry.level >= 6 ? Vermilion : Bone);
         }
     }
 
@@ -840,13 +840,13 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private IEnumerator PlayUpgradeFlashRoutine()
     {
         Color baseFill = upgradeFill != null ? upgradeFill.color : ActionBarLight;
-        Color baseGlow = showcaseGlowImage != null ? showcaseGlowImage.color : Gold;
+        Color baseGlow = showcaseGlowImage != null ? showcaseGlowImage.color : Bone;
 
         for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.34f)
         {
             float pulse = Mathf.Sin(t * Mathf.PI);
-            if (upgradeFill != null) upgradeFill.color = Color.Lerp(baseFill, Gold, pulse * 0.65f);
-            if (showcaseGlowImage != null) showcaseGlowImage.color = Color.Lerp(baseGlow, new Color(Gold.r, Gold.g, Gold.b, 0.62f), pulse);
+            if (upgradeFill != null) upgradeFill.color = Color.Lerp(baseFill, Bone, pulse * 0.65f);
+            if (showcaseGlowImage != null) showcaseGlowImage.color = Color.Lerp(baseGlow, new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.52f), pulse);
             baseArtworkScale = 1f + pulse * 0.06f;
             yield return null;
         }
@@ -986,7 +986,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         Stretch(goldBalanceText.rectTransform);
         goldBalanceText.rectTransform.offsetMin = new Vector2(38f, 0f);
 
-        Image div = MakeImage(parent, "HeaderDivider", new Color(Gold.r, Gold.g, Gold.b, brushDividerSprite != null ? 0.45f : 0.22f), brushDividerSprite);
+        Image div = MakeImage(parent, "HeaderDivider", new Color(Vermilion.r, Vermilion.g, Vermilion.b, brushDividerSprite != null ? 0.55f : 0.28f), brushDividerSprite);
         SetTop(div.rectTransform, 72f, brushDividerSprite != null ? 5f : 1f);
     }
 
@@ -1007,7 +1007,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         Image catLine = MakeImage(left, "CategoryRule", new Color(1f, 1f, 1f, 0.16f));
         SetTop(catLine.rectTransform, 38f, 1f);
 
-        Image catHighlight = MakeImage(left, "CategoryUnderline", Gold);
+        Image catHighlight = MakeImage(left, "CategoryUnderline", Vermilion);
         catHighlight.rectTransform.anchorMin = catHighlight.rectTransform.anchorMax = new Vector2(0.5f, 1f);
         catHighlight.rectTransform.pivot = new Vector2(0.5f, 1f);
         catHighlight.rectTransform.anchoredPosition = new Vector2(0f, -37f);
@@ -1077,7 +1077,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         eq.gameObject.SetActive(accessories[index].isEquipped);
 
         // Level badge (bottom-right)
-        RectTransform badge = MakeImage(slot, "LevelBadge", Gold).rectTransform;
+        RectTransform badge = MakeImage(slot, "LevelBadge", Bone).rectTransform;
         badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1f, 0f);
         badge.anchoredPosition = new Vector2(-6f, 6f);
         badge.sizeDelta = new Vector2(26f, 26f);
@@ -1115,7 +1115,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         showcaseGlowImage = MakeImage(
             centerZone,
             "CenterGlow",
-            new Color(Gold.r, Gold.g, Gold.b, 0.16f),
+            new Color(Bone.r, Bone.g, Bone.b, 0.12f),
             emberGlowSprite);
         showcaseGlowImage.preserveAspect = true;
         showcaseGlowImage.rectTransform.anchorMin = showcaseGlowImage.rectTransform.anchorMax = showcaseGlowImage.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -1230,7 +1230,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         BuildFramedLevelTransition(right);
 
         // --- Compact 2-column horizontal stats (reference style) ---
-        Image s1Mark = MakeImage(right, "Stat1Mark", Gold);
+        Image s1Mark = MakeImage(right, "Stat1Mark", Vermilion);
         s1Mark.rectTransform.anchorMin = s1Mark.rectTransform.anchorMax = new Vector2(0f, 1f);
         s1Mark.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         s1Mark.rectTransform.anchoredPosition = new Vector2(6f, -110f);
@@ -1240,7 +1240,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         stat1Text = MakeText(right, "Stat1", bodyFont, 19f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         SetTop(stat1Text.rectTransform, 94f, 32f, 22f, 360f);
 
-        Image s2Mark = MakeImage(right, "Stat2Mark", Gold);
+        Image s2Mark = MakeImage(right, "Stat2Mark", Vermilion);
         s2Mark.rectTransform.anchorMin = s2Mark.rectTransform.anchorMax = new Vector2(0.5f, 1f);
         s2Mark.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         s2Mark.rectTransform.anchoredPosition = new Vector2(16f, -110f);
@@ -1291,7 +1291,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
 
         BuildLevelPill(group, "CurLevelBox", new Vector2(-128f, 0f), out curLevelBoxFrame, out curLevelBoxNum, 38f, 20f, isRightAnchored: true);
 
-        TextMeshProUGUI arrow = MakeText(group, "LevelArrow", bodyFont, 24f, Gold, TextAlignmentOptions.Center, FontStyles.Bold);
+        TextMeshProUGUI arrow = MakeText(group, "LevelArrow", bodyFont, 24f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         arrow.text = "»";
         arrow.rectTransform.anchorMin = arrow.rectTransform.anchorMax = arrow.rectTransform.pivot = new Vector2(1f, 0.5f);
         arrow.rectTransform.anchoredPosition = new Vector2(-72f, 1f);
@@ -1301,7 +1301,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         BuildLevelPill(group, "NextLevelBox", new Vector2(-19f, 0f), out nextLevelBoxFrame, out nextLevelBoxNum, 38f, 20f, isRightAnchored: true);
         nextLevelBoxObj = nextLevelBoxFrame.gameObject;
 
-        maxLevelBadgeText = MakeText(group, "MaxLevelTag", bodyFont, 18f, Gold, TextAlignmentOptions.MidlineRight, FontStyles.Bold, 2f);
+        maxLevelBadgeText = MakeText(group, "MaxLevelTag", bodyFont, 18f, Vermilion, TextAlignmentOptions.MidlineRight, FontStyles.Bold, 2f);
         maxLevelBadgeText.text = "CẤP TỐI ĐA";
         maxLevelBadgeText.rectTransform.anchorMin = maxLevelBadgeText.rectTransform.anchorMax = maxLevelBadgeText.rectTransform.pivot = new Vector2(1f, 0.5f);
         maxLevelBadgeText.rectTransform.anchoredPosition = new Vector2(-50f, 0f);
@@ -1312,7 +1312,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
     private void BuildLevelPill(RectTransform parent, string name, Vector2 anchoredPos, out Image frameImg, out TMP_Text numText,
         float boxSize = 26f, float fontSize = 14f, bool isRightAnchored = false)
     {
-        RectTransform pill = MakeImage(parent, name, Gold).rectTransform;
+        RectTransform pill = MakeImage(parent, name, Bone).rectTransform;
         if (isRightAnchored)
         {
             pill.anchorMin = pill.anchorMax = pill.pivot = new Vector2(1f, 0.5f);
@@ -1401,14 +1401,14 @@ public class AccessoryUpgradeUI : MonoBehaviour
         eqRt.offsetMax = new Vector2(-8f, 92f);
 
         equipBorder = eqRt.gameObject.AddComponent<Image>();
-        equipBorder.color = Gold;
+        equipBorder.color = Bone;
         equipBtn = eqRt.gameObject.AddComponent<Button>();
         equipBtn.onClick.AddListener(() => TryToggleEquipSelected());
 
-        equipFill = MakeImage(eqRt, "Fill", new Color(0.18f, 0.15f, 0.08f, 0.96f));
+        equipFill = MakeImage(eqRt, "Fill", new Color(0.08f, 0.08f, 0.095f, 0.92f));
         Stretch(equipFill.rectTransform, 1.5f, 1.5f);
 
-        equipLabel = MakeText(equipFill.rectTransform, "Label", bodyFont, 17f, Gold, TextAlignmentOptions.Center, FontStyles.Bold, 1f);
+        equipLabel = MakeText(equipFill.rectTransform, "Label", bodyFont, 17f, Bone, TextAlignmentOptions.Center, FontStyles.Bold, 1f);
         Stretch(equipLabel.rectTransform, 8f, 0f);
 
         // Right side: Hold-to-upgrade button (67% width)
@@ -1425,7 +1425,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
         upgradeFill = MakeImage(btn, "Fill", ActionBarLight);
         Stretch(upgradeFill.rectTransform, 1.5f, 1.5f);
 
-        Image prog = MakeImage(upgradeFill.rectTransform, "HoldProgressFill", new Color(0.898f, 0.560f, 0.140f, 0.45f));
+        Image prog = MakeImage(upgradeFill.rectTransform, "HoldProgressFill", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.45f));
         upgradeProgressRect = prog.rectTransform;
         upgradeProgressRect.anchorMin = new Vector2(0f, 0f);
         upgradeProgressRect.anchorMax = new Vector2(0f, 1f);
