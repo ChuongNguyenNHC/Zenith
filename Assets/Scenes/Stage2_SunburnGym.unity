@@ -1096,6 +1096,22 @@ MonoBehaviour:
   lockOnMinHorizontalDistance: 1
   lockOnPivotOffset: {x: 0.32, y: 0.58, z: 0}
   lockOnDistanceOffset: 0.65
+  sifuFraming: 1
+  exploreDistance: 1.82
+  exploreSprintDistanceBoost: 0.58
+  combatDistance: 3.6
+  crowdExtraDistance: 0.55
+  combatDetectRadius: 10.5
+  combatExitHoldTime: 1.15
+  exploreShoulderOffset: 0.46
+  combatShoulderOffset: 0.38
+  leftShoulderScale: 0.36
+  shoulderReturnDelay: 1.25
+  explorePivotHeight: 0.58
+  combatPivotHeight: 0.28
+  framingDamping: 3.6
+  shoulderSwapSmoothTime: 0.26
+  shoulderWallProbe: 1.3
   enableCollision: 1
   collisionLayers:
     serializedVersion: 2
@@ -2016,11 +2032,11 @@ MonoBehaviour:
   lockOnRotationSpeed: 720
   parryWindowDuration: 0.24
   comboStateNames:
-  - Atk_P_1
-  - Atk_P_2
-  - elbow chop
-  - back fist
-  - spinning axe kick
+  - hp_straight_A
+  - hp_straight_right_A
+  - ho_hook_left_A
+  - hp_upper_right_A
+  - hk_rh_right_A
   heavyComboStateNames:
   - knee strike
   - spinning elbow
@@ -2032,21 +2048,21 @@ MonoBehaviour:
   attackRange: 5
   softLockRotationSpeed: 1200
   stopDistancesPerHit:
+  - 0.95
   - 1.05
-  - 1.05
-  - 1
-  - 1.15
-  - 1.4
+  - 0.92
+  - 0.98
+  - 1.28
   heavyStopDistances:
   - 0.95
   - 1.05
   - 1.35
   hitTimingRatios:
-  - 0.28
-  - 0.28
-  - 0.25
-  - 0.3
-  - 0.55
+  - 0.4
+  - 0.33
+  - 0.48
+  - 0.48
+  - 0.45
   heavyHitTimingRatios:
   - 0.32
   - 0.38
