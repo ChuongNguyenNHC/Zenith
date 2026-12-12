@@ -87,9 +87,6 @@ public class DummyEnemy : MonoBehaviour, IDamageable
         // Đặt vận tốc đẩy lùi
         knockbackVelocity = direction.normalized * force;
 
-        // Nhấp nháy đỏ phát sáng báo hiệu trúng đòn (Hit reaction)
-        flashController.TriggerFlash(hitColor, 0.26f, pulseHz: 14f, baseBlend: 0.72f, emissionIntensity: 2.8f);
-
         if (animator != null && animator.HasState(0, Animator.StringToHash("Hit_F")))
         {
             animator.Play("Hit_F", 0, 0f);

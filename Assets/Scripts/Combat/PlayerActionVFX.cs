@@ -29,6 +29,7 @@ public sealed class PlayerActionVFX : MonoBehaviour
     [SerializeField] private Texture2D texSoftDot;
     [SerializeField] private Mesh mantleSpiralMesh;
     [SerializeField] private Mesh swingArcMesh;
+    [SerializeField] private GameObject hitImpactPrefab;
 
     // Restrained, rich Ink & Ember HDR palettes (deep contrast against dojo & boss arena!)
     private static readonly Color JadeCore = new Color(0.14f, 0.84f, 0.46f, 1f);
@@ -58,6 +59,7 @@ public sealed class PlayerActionVFX : MonoBehaviour
     // Cached across scene transitions so LavaBossArena inherits wired textures automatically
     private static Texture2D sSwirl, sSmoke, sSpark, sCross, sScorch, sSlash, sInkSplash, sNoise, sCracks, sRamp, sSoftDot;
     private static Mesh sSpiralMesh, sSwingArcMesh;
+    private static GameObject sHitImpactPrefab;
 
     private readonly List<Object> ownedAssets = new List<Object>();
     private Texture2D fbSoftDot, fbSoftRing, fbSpark, fbNoise;
@@ -155,6 +157,16 @@ public sealed class PlayerActionVFX : MonoBehaviour
         if (texSoftDot) sSoftDot = texSoftDot; else if (sSoftDot) texSoftDot = sSoftDot;
         if (mantleSpiralMesh) sSpiralMesh = mantleSpiralMesh; else if (sSpiralMesh) mantleSpiralMesh = sSpiralMesh;
         if (swingArcMesh) sSwingArcMesh = swingArcMesh; else if (sSwingArcMesh) swingArcMesh = sSwingArcMesh;
+        if (hitImpactPrefab) sHitImpactPrefab = hitImpactPrefab; else if (sHitImpactPrefab) hitImpactPrefab = sHitImpactPrefab;
+    }
+
+    private GameObject ResolveHitImpactPrefab()
+    {
+        if (hitImpactPrefab != null) return hitImpactPrefab;
+        if (sHitImpactPrefab != null) { hitImpactPrefab = sHitImpactPrefab; return hitImpactPrefab; }
+        sHitImpactPrefab = Resources.Load<GameObject>("VFX_Combat_HitImpact");
+        hitImpactPrefab = sHitImpactPrefab;
+        return hitImpactPrefab;
     }
 
     private void Awake()
@@ -758,9 +770,9 @@ public sealed class PlayerActionVFX : MonoBehaviour
     // =====================================================================
 
     /// <summary>
-    /// Sekiro signature Deflect / Parry: blinding white-gold 8-ray starburst backed by dark sumi ink,
-    /// crisp expanding circular gold shockwave ring, heat-haze snap, directional fountain of high-speed
-    /// hot sparks with gravity, and intense decaying golden point light. Scales subtly with deflectStreak.
+    /// SIFU-style physical Deflect / Parry (inspired by Sébastien Gabriel's SIFU Combat VFX):
+    /// tight translucent pale-white air-shockwave ring, sharp horizontal white/warm-amber smear flash,
+    /// brief air-refraction snap, and sparse crisp kinetic sparks (zero magical swirls or lingering cinders).
     /// </summary>
     public void PlayParryDeflectVFX(Vector3 contactPos, Vector3 awayDir, int deflectStreak = 1)
     {
@@ -769,74 +781,63 @@ public sealed class PlayerActionVFX : MonoBehaviour
 
         Vector3 flat = new Vector3(awayDir.x, 0f, awayDir.z);
         Vector3 towardAttacker = flat.sqrMagnitude > 0.001f ? -flat.normalized : transform.forward;
-        float streakMul = 1f + Mathf.Clamp(deflectStreak - 1, 0, 5) * 0.11f;
+        float streakMul = 1f + Mathf.Clamp(deflectStreak - 1, 0, 5) * 0.08f;
 
-        var root = new GameObject("VFX_SekiroParryDeflect");
+        var root = new GameObject("VFX_SifuParryDeflect");
         root.transform.SetPositionAndRotation(contactPos, Quaternion.LookRotation(towardAttacker, Vector3.up));
 
-        // 1. Dark sumi-ink halo behind flare so blinding gold pops sharply even over bright dojo floor/sky
-        MakeLayer(root.transform, "SumiHalo", matInkSplash, 0f, 0.24f, 2.05f * streakMul,
-            count: 1, expansion: 2.1f, peakAlpha: 0.78f).Play();
+        // 1. Subtle dark-grey inner air core for tangible physical contrast
+        var darkCore = MakeLayer(root.transform, "AirCoreShadow", matBlockSmoke, 0f, 0.14f, 0.72f * streakMul,
+            count: 1, expansion: 1.45f, peakAlpha: 0.34f);
+        darkCore.Play();
 
-        // 2. Razor-sharp white-hot 4-point primary deflect cross
-        MakeLayer(root.transform, "WhiteHotStar", matParryCore, 0f, 0.14f, 2.25f * streakMul,
-            count: 1, expansion: 2.15f, peakAlpha: 1.0f).Play();
+        // 2. Tight translucent pale-white air-shockwave ring (SIFU GIF 1 signature!)
+        var ring = MakeLayer(root.transform, "AirShockwaveRing", matParryRing, 0f, 0.18f, 1.85f * streakMul,
+            count: 1, expansion: 3.4f, peakAlpha: 0.84f);
+        var rm = ring.main;
+        rm.startColor = new Color(0.95f, 0.96f, 0.98f, 0.85f);
+        ring.Play();
 
-        // 3. Diagonal forged-gold secondary cross (creates unmistakable 8-ray Sekiro sun burst)
-        var diagStar = MakeLayer(root.transform, "DiagonalGoldStar", matParryGoldFlash, 0f, 0.17f, 1.78f * streakMul,
-            count: 1, expansion: 2.35f, peakAlpha: 0.96f);
-        var dsm = diagStar.main; dsm.startRotation = Mathf.PI * 0.25f;
-        diagStar.Play();
+        // 3. Sharp horizontal pale-white / warm-amber deflection flash smear
+        var smear = MakeLayer(root.transform, "DeflectSmear", matParryCore, 0f, 0.095f, 1.45f * streakMul,
+            count: 1, expansion: 1.85f, peakAlpha: 1.0f);
+        var smMain = smear.main;
+        smMain.startSize3D = true;
+        smMain.startSizeX = 1.95f * streakMul;
+        smMain.startSizeY = 0.62f * streakMul;
+        smMain.startSizeZ = 1.0f;
+        smear.Play();
 
-        // 4. Crisp geometric expanding gold shockwave ring (instant visual contrast vs passive Block!)
-        MakeLayer(root.transform, "PrimaryDeflectRing", matParryRing, 0.005f, 0.24f, 2.95f * streakMul,
-            count: 1, expansion: 4.8f, peakAlpha: 1.0f).Play();
-
-        // 5. Spinning amber-gold kinetic swirl echo
-        var swirl = MakeLayer(root.transform, "SecondarySwirl", matParryAmberSwirl, 0.015f, 0.26f, 2.20f * streakMul,
-            count: 1, expansion: 3.2f, peakAlpha: 0.84f);
-        var swr = swirl.rotationOverLifetime; swr.enabled = true; swr.separateAxes = true; swr.z = 5.2f;
-        swirl.Play();
-
-        // 6. Optical air-refraction snap
+        // 4. Optical air-refraction snap
         if (matHeatHaze != null)
         {
-            MakeLayer(root.transform, "ClashHaze", matHeatHaze, 0f, 0.17f, 2.3f * streakMul,
-                count: 1, mesh: GetSphereMesh(), expansion: 2.7f, peakAlpha: 0.90f).Play();
+            MakeLayer(root.transform, "ClashHaze", matHeatHaze, 0f, 0.13f, 1.65f * streakMul,
+                count: 1, mesh: GetSphereMesh(), expansion: 2.3f, peakAlpha: 0.78f).Play();
         }
 
-        // 7. Dense white-hot -> gold -> vermilion directional spark fountain with steel arc & gravity
-        int sparkCount = Mathf.Min(56, 30 + Mathf.Max(0, deflectStreak - 1) * 5);
-        var sparks = MakeLayer(root.transform, "HotSparkFountain", matParrySparks, 0f, 0.36f, 0.105f,
-            count: sparkCount, speed: 9.6f * Mathf.Lerp(1f, 1.25f, (streakMul - 1f) * 1.5f),
-            cone: 76f, radius: 0.04f, stretch: 4.8f, peakAlpha: 1.0f);
-        var sm = sparks.main;
-        sm.startLifetime = new ParticleSystem.MinMaxCurve(0.20f, 0.44f);
-        sm.startSpeed = new ParticleSystem.MinMaxCurve(5.8f, 12.2f);
-        sm.startSize = new ParticleSystem.MinMaxCurve(0.055f, 0.125f);
-        sm.startColor = new ParticleSystem.MinMaxGradient(ParryWhiteHot, ParryGold);
-        sm.gravityModifier = 1.45f;
-        var ssh = sparks.shape; ssh.rotation = new Vector3(-16f, 0f, 0f); // sprays outward & upward across clash plane
-        var sDrag = sparks.limitVelocityOverLifetime; sDrag.enabled = true; sDrag.dampen = 0.16f; sDrag.limit = 2.6f;
+        // 5. Crisp, restrained warm-amber & white physical sparks scattering from impact
+        int sparkCount = Mathf.Min(26, 14 + Mathf.Max(0, deflectStreak - 1) * 3);
+        var sparks = MakeLayer(root.transform, "ParrySparks", matParrySparks, 0f, 0.24f, 0.068f,
+            count: sparkCount, speed: 7.4f,
+            cone: 72f, radius: 0.04f, stretch: 3.4f, peakAlpha: 1.0f);
+        var spm = sparks.main;
+        spm.startLifetime = new ParticleSystem.MinMaxCurve(0.14f, 0.28f);
+        spm.startSpeed = new ParticleSystem.MinMaxCurve(4.6f, 9.2f);
+        spm.startSize = new ParticleSystem.MinMaxCurve(0.042f, 0.078f);
+        spm.startColor = new ParticleSystem.MinMaxGradient(ParryWhiteHot, ParryAmber);
+        spm.gravityModifier = 1.15f;
+        var ssh = sparks.shape; ssh.rotation = new Vector3(-10f, 0f, 0f);
+        var sDrag = sparks.limitVelocityOverLifetime; sDrag.enabled = true; sDrag.dampen = 0.20f; sDrag.limit = 1.8f;
         sparks.Play();
 
-        // 8. Lingering warm golden cinder motes hanging in the air after the clang
-        var cinders = MakeLayer(root.transform, "ClangCinders", matGoldBokeh, 0.01f, 0.48f, 0.11f,
-            count: 14, speed: 3.4f, cone: 85f, radius: 0.08f, peakAlpha: 0.85f);
-        var cm = cinders.main;
-        cm.startColor = new ParticleSystem.MinMaxGradient(ParryWhiteHot, ParryAmber);
-        cm.gravityModifier = 0.42f;
-        var csh = cinders.shape; csh.shapeType = ParticleSystemShapeType.Sphere; csh.radius = 0.12f;
-        cinders.Play();
-
-        // 9. Blinding warm dynamic point-light flash
-        SpawnDynamicFlashLight(root.transform, Vector3.zero, ParryWhiteHot, ParryAmber, 6.8f, 7.0f * streakMul, 0.14f);
-        Destroy(root, 0.65f);
+        // 6. Brief warm-white physical flash light
+        SpawnDynamicFlashLight(root.transform, Vector3.zero, ParryWhiteHot, ParryAmber, 4.4f, 4.2f * streakMul, 0.09f);
+        Destroy(root, 0.42f);
     }
 
     /// <summary>
-    /// Sekiro passive Guard / Block: deliberately small, dull, desaturated dark-orange/bronze linear sparks
-    /// sputtering downward + tiny ash puff. NO circular shockwave ring and NO white-hot sunburst!
+    /// SIFU passive Guard / Block: restrained pale-ash dust puff + subtle warm friction sparks,
+    /// clearly softer than Parry's sharp air-shockwave ring.
     /// </summary>
     public void PlayBlockVFX(Vector3 contactPos, Vector3 awayDir)
     {
@@ -846,33 +847,32 @@ public sealed class PlayerActionVFX : MonoBehaviour
         Vector3 flat = new Vector3(awayDir.x, 0f, awayDir.z);
         Vector3 towardAttacker = flat.sqrMagnitude > 0.001f ? -flat.normalized : transform.forward;
 
-        var root = new GameObject("VFX_SekiroBlock");
+        var root = new GameObject("VFX_SifuBlock");
         root.transform.SetPositionAndRotation(contactPos, Quaternion.LookRotation(towardAttacker, Vector3.up));
 
-        // Soft muted charcoal puff (clean soft sprite, zero lava-red speckles)
-        var smoke = MakeLayer(root.transform, "GuardDust", matBlockSmoke, 0f, 0.30f, 0.58f,
-            count: 4, speed: 1.15f, cone: 52f, radius: 0.06f, expansion: 1.85f, peakAlpha: 0.38f);
+        // Subtle ash/air puff
+        var smoke = MakeLayer(root.transform, "GuardDust", matDodgeDust, 0f, 0.24f, 0.48f,
+            count: 3, speed: 1.05f, cone: 48f, radius: 0.05f, expansion: 1.65f, peakAlpha: 0.34f);
         var smSh = smoke.shape; smSh.rotation = Vector3.zero;
-        var smRot = smoke.rotationOverLifetime; smRot.enabled = true; smRot.z = new ParticleSystem.MinMaxCurve(-1.8f, 1.8f);
         smoke.Play();
 
-        // Compact muted bronze friction flash (NO expanding ring, NO white-hot core!)
-        MakeLayer(root.transform, "FrictionGlint", matBlockFlare, 0f, 0.105f, 0.78f,
-            count: 1, expansion: 1.45f, peakAlpha: 0.86f).Play();
+        // Restrained muted bronze friction glint
+        MakeLayer(root.transform, "FrictionGlint", matBlockFlare, 0f, 0.08f, 0.56f,
+            count: 1, expansion: 1.35f, peakAlpha: 0.72f).Play();
 
-        // Crisp, deliberately restrained dark-orange linear friction sparks sputtering downward
-        var sparks = MakeLayer(root.transform, "DullFrictionSparks", matBlockSpark, 0f, 0.29f, 0.084f,
-            count: 16, speed: 5.2f, cone: 46f, radius: 0.05f, stretch: 3.6f, peakAlpha: 0.96f);
+        // Few tight friction sparks
+        var sparks = MakeLayer(root.transform, "GuardSparks", matBlockSpark, 0f, 0.22f, 0.062f,
+            count: 9, speed: 4.4f, cone: 42f, radius: 0.04f, stretch: 2.8f, peakAlpha: 0.90f);
         var spm = sparks.main;
-        spm.startLifetime = new ParticleSystem.MinMaxCurve(0.16f, 0.32f);
-        spm.startSpeed = new ParticleSystem.MinMaxCurve(3.2f, 6.4f);
+        spm.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+        spm.startSpeed = new ParticleSystem.MinMaxCurve(2.6f, 5.2f);
         spm.startColor = new ParticleSystem.MinMaxGradient(BlockBronze, BlockEmber);
-        spm.gravityModifier = 2.45f;
-        var spSh = sparks.shape; spSh.rotation = new Vector3(24f, 0f, 0f); // biased downward/heavy
+        spm.gravityModifier = 2.0f;
+        var spSh = sparks.shape; spSh.rotation = new Vector3(20f, 0f, 0f);
         sparks.Play();
 
-        SpawnDynamicFlashLight(root.transform, Vector3.zero, BlockBronze, BlockEmber, 2.8f, 1.65f, 0.085f);
-        Destroy(root, 0.42f);
+        SpawnDynamicFlashLight(root.transform, Vector3.zero, BlockBronze, BlockEmber, 2.2f, 1.25f, 0.065f);
+        Destroy(root, 0.34f);
     }
 
     /// <summary>
@@ -1036,21 +1036,19 @@ public sealed class PlayerActionVFX : MonoBehaviour
     /// Light strikes emit crisp pale ivory-ash air displacement + dark ink backing;
     /// Heavy / Skill / Finisher strikes emit forged-gold/vermilion SlashArc + trailing cinders!
     /// </summary>
-    public void PlaySwingArcVFX(int comboStep, bool isHeavy, bool isSkill = false)
+    public void PlaySwingArcVFX(int comboStep, bool isHeavy, bool isSkill = false, bool? mirrorOverride = null)
     {
-        EnsureMaterials();
-        EffectsPlayedCount++;
-        StartCoroutine(SwingArcRoutine(comboStep, isHeavy, isSkill));
+        // Slash arc VFX intentionally disabled so melee strikes read cleanly without crescent trails.
     }
 
-    private IEnumerator SwingArcRoutine(int comboStep, bool isHeavy, bool isSkill)
+    private IEnumerator SwingArcRoutine(int comboStep, bool isHeavy, bool isSkill, bool? mirrorOverride)
     {
         bool isFinisher = comboStep >= 5 || isSkill;
         bool intense = isHeavy || isFinisher;
 
         // Distinct handcrafted angle & chirality per strike in the 5-hit combo (angled to read sharply from 3rd-person & side cams!)
         int step = Mathf.Clamp(comboStep, 1, 5);
-        bool mirror = step == 2 || step == 4;
+        bool mirror = mirrorOverride ?? (step == 2 || step == 4);
         float rollDeg = step switch
         {
             1 => isHeavy ? -24f : -16f,
@@ -1127,8 +1125,8 @@ public sealed class PlayerActionVFX : MonoBehaviour
     }
 
     /// <summary>
-    /// Unified melee hit impact VFX for ALL enemies (SparringEnemy, Dummy, LavaBoss).
-    /// When isCritCounter is true, unleashes a Sekiro Deathblow scarlet-and-gold ink explosion!
+    /// Unified melee hit impact VFX for ALL enemies (SparringEnemy, Dummy, DesertEnemy, LavaBoss)
+    /// using the crisp white Matthew Guz starburst prefab.
     /// </summary>
     public void PlayMeleeHitVFX(Vector3 contactPos, Vector3 hitDir, bool isHeavy, bool isFinisher, bool isCritCounter)
     {
@@ -1136,93 +1134,48 @@ public sealed class PlayerActionVFX : MonoBehaviour
         EffectsPlayedCount++;
 
         Vector3 dir = hitDir.sqrMagnitude > 0.001f ? hitDir.normalized : transform.forward;
-        var root = new GameObject(isCritCounter ? "VFX_SekiroDeathblow" : "VFX_MeleeHit");
-        root.transform.SetPositionAndRotation(contactPos, Quaternion.LookRotation(-dir, Vector3.up));
+        Quaternion rot = Quaternion.LookRotation(-dir, Vector3.up);
+        float scale = isCritCounter ? 1.50f : ((isHeavy || isFinisher) ? 1.22f : 0.95f);
 
-        if (isCritCounter)
+        GameObject prefab = ResolveHitImpactPrefab();
+        if (prefab != null)
         {
-            // SEKIRO DEATHBLOW CLIMAX: dramatic dark sumi-ink splash + scarlet whirl + twin starbursts + shock ring!
-            MakeLayer(root.transform, "DeathblowInk", matInkSplash, 0f, 0.36f, 2.95f,
-                count: 1, expansion: 2.5f, peakAlpha: 0.92f).Play();
+            var inst = Instantiate(prefab, contactPos, rot);
+            inst.transform.localScale *= scale;
 
-            var whirl = MakeLayer(root.transform, "ScarletWhirl", matDeathblowSwirl, 0f, 0.32f, 2.75f,
-                count: 1, expansion: 3.2f, peakAlpha: 0.94f);
-            var wr = whirl.rotationOverLifetime; wr.enabled = true; wr.separateAxes = true; wr.z = -5.4f;
-            whirl.Play();
-
-            MakeLayer(root.transform, "ScarletStar", matDeathblowFlash, 0f, 0.20f, 3.10f,
-                count: 1, expansion: 2.4f, peakAlpha: 1.0f).Play();
-
-            var goldStar = MakeLayer(root.transform, "WhiteGoldCoreStar", matParryCore, 0f, 0.15f, 2.25f,
-                count: 1, expansion: 2.1f, peakAlpha: 1.0f);
-            var gsm = goldStar.main; gsm.startRotation = Mathf.PI * 0.25f;
-            goldStar.Play();
-
-            MakeLayer(root.transform, "DeathblowShockRing", matDeathblowRing, 0.005f, 0.29f, 4.05f,
-                count: 1, expansion: 5.8f, peakAlpha: 1.0f).Play();
-
-            MakeLayer(root.transform, "InnerGoldRing", matParryRing, 0.015f, 0.22f, 2.65f,
-                count: 1, expansion: 4.4f, peakAlpha: 0.92f).Play();
-
-            if (matHeatHaze != null)
+            // SIFU Heavy Hit addition (GIF 3): soft pale-beige kinetic dust sphere + subtle air-refraction snap
+            if (isHeavy || isFinisher || isCritCounter)
             {
-                MakeLayer(root.transform, "DeathblowHaze", matHeatHaze, 0f, 0.24f, 3.4f,
-                    count: 1, mesh: GetSphereMesh(), expansion: 3.0f, peakAlpha: 0.96f).Play();
+                var dustPop = MakeLayer(inst.transform, "HeavyAirDust", matDodgeDust, 0f, 0.22f, isCritCounter ? 1.15f : 0.85f,
+                    count: 2, speed: 0.8f, cone: 65f, radius: 0.05f, expansion: 1.9f, peakAlpha: 0.36f);
+                var dm = dustPop.main;
+                dm.startColor = new Color(0.92f, 0.88f, 0.80f, 0.38f);
+                dustPop.Play();
+
+                if (matHeatHaze != null)
+                {
+                    MakeLayer(inst.transform, "HeavySnapHaze", matHeatHaze, 0f, 0.14f, isCritCounter ? 1.95f : 1.45f,
+                        count: 1, mesh: GetSphereMesh(), expansion: 2.2f, peakAlpha: 0.72f).Play();
+                }
             }
 
-            var sparks = MakeLayer(root.transform, "DeathblowSparks", matDeathblowSparks, 0f, 0.46f, 0.125f,
-                count: 40, speed: 11.4f, cone: 82f, radius: 0.08f, stretch: 5.4f, peakAlpha: 1.0f);
-            var sm = sparks.main;
-            sm.startLifetime = new ParticleSystem.MinMaxCurve(0.24f, 0.52f);
-            sm.startSpeed = new ParticleSystem.MinMaxCurve(6.8f, 14.2f);
-            sm.startColor = new ParticleSystem.MinMaxGradient(DeathblowHot, DeathblowCrimson);
-            sm.gravityModifier = 1.35f;
-            var ssh = sparks.shape; ssh.shapeType = ParticleSystemShapeType.Sphere; ssh.radius = 0.14f;
-            var sDrag = sparks.limitVelocityOverLifetime; sDrag.enabled = true; sDrag.dampen = 0.15f; sDrag.limit = 2.8f;
-            sparks.Play();
-
-            var embers = MakeLayer(root.transform, "CrimsonCinders", matGoldBokeh, 0.01f, 0.58f, 0.14f,
-                count: 18, speed: 4.2f, cone: 88f, radius: 0.16f, peakAlpha: 0.88f);
-            var emm = embers.main; emm.startColor = new ParticleSystem.MinMaxGradient(DeathblowCrimson, ParryGold);
-            emm.gravityModifier = 0.30f;
-            embers.Play();
-
-            SpawnDynamicFlashLight(root.transform, Vector3.zero, DeathblowHot, DeathblowCrimson, 8.2f, 8.8f, 0.21f);
-            Destroy(root, 0.72f);
+            SpawnDynamicFlashLight(inst.transform, Vector3.zero, Color.white, new Color(0.92f, 0.90f, 0.86f, 1f),
+                isCritCounter ? 5.0f : (isHeavy || isFinisher ? 3.8f : 2.6f),
+                isCritCounter ? 4.4f : (isHeavy || isFinisher ? 3.0f : 2.0f),
+                isCritCounter ? 0.11f : 0.07f);
+            Destroy(inst, 0.55f);
             return;
         }
 
-        bool big = isHeavy || isFinisher;
-        MakeLayer(root.transform, "HitInk", matInkSplash, 0f, big ? 0.26f : 0.18f, big ? 1.68f : 1.05f,
-            count: 1, expansion: 2.1f, peakAlpha: big ? 0.80f : 0.62f).Play();
-
-        MakeLayer(root.transform, "HitStar", big ? matParryGoldFlash : matGoldFlash, 0f, big ? 0.14f : 0.10f, big ? 1.62f : 1.02f,
-            count: 1, expansion: 2.2f, peakAlpha: 0.98f).Play();
-
-        if (big)
-        {
-            MakeLayer(root.transform, "HitRing", matParryRing, 0.005f, 0.22f, 2.18f,
-                count: 1, expansion: 4.4f, peakAlpha: 0.92f).Play();
-            if (matHeatHaze != null)
-            {
-                MakeLayer(root.transform, "HitHaze", matHeatHaze, 0f, 0.16f, 2.1f,
-                    count: 1, mesh: GetSphereMesh(), expansion: 2.4f, peakAlpha: 0.78f).Play();
-            }
-        }
-
-        var hitSparks = MakeLayer(root.transform, "HitSparks", matParrySparks, 0f, big ? 0.34f : 0.24f, big ? 0.095f : 0.068f,
-            count: big ? 22 : 12, speed: big ? 8.8f : 6.6f, cone: 64f, radius: 0.05f, stretch: big ? 4.2f : 3.3f, peakAlpha: 1.0f);
-        var hsm = hitSparks.main;
-        hsm.startColor = new ParticleSystem.MinMaxGradient(ParryWhiteHot, big ? Vermilion : ParryGold);
-        hsm.gravityModifier = 1.45f;
-        var hsh = hitSparks.shape; hsh.rotation = Vector3.zero;
-        hitSparks.Play();
-
-        SpawnDynamicFlashLight(root.transform, Vector3.zero, ParryGold, ParryAmber, big ? 4.8f : 3.2f, big ? 4.4f : 2.4f, big ? 0.11f : 0.07f);
-        Destroy(root, 0.48f);
+        // Minimal white fallback only if Resources prefab is ever missing
+        var root = new GameObject("VFX_MeleeHit");
+        root.transform.SetPositionAndRotation(contactPos, rot);
+        MakeLayer(root.transform, "HitStar", matParryCore, 0f, 0.14f, 1.15f * scale,
+            count: 2, expansion: 2.0f, peakAlpha: 1.0f).Play();
+        Destroy(root, 0.45f);
     }
 
-    /// <summary>Clean dark ink + scarlet splash when the player takes an unblocked hit.</summary>
+    /// <summary>Crisp Matthew Guz white hit impact when the player takes an unblocked hit.</summary>
     public void PlayPlayerHurtVFX(Vector3 contactPos, Vector3 awayDir)
     {
         EnsureMaterials();
@@ -1230,24 +1183,22 @@ public sealed class PlayerActionVFX : MonoBehaviour
 
         Vector3 flat = new Vector3(awayDir.x, 0f, awayDir.z);
         Vector3 dir = flat.sqrMagnitude > 0.001f ? flat.normalized : -transform.forward;
+        Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
+
+        GameObject prefab = ResolveHitImpactPrefab();
+        if (prefab != null)
+        {
+            var inst = Instantiate(prefab, contactPos, rot);
+            inst.transform.localScale *= 1.05f;
+            SpawnDynamicFlashLight(inst.transform, Vector3.zero, Color.white, new Color(0.88f, 0.92f, 1.0f, 1f), 3.0f, 2.4f, 0.08f);
+            Destroy(inst, 0.55f);
+            return;
+        }
 
         var root = new GameObject("VFX_PlayerHurt");
-        root.transform.SetPositionAndRotation(contactPos, Quaternion.LookRotation(dir, Vector3.up));
-
-        MakeLayer(root.transform, "HurtInk", matInkSplash, 0f, 0.28f, 1.55f,
-            count: 1, expansion: 2.2f, peakAlpha: 0.80f).Play();
-        MakeLayer(root.transform, "HurtFlash", matDeathblowFlash, 0f, 0.13f, 1.35f,
-            count: 1, expansion: 2.0f, peakAlpha: 0.92f).Play();
-
-        var sp = MakeLayer(root.transform, "HurtSparks", matDeathblowSparks, 0f, 0.30f, 0.082f,
-            count: 14, speed: 6.4f, cone: 66f, radius: 0.08f, stretch: 3.6f, peakAlpha: 0.96f);
-        var sm = sp.main;
-        sm.startColor = new ParticleSystem.MinMaxGradient(DeathblowCrimson, ParryAmber);
-        sm.gravityModifier = 1.6f;
-        var ssh = sp.shape; ssh.rotation = Vector3.zero;
-        sp.Play();
-
-        SpawnDynamicFlashLight(root.transform, Vector3.zero, DeathblowCrimson, Vermilion, 3.8f, 3.4f, 0.12f);
+        root.transform.SetPositionAndRotation(contactPos, rot);
+        MakeLayer(root.transform, "HurtFlash", matParryCore, 0f, 0.13f, 1.15f,
+            count: 2, expansion: 2.0f, peakAlpha: 0.96f).Play();
         Destroy(root, 0.45f);
     }
 

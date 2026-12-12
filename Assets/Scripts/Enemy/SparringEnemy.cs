@@ -128,6 +128,16 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
 
         ApplyGravity();
 
+        if (impactFreezeTimer > 0f)
+        {
+            impactFreezeTimer -= Time.deltaTime;
+            if (impactFreezeTimer <= 0f && animator != null)
+            {
+                animator.speed = preFreezeAnimSpeed;
+            }
+            return;
+        }
+
         if (tempoSlowTimer > 0f)
         {
             tempoSlowTimer = Mathf.Max(0f, tempoSlowTimer - Time.deltaTime);
@@ -159,6 +169,7 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
         controller.Move(totalMove);
 
         warningSignal?.UpdateVisual(state == AIState.Windup, WindupNormalized, IsLowSweep, Camera.main);
+        SifuCombatVFX.SetDizzyState(transform, state == AIState.Parried);
     }
 
     private Vector3 UpdateKnockback()
@@ -287,8 +298,6 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
         float activeWindup = IsLowSweep ? lowSweepWindupDuration : windupDuration;
         activeWindupDuration = activeWindup;
         stateTimer = activeWindup;
-        Color cue = IsLowSweep ? lowSweepTelegraphColor : new Color(1.0f, 0.03f, 0.01f);
-        flashController.TriggerFlash(cue, activeWindup, pulseHz: 8.5f, baseBlend: 0.65f, emissionIntensity: 1.9f);
     }
 
     private void BeginAttack()
@@ -373,7 +382,6 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
         state = AIState.HitStun;
         stateTimer = hitStunDuration;
         cooldownTimer = Mathf.Max(cooldownTimer, 0.9f);
-        flashController.TriggerFlash(hitColor, 0.28f, pulseHz: 14f, baseBlend: 0.72f, emissionIntensity: 2.0f);
 
         if (animator != null)
         {
@@ -405,7 +413,8 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
                 state = AIState.Parried;
                 stateTimer = parryStaggerDuration * 1.15f;
                 cooldownTimer = attackCooldown + 0.8f;
-                flashController.TriggerFlash(parryFlashColor, 0.40f, pulseHz: 6f, baseBlend: 0.60f, emissionIntensity: 2.4f);
+                SifuCombatVFX.PlayDizzyImpact(transform);
+                SifuCombatVFX.SetDizzyState(transform, true);
             }
         }
     }
@@ -419,7 +428,8 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
         state = AIState.Parried;
         stateTimer = parryStaggerDuration;
         cooldownTimer = attackCooldown + 0.5f;
-        flashController.TriggerFlash(parryFlashColor, 0.35f, pulseHz: 6f, baseBlend: 0.60f, emissionIntensity: 2.4f);
+        SifuCombatVFX.PlayDizzyImpact(transform);
+        SifuCombatVFX.SetDizzyState(transform, true);
 
         if (animator != null)
         {
@@ -436,6 +446,19 @@ public class SparringEnemy : MonoBehaviour, IDamageable, IEnemyAttackSource, IAc
 
     private float tempoSlowTimer;
     private float tempoSlowMultiplier = 1f;
+    private float impactFreezeTimer;
+    private float preFreezeAnimSpeed = 1f;
+
+    public void ApplyImpactFreeze(float duration)
+    {
+        if (duration <= 0f) return;
+        if (impactFreezeTimer <= 0f && animator != null)
+        {
+            preFreezeAnimSpeed = Mathf.Max(0.45f, animator.speed);
+            animator.speed = 0.02f;
+        }
+        impactFreezeTimer = Mathf.Max(impactFreezeTimer, duration);
+    }
     public bool IsTempoSlowed => tempoSlowTimer > 0f;
     public float TempoSlowMultiplier => tempoSlowTimer > 0f ? tempoSlowMultiplier : 1f;
 

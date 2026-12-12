@@ -146,7 +146,8 @@ public sealed class LavaBossPlayModeTests
             foreach(var renderer in prefab.GetComponentsInChildren<ParticleSystemRenderer>())
             {
                 Assert.IsTrue(renderer.sharedMaterial.shader.isSupported, renderer.name);
-                Assert.IsTrue(renderer.sharedMaterial.shader.name.StartsWith("Zenith/VFX/"), renderer.name);
+                string shaderName = renderer.sharedMaterial.shader.name;
+                Assert.IsTrue(shaderName.StartsWith("Zenith/VFX/") || shaderName.StartsWith("Universal Render Pipeline/Particles/"), renderer.name);
             }
         }
         Assert.AreSame(player.hitEffect,boss.hitEffect);

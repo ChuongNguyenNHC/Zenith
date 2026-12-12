@@ -127,12 +127,26 @@ public sealed class EncounterZoneController : MonoBehaviour
     public void NotifyEnemyDied(DesertEnemyController fallen)
     {
         ReleaseAttackToken(fallen);
+        if (fallen != null) fallen.SetLastManStandingVisual(false);
         if (IsCleared) return;
 
-        if (AliveEnemyCount == 0 && TotalEnemyCount > 0)
+        int alive = AliveEnemyCount;
+        if (alive == 0 && TotalEnemyCount > 0)
         {
             IsCleared = true;
             HandleCampCleared();
+        }
+        else if (alive == 1 && TotalEnemyCount >= 2)
+        {
+            // SIFU "Last Man Standing" aura on the final standing defender in a multi-enemy camp!
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                if (enemies[i] != null && !enemies[i].IsDead)
+                {
+                    enemies[i].SetLastManStandingVisual(true);
+                    break;
+                }
+            }
         }
     }
 

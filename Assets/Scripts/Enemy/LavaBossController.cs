@@ -358,7 +358,6 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             grabDirection = transform.forward;
             if (animator) animator.speed = 1f;
             Play("Fight_Idle", true);
-            TriggerHitFlash(new Color(2.6f, .14f, .08f), duration);
             warning.UpdateVisual(true, 0f, false, Camera.main, unblockable: true);
             OnGrabWindup?.Invoke();
             return;
@@ -366,7 +365,6 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         duration = timer = CurrentMove == Move.Rush ? .65f : Hit.delay / (PhaseTwo && CurrentMove != Move.Eruption ? config.phaseTwoSpeed : 1f);
         animator.speed = PhaseTwo ? config.phaseTwoSpeed : 1f;
         Play(Hit.clip, true);
-        if (CurrentMove == Move.Rush) TriggerHitFlash(new Color(2.4f, .5f, .04f), .35f);
         if (CurrentMove == Move.Eruption)
         {
             effects.Telegraph(config.eruptionRadius, 0);
@@ -545,6 +543,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     {
         warning.UpdateVisual(false, 0, false, null);
         State = Mode.Recovery;
+        SifuCombatVFX.SetDizzyState(transform, false);
         timer = seconds;
         animator.speed = 1f;
         Play("Fight_Idle");
@@ -558,7 +557,6 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
 
         float bonus = isCritCounter ? 1.6f : isAvoidCounter ? 1.25f : 1f;
         HP = Mathf.Max(0, HP - Mathf.Max(0, hpDamage) * bonus * (State == Mode.Staggered ? staggerVulnerability : 1f));
-        TriggerHitFlash(new Color(1.6f, 0.24f, 0.10f), 0.16f);
         if (hitEffect)
         {
             var rotation = direction.sqrMagnitude > .001f ? Quaternion.LookRotation(direction) : transform.rotation;
@@ -569,6 +567,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         if (HP <= 0)
         {
             State = Mode.Dead;
+            SifuCombatVFX.SetDizzyState(transform, false);
             if (activeAura) Destroy(activeAura);
             ClearWarnings();
             if (embers) embers.Stop();
@@ -643,7 +642,8 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         ClearWarnings();
         timer = seconds;
         animator.speed = 0.45f;
-        TriggerHitFlash(new Color(2.4f, 1.6f, 0.35f), 0.35f);
+        SifuCombatVFX.PlayDizzyImpact(transform);
+        SifuCombatVFX.SetDizzyState(transform, true);
         effects.EmitBurst(32, 0.6f);
         if (cam) cam.AddImpactShake(0.20f, 0.16f);
         Play("Hit_B", true);
@@ -659,11 +659,9 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         if (State != Mode.Staggered)
         {
             Recover(.95f);
-            if (player && player.parryEffect)
-                TriggerHitFlash(new Color(.32f, .12f, .018f), .12f);
-            else
+            SifuCombatVFX.PlayDizzyImpact(transform);
+            if (!(player && player.parryEffect))
             {
-                TriggerHitFlash(new Color(2.2f, 1.5f, .3f), .24f);
                 effects.EmitBurst(20, .5f);
             }
             Play("Hit_F", true);
