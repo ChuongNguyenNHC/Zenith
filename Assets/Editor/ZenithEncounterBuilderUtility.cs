@@ -20,11 +20,12 @@ public static class ZenithEncounterBuilderUtility
     public const string DuelistFbxPath = "Assets/Characters/RiggedEne2.fbx";
     public const string EnforcerFbxPath = "Assets/Characters/Enemy3F.fbx";
     public const string EnemyAnimatorPath = "Assets/Animators/EnemyAnimator.controller";
-    public const string CombatAudioBankPath = "Assets/Audio/CombatAudioBank.asset";
+    public const string CombatAudioBankPath = "Assets/Audio/Combat/ZenithCombatAudioBank.asset";
+    public const string KayKitWeaponDir = "Assets/MapAssets/KayKit Dungeon Pack 1.0/Models/fbx/";
     public const string KayKitBossDir = "Assets/Boss/Environment/KayKit/";
     public const string FlameMatPath = "Assets/VFX/Materials/Rising flame.mat";
 
-    public const string HeaderFontPath = "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset";
+    public const string HeaderFontPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
     public const string BodyFontPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
     public const string KeycapSpritePath = "Assets/UI/Art/UI_Keycap_Frame.png";
     public const string SkewFrameSpritePath = "Assets/UI/Art/UI_Button_SkewFrame.png";
@@ -200,9 +201,38 @@ public static class ZenithEncounterBuilderUtility
         bt2D.children = children2D.ToArray();
         EditorUtility.SetDirty(bt2D);
         EditorUtility.SetDirty(combatLoco);
+
+        // 3. Register all 14 distinct martial arts attack clips for EnemyMovesetCatalog!
+        const string AttackAnimDir = "Assets/Animators/AttackVariants/FreeFighterAnimations/Animations/";
+        int registeredMoves = 0;
+        for (int i = 0; i < EnemyMovesetCatalog.AllRequiredAnimStates.Length; i++)
+        {
+            string stateName = EnemyMovesetCatalog.AllRequiredAnimStates[i];
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(AttackAnimDir + stateName + ".anim");
+            if (clip == null) continue;
+
+            AnimatorState existing = sm.states.FirstOrDefault(s => s.state != null && s.state.name == stateName).state;
+            if (existing == null)
+            {
+                int col = i % 4;
+                int row = i / 4;
+                existing = sm.AddState(stateName, new Vector3(540f + col * 210f, -60f + row * 72f, 0f));
+            }
+            existing.motion = clip;
+            EditorUtility.SetDirty(existing);
+            registeredMoves++;
+        }
+
+        // Guard stance clip (for Duelist Active Blade Guard)
+        AnimationClip guardClip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animators/Custom/Zenith_Run_HighGuard.anim") ?? idleClip;
+        AnimatorState guardState = sm.states.FirstOrDefault(s => s.state != null && s.state.name == "GuardStance").state;
+        if (guardState == null) guardState = sm.AddState("GuardStance", new Vector3(280f, 270f, 0f));
+        guardState.motion = guardClip;
+        EditorUtility.SetDirty(guardState);
+
         EditorUtility.SetDirty(ctrl);
         AssetDatabase.SaveAssets();
-        Debug.Log($"[ZenithEncounterBuilderUtility] Upgraded EnemyAnimator.controller with 8-way 2D CombatLocomotion ({children2D.Count} motions) + 1D Walk/Run.");
+        Debug.Log($"[ZenithEncounterBuilderUtility] Upgraded EnemyAnimator.controller: 8-way CombatLocomotion ({children2D.Count} motions) + {registeredMoves} archetype attack states + GuardStance.");
     }
 
     private static Avatar LoadHumanoidAvatarFromFbx(string fbxPath)
@@ -418,6 +448,9 @@ public static class ZenithEncounterBuilderUtility
             if (animCtrl != null) anim.runtimeAnimatorController = animCtrl;
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+            // Mount authentic 3D weapon onto Humanoid hand bone(s) matching archetype family!
+            AttachArchetypeWeaponRig(root, anim, archetype);
         }
 
         var audioCtrl = root.AddComponent<CombatAudioController>();
@@ -451,6 +484,112 @@ public static class ZenithEncounterBuilderUtility
         so.ApplyModifiedPropertiesWithoutUndo();
 
         return enemy;
+    }
+
+    public static void AttachArchetypeWeaponRig(GameObject enemyRoot, Animator anim, EnemyArchetypeId archetype)
+    {
+        if (enemyRoot == null) return;
+        EnemyWeaponKind kind = EnemyMovesetCatalog.GetWeaponKind(archetype);
+
+        // Remove any previous weapon mounts idempotently
+        var existing = enemyRoot.GetComponentsInChildren<Transform>(true);
+        for (int i = existing.Length - 1; i >= 0; i--)
+        {
+            if (existing[i] != null && existing[i].name.StartsWith("EnemyWeapon_"))
+            {
+                Object.DestroyImmediate(existing[i].gameObject);
+            }
+        }
+
+        string fbxFile = kind switch
+        {
+            EnemyWeaponKind.TwinDaggers => "dagger_rare.fbx",
+            EnemyWeaponKind.SteelSword => "sword_rare.fbx",
+            EnemyWeaponKind.HeavyGreatAxe => "axeDouble_rare.fbx",
+            _ => "hammer_rare.fbx"
+        };
+        GameObject weaponPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KayKitWeaponDir + fbxFile);
+        Material weaponMat = GetOrCreateWeaponUrpMaterial(kind);
+
+        var rig = enemyRoot.GetComponent<EnemyWeaponRig>();
+        if (rig == null) rig = enemyRoot.AddComponent<EnemyWeaponRig>();
+        rig.Configure(kind, weaponPrefab, kind == EnemyWeaponKind.TwinDaggers ? weaponPrefab : null, weaponMat);
+
+        // Serialize fields on EnemyWeaponRig
+        var rigSo = new SerializedObject(rig);
+        rigSo.FindProperty("weaponKind").enumValueIndex = (int)kind;
+        rigSo.FindProperty("primaryWeaponPrefab").objectReferenceValue = weaponPrefab;
+        rigSo.FindProperty("offhandWeaponPrefab").objectReferenceValue = kind == EnemyWeaponKind.TwinDaggers ? weaponPrefab : null;
+        rigSo.FindProperty("weaponMaterial").objectReferenceValue = weaponMat;
+        rigSo.ApplyModifiedPropertiesWithoutUndo();
+
+        // Pre-mount directly onto Humanoid hand bone(s) in Editor so EditMode scene & PlayMode both show real 3D weapons immediately!
+        Transform rightHand = anim != null && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
+        Transform leftHand = anim != null && anim.isHuman ? anim.GetBoneTransform(HumanBodyBones.LeftHand) : null;
+        if (weaponPrefab != null && rightHand != null)
+        {
+            MountEditorWeapon(rightHand, "EnemyWeapon_Right", weaponPrefab, weaponMat, kind, isOffhand: false);
+            if (kind == EnemyWeaponKind.TwinDaggers && leftHand != null)
+            {
+                MountEditorWeapon(leftHand, "EnemyWeapon_Left", weaponPrefab, weaponMat, kind, isOffhand: true);
+            }
+        }
+        EditorUtility.SetDirty(rig);
+    }
+
+    private static void MountEditorWeapon(Transform hand, string objName, GameObject prefab, Material mat, EnemyWeaponKind kind, bool isOffhand)
+    {
+        var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, hand);
+        inst.name = objName;
+        EnemyWeaponRig.StripAllColliders(inst);
+        EnemyWeaponRig.ApplyWeaponTransform(inst.transform, kind, isOffhand, hasHumanoidHand: true);
+        foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+        {
+            if (mat != null) r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.On;
+            r.receiveShadows = true;
+        }
+    }
+
+    private static Material GetOrCreateWeaponUrpMaterial(EnemyWeaponKind kind)
+    {
+        return kind switch
+        {
+            EnemyWeaponKind.TwinDaggers => GetOrCreateUrpLitMat("Campaign_Weapon_TwinDaggers.mat", new Color(0.18f, 0.28f, 0.26f), 0.78f, 0.68f, new Color(0.05f, 0.24f, 0.18f)),
+            EnemyWeaponKind.SteelSword => GetOrCreateUrpLitMat("Campaign_Weapon_SteelSword.mat", new Color(0.76f, 0.78f, 0.82f), 0.86f, 0.74f, new Color(0.16f, 0.13f, 0.06f)),
+            EnemyWeaponKind.HeavyGreatAxe => GetOrCreateUrpLitMat("Campaign_Weapon_GreatAxe.mat", new Color(0.28f, 0.22f, 0.20f), 0.72f, 0.56f, new Color(0.26f, 0.08f, 0.03f)),
+            _ => GetOrCreateUrpLitMat("Campaign_Weapon_WarHammer.mat", new Color(0.42f, 0.26f, 0.16f), 0.76f, 0.60f, new Color(0.32f, 0.12f, 0.03f)),
+        };
+    }
+
+    /// <summary>
+    /// Idempotently mounts 3D weapons & wires CombatAudioBank on all DesertEnemyControllers in the currently open scene.
+    /// </summary>
+    public static int WireAllSceneEnemyWeaponsAndAudio()
+    {
+        var audioBank = AssetDatabase.LoadAssetAtPath<CombatAudioBank>(CombatAudioBankPath);
+        int count = 0;
+        foreach (var enemy in Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Include))
+        {
+            if (enemy == null) continue;
+            var anim = enemy.GetComponentInChildren<Animator>(true);
+            AttachArchetypeWeaponRig(enemy.gameObject, anim, enemy.Archetype);
+
+            var audioCtrl = enemy.GetComponent<CombatAudioController>() ?? enemy.gameObject.AddComponent<CombatAudioController>();
+            if (audioBank != null)
+            {
+                var aso = new SerializedObject(audioCtrl);
+                var bp = aso.FindProperty("bank");
+                if (bp != null)
+                {
+                    bp.objectReferenceValue = audioBank;
+                    aso.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            EditorUtility.SetDirty(enemy);
+            count++;
+        }
+        return count;
     }
 
     public static WorldLootPickup PlaceWorldSupplyPickup(Transform parent, string name, WorldLootKind kind, int amount, Vector3 worldPos)

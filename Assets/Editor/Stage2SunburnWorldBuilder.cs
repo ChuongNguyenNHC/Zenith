@@ -45,7 +45,7 @@ public static class Stage2SunburnWorldBuilder
     private const string RareChestPrefabPath = "Assets/Prefabs/Props/Chest_Rare.prefab";
     private const string TeahouseFbxPath = "Assets/MapAssets/Chinese_Teahouse_V1/Chinese_Teahouse/exports/fbx/Chinese_Teahouse_V1.fbx";
 
-    private const string HeaderFontPath = "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset";
+    private const string HeaderFontPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
     private const string BodyFontPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
     private const string KeycapSpritePath = "Assets/UI/Art/UI_Keycap_Frame.png";
     private const string SkewFrameSpritePath = "Assets/UI/Art/UI_Button_SkewFrame.png";

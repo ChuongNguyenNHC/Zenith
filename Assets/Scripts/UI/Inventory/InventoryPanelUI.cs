@@ -1193,24 +1193,32 @@ public class InventoryPanelUI : MonoBehaviour
         rootGroup = cGo.GetComponent<CanvasGroup>();
         var cRt = cGo.GetComponent<RectTransform>();
 
-        // Translucent obsidian ink backdrop + vignette
+        // Deep matte blackout scrim completely prevents noisy 3D world bleed-through
         var bg = MakeImg(cRt, "Backdrop", InkBackdrop);
         Stretch(bg.rectTransform);
         if (vignetteSprite != null)
         {
-            var vig = MakeImg(cRt, "Vignette", new Color(0f, 0f, 0f, 0.22f), vignetteSprite);
+            var vig = MakeImg(cRt, "Vignette", new Color(0f, 0f, 0f, 0.35f), vignetteSprite);
             Stretch(vig.rectTransform);
             vig.raycastTarget = false;
         }
 
-        // Ink-splash surface container
+        // Crisp SIFU-inspired solid architectural container (zero blurry feathered edges)
         var winRt = MakeUi("WindowContent", cRt);
         winRt.anchorMin = winRt.anchorMax = winRt.pivot = new Vector2(0.5f, 0.5f);
         winRt.sizeDelta = new Vector2(1760f, 920f);
 
-        var surface = MakeImg(winRt, "ContentSurface", PanelBg, inkBrushBgSprite);
+        var outerFrame = MakeImg(winRt, "OuterBorder", new Color(0.95f, 0.93f, 0.89f, 0.14f), ZenithInkTheme.GetSolidSprite());
+        Stretch(outerFrame.rectTransform, -1.5f, -1.5f);
+        outerFrame.raycastTarget = false;
+
+        var surface = MakeImg(winRt, "ContentSurface", PanelBg, ZenithInkTheme.GetSolidSprite());
         Stretch(surface.rectTransform);
         surface.raycastTarget = false;
+
+        var topAccentStripe = MakeImg(winRt, "TopVermilionBar", Vermilion, ZenithInkTheme.GetSolidSprite());
+        topAccentStripe.raycastTarget = false;
+        PinTop(topAccentStripe.rectTransform, 0f, 4f);
 
         BuildHeader(winRt);
 
@@ -1266,34 +1274,39 @@ public class InventoryPanelUI : MonoBehaviour
         hdr.anchorMin = new Vector2(0f, 1f);
         hdr.anchorMax = new Vector2(1f, 1f);
         hdr.pivot = new Vector2(0.5f, 1f);
-        hdr.anchoredPosition = Vector2.zero;
-        hdr.sizeDelta = new Vector2(0f, 94f);
+        hdr.anchoredPosition = new Vector2(0f, -4f);
+        hdr.sizeDelta = new Vector2(0f, 90f);
 
-        // Four clickable tabs: Phụ Kiện | Túi Đồ | Chiêu Thức | Nhiệm Vụ [J]
-        BuildHeaderTab(hdr, "TabItems", "Phụ Kiện", "Relics", 36f, 185f, InventoryTab.Items, out tabItemsBrushStreak, out tabItemsLabel);
-        BuildHeaderTab(hdr, "TabBag", "Túi Đồ", "Bag", 236f, 170f, InventoryTab.Bag, out tabBagBrushStreak, out tabBagLabel);
-        BuildHeaderTab(hdr, "TabSkills", "Chiêu Thức", "Techniques", 422f, 200f, InventoryTab.Skills, out tabSkillsBrushStreak, out tabSkillsLabel);
-        BuildHeaderTab(hdr, "TabQuests", "Nhiệm Vụ [J]", "Quests [J]", 638f, 225f, InventoryTab.Quests, out tabQuestsBrushStreak, out tabQuestsLabel);
+        var hdrBg = MakeImg(hdr, "HeaderSurface", new Color(0.043f, 0.047f, 0.055f, 1f), ZenithInkTheme.GetSolidSprite());
+        hdrBg.raycastTarget = false;
+        Stretch(hdrBg.rectTransform);
 
-        // Borderless smoky close button on top-right
-        var closeFill = MakeInkCard(hdr, "BtnClose", TileBg, sliced: true);
+        // Four clickable tabs: PHỤ KIỆN | TÚI ĐỒ | CHIÊU THỨC | NHIỆM VỤ [J]
+        BuildHeaderTab(hdr, "TabItems", "PHỤ KIỆN", "RELICS", 36f, 185f, InventoryTab.Items, out tabItemsBrushStreak, out tabItemsLabel);
+        BuildHeaderTab(hdr, "TabBag", "TÚI ĐỒ", "BAG", 236f, 170f, InventoryTab.Bag, out tabBagBrushStreak, out tabBagLabel);
+        BuildHeaderTab(hdr, "TabSkills", "CHIÊU THỨC", "TECHNIQUES", 422f, 200f, InventoryTab.Skills, out tabSkillsBrushStreak, out tabSkillsLabel);
+        BuildHeaderTab(hdr, "TabQuests", "NHIỆM VỤ [J]", "QUESTS [J]", 638f, 225f, InventoryTab.Quests, out tabQuestsBrushStreak, out tabQuestsLabel);
+
+        // Crisp rectilinear close button on top-right (preserves Header/BtnClose path)
+        var closeFill = MakeInkCard(hdr, "BtnClose", new Color(0.11f, 0.115f, 0.13f, 1f), sliced: true);
         closeFill.rectTransform.anchorMin = closeFill.rectTransform.anchorMax = new Vector2(1f, 0.5f);
         closeFill.rectTransform.pivot = new Vector2(1f, 0.5f);
         closeFill.rectTransform.anchoredPosition = new Vector2(-36f, 0f);
-        closeFill.rectTransform.sizeDelta = new Vector2(142f, 40f);
+        closeFill.rectTransform.sizeDelta = new Vector2(156f, 40f);
         var closeBtn = closeFill.gameObject.AddComponent<Button>();
+        StyleButton(closeBtn, closeFill);
         closeBtn.onClick.AddListener(() => PlayerController.CloseActiveInventory());
 
-        closeHintText = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 14f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+        closeHintText = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 13.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
         Stretch(closeHintText.rectTransform);
 
-        // Subtle ink divider under header (no bright line)
-        var div = MakeImg(hdr, "Divider", new Color(1f, 1f, 1f, 0.09f), brushDividerSprite);
+        // Razor-sharp 1px structural hairline divider under header
+        var div = MakeImg(hdr, "Divider", new Color(0.95f, 0.93f, 0.89f, 0.14f), ZenithInkTheme.GetSolidSprite());
         div.rectTransform.anchorMin = new Vector2(0f, 0f);
         div.rectTransform.anchorMax = new Vector2(1f, 0f);
         div.rectTransform.pivot = new Vector2(0.5f, 0f);
         div.rectTransform.anchoredPosition = Vector2.zero;
-        div.rectTransform.sizeDelta = new Vector2(-72f, 1.5f);
+        div.rectTransform.sizeDelta = new Vector2(0f, 1.5f);
     }
 
     private void BuildHeaderTab(
@@ -1308,11 +1321,11 @@ public class InventoryPanelUI : MonoBehaviour
         out TMP_Text labelText)
     {
         var tabRt = MakeUi(name, parent);
-        tabRt.anchorMin = new Vector2(0f, 0.5f);
-        tabRt.anchorMax = new Vector2(0f, 0.5f);
+        tabRt.anchorMin = new Vector2(0f, 0f);
+        tabRt.anchorMax = new Vector2(0f, 1f);
         tabRt.pivot = new Vector2(0f, 0.5f);
         tabRt.anchoredPosition = new Vector2(xPos, 0f);
-        tabRt.sizeDelta = new Vector2(width, 64f);
+        tabRt.sizeDelta = new Vector2(width, 0f);
 
         var hitImg = tabRt.gameObject.AddComponent<Image>();
         hitImg.color = new Color(0f, 0f, 0f, 0f);
@@ -1320,19 +1333,20 @@ public class InventoryPanelUI : MonoBehaviour
         btn.transition = Selectable.Transition.None;
         btn.onClick.AddListener(() => SelectTab(tab));
 
-        // One restrained ink underline is enough to identify the current section.
-        brushStreak = MakeImg(tabRt, "RedBrushStreak", TabBrushVermilion, brushDividerSprite);
+        // Razor-sharp solid crimson active underline flush with the header bottom
+        brushStreak = MakeImg(tabRt, "RedBrushStreak", Vermilion, ZenithInkTheme.GetSolidSprite());
         brushStreak.raycastTarget = false;
         brushStreak.preserveAspect = false;
-        brushStreak.rectTransform.anchorMin = brushStreak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        brushStreak.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        brushStreak.rectTransform.anchoredPosition = new Vector2(0f, -27f);
-        brushStreak.rectTransform.sizeDelta = new Vector2(width - 28f, 3f);
+        brushStreak.rectTransform.anchorMin = new Vector2(0.06f, 0f);
+        brushStreak.rectTransform.anchorMax = new Vector2(0.94f, 0f);
+        brushStreak.rectTransform.pivot = new Vector2(0.5f, 0f);
+        brushStreak.rectTransform.anchoredPosition = new Vector2(0f, 1.5f);
+        brushStreak.rectTransform.sizeDelta = new Vector2(0f, 4f);
 
-        TMP_FontAsset tabFont = bodyFont != null ? bodyFont : headerFont;
-        labelText = MakeTxt(tabRt, "Label", tabFont, 24f, Bone, TextAlignmentOptions.Center, FontStyles.Normal);
+        TMP_FontAsset tabFont = headerFont != null ? headerFont : bodyFont;
+        labelText = MakeTxt(tabRt, "Label", tabFont, 30f, Bone, TextAlignmentOptions.Center, FontStyles.UpperCase);
         labelText.raycastTarget = false;
-        labelText.characterSpacing = 0f;
+        labelText.characterSpacing = 1.6f;
         Label(labelText, labelVi, labelEn);
         Stretch(labelText.rectTransform);
     }
@@ -1365,8 +1379,8 @@ public class InventoryPanelUI : MonoBehaviour
         var hdrRow = MakeUi("AccHeaderRow", parent);
         PinTop(hdrRow, 0f, 28f);
 
-        var secTitle = MakeTxt(hdrRow, "SecAcc", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        secTitle.characterSpacing = 1f;
+        var secTitle = MakeTxt(hdrRow, "SecAcc", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        secTitle.characterSpacing = 1.5f;
         Label(secTitle, "TRANG BỊ CỔ VẬT", "EQUIPPED RELICS");
         secTitle.rectTransform.anchorMin = new Vector2(0f, 0f);
         secTitle.rectTransform.anchorMax = new Vector2(0.45f, 1f);
@@ -1433,8 +1447,8 @@ public class InventoryPanelUI : MonoBehaviour
             loadSlotSubs[s] = sb;
         }
 
-        var collLabel = MakeTxt(parent, "SecCollection", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        collLabel.characterSpacing = 1f;
+        var collLabel = MakeTxt(parent, "SecCollection", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        collLabel.characterSpacing = 1.5f;
         Label(collLabel, "KHO CỔ VẬT SƠN TRANG", "VALLEY RELIC VAULT");
         PinTop(collLabel.rectTransform, 134f, 26f);
 
@@ -1556,39 +1570,40 @@ public class InventoryPanelUI : MonoBehaviour
 
     private void BuildDetailColumn(RectTransform parent)
     {
-        var secTitle = MakeTxt(parent, "SecDetail", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        secTitle.characterSpacing = 1f;
+        var secTitle = MakeTxt(parent, "SecDetail", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        secTitle.characterSpacing = 1.5f;
         Label(secTitle, "PHỤ KIỆN ĐANG CHỌN", "SELECTED RELIC");
         PinTop(secTitle.rectTransform, 0f, 28f);
 
-        var detailBox = MakeInkCard(parent, "DetailCard", TileBg, sliced: true);
+        var detailBox = MakeInkCard(parent, "DetailCard", TileInset, sliced: true);
         PinTop(detailBox.rectTransform, 38f, 474f);
         var dRt = detailBox.rectTransform;
 
-        detailSlotText = MakeTxt(dRt, "SlotTag", bodyFont, 13.5f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        detailSlotText.characterSpacing = 2.5f;
+        detailSlotText = MakeTxt(dRt, "SlotTag", bodyFont, 13f, Vermilion, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        detailSlotText.characterSpacing = 2.0f;
         PinTop(detailSlotText.rectTransform, 14f, 20f, 22f, 22f);
 
-        detailNameText = MakeTxt(dRt, "Name", headerFont != null ? headerFont : bodyFont, 32f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        detailNameText = MakeTxt(dRt, "Name", headerFont != null ? headerFont : bodyFont, 38f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
         detailNameText.enableAutoSizing = true;
-        detailNameText.fontSizeMin = 22f;
-        detailNameText.fontSizeMax = 32f;
-        PinTop(detailNameText.rectTransform, 36f, 40f, 22f, 22f);
+        detailNameText.fontSizeMin = 24f;
+        detailNameText.fontSizeMax = 38f;
+        detailNameText.characterSpacing = 1.2f;
+        PinTop(detailNameText.rectTransform, 34f, 44f, 22f, 22f);
 
         detailStatusText = MakeTxt(dRt, "Status", bodyFont, 14.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        PinTop(detailStatusText.rectTransform, 78f, 22f, 22f, 22f);
+        PinTop(detailStatusText.rectTransform, 80f, 22f, 22f, 22f);
 
-        var line1 = MakeImg(dRt, "L1", new Color(1f, 1f, 1f, 0.06f));
+        var line1 = MakeImg(dRt, "L1", new Color(0.95f, 0.93f, 0.89f, 0.12f), ZenithInkTheme.GetSolidSprite());
         PinTop(line1.rectTransform, 108f, 1f, 22f, 22f);
 
-        detailStatsText = MakeTxt(dRt, "DualStats", bodyFont, 17f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        detailStatsText = MakeTxt(dRt, "DualStats", bodyFont, 16.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         detailStatsText.lineSpacing = 4f;
         PinTop(detailStatsText.rectTransform, 116f, 52f, 22f, 22f);
 
-        var line2 = MakeImg(dRt, "L2", new Color(1f, 1f, 1f, 0.06f));
+        var line2 = MakeImg(dRt, "L2", new Color(0.95f, 0.93f, 0.89f, 0.12f), ZenithInkTheme.GetSolidSprite());
         PinTop(line2.rectTransform, 178f, 1f, 22f, 22f);
 
-        detailPassivesText = MakeTxt(dRt, "Passives", bodyFont, 16f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        detailPassivesText = MakeTxt(dRt, "Passives", bodyFont, 15.5f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
         detailPassivesText.lineSpacing = 3f;
         PinTop(detailPassivesText.rectTransform, 192f, 174f, 22f, 22f);
 
@@ -1605,21 +1620,21 @@ public class InventoryPanelUI : MonoBehaviour
         equipButtonFill.raycastTarget = false;
         Stretch(equipButtonFill.rectTransform);
 
-        equipButtonLabel = MakeTxt(equipButtonBorder.rectTransform, "Label", bodyFont, 17f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
-        equipButtonLabel.characterSpacing = 1.5f;
+        equipButtonLabel = MakeTxt(equipButtonBorder.rectTransform, "Label", headerFont != null ? headerFont : bodyFont, 22f, Bone, TextAlignmentOptions.Center, FontStyles.UpperCase);
+        equipButtonLabel.characterSpacing = 1.8f;
         Stretch(equipButtonLabel.rectTransform);
 
         var sufuHint = MakeTxt(dRt, "SufuHint", bodyFont, 13f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
         Label(sufuHint, "Cường hóa phụ kiện tại Sư phụ", "Temper relics with Master SuFu");
         PinBottom(sufuHint.rectTransform, 8f, 18f, 22f, 22f);
 
-        // Always-visible 2-column Character Stat Sheet (borderless smoky ink card)
-        var totTitle = MakeTxt(parent, "TotTitle", bodyFont, 15f, AccentBone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        totTitle.characterSpacing = 2.5f;
+        // Always-visible 2-column Character Stat Sheet (crisp matte architectural surface)
+        var totTitle = MakeTxt(parent, "TotTitle", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        totTitle.characterSpacing = 1.5f;
         Label(totTitle, "CHỈ SỐ NHÂN VẬT", "CHARACTER STATS");
         PinTop(totTitle.rectTransform, 526f, 26f);
 
-        var totBox = MakeInkCard(parent, "TotalStatsBox", TileBg, sliced: true);
+        var totBox = MakeInkCard(parent, "TotalStatsBox", TileInset, sliced: true);
         totBox.rectTransform.anchorMin = new Vector2(0f, 0f);
         totBox.rectTransform.anchorMax = new Vector2(1f, 1f);
         totBox.rectTransform.offsetMin = Vector2.zero;
@@ -1670,8 +1685,8 @@ public class InventoryPanelUI : MonoBehaviour
         var rosterHdr = MakeUi("RosterHeader", left);
         PinTop(rosterHdr, 0f, 28f);
 
-        var rosterTitle = MakeTxt(rosterHdr, "SecRoster", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        rosterTitle.characterSpacing = 2.5f;
+        var rosterTitle = MakeTxt(rosterHdr, "SecRoster", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        rosterTitle.characterSpacing = 1.5f;
         Label(rosterTitle, "VÕ HỌC", "TECHNIQUES");
         rosterTitle.rectTransform.anchorMin = Vector2.zero;
         rosterTitle.rectTransform.anchorMax = new Vector2(0.65f, 1f);
@@ -1774,12 +1789,12 @@ public class InventoryPanelUI : MonoBehaviour
 
     private void BuildSkillDetailCard(RectTransform parent)
     {
-        var secTitle = MakeTxt(parent, "SecSkillDetail", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        secTitle.characterSpacing = 1f;
+        var secTitle = MakeTxt(parent, "SecSkillDetail", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        secTitle.characterSpacing = 1.5f;
         Label(secTitle, "CHIÊU THỨC ĐANG CHỌN", "SELECTED TECHNIQUE");
         PinTop(secTitle.rectTransform, 0f, 28f);
 
-        var card = MakeInkCard(parent, "SkillDetailCard", TileBg, sliced: true);
+        var card = MakeInkCard(parent, "SkillDetailCard", TileInset, sliced: true);
         PinTop(card.rectTransform, 38f, 336f);
         var cRt = card.rectTransform;
 
@@ -1809,11 +1824,12 @@ public class InventoryPanelUI : MonoBehaviour
         skillDetailStatusText = MakeTxt(cRt, "Status", bodyFont, 13.5f, Jade, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         PinTop(skillDetailStatusText.rectTransform, 20f, 22f, 194f, 22f);
 
-        skillDetailNameText = MakeTxt(cRt, "Name", headerFont != null ? headerFont : bodyFont, 32f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        skillDetailNameText = MakeTxt(cRt, "Name", headerFont != null ? headerFont : bodyFont, 32f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
         skillDetailNameText.enableAutoSizing = true;
-        skillDetailNameText.fontSizeMin = 22f;
+        skillDetailNameText.fontSizeMin = 20f;
         skillDetailNameText.fontSizeMax = 32f;
-        PinTop(skillDetailNameText.rectTransform, 44f, 40f, 194f, 22f);
+        skillDetailNameText.characterSpacing = 1.0f;
+        PinTop(skillDetailNameText.rectTransform, 44f, 44f, 194f, 22f);
 
         // 4 compact stat chips
         var statsRow = MakeUi("StatsRow", cRt);
@@ -1886,8 +1902,8 @@ public class InventoryPanelUI : MonoBehaviour
         var hdr = MakeUi("HotbarHeader", parent);
         PinTop(hdr, 392f, 28f);
 
-        var title = MakeTxt(hdr, "SecHotbar", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        title.characterSpacing = 2.5f;
+        var title = MakeTxt(hdr, "SecHotbar", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
+        title.characterSpacing = 1.5f;
         Label(title, "BỐ TRÍ PHÍM", "KEY ASSIGNMENTS");
         title.rectTransform.anchorMin = Vector2.zero;
         title.rectTransform.anchorMax = new Vector2(0.55f, 1f);
@@ -2002,7 +2018,7 @@ public class InventoryPanelUI : MonoBehaviour
         left.offsetMax = new Vector2(-18f, 0f);
 
         // 1. Vật phẩm tiêu hao (2x2)
-        var consTitle = MakeTxt(left, "SecBagCons", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        var consTitle = MakeTxt(left, "SecBagCons", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
         consTitle.characterSpacing = 1.5f;
         Label(consTitle, "VẬT PHẨM TIÊU HAO", "CONSUMABLES");
         PinTop(consTitle.rectTransform, 0f, 26f);
@@ -2920,23 +2936,24 @@ public class InventoryPanelUI : MonoBehaviour
 
     private Image MakeInkCard(RectTransform parent, string name, Color color, bool sliced = true)
     {
-        if (inkCardSprite == null) inkCardSprite = ZenithInkTheme.GetInkCardSprite();
-        var img = MakeImg(parent, name, color, inkCardSprite);
-        if (sliced && img.sprite != null && img.sprite.border != Vector4.zero)
+        var img = MakeImg(parent, name, color, ZenithInkTheme.GetSolidSprite());
+        if (color.a > 0.05f)
         {
-            img.type = Image.Type.Sliced;
+            var outline = img.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.95f, 0.93f, 0.89f, 0.11f);
+            outline.effectDistance = new Vector2(1f, -1f);
         }
         return img;
     }
 
     private static Image SelectionMark(RectTransform parent)
     {
-        var mark = MakeImg(parent, "Selection", Vermilion);
+        var mark = MakeImg(parent, "Selection", Vermilion, ZenithInkTheme.GetSolidSprite());
         mark.raycastTarget = false;
         mark.rectTransform.anchorMin = new Vector2(0, 0);
         mark.rectTransform.anchorMax = new Vector2(0, 1);
-        mark.rectTransform.offsetMin = new Vector2(0, 12);
-        mark.rectTransform.offsetMax = new Vector2(3, -12);
+        mark.rectTransform.offsetMin = new Vector2(0, 0);
+        mark.rectTransform.offsetMax = new Vector2(4, 0);
         mark.enabled = false;
         return mark;
     }

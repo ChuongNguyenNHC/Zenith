@@ -13,7 +13,7 @@ using UnityEngine.SceneManagement;
 public static class MasterSkillLearnUISetup
 {
     private const string TrainingScenePath = "Assets/ZenithUnity.unity";
-    private const string HeaderFontPath = "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset";
+    private const string HeaderFontPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
     private const string BodyFontPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
     private const string PanelBevelSpritePath = "Assets/UI/Art/UI_Panel_BevelFrame.png";
     private const string KeycapSpritePath = "Assets/UI/Art/UI_Keycap_Frame.png";

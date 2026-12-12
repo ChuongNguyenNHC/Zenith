@@ -9,16 +9,16 @@ using UnityEngine;
 /// </summary>
 public static class BonfireInkTheme
 {
-    public static readonly Color InkBackdrop = new Color(0.031f, 0.031f, 0.039f, 0.88f);
-    public static readonly Color InkCard = new Color(0.055f, 0.055f, 0.068f, 0.86f);
-    public static readonly Color InkCardHover = new Color(0.110f, 0.092f, 0.102f, 0.92f);
-    public static readonly Color InkCardSelected = new Color(0.135f, 0.055f, 0.055f, 0.94f);
-    public static readonly Color InkBorderSubtle = new Color(0.24f, 0.22f, 0.23f, 0.72f);
-    public static readonly Color Vermilion = new Color(0.839f, 0.220f, 0.141f, 1.00f);
-    public static readonly Color CrimsonWash = new Color(0.58f, 0.10f, 0.08f, 0.90f);
-    public static readonly Color BoneIvory = new Color(0.918f, 0.894f, 0.843f, 1.00f);
-    public static readonly Color AshMuted = new Color(0.62f, 0.59f, 0.55f, 1.00f);
-    public static readonly Color JadeActive = new Color(0.35f, 0.82f, 0.56f, 1.00f);
+    public static readonly Color InkBackdrop = new Color(0.028f, 0.030f, 0.036f, 0.94f);
+    public static readonly Color InkCard = new Color(0.066f, 0.070f, 0.080f, 0.99f);
+    public static readonly Color InkCardHover = new Color(0.115f, 0.118f, 0.132f, 1.00f);
+    public static readonly Color InkCardSelected = new Color(0.165f, 0.095f, 0.098f, 1.00f);
+    public static readonly Color InkBorderSubtle = new Color(0.95f, 0.93f, 0.89f, 0.16f);
+    public static readonly Color Vermilion = new Color(0.839f, 0.169f, 0.133f, 1.00f);
+    public static readonly Color CrimsonWash = new Color(0.62f, 0.12f, 0.10f, 0.96f);
+    public static readonly Color BoneIvory = new Color(0.949f, 0.929f, 0.894f, 1.00f);
+    public static readonly Color AshMuted = new Color(0.60f, 0.58f, 0.54f, 1.00f);
+    public static readonly Color JadeActive = new Color(0.32f, 0.84f, 0.56f, 1.00f);
 
     private static TMP_FontAsset cachedHeaderFont;
     private static TMP_FontAsset cachedBodyFont;
@@ -30,9 +30,9 @@ public static class BonfireInkTheme
 
     public static TMP_FontAsset GetHeaderFont()
     {
-        if (cachedHeaderFont != null) return cachedHeaderFont;
-        cachedHeaderFont = ResolveFont("CormorantGaramond-Bold SDF", "CormorantGaramond",
-            "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset");
+        if (cachedHeaderFont != null && !cachedHeaderFont.name.Contains("CormorantGaramond")) return cachedHeaderFont;
+        cachedHeaderFont = ResolveFont("BarlowCondensed-ExtraBold SDF", "BarlowCondensed",
+            "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset");
         if (cachedHeaderFont == null) cachedHeaderFont = GetBodyFont();
         return cachedHeaderFont;
     }

@@ -716,6 +716,8 @@ public class LootChest : MonoBehaviour
         promptRootRect.sizeDelta = new Vector2(440f, 98f);
         promptRootRect.localScale = Vector3.one * promptWorldScale;
 
+        ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+
         // Tier tag above prompt
         var tierGo = new GameObject("TierLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
         tierGo.transform.SetParent(promptRootRect, false);

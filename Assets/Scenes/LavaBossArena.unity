@@ -14052,8 +14052,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: NHAM MA
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
-  m_sharedMaterial: {fileID: 1566697872867485266, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
+  m_sharedMaterial: {fileID: 5939998152587108726, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -14412,8 +14412,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
-  m_sharedMaterial: {fileID: 1566697872867485266, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
+  m_sharedMaterial: {fileID: 5939998152587108726, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -19889,8 +19889,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
-  m_sharedMaterial: {fileID: 1566697872867485266, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
+  m_sharedMaterial: {fileID: 5939998152587108726, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -20052,7 +20052,7 @@ MonoBehaviour:
   followCamera: {fileID: 330585548}
   outcome: {fileID: 1456497705}
   combatHUD: {fileID: 1456497704}
-  displayFont: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  displayFont: {fileID: 11400000, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
   emblem: {fileID: 21300000, guid: 2b5237f00774a5d4c9bd22db29101e43, type: 3}
   seal: {fileID: 21300000, guid: 1b3ce946ef8bd9a439fc95c2b79d584b, type: 3}
   impactTemplate: {fileID: 2100000, guid: 040a12a6696930145aef5781f0dd2db5, type: 2}

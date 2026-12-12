@@ -55,7 +55,7 @@ public static class MainMenuSceneSetup
         }
         ZenithAudioSetup.EnsureBanks();
         body = FontAsset("BeVietnamPro-SemiBold");
-        title = FontAsset("CormorantGaramond-Bold");
+        title = FontAsset("BarlowCondensed-ExtraBold");
         ink = MaterialAsset("InkWipe","Zenith/UI/InkWipe",Color.white);
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         SavePrefab(MenuButton());

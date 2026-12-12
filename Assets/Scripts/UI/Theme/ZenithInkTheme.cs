@@ -7,38 +7,44 @@ using UnityEditor;
 #endif
 
 /// <summary>
-/// Shared Ink &amp; Ember UI design tokens, runtime font resolvers (BeVietnamPro + CormorantGaramond),
-/// and ink-splash 9-slice sprite utilities. Self-contained without Assets/Resources/ assets.
+/// Shared SIFU-inspired stark martial-arts UI design tokens, crisp solid architectural card sprites,
+/// and runtime TMP font resolvers (BarlowCondensed-ExtraBold display + BeVietnamPro-SemiBold body).
+/// Eliminates blurry translucent ink smears and spindly fantasy serif fonts.
 /// </summary>
 public static class ZenithInkTheme
 {
-    // Ink & Ember Palette (Zero ForgedGold borders)
-    public static readonly Color ObsidianPanel = new Color(8f / 255f, 8f / 255f, 10f / 255f, 0.86f);
-    public static readonly Color ObsidianSurface = new Color(12f / 255f, 12f / 255f, 16f / 255f, 0.84f);
-    public static readonly Color ObsidianSlot = new Color(11f / 255f, 11f / 255f, 14f / 255f, 0.90f);
-    public static readonly Color ObsidianSelected = new Color(30f / 255f, 20f / 255f, 22f / 255f, 0.94f);
-    public static readonly Color ObsidianRow = new Color(10f / 255f, 10f / 255f, 13f / 255f, 0.82f);
-    public static readonly Color InkBackdrop = new Color(6f / 255f, 6f / 255f, 8f / 255f, 0.78f);
-    public static readonly Color InkRimSubtle = new Color(234f / 255f, 228f / 255f, 215f / 255f, 0.20f);
-    public static readonly Color InkRimActive = new Color(214f / 255f, 56f / 255f, 36f / 255f, 0.88f);
-    public static readonly Color InkEdge = new Color(0.02f, 0.02f, 0.025f, 0.92f);
-    public static readonly Color InkBorderSubtle = new Color(1f, 1f, 1f, 0.14f);
+    public const string DisplayFontName = "BarlowCondensed-ExtraBold SDF";
+    public const string DisplayFontAssetPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
+    public const string BodyFontName = "BeVietnamPro-SemiBold SDF";
+    public const string BodyFontAssetPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
 
-    public static readonly Color BoneIvory = new Color(234f / 255f, 228f / 255f, 215f / 255f, 1f);
-    public static readonly Color SoftBone = new Color(0.76f, 0.73f, 0.69f, 1f);
-    public static readonly Color AshMuted = new Color(0.557f, 0.533f, 0.494f, 1f);
-    public static readonly Color DimBone = new Color(0.45f, 0.43f, 0.40f, 1f);
-    public static readonly Color Vermilion = new Color(214f / 255f, 56f / 255f, 36f / 255f, 1f);
-    public static readonly Color Crimson = new Color(0.80f, 0.17f, 0.13f, 1f);
-    public static readonly Color CinderWhite = new Color(1f, 0.969f, 0.918f, 1f);
+    // High-contrast matte architectural palette (opaque, sharp, zero blurry bleed-through)
+    public static readonly Color ObsidianPanel = new Color(17f / 255f, 18f / 255f, 21f / 255f, 0.99f);
+    public static readonly Color ObsidianSurface = new Color(26f / 255f, 28f / 255f, 33f / 255f, 0.99f);
+    public static readonly Color ObsidianSlot = new Color(21f / 255f, 22f / 255f, 26f / 255f, 0.99f);
+    public static readonly Color ObsidianSelected = new Color(44f / 255f, 25f / 255f, 27f / 255f, 1.00f);
+    public static readonly Color ObsidianRow = new Color(23f / 255f, 24f / 255f, 29f / 255f, 0.98f);
+    public static readonly Color InkBackdrop = new Color(8f / 255f, 9f / 255f, 11f / 255f, 0.94f);
+    public static readonly Color InkRimSubtle = new Color(242f / 255f, 237f / 255f, 228f / 255f, 0.16f);
+    public static readonly Color InkRimActive = new Color(214f / 255f, 43f / 255f, 34f / 255f, 0.96f);
+    public static readonly Color InkEdge = new Color(0.03f, 0.032f, 0.04f, 0.98f);
+    public static readonly Color InkBorderSubtle = new Color(242f / 255f, 237f / 255f, 228f / 255f, 0.16f);
+
+    public static readonly Color BoneIvory = new Color(242f / 255f, 237f / 255f, 228f / 255f, 1f);
+    public static readonly Color SoftBone = new Color(0.80f, 0.78f, 0.74f, 1f);
+    public static readonly Color AshMuted = new Color(0.60f, 0.58f, 0.54f, 1f);
+    public static readonly Color DimBone = new Color(0.46f, 0.44f, 0.41f, 1f);
+    public static readonly Color Vermilion = new Color(214f / 255f, 43f / 255f, 34f / 255f, 1f);
+    public static readonly Color Crimson = new Color(0.80f, 0.16f, 0.13f, 1f);
+    public static readonly Color CinderWhite = new Color(1f, 0.98f, 0.94f, 1f);
     public static readonly Color Jade = new Color(0.32f, 0.84f, 0.56f, 1f);
     public static readonly Color CyanQi = new Color(0.34f, 0.88f, 0.98f, 1f);
 
-    public const string HexBone = "#EAE4D7";
-    public const string HexVermilion = "#D63824";
-    public const string HexAsh = "#8E887E";
-    public const string HexJade = "#66CC94";
-    public const string HexCinder = "#FFF7EA";
+    public const string HexBone = "#F2EDE4";
+    public const string HexVermilion = "#D62B22";
+    public const string HexAsh = "#99948A";
+    public const string HexJade = "#52D68F";
+    public const string HexCinder = "#FFFAF0";
 
     private static TMP_FontAsset cachedHeaderFont;
     private static TMP_FontAsset cachedBodyFont;
@@ -137,7 +143,7 @@ public static class ZenithInkTheme
             {
                 var f = loaded[i];
                 if (f == null) continue;
-                if (cachedHeaderFont == null && f.name.Contains("CormorantGaramond"))
+                if (cachedHeaderFont == null && f.name.Contains("BarlowCondensed"))
                 {
                     cachedHeaderFont = f;
                 }
@@ -151,11 +157,11 @@ public static class ZenithInkTheme
 #if UNITY_EDITOR
         if (cachedBodyFont == null)
         {
-            cachedBodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset");
+            cachedBodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(BodyFontAssetPath);
         }
         if (cachedHeaderFont == null)
         {
-            cachedHeaderFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset");
+            cachedHeaderFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(DisplayFontAssetPath);
         }
 #endif
 
@@ -163,7 +169,9 @@ public static class ZenithInkTheme
         {
             bodyFont = cachedBodyFont != null ? cachedBodyFont : TMP_Settings.defaultFontAsset;
         }
-        if (headerFont == null)
+
+        // Automatically upgrade any legacy serialized CormorantGaramond reference to BarlowCondensed-ExtraBold!
+        if (headerFont == null || headerFont.name.Contains("CormorantGaramond"))
         {
             headerFont = cachedHeaderFont != null ? cachedHeaderFont : bodyFont;
         }
@@ -260,7 +268,7 @@ public static class ZenithInkTheme
         img.type = (sliced && sp != null && sp.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
     }
 
-    public static Image AddInkSplashAccent(RectTransform parent, Color accentColor, float width = 3f)
+    public static Image AddInkSplashAccent(RectTransform parent, Color accentColor, float width = 4f)
     {
         if (parent == null) return null;
         Transform existing = parent.Find("InkSplashAccent");
@@ -280,10 +288,10 @@ public static class ZenithInkTheme
         accent.sprite = GetSolidSprite();
         accent.raycastTarget = false;
         var rt = accent.rectTransform;
-        rt.anchorMin = new Vector2(0f, 0.10f);
-        rt.anchorMax = new Vector2(0f, 0.90f);
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 0.5f);
-        rt.anchoredPosition = new Vector2(2f, 0f);
+        rt.anchoredPosition = Vector2.zero;
         rt.sizeDelta = new Vector2(width, 0f);
         return accent;
     }
@@ -292,7 +300,7 @@ public static class ZenithInkTheme
     {
         if (cachedProceduralInkCardSprite != null) return cachedProceduralInkCardSprite;
 
-        const int size = 128;
+        const int size = 64;
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
         tex.wrapMode = TextureWrapMode.Clamp;
         tex.filterMode = FilterMode.Bilinear;
@@ -302,15 +310,9 @@ public static class ZenithInkTheme
         {
             for (int x = 0; x < size; x++)
             {
-                int edge = Mathf.Min(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
-                float n = Mathf.PerlinNoise(x * 0.14f + 11.3f, y * 0.14f + 7.7f);
-                float n2 = Mathf.PerlinNoise(x * 0.31f + 3.1f, y * 0.31f + 19.4f);
-                float deckle = (n * 0.65f + n2 * 0.35f - 0.5f) * 6.5f;
-                float mask = Mathf.Clamp01((edge - 4.0f + deckle) / 3.0f);
-                float paperGrain = 0.90f + 0.10f * n;
-                byte lum = (byte)Mathf.Clamp(Mathf.RoundToInt(245f * paperGrain), 200, 255);
-                byte alpha = (byte)Mathf.Clamp(Mathf.RoundToInt(mask * 255f), 0, 255);
-                px[y * size + x] = new Color32(lum, lum, lum, alpha);
+                bool isBorder = x == 0 || x == size - 1 || y == 0 || y == size - 1;
+                byte lum = isBorder ? (byte)255 : (byte)245;
+                px[y * size + x] = new Color32(lum, lum, lum, 255);
             }
         }
 
@@ -323,7 +325,7 @@ public static class ZenithInkTheme
             100f,
             0,
             SpriteMeshType.FullRect,
-            new Vector4(16f, 16f, 16f, 16f));
+            new Vector4(8f, 8f, 8f, 8f));
         cachedProceduralInkCardSprite.name = "UI_Inventory_InkCard_Procedural";
         return cachedProceduralInkCardSprite;
     }

@@ -21,6 +21,8 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         Approach,
         Windup,
         Attack,
+        ActiveGuard,
+        Backstep,
         HitStun,
         Parried,
         GuardBroken,
@@ -75,11 +77,25 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     public float WindupNormalized => state == AIState.Windup && activeWindupDuration > 0.001f
         ? 1f - Mathf.Clamp01(stateTimer / activeWindupDuration)
         : 0f;
+    public EnemyWeaponRig WeaponRig => weaponRig;
+    public string CurrentPatternId => activePattern != null ? activePattern.PatternId : string.Empty;
+    public int CurrentStepIndex => activeStepIndex;
+    public bool IsInActiveGuard => state == AIState.ActiveGuard;
+    public bool IsBackstepping => state == AIState.Backstep;
+    public bool IsHyperArmorActive => (state == AIState.Windup || state == AIState.Attack) && currentStep.IsHyperArmor;
+    public bool IsCurrentStepGuardCrush => (state == AIState.Windup || state == AIState.Attack) && currentStep.IsGuardCrush;
+    public EnemySkillKind CurrentSkillKind => currentStep.SkillKind;
+    public int BackstepCount { get; private set; }
+    public int GuardRiposteCount { get; private set; }
+    public int GuardShatterCount { get; private set; }
+    public int SkillCastCount { get; private set; }
+    public EnemySkillKind LastCastSkill { get; private set; } = EnemySkillKind.None;
 
     private EnemyArchetypeStats stats;
     private CharacterController controller;
     private PlayerController playerTarget;
     private CombatAudioController combatAudio;
+    private EnemyWeaponRig weaponRig;
     private readonly CombatFlashController flashController = new CombatFlashController();
     private AttackWarningSignal warningSignal;
 
@@ -100,9 +116,24 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     private bool hasDealtAttackHit;
     private AttackHeight pendingAttackHeight = AttackHeight.HighMid;
     private AttackHeight? forcedNextAttackHeight;
+    private string forcedNextPatternId;
     private int attackIndex;
     private int strafeDir = 1;
     private float strafeFlipTimer;
+
+    // Distinct archetype moveset & mechanics runtime state
+    private EnemyAttackPattern activePattern;
+    private EnemyMoveStep currentStep;
+    private int activeStepIndex;
+    private float skillCooldownTimer = 2.0f;
+    private float backstepCooldownTimer;
+    private float guardCooldownTimer;
+    private float punishWindowTimer;
+    private int consecutiveLightHits;
+    private int guardedLightHits;
+    private bool preferSkillAfterBackstep;
+    private Vector3 backstepVelocity;
+    private Vector3 attackLungeVelocity;
 
     private Vector3 knockbackVelocity;
     private Vector3 currentMoveVelocity;
@@ -150,11 +181,14 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     private static readonly int HitBackHash = Animator.StringToHash("Hit_B");
     private static readonly int LocomotionHash = Animator.StringToHash("Locomotion");
     private static readonly int CombatLocomotionHash = Animator.StringToHash("CombatLocomotion");
+    private static readonly int GuardStanceHash = Animator.StringToHash("GuardStance");
 
     private static readonly Color HitFlashColor = new Color(0.95f, 0.16f, 0.10f, 1f);
     private static readonly Color ParryFlashColor = new Color(1.0f, 0.82f, 0.22f, 1f);
     private static readonly Color LowSweepCueColor = new Color(1.0f, 0.04f, 0.24f, 1f);
     private static readonly Color HighCueColor = new Color(1.0f, 0.16f, 0.04f, 1f);
+    private static readonly Color HyperArmorCueColor = new Color(1.0f, 0.34f, 0.06f, 1f);
+    private static readonly Color GuardStanceGlowColor = new Color(0.76f, 0.84f, 0.94f, 1f);
 
     public void Configure(EnemyArchetypeId archetypeId, EncounterZoneController zone, float customPatrolRadius = 3.2f, float customLeashRadius = 28f)
     {
@@ -165,6 +199,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         stats = EnemyArchetypeStats.Get(archetype);
         currentHP = stats.MaxHP;
         currentStructure = 0f;
+        if (weaponRig != null) weaponRig.Configure(stats.WeaponKind);
     }
 
     public void SetEncounterZone(EncounterZoneController zone)
@@ -175,6 +210,28 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     public void SetForcedAttackHeight(AttackHeight? forced)
     {
         forcedNextAttackHeight = forced;
+    }
+
+    public void ForceNextPattern(string patternId)
+    {
+        forcedNextPatternId = patternId;
+        skillCooldownTimer = 0f;
+    }
+
+    public void ForceEnterActiveGuard(float duration = 1.7f)
+    {
+        if (IsDead) return;
+        aggroed = true;
+        EnterActiveGuard(duration);
+    }
+
+    public void ForceTriggerSkillNow(PlayerController target = null)
+    {
+        if (IsDead) return;
+        if (target != null) playerTarget = target;
+        aggroed = true;
+        skillCooldownTimer = 0f;
+        StartPattern(EnemyMovesetCatalog.GetSkillPattern(archetype));
     }
 
     public void AlertFromZone(PlayerController target)
@@ -223,6 +280,14 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         }
         flashController.Initialize(flashRenderers);
         warningSignal = new AttackWarningSignal(transform, compact: !stats.IsElite);
+
+        weaponRig = GetComponent<EnemyWeaponRig>();
+        if (weaponRig == null)
+        {
+            weaponRig = gameObject.AddComponent<EnemyWeaponRig>();
+            weaponRig.Configure(stats.WeaponKind);
+        }
+        weaponRig.EnsureWeaponsMounted();
 
         BuildDiegeticOverheadBar();
     }
@@ -297,6 +362,10 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         {
             cooldownTimer -= tempoSlowTimer > 0f ? dt * tempoSlowMultiplier : dt;
         }
+        if (skillCooldownTimer > 0f) skillCooldownTimer = Mathf.Max(0f, skillCooldownTimer - dt);
+        if (backstepCooldownTimer > 0f) backstepCooldownTimer = Mathf.Max(0f, backstepCooldownTimer - dt);
+        if (guardCooldownTimer > 0f) guardCooldownTimer = Mathf.Max(0f, guardCooldownTimer - dt);
+        if (punishWindowTimer > 0f) punishWindowTimer = Mathf.Max(0f, punishWindowTimer - dt);
 
         if (showBarTimer > 0f) showBarTimer = Mathf.Max(0f, showBarTimer - dt);
 
@@ -314,10 +383,22 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
         // Smooth acceleration & crisp foot-plant braking so movement never teleports or ice-skates
         bool isLocomotionState = state == AIState.Patrol || state == AIState.LeashReturn || state == AIState.CombatStrafe || state == AIState.Approach;
-        float accelRate = desiredPlanarVel.sqrMagnitude > 0.01f ? 14.0f : 22.0f;
-        currentMoveVelocity = isLocomotionState
-            ? Vector3.MoveTowards(currentMoveVelocity, desiredPlanarVel, accelRate * dt)
-            : Vector3.zero;
+        if (state == AIState.Backstep)
+        {
+            currentMoveVelocity = backstepVelocity;
+        }
+        else if (state == AIState.Attack && attackLungeVelocity.sqrMagnitude > 0.01f)
+        {
+            currentMoveVelocity = attackLungeVelocity;
+            attackLungeVelocity = Vector3.MoveTowards(attackLungeVelocity, Vector3.zero, 22f * dt);
+        }
+        else
+        {
+            float accelRate = desiredPlanarVel.sqrMagnitude > 0.01f ? 14.0f : 22.0f;
+            currentMoveVelocity = isLocomotionState
+                ? Vector3.MoveTowards(currentMoveVelocity, desiredPlanarVel, accelRate * dt)
+                : Vector3.zero;
+        }
 
         if (tempoSlowTimer > 0f && animator != null && (state == AIState.Windup || state == AIState.Attack))
         {
@@ -345,7 +426,8 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
         UpdateLocomotionAnimator(actualLocomotionVel, isLocomotionState, dt);
 
-        warningSignal?.UpdateVisual(state == AIState.Windup, WindupNormalized, IsLowSweep, Camera.main);
+        bool telegraphUnblockable = currentStep.IsGuardCrush || currentStep.IsHyperArmor || currentStep.SkillKind != EnemySkillKind.None;
+        warningSignal?.UpdateVisual(state == AIState.Windup, WindupNormalized, IsLowSweep, Camera.main, unblockable: telegraphUnblockable);
         SifuCombatVFX.SetDizzyState(transform, state == AIState.GuardBroken || state == AIState.Parried);
         UpdateOverheadBar(dt);
     }
@@ -466,7 +548,15 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
                     break;
                 }
                 FacePlayer(dt);
-                if (distPlayer > stats.StopDistance + 0.08f)
+                // Ranged / gap-closer signature skill trigger from mid-range
+                if (activePattern == null)
+                {
+                    if (TrySelectAndStartMidRangePattern(distPlayer))
+                    {
+                        break;
+                    }
+                }
+                if (distPlayer > stats.StopDistance + 0.12f)
                 {
                     Vector3 dir = playerTarget.transform.position - transform.position;
                     dir.y = 0f;
@@ -476,7 +566,43 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
                 }
                 else
                 {
-                    EnterWindup();
+                    SelectClosePatternAndWindup(distPlayer);
+                }
+                break;
+
+            case AIState.ActiveGuard:
+                if (!playerAlive)
+                {
+                    weaponRig?.ClearWeaponGlow();
+                    state = AIState.LeashReturn;
+                    break;
+                }
+                FacePlayer(dt);
+                stateTimer -= dt;
+                if (stateTimer <= 0f)
+                {
+                    weaponRig?.ClearWeaponGlow();
+                    guardCooldownTimer = stats.GuardCooldown;
+                    ReturnToCombatStance();
+                }
+                break;
+
+            case AIState.Backstep:
+                FacePlayer(dt);
+                stateTimer -= dt;
+                if (stateTimer <= 0f)
+                {
+                    backstepVelocity = Vector3.zero;
+                    if (preferSkillAfterBackstep && playerAlive && skillCooldownTimer <= 0f && TryAcquireAttackToken())
+                    {
+                        preferSkillAfterBackstep = false;
+                        StartPattern(EnemyMovesetCatalog.GetSkillPattern(archetype));
+                    }
+                    else
+                    {
+                        preferSkillAfterBackstep = false;
+                        ReturnToCombatStance();
+                    }
                 }
                 break;
 
@@ -491,17 +617,33 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
             case AIState.Attack:
                 stateTimer += dt;
-                float activeDuration = IsLowSweep ? 0.82f : 0.70f;
-                if (!hasDealtAttackHit && stateTimer >= activeDuration * 0.38f)
+                float activeDuration = Mathf.Max(0.32f, currentStep.ActiveSec);
+                float hitTime = activeDuration * Mathf.Clamp(currentStep.HitNormalizedTime, 0.22f, 0.65f);
+                if (!hasDealtAttackHit && stateTimer >= hitTime)
                 {
                     hasDealtAttackHit = true;
-                    TryHitPlayer();
+                    ExecuteCurrentStepImpact();
                 }
                 if (stateTimer >= activeDuration)
                 {
-                    ReleaseAttackToken();
-                    cooldownTimer = stats.AttackCooldown * UnityEngine.Random.Range(0.92f, 1.15f);
-                    ReturnToCombatStance();
+                    weaponRig?.SetTrailEmitting(false);
+                    weaponRig?.ClearWeaponGlow();
+                    attackLungeVelocity = Vector3.zero;
+
+                    // Chain next step in multi-hit combo if player is alive & within follow-up distance
+                    if (activePattern != null && activeStepIndex + 1 < activePattern.Steps.Length && playerAlive && distPlayer <= stats.StopDistance + 2.4f)
+                    {
+                        activeStepIndex++;
+                        EnterWindupForStep(activePattern.Steps[activeStepIndex]);
+                    }
+                    else
+                    {
+                        activePattern = null;
+                        activeStepIndex = 0;
+                        ReleaseAttackToken();
+                        cooldownTimer = stats.AttackCooldown * UnityEngine.Random.Range(0.90f, 1.12f);
+                        ReturnToCombatStance();
+                    }
                 }
                 break;
 
@@ -567,55 +709,311 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         encounterZone?.ReleaseAttackToken(this);
     }
 
-    private void EnterWindup()
+    private bool TrySelectAndStartMidRangePattern(float distPlayer)
     {
-        state = AIState.Windup;
+        if (forcedNextAttackHeight.HasValue) return false;
+        var patterns = EnemyMovesetCatalog.GetPatterns(archetype);
+
+        if (!string.IsNullOrEmpty(forcedNextPatternId))
+        {
+            for (int i = 0; i < patterns.Length; i++)
+            {
+                if (patterns[i].PatternId == forcedNextPatternId)
+                {
+                    forcedNextPatternId = null;
+                    StartPattern(patterns[i]);
+                    return true;
+                }
+            }
+        }
+
+        // Trigger signature skill from mid-range when off cooldown
+        if (skillCooldownTimer <= 0f)
+        {
+            for (int i = 0; i < patterns.Length; i++)
+            {
+                var p = patterns[i];
+                if (p.IsSkillPattern && distPlayer >= p.MinRange && distPlayer <= p.MaxRange)
+                {
+                    StartPattern(p);
+                    return true;
+                }
+            }
+        }
+
+        // Or trigger mid-range gap-closer lunge
+        if (distPlayer >= 3.0f && distPlayer <= 6.2f)
+        {
+            for (int i = 0; i < patterns.Length; i++)
+            {
+                var p = patterns[i];
+                if (!p.IsSkillPattern && p.MinRange >= 2.5f && distPlayer >= p.MinRange && distPlayer <= p.MaxRange)
+                {
+                    StartPattern(p);
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void SelectClosePatternAndWindup(float distPlayer)
+    {
+        var patterns = EnemyMovesetCatalog.GetPatterns(archetype);
+
+        if (!string.IsNullOrEmpty(forcedNextPatternId))
+        {
+            for (int i = 0; i < patterns.Length; i++)
+            {
+                if (patterns[i].PatternId == forcedNextPatternId)
+                {
+                    forcedNextPatternId = null;
+                    StartPattern(patterns[i]);
+                    return;
+                }
+            }
+        }
+
         if (forcedNextAttackHeight.HasValue)
         {
-            pendingAttackHeight = forcedNextAttackHeight.Value;
+            AttackHeight forced = forcedNextAttackHeight.Value;
+            // Pick a pattern whose opening step matches forced height
+            for (int i = 0; i < patterns.Length; i++)
+            {
+                if (!patterns[i].IsSkillPattern && patterns[i].Steps.Length > 0 && patterns[i].Steps[0].Height == forced)
+                {
+                    StartPattern(patterns[i]);
+                    return;
+                }
+            }
+            // Synthesize single step matching forced height cleanly
+            var synthetic = new EnemyAttackPattern("forced_step", 0f, 3f, false,
+                new EnemyMoveStep(forced == AttackHeight.Low ? "front sweep" : "back fist",
+                    forced,
+                    forced == AttackHeight.Low ? stats.LowSweepWindupDuration : stats.WindupDuration,
+                    forced == AttackHeight.Low ? 0.72f : 0.62f,
+                    forced == AttackHeight.Low ? stats.LowSweepDamage : stats.HighMidDamage,
+                    stats.KnockbackForce));
+            StartPattern(synthetic);
+            return;
+        }
+
+        // Elite Seismic Slam can also open in close quarters when skill is ready!
+        if (skillCooldownTimer <= 0f && stats.SignatureSkill == EnemySkillKind.SeismicShadeBreakerSlam && distPlayer <= 4.4f)
+        {
+            StartPattern(EnemyMovesetCatalog.GetSkillPattern(archetype));
+            return;
+        }
+
+        // Deterministic close-range pattern rotation across melee combos & mixups
+        int startIdx = attackIndex % patterns.Length;
+        for (int offset = 0; offset < patterns.Length; offset++)
+        {
+            var candidate = patterns[(startIdx + offset) % patterns.Length];
+            if (!candidate.IsSkillPattern && candidate.MinRange <= 2.2f)
+            {
+                StartPattern(candidate);
+                return;
+            }
+        }
+        StartPattern(patterns[0]);
+    }
+
+    private void StartPattern(EnemyAttackPattern pattern)
+    {
+        if (pattern == null || pattern.Steps == null || pattern.Steps.Length == 0) return;
+        activePattern = pattern;
+        activeStepIndex = 0;
+        attackIndex++;
+        if (pattern.IsSkillPattern)
+        {
+            skillCooldownTimer = Mathf.Max(4.0f, stats.SkillCooldown);
+        }
+        EnterWindupForStep(pattern.Steps[0]);
+    }
+
+    private void EnterWindupForStep(EnemyMoveStep step)
+    {
+        currentStep = step;
+        state = AIState.Windup;
+        pendingAttackHeight = step.Height;
+        activeWindupDuration = Mathf.Max(0.28f, step.WindupSec);
+        stateTimer = activeWindupDuration;
+
+        Color cue = (step.IsHyperArmor || step.IsGuardCrush) ? HyperArmorCueColor
+            : (step.Height == AttackHeight.Low ? LowSweepCueColor : HighCueColor);
+
+        if (step.IsHyperArmor || step.IsGuardCrush || step.SkillKind != EnemySkillKind.None)
+        {
+            weaponRig?.SetWeaponGlow(cue, 2.6f);
         }
         else
         {
-            // Deterministic alternating mix weighted by archetype low-sweep frequency
-            float hash = ((attackIndex * 37) % 100) * 0.01f;
-            pendingAttackHeight = hash < stats.LowSweepChance ? AttackHeight.Low : AttackHeight.HighMid;
+            weaponRig?.ClearWeaponGlow();
         }
-        attackIndex++;
 
-        activeWindupDuration = IsLowSweep ? stats.LowSweepWindupDuration : stats.WindupDuration;
-        stateTimer = activeWindupDuration;
+        // Expanding ground danger ring for Brute / Enforcer Seismic Shade-Breaker Slam
+        if (step.SkillKind == EnemySkillKind.SeismicShadeBreakerSlam)
+        {
+            float rad = step.AoeRadius > 0.1f ? step.AoeRadius : 3.2f;
+            EnemyShockwaveRingVFX.Spawn(transform.position, 0.7f, rad, activeWindupDuration, new Color(1.0f, 0.24f, 0.08f, 0.75f));
+        }
     }
 
     private void BeginAttack()
     {
-        combatAudio?.PlaySwing();
+        combatAudio?.PlaySwing(activeStepIndex + 1, currentStep.IsHyperArmor || currentStep.IsGuardCrush);
         state = AIState.Attack;
         stateTimer = 0f;
         hasDealtAttackHit = false;
+        weaponRig?.SetTrailEmitting(true);
 
-        int stateHash = IsLowSweep && animator != null && animator.HasState(0, LowSweepStateHash)
+        // Apply crisp forward lunge momentum on gap-closer / heavy steps
+        if (currentStep.LungeDistance > 0.1f)
+        {
+            Vector3 lungeDir = transform.forward;
+            if (playerTarget != null)
+            {
+                Vector3 toP = playerTarget.transform.position - transform.position;
+                toP.y = 0f;
+                if (toP.sqrMagnitude > 0.01f) lungeDir = toP.normalized;
+            }
+            float lungeSpeed = Mathf.Clamp(currentStep.LungeDistance / Mathf.Max(0.28f, currentStep.ActiveSec * 0.65f), 2.5f, 11.5f);
+            attackLungeVelocity = lungeDir * lungeSpeed;
+        }
+        else
+        {
+            attackLungeVelocity = Vector3.zero;
+        }
+
+        int desiredHash = !string.IsNullOrEmpty(currentStep.AnimStateName)
+            ? Animator.StringToHash(currentStep.AnimStateName)
+            : (IsLowSweep ? LowSweepStateHash : AttackStateHash);
+        int fallbackHash = IsLowSweep && animator != null && animator.HasState(0, LowSweepStateHash)
             ? LowSweepStateHash
             : AttackStateHash;
-        if (animator != null && animator.HasState(0, stateHash))
+        int chosenHash = animator != null && animator.HasState(0, desiredHash) ? desiredHash : fallbackHash;
+
+        if (animator != null && animator.HasState(0, chosenHash))
         {
-            animator.speed = stats.IsElite ? 0.84f : 0.96f;
-            animator.CrossFadeInFixedTime(stateHash, 0.08f);
+            animator.speed = stats.IsElite ? 0.88f : 1.00f;
+            animator.CrossFadeInFixedTime(chosenHash, 0.07f);
         }
     }
 
-    private void TryHitPlayer()
+    private void ExecuteCurrentStepImpact()
     {
-        if (playerTarget == null || IsDead) return;
-        float dist = PlanarDistance(transform.position, playerTarget.transform.position);
-        if (dist <= stats.StopDistance + 0.85f)
+        if (currentStep.SkillKind != EnemySkillKind.None)
         {
-            float dmg = IsLowSweep ? stats.LowSweepDamage : stats.HighMidDamage;
-            playerTarget.ReceiveEnemyAttack(transform, stats.KnockbackForce, this, pendingAttackHeight, dmg);
+            SkillCastCount++;
+            LastCastSkill = currentStep.SkillKind;
+
+            Vector3 aimDir = transform.forward;
+            if (playerTarget != null)
+            {
+                Vector3 toP = playerTarget.transform.position - transform.position;
+                toP.y = 0f;
+                if (toP.sqrMagnitude > 0.01f) aimDir = toP.normalized;
+            }
+
+            if (currentStep.SkillKind == EnemySkillKind.ShadowFanKunai)
+            {
+                Vector3 origin = transform.position + Vector3.up * 1.25f + aimDir * 0.65f;
+                float[] fanAngles = { -14f, 0f, 14f };
+                for (int i = 0; i < fanAngles.Length; i++)
+                {
+                    Vector3 d = Quaternion.AngleAxis(fanAngles[i], Vector3.up) * aimDir;
+                    EnemySkillProjectile.Spawn(
+                        EnemySkillKind.ShadowFanKunai, origin, d,
+                        speed: 16.5f, damage: currentStep.Damage, knockback: currentStep.KnockbackForce,
+                        maxRange: 12.0f, source: this, owner: transform, guardCrush: false);
+                }
+                return;
+            }
+
+            if (currentStep.SkillKind == EnemySkillKind.CrescentBladeWave)
+            {
+                Vector3 origin = transform.position + Vector3.up * 1.05f + aimDir * 0.85f;
+                EnemySkillProjectile.Spawn(
+                    EnemySkillKind.CrescentBladeWave, origin, aimDir,
+                    speed: 14.5f, damage: currentStep.Damage, knockback: currentStep.KnockbackForce,
+                    maxRange: 11.0f, source: this, owner: transform, guardCrush: true);
+                return;
+            }
+
+            if (currentStep.SkillKind == EnemySkillKind.SeismicShadeBreakerSlam)
+            {
+                float rad = currentStep.AoeRadius > 0.1f ? currentStep.AoeRadius : 3.2f;
+                EnemyShockwaveRingVFX.Spawn(transform.position, 0.5f, rad + 0.35f, 0.38f, new Color(1.0f, 0.52f, 0.14f, 0.95f));
+                combatAudio?.PlayHeavyHit();
+                if (playerTarget != null && !IsDead)
+                {
+                    float dist = PlanarDistance(transform.position, playerTarget.transform.position);
+                    if (dist <= rad)
+                    {
+                        playerTarget.ReceiveEnemyAttack(transform, currentStep.KnockbackForce, this, currentStep.Height, currentStep.Damage, isGuardCrush: true);
+                    }
+                }
+                return;
+            }
         }
+
+        // Standard / Heavy / AoE melee hit delivery
+        if (playerTarget == null || IsDead) return;
+        float meleeReach = currentStep.AoeRadius > 0.1f ? currentStep.AoeRadius : (stats.StopDistance + 0.95f);
+        float distP = PlanarDistance(transform.position, playerTarget.transform.position);
+        if (distP <= meleeReach)
+        {
+            float dmg = currentStep.Damage > 0.1f ? currentStep.Damage : (IsLowSweep ? stats.LowSweepDamage : stats.HighMidDamage);
+            float kb = currentStep.KnockbackForce > 0.1f ? currentStep.KnockbackForce : stats.KnockbackForce;
+            playerTarget.ReceiveEnemyAttack(transform, kb, this, pendingAttackHeight, dmg, currentStep.IsGuardCrush);
+        }
+    }
+
+    private void EnterActiveGuard(float duration = 1.7f)
+    {
+        ReleaseAttackToken();
+        activePattern = null;
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.SetWeaponGlow(GuardStanceGlowColor, 1.4f);
+        state = AIState.ActiveGuard;
+        stateTimer = Mathf.Max(0.6f, duration);
+        guardedLightHits = 0;
+        consecutiveLightHits = 0;
+        if (animator != null && animator.HasState(0, GuardStanceHash))
+        {
+            animator.speed = 1.0f;
+            animator.CrossFadeInFixedTime(GuardStanceHash, 0.08f);
+        }
+    }
+
+    private void EnterBackstep(Vector3 awayFromPlayer)
+    {
+        ReleaseAttackToken();
+        activePattern = null;
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
+        state = AIState.Backstep;
+        stateTimer = 0.28f;
+        BackstepCount++;
+        backstepCooldownTimer = stats.BackstepCooldown;
+        consecutiveLightHits = 0;
+        preferSkillAfterBackstep = true;
+
+        Vector3 dir = new Vector3(awayFromPlayer.x, 0f, awayFromPlayer.z);
+        if (dir.sqrMagnitude < 0.001f) dir = -transform.forward;
+        dir.Normalize();
+        backstepVelocity = dir * (3.2f / 0.28f);
+        flashController.TriggerFlash(new Color(0.28f, 0.85f, 0.72f), 0.22f, pulseHz: 0f, baseBlend: 0.45f, emissionIntensity: 1.5f);
+        combatAudio?.PlayDodge(isAvoid: true);
     }
 
     private void ReturnToCombatStance()
     {
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
+        attackLungeVelocity = Vector3.zero;
         state = aggroed ? AIState.CombatStrafe : AIState.Patrol;
         if (animator != null)
         {
@@ -647,9 +1045,34 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         showBarTimer = 5.5f;
         encounterZone?.NotifySquadAlert(playerTarget);
 
-        // Guard Broken enemies suffer x1.5 stagger punish damage!
+        // Handle Duelist Active Blade Guard interception!
+        bool hitActiveGuard = state == AIState.ActiveGuard;
+        if (hitActiveGuard)
+        {
+            bool breaksGuard = isHeavy || isCritCounter || isAvoidCounter || structureDamage >= 24f;
+            if (breaksGuard)
+            {
+                GuardShatterCount++;
+                weaponRig?.ClearWeaponGlow();
+                combatAudio?.PlayGuardBreak();
+                structureDamage += 38f;
+                guardCooldownTimer = stats.GuardCooldown;
+            }
+            else
+            {
+                // Light attack sparks against Active Blade Guard (30% HP dmg, full Structure dmg)
+                combatAudio?.PlayBlock();
+                hpDamage *= 0.30f;
+                guardedLightHits++;
+                flashController.TriggerFlash(GuardStanceGlowColor, 0.16f, pulseHz: 0f, baseBlend: 0.55f, emissionIntensity: 2.0f);
+            }
+        }
+
+        // Guard Broken enemies suffer x1.5 stagger punish damage; open punish window increases Structure damage +35%
         float finalHp = hpDamage * (state == AIState.GuardBroken ? 1.5f : 1.0f);
         if (isCritCounter) finalHp *= 1.35f;
+        if (punishWindowTimer > 0f) structureDamage *= 1.35f;
+
         currentHP = Mathf.Max(0f, currentHP - Mathf.Max(1f, finalHp));
         hpTrailDelay = 0.28f;
         LastDamagedEnemy = this;
@@ -660,7 +1083,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         if (pushDir.sqrMagnitude < 0.001f) pushDir = -transform.forward;
         pushDir.Normalize();
 
-        float kbScale = stats.IsElite ? 0.55f : 1.0f;
+        float kbScale = (stats.IsElite || hitActiveGuard || IsHyperArmorActive) ? 0.35f : 1.0f;
         knockbackVelocity = pushDir * (force * kbScale);
 
         if (currentHP <= 0f)
@@ -669,10 +1092,62 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             return;
         }
 
-        // Elites resist light hitstun mid-windup unless heavy, crit, or avoid-counter!
-        bool canInterrupt = !stats.IsElite || isHeavy || isCritCounter || isAvoidCounter || state != AIState.Windup;
-        if (canInterrupt && state != AIState.GuardBroken)
+        // Duelist Guard Riposte on 2nd guarded light strike!
+        if (hitActiveGuard && state == AIState.ActiveGuard && !isHeavy && !isCritCounter && !isAvoidCounter && structureDamage < 24f)
         {
+            ApplyStructureDamageInternal(structureDamage, pushDir);
+            if (state == AIState.ActiveGuard && guardedLightHits >= 2)
+            {
+                GuardRiposteCount++;
+                weaponRig?.ClearWeaponGlow();
+                guardCooldownTimer = stats.GuardCooldown;
+                StartPattern(EnemyMovesetCatalog.DuelistRipostePattern);
+            }
+            return;
+        }
+
+        // Track consecutive light hits to trigger archetype reactions (Scout Backstep / Duelist Active Guard)
+        if (!isHeavy && !isCritCounter && !isAvoidCounter)
+        {
+            consecutiveLightHits++;
+        }
+        else
+        {
+            consecutiveLightHits = 0;
+        }
+
+        // Hyper-Armor resists light interrupts during Windup & Attack!
+        bool armoredNow = IsHyperArmorActive && !isHeavy && !isCritCounter && !isAvoidCounter;
+        bool canInterrupt = !armoredNow && state != AIState.GuardBroken;
+
+        if (canInterrupt)
+        {
+            // Family 1 (Scout / Assassin): Shadow Backstep on 2nd consecutive light hit!
+            if (stats.CanBackstep && consecutiveLightHits >= 2 && backstepCooldownTimer <= 0f && state != AIState.Parried)
+            {
+                ApplyStructureDamageInternal(structureDamage, pushDir);
+                if (!IsDead && state != AIState.GuardBroken)
+                {
+                    EnterBackstep(pushDir);
+                }
+                return;
+            }
+
+            // Family 2 (Swordsman / Duelist): Raise Active Blade Guard on 2nd consecutive light hit!
+            if (stats.CanActiveGuard && consecutiveLightHits >= 2 && guardCooldownTimer <= 0f && state != AIState.Parried)
+            {
+                ApplyStructureDamageInternal(structureDamage, pushDir);
+                if (!IsDead && state != AIState.GuardBroken)
+                {
+                    EnterActiveGuard(1.7f);
+                }
+                return;
+            }
+
+            activePattern = null;
+            activeStepIndex = 0;
+            weaponRig?.SetTrailEmitting(false);
+            weaponRig?.ClearWeaponGlow();
             ReleaseAttackToken();
             state = AIState.HitStun;
             stateTimer = isHeavy ? 0.62f : 0.44f;
@@ -691,6 +1166,11 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     {
         if (IsDead) return;
 
+        bool wasArmored = IsHyperArmorActive;
+        activePattern = null;
+        activeStepIndex = 0;
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
         ReleaseAttackToken();
         ParryStaggerCount++;
         showBarTimer = 5.5f;
@@ -699,7 +1179,8 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         if (push.sqrMagnitude > 0.001f) knockbackVelocity = push.normalized * (stats.IsElite ? 4.5f : 6.5f);
 
         state = AIState.Parried;
-        stateTimer = stats.IsElite ? 1.15f : 1.35f;
+        stateTimer = wasArmored ? 1.50f : (stats.IsElite ? 1.25f : 1.35f);
+        punishWindowTimer = Mathf.Max(punishWindowTimer, stateTimer);
         cooldownTimer = stats.AttackCooldown + 0.5f;
         SifuCombatVFX.PlayDizzyImpact(transform);
         SifuCombatVFX.SetDizzyState(transform, true);
@@ -711,12 +1192,15 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             if (animator.HasState(0, hash)) animator.Play(hash, 0, 0f);
         }
 
-        ApplyStructureDamageInternal(38f, push);
+        ApplyStructureDamageInternal(wasArmored ? 46f : 38f, push);
     }
 
     public void OpenCounterPunishWindow(float punishDuration)
     {
         if (IsDead) return;
+        punishWindowTimer = Mathf.Max(punishWindowTimer, Mathf.Max(punishDuration, stats.IsElite ? 1.5f : 1.1f));
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
         ReleaseAttackToken();
         showBarTimer = 5.0f;
         cooldownTimer = Mathf.Max(cooldownTimer, stats.AttackCooldown + punishDuration);
@@ -775,6 +1259,9 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     {
         state = AIState.Dead;
         deathElapsed = 0f;
+        activePattern = null;
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
         ReleaseAttackToken();
         warningSignal?.UpdateVisual(false, 0f, false, null);
         SifuCombatVFX.SetDizzyState(transform, false);

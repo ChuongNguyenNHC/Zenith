@@ -2402,7 +2402,7 @@ public class PlayerController : MonoBehaviour
 
     #region Combat & Defense Resolution
 
-    public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, IEnemyAttackSource sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid, float hpDamage = 0f)
+    public void ReceiveEnemyAttack(Transform attacker, float knockbackForce, IEnemyAttackSource sourceEnemy, AttackHeight attackHeight = AttackHeight.HighMid, float hpDamage = 0f, bool isGuardCrush = false)
     {
         if (IsGrabbed || IsCinematicLocked) return;
         Vector3 awayDir = attacker != null ? (transform.position - attacker.position) : -transform.forward;
@@ -2522,6 +2522,7 @@ public class PlayerController : MonoBehaviour
             PlayGuardImpactFeedback(attacker);
 
             float rawStructGain = attackHeight == AttackHeight.Low ? blockStructureDamage * 1.25f : blockStructureDamage;
+            if (isGuardCrush) rawStructGain *= 1.65f;
             float structGain = rawStructGain * activeAccessoryMods.GuardStructureLossMultiplier;
             playerStructure += structGain;
             timeSinceStructureDamaged = 0f;
@@ -2576,7 +2577,7 @@ public class PlayerController : MonoBehaviour
                 actionVfx?.PlayBlockVFX(actionVfx.GetGuardContactPosition(awayDir), awayDir);
             }
             combatAudio?.PlayBlock();
-            externalKnockback = ironHeavyReflect ? Vector3.zero : awayDir * (knockbackForce * 0.45f);
+            externalKnockback = ironHeavyReflect ? Vector3.zero : awayDir * (knockbackForce * (isGuardCrush ? 0.78f : 0.45f));
             if (thirdPersonCamera != null)
             {
                 thirdPersonCamera.AddImpactShake(0.06f, 0.08f);
