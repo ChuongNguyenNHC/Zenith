@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 public static class BossPortalSetup
 {
     private const string DojoScenePath = "Assets/ZenithUnity.unity";
-    private const string HeaderFontPath = "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset";
+    private const string HeaderFontPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
     private const string BodyFontPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
     private const string SkewFrameSpritePath = "Assets/UI/Art/UI_Button_SkewFrame.png";
     private const string SkewMaskSpritePath = "Assets/UI/Art/UI_Button_SkewMask.png";

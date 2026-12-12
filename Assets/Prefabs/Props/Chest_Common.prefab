@@ -3733,7 +3733,7 @@ MonoBehaviour:
   openSfxOverride: {fileID: 0}
   lockedSfxOverride: {fileID: 0}
   openVfxPrefab: {fileID: 0}
-  headerFont: {fileID: 11400000, guid: c76f0f1e2fc794e40ab88f87321c7e26, type: 2}
+  headerFont: {fileID: 11400000, guid: 96099b2266042ee4f85ce986ae08ed9e, type: 2}
   bodyFont: {fileID: 11400000, guid: 9ad803e3f887ff942b743ebd77cd3fdd, type: 2}
   keycapSprite: {fileID: 21300000, guid: e89f31710ca04f94a9cffc569db860d1, type: 3}
   skewFrameSprite: {fileID: 21300000, guid: 187e83b9be6c8f041afdb04d2625a968, type: 3}

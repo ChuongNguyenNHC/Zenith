@@ -24,7 +24,7 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
     private bool touchGuardHeld;
     private bool usingTouchInput;
 
-    private static readonly Color InkPanel = ZenithInkTheme.ObsidianPanel;
+    private static readonly Color InkPanel = new Color(0.055f, 0.055f, 0.062f, 0.74f);
     private static readonly Color InkRim = ZenithInkTheme.InkRimSubtle;
     private static readonly Color VermilionRim = ZenithInkTheme.Vermilion;
     private static readonly Color BoneIvory = ZenithInkTheme.BoneIvory;

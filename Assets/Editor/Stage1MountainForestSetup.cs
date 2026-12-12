@@ -46,7 +46,7 @@ public static class Stage1MountainForestSetup
     private const string FlameMatPath = "Assets/VFX/Materials/Rising flame.mat";
     private const string EmberDotPath = "Assets/UI/Art/FX_Ember_SoftDot.png";
 
-    private const string HeaderFontPath = "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset";
+    private const string HeaderFontPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
     private const string BodyFontPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
     private const string SkewFrameSpritePath = "Assets/UI/Art/UI_Button_SkewFrame.png";
     private const string SkewMaskSpritePath = "Assets/UI/Art/UI_Button_SkewMask.png";

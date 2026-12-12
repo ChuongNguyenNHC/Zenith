@@ -1096,6 +1096,22 @@ MonoBehaviour:
   lockOnMinHorizontalDistance: 1
   lockOnPivotOffset: {x: 0.32, y: 0.58, z: 0}
   lockOnDistanceOffset: 0.65
+  sifuFraming: 1
+  exploreDistance: 1.82
+  exploreSprintDistanceBoost: 0.58
+  combatDistance: 3.6
+  crowdExtraDistance: 0.55
+  combatDetectRadius: 10.5
+  combatExitHoldTime: 1.15
+  exploreShoulderOffset: 0.46
+  combatShoulderOffset: 0.38
+  leftShoulderScale: 0.36
+  shoulderReturnDelay: 1.25
+  explorePivotHeight: 0.58
+  combatPivotHeight: 0.28
+  framingDamping: 3.6
+  shoulderSwapSmoothTime: 0.26
+  shoulderWallProbe: 1.3
   enableCollision: 1
   collisionLayers:
     serializedVersion: 2

@@ -20,7 +20,7 @@ public static class ChestSystemSetup
     private const string PrefabDir = "Assets/Prefabs/Props";
     private const string MaterialDir = "Assets/Materials/Chests";
 
-    private const string HeaderFontPath = "Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset";
+    private const string HeaderFontPath = "Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset";
     private const string BodyFontPath = "Assets/UI/Fonts/BeVietnamPro-SemiBold SDF.asset";
     private const string PanelBevelPath = "Assets/UI/Art/UI_Panel_BevelFrame.png";
     private const string KeycapPath = "Assets/UI/Art/UI_Keycap_Frame.png";

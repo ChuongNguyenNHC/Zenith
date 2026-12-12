@@ -187,7 +187,7 @@ public static class LavaBossArenaSetup
         director.outcome.cinematic = director;
         var hud = Object.FindAnyObjectByType<BossHUDController>();
         director.combatHUD = hud.gameObject.AddComponent<CanvasGroup>();
-        director.displayFont = Load<TMP_FontAsset>("Assets/UI/Fonts/CormorantGaramond-Bold SDF.asset");
+        director.displayFont = Load<TMP_FontAsset>("Assets/UI/Fonts/BarlowCondensed-ExtraBold SDF.asset");
         director.emblem = Load<Sprite>(Art + "UI_Boss_Emblem.png");
         director.seal = Load<Sprite>("Assets/UI/Art/UI_Seal_Vermilion.png");
         string path = "Assets/VFX/Materials/Sumi impact.mat";
@@ -778,7 +778,7 @@ public static class LavaBossArenaSetup
     {
         var t = r.gameObject.AddComponent<TextMeshProUGUI>();
         t.raycastTarget = false;
-        t.font = Load<TMP_FontAsset>("Assets/UI/Fonts/" + (display ? "CormorantGaramond-Bold" : "BeVietnamPro-SemiBold") + " SDF.asset");
+        t.font = Load<TMP_FontAsset>("Assets/UI/Fonts/" + (display ? "BarlowCondensed-ExtraBold" : "BeVietnamPro-SemiBold") + " SDF.asset");
         t.fontSize = size;
         t.alignment = TextAlignmentOptions.Center;
         t.color = new Color32(239, 233, 221, 255);
