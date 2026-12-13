@@ -345,6 +345,8 @@ public static class LocalizationService
         ["skillLearnBtnDone"] = ("ĐÃ LĨNH HỘI", "LEARNED"),
         ["skillLearnDoneBox"] = ("Đã lĩnh hội chiêu thức này.", "You have mastered this technique."),
         ["skillLearnFooterHint"] = ("[W/S] Chọn chiêu   ·   [Space] Lĩnh hội   ·   [ESC] Quay lại", "[W/S] Select   ·   [Space] Learn   ·   [ESC] Back"),
+        ["sunShadeCooling"] = ("HẠ NHIỆT", "COOLING"),
+        ["sunInWaterCooling"] = ("TRONG NƯỚC", "IN WATER"),
     };
 
     public static bool TryGet(string key, out string value)

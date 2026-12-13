@@ -521,7 +521,9 @@ public class PlayerController : MonoBehaviour
         characterController = GetComponent<CharacterController>();
         if (characterController != null)
         {
+            SunShadeMeshCaster.EnsureLayerCollisionsIgnored();
             characterController.minMoveDistance = 0f;
+            characterController.excludeLayers |= SunShadeMeshCaster.ShadeLayerMask;
             baseStepOffset = Mathf.Max(0.15f, characterController.stepOffset);
         }
         playerInput = GetComponent<PlayerInput>();
@@ -3161,7 +3163,7 @@ public class PlayerController : MonoBehaviour
                 }
                 Ray ray = new Ray(cam.transform.position, camFwd);
                 Vector3 farPoint = cam.transform.position + camFwd * 24f;
-                if (Physics.Raycast(ray, out RaycastHit camHit, 24f, ~0, QueryTriggerInteraction.Ignore) &&
+                if (Physics.Raycast(ray, out RaycastHit camHit, 24f, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore) &&
                     camHit.distance > 2.2f && !camHit.transform.IsChildOf(transform))
                 {
                     farPoint = camHit.point;

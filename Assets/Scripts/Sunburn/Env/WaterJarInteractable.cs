@@ -28,11 +28,61 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
     private float respawnTimer;
     private readonly List<UnityEngine.Object> ownedRuntimeAssets = new List<UnityEngine.Object>();
 
-    public void BuildForEditor(Material clayMat, Material glazeBandMat)
+    public void BuildForEditor(Material clayMat, Material glazeBandMat, GameObject jarModelPrefab = null)
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             DestroyImmediate(transform.GetChild(i).gameObject);
+        }
+        if (jarModelPrefab != null)
+        {
+            visualRoot = new GameObject("WaterJarVisual");
+            visualRoot.transform.SetParent(transform, false);
+            var inst = Instantiate(jarModelPrefab, visualRoot.transform);
+            inst.name = "CeramicJarModel";
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            // Normalize authentic Chinese ceramic water jar to ~0.95m waist height using local mesh bounds (EditMode-safe!)
+            var filters = inst.GetComponentsInChildren<MeshFilter>(true);
+            bool hasB = false;
+            Bounds localB = default;
+            for (int i = 0; i < filters.Length; i++)
+            {
+                var mf = filters[i];
+                if (mf == null || mf.sharedMesh == null) continue;
+                Bounds mb = mf.sharedMesh.bounds;
+                Matrix4x4 toRoot = inst.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                Vector3 c = toRoot.MultiplyPoint3x4(mb.center);
+                Vector3 e = mb.extents;
+                Vector3 sx = toRoot.MultiplyVector(new Vector3(e.x, 0, 0));
+                Vector3 sy = toRoot.MultiplyVector(new Vector3(0, e.y, 0));
+                Vector3 sz = toRoot.MultiplyVector(new Vector3(0, 0, e.z));
+                Vector3 ext = new Vector3(
+                    Mathf.Abs(sx.x) + Mathf.Abs(sy.x) + Mathf.Abs(sz.x),
+                    Mathf.Abs(sx.y) + Mathf.Abs(sy.y) + Mathf.Abs(sz.y),
+                    Mathf.Abs(sx.z) + Mathf.Abs(sy.z) + Mathf.Abs(sz.z));
+                var tb = new Bounds(c, ext * 2f);
+                if (!hasB) { localB = tb; hasB = true; }
+                else localB.Encapsulate(tb);
+            }
+            if (hasB)
+            {
+                float h = Mathf.Max(0.05f, localB.size.y);
+                float scale = Mathf.Clamp(0.95f / h, 0.08f, 6.0f);
+                inst.transform.localScale = Vector3.one * scale;
+                inst.transform.localPosition = new Vector3(0f, -localB.min.y * scale, 0f);
+            }
+            foreach (var c in inst.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+
+            var hitCol = GetComponent<CapsuleCollider>();
+            if (hitCol == null) hitCol = gameObject.AddComponent<CapsuleCollider>();
+            hitCol.center = new Vector3(0f, 0.50f, 0f);
+            hitCol.radius = 0.48f;
+            hitCol.height = 1.05f;
+            hitCol.isTrigger = false;
+            cachedRenderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+            cachedColliders = new Collider[] { hitCol };
+            return;
         }
         BuildGeometryInternal(clayMat, glazeBandMat, isEditorBuild: true);
     }
@@ -88,7 +138,7 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
         LastSpawnedPuddle?.CheckPlayerContact();
         ApplyImmediateMeleeSplashCooling(puddlePos);
 
-        SpawnShatterSplashVfx(transform.position + Vector3.up * 0.45f, hitDirection);
+        WaterSlashVfxFactory.SpawnJarWaterSlashBurst(transform.position + Vector3.up * 0.42f, hitDirection);
         PlayPhysicalShatterAudio();
 
         OnShattered?.Invoke(this, LastSpawnedPuddle);

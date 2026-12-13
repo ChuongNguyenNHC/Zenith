@@ -23,9 +23,6 @@ public class IntroCutsceneAndTrailerPlayModeTests
     [TearDown]
     public void RestoreSettingsState()
     {
-        TrailerCinemaDirector.EnableDirectorMode(false);
-        if (TrailerCinemaDirector.Instance != null)
-            TrailerCinemaDirector.Instance.ResetAll();
         if (IntroCutscenePlayer.ActiveInstance != null)
             UnityEngine.Object.DestroyImmediate(IntroCutscenePlayer.ActiveInstance.gameObject);
         Time.timeScale = 1f;
@@ -145,96 +142,6 @@ public class IntroCutsceneAndTrailerPlayModeTests
         yield return new WaitForSecondsRealtime(0.50f);
         Assert.IsTrue(finished, "SkipForTest must exit cutscene promptly.");
         Assert.IsFalse(IntroCutscenePlayer.IsPlaying);
-    }
-
-    [UnityTest]
-    public IEnumerator TrailerCinemaDirectorControlsHudSlowMoCameraAndOutro()
-    {
-        yield return SceneManager.LoadSceneAsync("Stage1_MountainForest");
-        float timeout = 15f;
-        while ((TrailerCinemaDirector.Instance == null
-                || ZenithGameplayHUD.Instance == null
-                || Camera.main == null)
-               && timeout > 0f)
-        {
-            timeout -= Time.unscaledDeltaTime;
-            yield return null;
-        }
-
-        var director = TrailerCinemaDirector.Instance;
-        var hud = ZenithGameplayHUD.Instance;
-        var camFollow = UnityEngine.Object.FindAnyObjectByType<ThirdPersonCamera>();
-        var playerCtrl = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
-        var playerInput = playerCtrl != null ? playerCtrl.GetComponent<PlayerInput>() : null;
-        Assert.IsNotNull(director, "TrailerCinemaDirector auto-spawn missing in Stage1_MountainForest.");
-        Assert.IsNotNull(hud, "ZenithGameplayHUD missing in Stage1_MountainForest.");
-        Assert.IsNotNull(Camera.main, "Camera.main missing in Stage1_MountainForest.");
-        Assert.IsNotNull(playerCtrl, "PlayerController missing in Stage1_MountainForest.");
-        Assert.IsFalse(TrailerCinemaDirector.IsDirectorModeEnabled, "Director Mode must default to OFF.");
-
-        TrailerCinemaDirector.EnableDirectorMode(true);
-        Assert.IsTrue(TrailerCinemaDirector.IsDirectorModeEnabled);
-
-        bool capture = Environment.GetCommandLineArgs().Contains("-introTrailerCaptures");
-        string folder = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "UI-Polish", "IntroTrailer");
-        if (capture) Directory.CreateDirectory(folder);
-
-        // 1. Clean Cinema Mode hides HUD cleanly
-        director.SetHudHidden(true);
-        yield return new WaitForSecondsRealtime(0.25f);
-        Assert.IsTrue(TrailerCinemaDirector.IsHudHidden);
-        var hudGroup = hud.GetComponentInChildren<Canvas>(true).GetComponent<CanvasGroup>();
-        Assert.Less(hudGroup.alpha, 0.05f, "GameplayHUD must fade out when Cinema HUD Hide is active.");
-
-        // 2. Slow-motion scaling
-        director.SetSlowMotion(0.35f);
-        Assert.AreEqual(0.35f, Time.timeScale, 0.001f);
-        Assert.AreEqual(0.35f, director.CurrentSlowMoScale, 0.001f);
-
-        // 3. Free-cam + Orbit camera override (and verify exiting Free-Cam leaves player input active)
-        director.ToggleFreeCam();
-        yield return null;
-        Assert.IsTrue(director.IsFreeCamActive);
-        Assert.IsTrue(playerCtrl.IsCinematicLocked, "Free-Cam should lock PlayerController via SetCinematicLock.");
-        if (playerInput != null)
-            Assert.IsTrue(playerInput.enabled, "Free-Cam must NOT disable PlayerInput component.");
-
-        director.ToggleFreeCam();
-        yield return null;
-        Assert.IsFalse(director.IsFreeCamActive);
-        Assert.IsFalse(playerCtrl.IsCinematicLocked, "Exiting Free-Cam must restore PlayerController input lock.");
-        if (playerInput != null)
-            Assert.IsTrue(playerInput.enabled, "Exiting Free-Cam must keep PlayerInput.enabled == true.");
-
-        director.ToggleFreeCam();
-        director.ToggleOrbit();
-        yield return null;
-        yield return null;
-        Assert.IsTrue(director.IsFreeCamActive);
-        Assert.IsTrue(director.IsOrbitActive);
-        if (camFollow != null)
-            Assert.IsTrue(camFollow.CinematicOverrideActive, "ThirdPersonCamera must enter CinematicOverrideActive during Free-Cam/Orbit.");
-
-        if (capture) CaptureCanvas(hud.GetComponentInChildren<Canvas>(true), Camera.main, folder, "Trailer_Stage1_CinemaClean");
-
-        // 4. ZENITH Trailer Outro Title Card (F11)
-        GameSettingsService.Data.languageCode = "vi";
-        GameSettingsService.Apply();
-        director.ToggleTitleCard(true);
-        yield return new WaitForSecondsRealtime(0.75f);
-        Assert.IsTrue(director.IsTitleCardVisible);
-        if (capture) CaptureCanvas(director.GetOverlayCanvas(), Camera.main, folder, "Trailer_Outro_TitleCard_vi");
-
-        // 5. Full Reset restores normal gameplay state
-        director.ResetAll();
-        yield return new WaitForSecondsRealtime(0.25f);
-        Assert.IsFalse(TrailerCinemaDirector.IsHudHidden);
-        Assert.IsFalse(director.IsFreeCamActive);
-        Assert.IsFalse(director.IsOrbitActive);
-        Assert.IsFalse(director.IsTitleCardVisible);
-        Assert.AreEqual(1.0f, Time.timeScale, 0.001f);
-        if (camFollow != null)
-            Assert.IsFalse(camFollow.CinematicOverrideActive);
     }
 
     private static void CaptureCanvas(Canvas canvas, Camera camera, string folder, string name)

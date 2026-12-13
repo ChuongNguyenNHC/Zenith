@@ -594,6 +594,7 @@ public class ThirdPersonCamera : MonoBehaviour
         {
             Collider col = hits[i].collider;
             if (col == null) continue;
+            if (col.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
             if (col.transform == target || col.transform.IsChildOf(target)) continue;
             if (col.CompareTag("Enemy") || col.CompareTag("Player")) continue;
             if (hits[i].distance < closest) closest = hits[i].distance;
@@ -616,6 +617,7 @@ public class ThirdPersonCamera : MonoBehaviour
         {
             Collider col = hits[i].collider;
             if (col == null) continue;
+            if (col.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
             if (col.transform == target || col.transform.IsChildOf(target)) continue;
             if (col.CompareTag("Enemy") || col.CompareTag("Player")) continue;
 

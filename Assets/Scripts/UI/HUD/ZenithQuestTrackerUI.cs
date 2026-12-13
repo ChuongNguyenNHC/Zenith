@@ -233,7 +233,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         if (rootGroup == null) return;
 
         bool hidden =
-            TrailerCinemaDirector.IsHudHidden ||
             IntroCutscenePlayer.IsPlaying ||
             PauseMenuController.IsPaused ||
             PlayerController.IsInventoryOpenAny ||
@@ -720,80 +719,107 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         BuildWaypointMarker(rootRect, bodyFont);
     }
 
+    private static Sprite cachedLeftGradientSprite;
+
+    private static Sprite GetLeftGradientScrimSprite()
+    {
+        if (cachedLeftGradientSprite != null) return cachedLeftGradientSprite;
+        const int w = 64, h = 8;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            float vy = 1f - Mathf.Abs((y + 0.5f) / h * 2f - 1f);
+            float vSoft = Mathf.SmoothStep(0.35f, 1f, vy);
+            for (int x = 0; x < w; x++)
+            {
+                float u = x / (float)(w - 1);
+                // Soft left-anchored ink mist that dissolves seamlessly to zero (zero hard black rectangle!)
+                float hFade = Mathf.Pow(Mathf.Clamp01(1f - u), 1.55f);
+                byte a = (byte)Mathf.RoundToInt(hFade * vSoft * 0.50f * 255f);
+                px[y * w + x] = new Color32(10, 9, 12, a);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedLeftGradientSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+        return cachedLeftGradientSprite;
+    }
+
+    private static void AddSubtleDropShadow(TMP_Text txt, float alpha = 0.80f)
+    {
+        if (txt == null) return;
+        var sh = txt.gameObject.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, alpha);
+        sh.effectDistance = new Vector2(1.2f, -1.2f);
+    }
+
     private void BuildQuestCard(RectTransform root, TMP_FontAsset headerFont, TMP_FontAsset bodyFont)
     {
-        // Translucent obsidian Ink Splash card positioned beneath CornerHintPill (y=-18..-60)
-        var cardBorder = MakeImg(root, "QuestCard", ObsidianFill);
-        ZenithInkTheme.ApplyInkCard(cardBorder, ObsidianFill, sliced: true);
-        questCardRect = cardBorder.rectTransform;
+        // Zero-box AAA editorial quest objective (Ghost of Tsushima / SIFU style):
+        // feather-soft translucent ink gradient wash + crisp 2px vertical vermilion hairline + drop-shadowed typography
+        var wash = MakeImg(root, "QuestCard", Color.white);
+        wash.sprite = GetLeftGradientScrimSprite();
+        wash.type = Image.Type.Simple;
+        questCardRect = wash.rectTransform;
         questCardRect.anchorMin = new Vector2(0f, 1f);
         questCardRect.anchorMax = new Vector2(0f, 1f);
         questCardRect.pivot = new Vector2(0f, 1f);
-        questCardRect.anchoredPosition = new Vector2(24f, -74f);
-        questCardRect.sizeDelta = new Vector2(340f, 96f);
+        questCardRect.anchoredPosition = new Vector2(36f, -30f);
+        questCardRect.sizeDelta = new Vector2(400f, 70f);
 
-        // Subtle inner obsidian wash
-        var bg = MakeImg(questCardRect, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
-        Stretch(bg.rectTransform, 1f, 1f);
+        // Ultra-sleek 2px vertical vermilion brush hairline (no bulky box wall!)
+        var accent = MakeImg(questCardRect, "AccentHairline", new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.88f));
+        var aRt = accent.rectTransform;
+        aRt.anchorMin = aRt.anchorMax = new Vector2(0f, 1f);
+        aRt.pivot = new Vector2(0f, 1f);
+        aRt.anchoredPosition = new Vector2(0f, -10f);
+        aRt.sizeDelta = new Vector2(2f, 48f);
 
-        // Left vermilion brush accent bar
-        var accent = ZenithInkTheme.AddInkSplashAccent(bg.rectTransform, Vermilion, 3f);
-
-        // Quest Title (top-left inside card)
-        titleText = MakeTxt(bg.rectTransform, "QuestTitle", headerFont, 13.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        titleText.characterSpacing = 1.6f;
+        // Row 1: Tracked uppercase sunlit parchment-gold header (crisp, airy, legible)
+        titleText = MakeTxt(questCardRect, "QuestTitle", headerFont, 16.5f, new Color(0.88f, 0.81f, 0.66f, 0.96f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        titleText.characterSpacing = 1.9f;
         titleText.textWrappingMode = TextWrappingModes.NoWrap;
         titleText.overflowMode = TextOverflowModes.Ellipsis;
+        AddSubtleDropShadow(titleText, 0.82f);
         var tRt = titleText.rectTransform;
         tRt.anchorMin = new Vector2(0f, 1f);
         tRt.anchorMax = new Vector2(1f, 1f);
         tRt.pivot = new Vector2(0f, 1f);
-        tRt.offsetMin = new Vector2(14f, -33f);
-        tRt.offsetMax = new Vector2(-84f, -7f);
+        tRt.offsetMin = new Vector2(14f, -32f);
+        tRt.offsetMax = new Vector2(-74f, -8f);
 
-        // Distance / Context Badge (top-right inside card)
-        var badgeBorder = MakeImg(bg.rectTransform, "DistanceBadge", InkRim);
-        ZenithInkTheme.ApplyInkCard(badgeBorder, InkRim, sliced: true);
-        var bbRt = badgeBorder.rectTransform;
-        bbRt.anchorMin = bbRt.anchorMax = new Vector2(1f, 1f);
-        bbRt.pivot = new Vector2(1f, 1f);
-        bbRt.anchoredPosition = new Vector2(-10f, -8f);
-        bbRt.sizeDelta = new Vector2(66f, 22f);
-
-        var badgeBg = MakeImg(bbRt, "Bg", BadgeBg);
-        Stretch(badgeBg.rectTransform, 1f, 1f);
-
-        distanceBadgeText = MakeTxt(badgeBg.rectTransform, "Value", bodyFont, 12.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+        // Clean inline distance readout (NO ugly grey pill box!)
+        distanceBadgeText = MakeTxt(questCardRect, "DistanceValue", bodyFont, 14.5f, new Color(Bone.r, Bone.g, Bone.b, 0.90f), TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         distanceBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
-        Stretch(distanceBadgeText.rectTransform, 2f, 0f);
-
-        // Subtle bone-ash hairline divider
-        var divider = MakeImg(bg.rectTransform, "Divider", new Color(Bone.r, Bone.g, Bone.b, 0.16f));
-        var dRt = divider.rectTransform;
-        dRt.anchorMin = new Vector2(0f, 1f);
+        AddSubtleDropShadow(distanceBadgeText, 0.82f);
+        var dRt = distanceBadgeText.rectTransform;
+        dRt.anchorMin = new Vector2(1f, 1f);
         dRt.anchorMax = new Vector2(1f, 1f);
-        dRt.pivot = new Vector2(0.5f, 1f);
-        dRt.offsetMin = new Vector2(14f, -37f);
-        dRt.offsetMax = new Vector2(-10f, -36f);
+        dRt.pivot = new Vector2(1f, 1f);
+        dRt.anchoredPosition = new Vector2(-12f, -10f);
+        dRt.sizeDelta = new Vector2(62f, 22f);
 
-        // Rotated vermilion diamond bullet for active objective
-        var bullet = MakeImg(bg.rectTransform, "ObjectiveDiamond", Vermilion);
+        // Row 2: Delicate 5.5px rotated vermilion diamond + crisp warm-ivory active objective
+        var bullet = MakeImg(questCardRect, "ObjectiveDiamond", Vermilion);
         var bRt = bullet.rectTransform;
         bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 1f);
         bRt.pivot = new Vector2(0.5f, 0.5f);
-        bRt.anchoredPosition = new Vector2(19f, -52f);
-        bRt.sizeDelta = new Vector2(7f, 7f);
+        bRt.anchoredPosition = new Vector2(17f, -46f);
+        bRt.sizeDelta = new Vector2(5.5f, 5.5f);
         bRt.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
-        // Active Objective step text
-        objectiveText = MakeTxt(bg.rectTransform, "ObjectiveText", bodyFont, 14.5f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        objectiveText = MakeTxt(questCardRect, "ObjectiveText", bodyFont, 16f, new Color(0.96f, 0.94f, 0.90f, 1f), TextAlignmentOptions.TopLeft, FontStyles.Normal);
         objectiveText.textWrappingMode = TextWrappingModes.Normal;
         objectiveText.overflowMode = TextOverflowModes.Ellipsis;
+        AddSubtleDropShadow(objectiveText, 0.88f);
         var oRt = objectiveText.rectTransform;
         oRt.anchorMin = new Vector2(0f, 0f);
         oRt.anchorMax = new Vector2(1f, 1f);
-        oRt.offsetMin = new Vector2(31f, 8f);
-        oRt.offsetMax = new Vector2(-12f, -42f);
+        oRt.offsetMin = new Vector2(28f, 6f);
+        oRt.offsetMax = new Vector2(-10f, -35f);
     }
 
     private void BuildWaypointMarker(RectTransform root, TMP_FontAsset bodyFont)

@@ -2188,7 +2188,6 @@ MonoBehaviour:
   feetOffsetY: 0.22
   waistOffsetY: 0.9
   chestOffsetY: 1.35
-  overheadCoverDistance: 10.5
   maxRayDistance: 420
   baseExposureMultiplier: 1
 --- !u!1 &466539379

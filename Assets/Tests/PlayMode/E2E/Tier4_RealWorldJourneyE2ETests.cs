@@ -598,22 +598,6 @@ namespace Zenith.E2E
                 }
                 IntroCutscenePlayer.SkipAutoPlayForTests = prevSkip;
             }
-
-            // 3. Trailer v2 non-blocking CLI guard check (must return immediately without -recordZenithTrailer)
-            Assert.IsFalse(System.Environment.GetCommandLineArgs().Contains("-recordZenithTrailer"),
-                "Default E2E test runner must not launch with -recordZenithTrailer.");
-            float guardStart = Time.realtimeSinceStartup;
-            var trailerSuite = new AutoTrailerCapturePlayModeTests();
-            yield return trailerSuite.RecordFullZenithTrailerFramesWhenRequested();
-            float guardElapsed = Time.realtimeSinceStartup - guardStart;
-            Assert.Less(guardElapsed, 2.0f,
-                $"AutoTrailerCapturePlayModeTests took {guardElapsed:0.00}s without -recordZenithTrailer; CLI guard must exit immediately.");
-
-            // 4. Validate ZENITH_Trailer_v2.mp4 artifact
-            string mp4Path = Path.Combine(ProjectRootPath, "Logs", "Trailer", "ZENITH_Trailer_v2.mp4");
-            Assert.IsTrue(HasValidMp4Signature(mp4Path, out long mp4Bytes),
-                $"Expected valid non-empty MP4 at '{mp4Path}' (size={mp4Bytes}).");
-            Assert.Greater(mp4Bytes, 0L);
         }
 
         [UnityTest]

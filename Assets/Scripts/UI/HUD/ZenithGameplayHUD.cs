@@ -108,6 +108,9 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private static readonly Color SolarAmber = new Color(0.98f, 0.72f, 0.22f, 1f);
     private static readonly Color SolarBlaze = new Color(0.98f, 0.34f, 0.12f, 1f);
     private static readonly Color CoolAqua = new Color(0.38f, 0.86f, 0.84f, 1f);
+    private static readonly Color ShadeSlateTint = new Color(0.68f, 0.80f, 0.86f, 1f);
+    private bool sunburnWasExposedLastFrame;
+    private float shadeReliefBreathTimer;
 
     // Bottom-Right: Gold & 4 Quick-Item Slots
     private RectTransform goldGroupRt;
@@ -476,7 +479,6 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             AccessoryUpgradeUI.IsOpen ||
             MasterSkillLearnUI.IsOpen ||
             PlayerController.IsInventoryOpenAny ||
-            TrailerCinemaDirector.IsHudHidden ||
             IntroCutscenePlayer.IsPlaying ||
             (player.Health != null && player.Health.IsDead);
 
@@ -516,26 +518,63 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
         }
 
-        // Diegetic outer heat vignette breath when Player is Scorched or Sunburned (edge-only, clears immediately in shade!)
+        // Diegetic outer heat vignette breath when Player is Scorched or Sunburned, transitioning smoothly
+        // into a whisper-subtle neutral cool-slate peripheral decompression breath when stepping into shade
+        // (BotW / Dune: Awakening style — zero loud neon glow, zero annoying shade SFX!)
         var sunburn = player != null ? player.Sunburn : null;
-        if (sunburn != null && sunburn.IsActive && sunburn.IsExposedToSun)
+        if (sunburn != null && sunburn.IsActive)
         {
-            if (sunburn.CurrentTier == SunburnTier.Sunburned)
+            bool exposedNow = sunburn.IsExposedToSun;
+            if (sunburnWasExposedLastFrame && !exposedNow && sunburn.SunburnValue >= 10f)
             {
-                float blazeGlow = 0.22f + 0.08f * Mathf.Sin(Time.time * 9f);
-                if (blazeGlow > targetAlpha)
+                shadeReliefBreathTimer = 0.95f;
+            }
+            else if (exposedNow)
+            {
+                shadeReliefBreathTimer = 0f;
+            }
+            sunburnWasExposedLastFrame = exposedNow;
+
+            if (sunburn.IsInWater || sunburn.IsCooled)
+            {
+                float waterPulse = (sunburn.IsInWater ? 0.13f : 0.08f) + 0.03f * Mathf.Sin(Time.time * 4.2f);
+                if (waterPulse > targetAlpha)
                 {
-                    targetCol = SolarBlaze;
-                    targetAlpha = blazeGlow;
+                    targetCol = CoolAqua;
+                    targetAlpha = waterPulse;
                 }
             }
-            else if (sunburn.CurrentTier == SunburnTier.ScorchedEdge)
+            else if (exposedNow)
             {
-                float scorchGlow = 0.10f + 0.03f * Mathf.Sin(Time.time * 5f);
-                if (scorchGlow > targetAlpha)
+                if (sunburn.CurrentTier == SunburnTier.Sunburned)
                 {
-                    targetCol = SolarAmber;
-                    targetAlpha = scorchGlow;
+                    float blazeGlow = 0.22f + 0.08f * Mathf.Sin(Time.time * 9f);
+                    if (blazeGlow > targetAlpha)
+                    {
+                        targetCol = SolarBlaze;
+                        targetAlpha = blazeGlow;
+                    }
+                }
+                else if (sunburn.CurrentTier == SunburnTier.ScorchedEdge)
+                {
+                    float scorchGlow = 0.10f + 0.03f * Mathf.Sin(Time.time * 5f);
+                    if (scorchGlow > targetAlpha)
+                    {
+                        targetCol = SolarAmber;
+                        targetAlpha = scorchGlow;
+                    }
+                }
+            }
+            else if (shadeReliefBreathTimer > 0f)
+            {
+                shadeReliefBreathTimer = Mathf.Max(0f, shadeReliefBreathTimer - udt);
+                float u = shadeReliefBreathTimer / 0.95f;
+                // Smooth bell-curve peripheral relief breath (peaks gently at 0.11 alpha, then dissolves cleanly)
+                float breath = Mathf.Sin(u * Mathf.PI) * 0.11f;
+                if (breath > targetAlpha)
+                {
+                    targetCol = ShadeSlateTint;
+                    targetAlpha = breath;
                 }
             }
         }
@@ -624,9 +663,16 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
                 if (sunburnFill != null)
                 {
                     sunburnFill.fillAmount = norm;
+                    bool coolingInShade = !sb.IsExposedToSun && sb.SunburnValue > 0.5f;
                     if (sb.IsCooled)
                     {
                         sunburnFill.color = CoolAqua;
+                    }
+                    else if (coolingInShade)
+                    {
+                        // Crisp, restrained cool-ivory shimmer showing active shade heat-drop immediately!
+                        float shimmer = 0.5f + 0.5f * Mathf.Sin(Time.time * 5.2f);
+                        sunburnFill.color = Color.Lerp(ShadeSlateTint, new Color(0.88f, 0.93f, 0.96f, 1f), shimmer * 0.45f);
                     }
                     else if (sb.CurrentTier == SunburnTier.Sunburned)
                     {
@@ -654,13 +700,18 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
                 if (sunburnStatusText != null)
                 {
                     string lbl = LocalizationService.Get("sunburnLabel");
-                    string stateTag = sb.IsCooled
-                        ? LocalizationService.Get("sunburnCooledBadge")
-                        : sb.CurrentTier == SunburnTier.Sunburned
-                            ? LocalizationService.Get("sunburnOverheatBadge")
-                            : sb.CurrentTier == SunburnTier.ScorchedEdge
-                                ? LocalizationService.Get("sunburnScorchedBadge")
-                                : LocalizationService.Get(sb.IsExposedToSun ? "sunExposedShort" : "sunShadeShort");
+                    bool coolingInShade = !sb.IsExposedToSun && sb.SunburnValue > 0.5f;
+                    string stateTag = sb.IsInWater
+                        ? LocalizationService.Get("sunInWaterCooling")
+                        : sb.IsCooled
+                            ? LocalizationService.Get("sunburnCooledBadge")
+                        : coolingInShade
+                            ? LocalizationService.Get("sunShadeCooling")
+                            : sb.CurrentTier == SunburnTier.Sunburned
+                                ? LocalizationService.Get("sunburnOverheatBadge")
+                                : sb.CurrentTier == SunburnTier.ScorchedEdge
+                                    ? LocalizationService.Get("sunburnScorchedBadge")
+                                    : LocalizationService.Get(sb.IsExposedToSun ? "sunExposedShort" : "sunShadeShort");
                     sunburnStatusText.text = $"{lbl} {Mathf.RoundToInt(sb.SunburnValue)}%  {stateTag}";
                 }
 
@@ -1155,22 +1206,21 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     private void BuildTopLeftMicroHint(RectTransform root)
     {
-        var border = MakeImg(root, "CornerHintPill", InkRim);
-        ZenithInkTheme.ApplyInkCard(border, InkBg, sliced: true);
-        var pRt = border.rectTransform;
-        pRt.anchorMin = pRt.anchorMax = new Vector2(0f, 1f);
-        pRt.pivot = new Vector2(0f, 1f);
-        pRt.anchoredPosition = new Vector2(24f, -18f);
-        pRt.sizeDelta = new Vector2(690f, 42f);
+        // Clean, zero-overlap whisper-subtle micro-hint tucked quietly along bottom-center safe margin
+        var holder = new GameObject("CornerHintPill", typeof(RectTransform));
+        holder.transform.SetParent(root, false);
+        var pRt = holder.GetComponent<RectTransform>();
+        pRt.anchorMin = pRt.anchorMax = new Vector2(0.5f, 0f);
+        pRt.pivot = new Vector2(0.5f, 0f);
+        pRt.anchoredPosition = new Vector2(0f, 12f);
+        pRt.sizeDelta = new Vector2(640f, 22f);
 
-        var bg = MakeImg(pRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.45f));
-        Stretch(bg.rectTransform, 1f, 1f);
-
-        ZenithInkTheme.AddInkSplashAccent(bg.rectTransform, new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.95f), 3f);
-
-        cornerHintText = MakeTxt(bg.rectTransform, "CornerHint", bodyFont, 16.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        cornerHintText = MakeTxt(pRt, "CornerHint", bodyFont, 12f, new Color(Bone.r, Bone.g, Bone.b, 0.48f), TextAlignmentOptions.Center, FontStyles.Normal);
         cornerHintText.textWrappingMode = TextWrappingModes.NoWrap;
-        Stretch(cornerHintText.rectTransform, 14f, 0f);
+        var shadow = cornerHintText.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+        shadow.effectDistance = new Vector2(1f, -1f);
+        Stretch(cornerHintText.rectTransform, 0f, 0f);
     }
 
     private static Sprite GetSolidFillSprite()
@@ -1384,11 +1434,12 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         Stretch(sunburnFill.rectTransform);
 
         sunburnStatusText = MakeTxt(sunburnGroupRt, "Status", bodyFont, 10.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        sunburnStatusText.textWrappingMode = TextWrappingModes.NoWrap;
         var stRt = sunburnStatusText.rectTransform;
         stRt.anchorMin = stRt.anchorMax = new Vector2(1f, 0.5f);
         stRt.pivot = new Vector2(0f, 0.5f);
         stRt.anchoredPosition = new Vector2(8f, 0f);
-        stRt.sizeDelta = new Vector2(175f, 16f);
+        stRt.sizeDelta = new Vector2(240f, 18f);
 
         sunburnGroupObj.SetActive(false);
     }
