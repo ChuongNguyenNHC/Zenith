@@ -38,6 +38,12 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     [SerializeField] private float rotationSpeed = 540f;
     [SerializeField] private float knockbackFriction = 8.0f;
 
+    [Header("Zone Difficulty Scaling")]
+    [SerializeField, Min(0.25f)] private float hpMultiplier = 1f;
+    [SerializeField, Min(0.25f)] private float damageMultiplier = 1f;
+    [SerializeField, Min(0.25f)] private float structureMultiplier = 1f;
+    [SerializeField, Min(0.25f)] private float goldMultiplier = 1f;
+
     [Header("References")]
     [SerializeField] private Animator animator;
     [SerializeField] private Renderer[] flashRenderers;
@@ -47,6 +53,30 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
     public static DesertEnemyController LastDamagedEnemy { get; private set; }
     public static float LastDamagedTime { get; private set; } = -99f;
+
+    // Session-persistent registry of defeated scene enemies so returning from LavaBossArena
+    // (or transitioning between scenes) never respawns enemies the player already killed.
+    private static readonly HashSet<string> DefeatedEnemyKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticDefeatedEnemies()
+    {
+        DefeatedEnemyKeys.Clear();
+        LastDamagedEnemy = null;
+        LastDamagedTime = -99f;
+    }
+
+    public static void ClearDefeatedEnemyHistory()
+    {
+        DefeatedEnemyKeys.Clear();
+    }
+
+    private string GetPersistentEnemyKey()
+    {
+        string sceneName = gameObject.scene.IsValid() ? gameObject.scene.name : string.Empty;
+        string parentName = transform.parent != null ? transform.parent.name : string.Empty;
+        return $"{sceneName}/{parentName}/{gameObject.name}";
+    }
 
     public EnemyArchetypeId Archetype => archetype;
     public EnemyArchetypeStats Stats => stats;
@@ -196,10 +226,26 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         encounterZone = zone;
         patrolRadius = customPatrolRadius;
         leashRadius = customLeashRadius;
-        stats = EnemyArchetypeStats.Get(archetype);
+        stats = BuildScaledStats();
         currentHP = stats.MaxHP;
         currentStructure = 0f;
         if (weaponRig != null) weaponRig.Configure(stats.WeaponKind);
+    }
+
+    private EnemyArchetypeStats BuildScaledStats()
+    {
+        var s = EnemyArchetypeStats.Get(archetype);
+        float hpMul = Mathf.Max(0.25f, hpMultiplier);
+        float dmgMul = Mathf.Max(0.25f, damageMultiplier);
+        float structMul = Mathf.Max(0.25f, structureMultiplier);
+        float goldMul = Mathf.Max(0.25f, goldMultiplier);
+
+        s.MaxHP = Mathf.Round(s.MaxHP * hpMul);
+        s.MaxStructure = Mathf.Round(s.MaxStructure * structMul);
+        s.HighMidDamage = Mathf.Round(s.HighMidDamage * dmgMul);
+        s.LowSweepDamage = Mathf.Round(s.LowSweepDamage * dmgMul);
+        s.DropGold = Mathf.Max(1, Mathf.RoundToInt(s.DropGold * goldMul));
+        return s;
     }
 
     public void SetEncounterZone(EncounterZoneController zone)
@@ -346,7 +392,16 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
     private void Awake()
     {
-        stats = EnemyArchetypeStats.Get(archetype);
+        if (DefeatedEnemyKeys.Contains(GetPersistentEnemyKey()))
+        {
+            stats = BuildScaledStats();
+            state = AIState.Dead;
+            currentHP = 0f;
+            gameObject.SetActive(false);
+            return;
+        }
+
+        stats = BuildScaledStats();
         currentHP = stats.MaxHP;
         currentStructure = 0f;
         homePosition = transform.position;
@@ -1390,6 +1445,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     private void Die(Vector3 hitDir)
     {
         state = AIState.Dead;
+        DefeatedEnemyKeys.Add(GetPersistentEnemyKey());
         deathElapsed = 0f;
         activePattern = null;
         weaponRig?.SetTrailEmitting(false);

@@ -78,11 +78,11 @@ public sealed class BossMusicController : MonoBehaviour
     }
     void ApplyVolumes()
     {
-        float volume = .65f * Mathf.Clamp01(GameSettingsService.Data?.bgmVolume ?? .8f) * introGain * DuckGain;
+        float volume = .22f * Mathf.Clamp01(GameSettingsService.Data?.bgmVolume ?? .8f) * introGain * DuckGain;
         if (phase1Source) phase1Source.volume = volume * (1 - PhaseTwoBlend);
         if (phase2Source) phase2Source.volume = volume * PhaseTwoBlend;
         if (ambientSource)
-            ambientSource.volume = Mathf.Lerp(.30f, .48f, AmbientPhaseBlend) *
+            ambientSource.volume = Mathf.Lerp(.14f, .22f, AmbientPhaseBlend) *
                 Mathf.Clamp01(GameSettingsService.Data?.sfxVolume ?? 1) * AmbientDuckGain;
     }
     void OnDisable()

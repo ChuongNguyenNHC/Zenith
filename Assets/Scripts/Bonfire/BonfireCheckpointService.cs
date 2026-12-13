@@ -302,7 +302,7 @@ public static class BonfireCheckpointService
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         UIAudioHooks.PlayGameplaySfx("SFX_BonfireKindle", 0.88f, 0.96f, 1.04f, UISound.Confirm);
-        SceneManager.LoadScene(def.SceneName);
+        SceneLoadingScreen.LoadScene(def.SceneName);
         return true;
     }
 
@@ -315,10 +315,15 @@ public static class BonfireCheckpointService
         BonfireWaystoneInteractable target = FindNearestRespawnBonfireInScene(sceneName, player.transform.position);
         if (target == null) return false;
 
-        UnlockBonfire(target.BonfireId, notify: false);
-        SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        if (IsUnlocked(target.BonfireId))
+        {
+            SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        }
 
         target.GetSafeSpawnPose(out Vector3 spawnPos, out Quaternion spawnRot);
+
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
 
         var health = player.Health != null ? player.Health : player.GetComponent<PlayerHealth>();
         health?.ReviveFull();
@@ -328,6 +333,7 @@ public static class BonfireCheckpointService
 
         ResetLivingEnemiesInScene();
         BonfireWaystoneInteractable.RefreshAllVisuals();
+        UnityEngine.Object.FindAnyObjectByType<StagePerformanceOptimizer>()?.EvaluateProximityNow();
 
         if (ZenithProgressionState.IsCampaignSession)
         {
@@ -358,19 +364,23 @@ public static class BonfireCheckpointService
             ? PreBossBonfireId
             : BonfireCatalog.GetPreBossBonfireIdForScene(targetScene);
 
-        UnlockBonfire(targetId, notify: false);
-        ActiveBonfireId = targetId;
-        ActiveBonfireScene = targetScene;
+        // Do NOT auto-unlock the pre-boss waystone if the player hasn't interacted [E] with it yet.
+        if (IsUnlocked(targetId))
+        {
+            ActiveBonfireId = targetId;
+            ActiveBonfireScene = targetScene;
+        }
 
         pendingSpawnScene = targetScene;
         pendingSpawnBonfireId = targetId;
         pendingRevivePlayer = true;
 
         Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         UIAudioHooks.Play(UISound.Confirm);
-        SceneManager.LoadScene(targetScene);
+        SceneLoadingScreen.LoadScene(targetScene);
         return true;
     }
 
@@ -385,11 +395,18 @@ public static class BonfireCheckpointService
         pendingSpawnBonfireId = null;
         pendingRevivePlayer = false;
 
+        // Guarantee clean time scale after leaving Boss slow-mo / death freeze
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
+
         var target = BonfireWaystoneInteractable.FindById(targetId);
         if (target == null) return false;
 
-        UnlockBonfire(target.BonfireId, notify: false);
-        SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        // Preserve locked state if the player respawned near a waystone they haven't unlocked with [E].
+        if (IsUnlocked(target.BonfireId))
+        {
+            SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        }
 
         var player = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
         if (player != null)
@@ -411,6 +428,7 @@ public static class BonfireCheckpointService
 
         ResetLivingEnemiesInScene();
         BonfireWaystoneInteractable.RefreshAllVisuals();
+        UnityEngine.Object.FindAnyObjectByType<StagePerformanceOptimizer>()?.EvaluateProximityNow();
         return true;
     }
 
@@ -461,6 +479,7 @@ public static class BonfireCheckpointService
 
     public static void ResetForNewCampaign()
     {
+        DesertEnemyController.ClearDefeatedEnemyHistory();
         UnlockedIds.Clear();
         ActiveBonfireId = string.Empty;
         ActiveBonfireScene = string.Empty;
@@ -580,7 +599,9 @@ public static class BonfireCheckpointService
             }
         }
 
-        return bestUnlocked ?? defaultStarter ?? bestAny;
+        // Always pick the physically nearest waystone in the scene (even if not yet unlocked),
+        // so players who haven't unlocked a zone's waystone still respawn at the closest pillar.
+        return bestAny ?? bestUnlocked ?? defaultStarter;
     }
 
     private static void EnsureEnemyReflection()

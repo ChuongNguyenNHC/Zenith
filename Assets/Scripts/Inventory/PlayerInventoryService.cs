@@ -221,7 +221,7 @@ public static class PlayerInventoryService
         initialized = true;
         openedChestIds.Clear();
 
-        gold = 5000;
+        gold = 0;
         stoneTier1 = 8;
         stoneTier2 = 2;
         stoneTier3 = 0;

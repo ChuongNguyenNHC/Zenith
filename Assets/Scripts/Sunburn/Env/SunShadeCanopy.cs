@@ -16,6 +16,7 @@ public sealed class SunShadeCanopy : MonoBehaviour
     [SerializeField] private float canopyHeight = 3.6f;
     [SerializeField] private float unfurlDuration = 0.32f;
     [SerializeField] private bool buildSupportPosts = true;
+    [SerializeField] private bool allowRuntimeProceduralBuild = false;
 
     [Header("Optional Custom Visuals")]
     [SerializeField] private Transform canopyMeshTransform;
@@ -45,6 +46,9 @@ public sealed class SunShadeCanopy : MonoBehaviour
         canopySize = new Vector2(Mathf.Max(2.5f, size.x), Mathf.Max(2.5f, size.y));
         canopyHeight = Mathf.Max(3.2f, height); // clears ThirdPersonCamera boom + Player height
         buildSupportPosts = withPosts;
+        allowRuntimeProceduralBuild = true;
+
+        EnsureGeometry(forceProcedural: true);
 
         if (canopyMeshTransform != null)
         {
@@ -78,7 +82,7 @@ public sealed class SunShadeCanopy : MonoBehaviour
 
     private void Awake()
     {
-        EnsureGeometry();
+        EnsureGeometry(forceProcedural: false);
         ApplyInitialState();
     }
 
@@ -148,13 +152,52 @@ public sealed class SunShadeCanopy : MonoBehaviour
         }
     }
 
-    private void EnsureGeometry()
+    private void EnsureGeometry(bool forceProcedural = false)
     {
-        if (canopyMeshTransform != null && shadeCollider != null)
+        // Auto-bind scene-authored children if references were cleared while editing in Scene
+        if (canopyMeshTransform == null)
         {
-            deployedScale = savedDeployedScale.sqrMagnitude > 0.01f ? savedDeployedScale : new Vector3(canopySize.x, 0.10f, canopySize.y);
-            rolledScale = savedRolledScale.sqrMagnitude > 0.01f ? savedRolledScale : new Vector3(canopySize.x, 0.24f, 0.32f);
-            baseLocalPos = savedBaseLocalPos.sqrMagnitude > 0.01f ? savedBaseLocalPos : canopyMeshTransform.localPosition;
+            Transform foundCloth = transform.Find("ShadeClothCanopy");
+            if (foundCloth != null) canopyMeshTransform = foundCloth;
+        }
+        if (shadeCollider == null && canopyMeshTransform != null)
+        {
+            shadeCollider = canopyMeshTransform.GetComponent<Collider>();
+        }
+        if (ropeAnchor == null)
+        {
+            ropeAnchor = GetComponentInChildren<CanopyRopeAnchor>(true);
+        }
+
+        if (canopyMeshTransform != null)
+        {
+            // Always respect the Scene-authored position & scale instead of overwriting with hardcoded values
+            baseLocalPos = canopyMeshTransform.localPosition;
+            Vector3 sceneScale = canopyMeshTransform.localScale;
+
+            // If the user already stretched the canopy roof open in the Scene (rolled cloth is narrow: z ~ 0.24),
+            // automatically treat it as deployed so its shadeCollider stays enabled and cools Sunburn!
+            if (!startDeployed && sceneScale.x >= 2.0f && sceneScale.z >= 1.5f)
+            {
+                startDeployed = true;
+            }
+
+            if (startDeployed)
+            {
+                deployedScale = sceneScale;
+                rolledScale = savedRolledScale.sqrMagnitude > 0.01f ? savedRolledScale : new Vector3(deployedScale.x * 0.92f, 0.18f, 0.24f);
+            }
+            else
+            {
+                rolledScale = sceneScale;
+                deployedScale = savedDeployedScale.sqrMagnitude > 0.01f ? savedDeployedScale : new Vector3(canopySize.x + 0.25f, 0.09f, canopySize.y + 0.25f);
+            }
+            return;
+        }
+
+        // Never auto-spawn primitive geometry at runtime unless explicitly opted in (or via Configure() in tests)
+        if (!forceProcedural && !allowRuntimeProceduralBuild)
+        {
             return;
         }
 

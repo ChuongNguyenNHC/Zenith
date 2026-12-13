@@ -58,7 +58,7 @@ public class PauseMenuController : MonoBehaviour
             if (settingsButton != null) settingsButton.interactable = false;
             if (saveButton != null) saveButton.interactable = false;
             Resume();
-            SceneManager.LoadScene("MainMenu");
+            SceneLoadingScreen.LoadScene("MainMenu");
         });
         settings.Closed = () => AnimateMenu(true);
         CenterSkewLabel(resumeButton);

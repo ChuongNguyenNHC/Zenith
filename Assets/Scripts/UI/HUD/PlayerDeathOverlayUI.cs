@@ -271,7 +271,7 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        SceneManager.LoadScene(sceneName);
+        SceneLoadingScreen.LoadScene(sceneName);
     }
 
     private void RefreshLocalizedLabels()

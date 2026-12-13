@@ -116,7 +116,7 @@ public sealed class BossAudioController : MonoBehaviour
         if (bank && (clip == bank.phaseTwoAwaken || clip == bank.aoeCharge || clip == bank.defeat))
             foreach (var source in voices.Sources)
                 if (source && source.clip == clip && source.isPlaying) source.Stop();
-        if (voices.Play(clip, Random.Range(minPitch, maxPitch), gain, priority, position)) LastCue = cue;
+        if (voices.Play(clip, Random.Range(minPitch, maxPitch), gain * 0.55f, priority, position)) LastCue = cue;
     }
 
     void OnPillarShattered(Vector3 position)

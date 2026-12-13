@@ -595,6 +595,7 @@ public class ThirdPersonCamera : MonoBehaviour
             Collider col = hits[i].collider;
             if (col == null) continue;
             if (col.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
+            if (IsInvisibleBoundary(col)) continue;
             if (col.transform == target || col.transform.IsChildOf(target)) continue;
             if (col.CompareTag("Enemy") || col.CompareTag("Player")) continue;
             if (hits[i].distance < closest) closest = hits[i].distance;
@@ -618,6 +619,7 @@ public class ThirdPersonCamera : MonoBehaviour
             Collider col = hits[i].collider;
             if (col == null) continue;
             if (col.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
+            if (IsInvisibleBoundary(col)) continue;
             if (col.transform == target || col.transform.IsChildOf(target)) continue;
             if (col.CompareTag("Enemy") || col.CompareTag("Player")) continue;
 
@@ -628,6 +630,14 @@ public class ThirdPersonCamera : MonoBehaviour
         }
 
         return Mathf.Clamp(closest, minDistance, maxTargetDistance);
+    }
+
+    private static bool IsInvisibleBoundary(Collider col)
+    {
+        string n = col.gameObject.name;
+        return n.IndexOf("BoundaryBarrier", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("BoundaryWall", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("InvisibleCeiling", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private void UpdateDynamicFov(float dt)

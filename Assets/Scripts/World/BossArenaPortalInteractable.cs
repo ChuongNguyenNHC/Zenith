@@ -57,6 +57,15 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
     private float nameplateBlend = 1f;
     private bool isTransitioning;
 
+    // Crimson Boss Fog Gate veil (appears once the summit guardian camp is cleared)
+    private EncounterZoneController guardCamp;
+    private GameObject crimsonVeilRoot;
+    private Material veilBaseMat;
+    private Material veilEmberMat;
+    private Texture2D veilNoiseTex;
+    private float veilAlpha;
+    private bool guardCampResolved;
+
     public string TargetSceneName => targetSceneName;
     public float InteractRadius => interactRadius;
     public bool IsPlayerInRange { get; private set; }
@@ -97,6 +106,23 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
 
         if (promptGroup != null) promptGroup.alpha = 0f;
         promptBlend = 0f;
+
+        BuildCrimsonPortalVeil();
+    }
+
+    private void Start()
+    {
+        ResolveGuardCamp();
+        bool clearedOnStart = IsPortalVeilUnlocked();
+        veilAlpha = clearedOnStart ? 1f : 0f;
+        ApplyVeilVisualState(0f);
+    }
+
+    private void OnDestroy()
+    {
+        if (veilBaseMat != null) Destroy(veilBaseMat);
+        if (veilEmberMat != null) Destroy(veilEmberMat);
+        if (veilNoiseTex != null) Destroy(veilNoiseTex);
     }
 
     private void OnEnable()
@@ -123,6 +149,7 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
 
         UpdateProximity();
         UpdatePromptVisuals();
+        UpdateCrimsonPortalVeil();
         PollInteractInput();
     }
 
@@ -212,7 +239,7 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        SceneManager.LoadScene(targetSceneName);
+        SceneLoadingScreen.LoadScene(targetSceneName);
     }
 
     private void UpdateBillboardTransforms()
@@ -453,5 +480,180 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = new Vector2(padX, padY);
         rect.offsetMax = new Vector2(-padX, -padY);
+    }
+
+    // ---- Crimson Boss Fog Gate Veil (unlocks after gate guardians are defeated) ----
+
+    private void ResolveGuardCamp()
+    {
+        if (guardCampResolved) return;
+        guardCampResolved = true;
+
+        var camps = FindObjectsByType<EncounterZoneController>(FindObjectsInactive.Include);
+        float bestDistSq = 36f * 36f;
+        for (int i = 0; i < camps.Length; i++)
+        {
+            var c = camps[i];
+            if (c == null) continue;
+            if (!string.IsNullOrEmpty(c.CampId) && c.CampId.IndexOf("SummitGuardian", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                guardCamp = c;
+                return;
+            }
+            float dSq = (c.transform.position - transform.position).sqrMagnitude;
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                guardCamp = c;
+            }
+        }
+    }
+
+    private bool IsPortalVeilUnlocked()
+    {
+        if (!guardCampResolved) ResolveGuardCamp();
+        // Only show the crimson veil in stages with a guardian camp once all guardians are defeated.
+        if (guardCamp == null) return false;
+        return guardCamp.IsCleared || guardCamp.AliveEnemyCount <= 0;
+    }
+
+    private void BuildCrimsonPortalVeil()
+    {
+        if (crimsonVeilRoot != null) return;
+
+        crimsonVeilRoot = new GameObject("CrimsonPortalVeil");
+        crimsonVeilRoot.transform.SetParent(transform, false);
+        crimsonVeilRoot.transform.localPosition = new Vector3(0f, 1.72f, 0f);
+        crimsonVeilRoot.transform.localRotation = Quaternion.identity;
+
+        veilNoiseTex = CreateCrimsonVeilTexture();
+        Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Transparent");
+
+        veilBaseMat = CreateTransparentVeilMaterial(unlit, veilNoiseTex, new Color(0.86f, 0.06f, 0.03f, 0f));
+        veilEmberMat = CreateTransparentVeilMaterial(unlit, veilNoiseTex, new Color(1.00f, 0.32f, 0.08f, 0f));
+
+        CreateVeilQuad("VeilLayer_Base", crimsonVeilRoot.transform, new Vector3(0f, 0f, -0.02f), new Vector3(2.85f, 3.35f, 1f), veilBaseMat);
+        CreateVeilQuad("VeilLayer_Ember", crimsonVeilRoot.transform, new Vector3(0f, 0f, 0.02f), new Vector3(2.75f, 3.25f, 1f), veilEmberMat);
+
+        crimsonVeilRoot.SetActive(false);
+    }
+
+    private static void CreateVeilQuad(string name, Transform parent, Vector3 localPos, Vector3 localScale, Material mat)
+    {
+        var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        quad.name = name;
+        quad.transform.SetParent(parent, false);
+        quad.transform.localPosition = localPos;
+        quad.transform.localRotation = Quaternion.identity;
+        quad.transform.localScale = localScale;
+
+        var col = quad.GetComponent<Collider>();
+        if (col != null) Destroy(col);
+
+        var mr = quad.GetComponent<MeshRenderer>();
+        mr.sharedMaterial = mat;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+    }
+
+    private static Material CreateTransparentVeilMaterial(Shader shader, Texture2D tex, Color baseColor)
+    {
+        var mat = new Material(shader);
+        mat.SetTexture("_BaseMap", tex);
+        mat.mainTexture = tex;
+        mat.SetColor("_BaseColor", baseColor);
+        mat.color = baseColor;
+
+        // Configure URP Unlit Transparent, double-sided, no ZWrite
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+        if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+        if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        return mat;
+    }
+
+    private void UpdateCrimsonPortalVeil()
+    {
+        if (crimsonVeilRoot == null) return;
+
+        bool unlocked = IsPortalVeilUnlocked();
+        float target = unlocked ? 1f : 0f;
+        veilAlpha = Mathf.MoveTowards(veilAlpha, target, Time.deltaTime * 0.85f);
+        ApplyVeilVisualState(Time.time);
+    }
+
+    private void ApplyVeilVisualState(float t)
+    {
+        if (crimsonVeilRoot == null) return;
+
+        bool visible = veilAlpha > 0.005f;
+        if (crimsonVeilRoot.activeSelf != visible)
+        {
+            crimsonVeilRoot.SetActive(visible);
+        }
+        if (!visible) return;
+
+        float pulse = 0.88f + 0.12f * Mathf.Sin(t * 2.4f);
+
+        if (veilBaseMat != null)
+        {
+            Color c1 = new Color(0.86f, 0.06f, 0.03f, 0.68f * veilAlpha * pulse);
+            veilBaseMat.SetColor("_BaseColor", c1);
+            veilBaseMat.color = c1;
+            Vector2 off1 = new Vector2(Mathf.Sin(t * 0.25f) * 0.05f, -t * 0.10f);
+            veilBaseMat.SetTextureOffset("_BaseMap", off1);
+            veilBaseMat.mainTextureOffset = off1;
+        }
+
+        if (veilEmberMat != null)
+        {
+            Color c2 = new Color(1.00f, 0.30f, 0.07f, 0.38f * veilAlpha * (1.05f - 0.12f * Mathf.Cos(t * 3.1f)));
+            veilEmberMat.SetColor("_BaseColor", c2);
+            veilEmberMat.color = c2;
+            Vector2 off2 = new Vector2(t * 0.04f, -t * 0.22f);
+            veilEmberMat.SetTextureOffset("_BaseMap", off2);
+            veilEmberMat.mainTextureOffset = off2;
+        }
+    }
+
+    private static Texture2D CreateCrimsonVeilTexture()
+    {
+        const int size = 128;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Repeat,
+            filterMode = FilterMode.Bilinear
+        };
+
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            float v = (float)y / size;
+            for (int x = 0; x < size; x++)
+            {
+                float u = (float)x / size;
+                // Layered seamless vertical wisps + soft mist turbulence
+                float n1 = Mathf.PerlinNoise(u * 4f + 1.3f, v * 3f + 2.1f);
+                float n2 = Mathf.PerlinNoise(u * 8f + 5.7f, v * 6f + 0.9f);
+                float wave = 0.5f + 0.5f * Mathf.Sin((u * 3f + n1 * 1.4f) * Mathf.PI * 2f);
+                float density = Mathf.Clamp01(0.45f + 0.35f * n1 + 0.20f * n2 * wave);
+
+                // Soften left/right edges slightly so the veil blends naturally into stone pillars
+                float edgeX = Mathf.Clamp01(Mathf.Min(u, 1f - u) / 0.10f);
+                float alpha = density * edgeX;
+
+                byte c = (byte)Mathf.RoundToInt(Mathf.Lerp(175f, 255f, n2));
+                byte a = (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f);
+                pixels[y * size + x] = new Color32(255, c, c, a);
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        return tex;
     }
 }

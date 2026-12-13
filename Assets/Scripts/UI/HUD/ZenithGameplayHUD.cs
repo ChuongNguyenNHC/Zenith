@@ -619,7 +619,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
     private void UpdateVitals(float dt)
     {
-        if (hasBossHud || vitalsRoot == null) return;
+        if (vitalsRoot == null) return;
 
         PlayerHealth ph = player.Health;
         if (ph != null)
@@ -1306,8 +1306,9 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             BuildTopLeftMicroHint(rootRt);
             BuildTopCenterEnemyStructure(rootRt);
             BuildTopCenterSolarFlareBanner(rootRt);
-            BuildBottomLeftVitals(rootRt);
         }
+        // Always show the unified Elden Ring-style Player HP bar & relic sockets (including Boss arena)
+        BuildBottomLeftVitals(rootRt);
         BuildBottomCenterSkillBar(rootRt);
         BuildBottomRightQuickItems(rootRt);
         BuildGuardBreakCallout(rootRt);
@@ -2012,28 +2013,6 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         cRt.pivot = new Vector2(1f, 0f);
         cRt.anchoredPosition = new Vector2(-34f, 28f);
         cRt.sizeDelta = new Vector2(336f, 118f);
-
-        // If BossHUDController is present (LavaBossArena), place buff badges & relic sockets compactly above quick-items
-        if (hasBossHud)
-        {
-            BuildRelicSockets(cRt, new Vector2(0f, 82f), 34f, 6f);
-            var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            buffRow.transform.SetParent(cRt, false);
-            var brRt = buffRow.GetComponent<RectTransform>();
-            brRt.anchorMin = brRt.anchorMax = new Vector2(1f, 0f);
-            brRt.pivot = new Vector2(1f, 0f);
-            brRt.anchoredPosition = new Vector2(0f, 124f);
-            brRt.sizeDelta = new Vector2(540f, 26f);
-            var hlg = buffRow.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6f;
-            hlg.childControlWidth = false;
-            hlg.childControlHeight = false;
-            hlg.childAlignment = TextAnchor.MiddleRight;
-            buffIron = CreateBuffBadge(brRt, "KIM CHUNG", Bone);
-            buffTiger = CreateBuffBadge(brRt, "BẠCH HỔ", Jade);
-            buffEmber = CreateBuffBadge(brRt, "LIỆT DIỄM", Vermilion);
-            buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", Cinder);
-        }
 
         // Torn-paper Gold Sun-Coin obsidian pill above the 4 quick-item slots
         var goldBorder = MakeImg(cRt, "GoldPill", new Color(0.055f, 0.052f, 0.064f, 0.92f));

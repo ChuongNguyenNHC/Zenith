@@ -89,7 +89,44 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
 
     private void Awake()
     {
+        // Guard 1: Duplicate nested WaterJarInteractable on a visual child mesh whose parent
+        // already owns both WaterJarInteractable and a Collider (e.g. D05_Wooden_Bucket_Model
+        // with localScale=100 under Courtyard_WellBucket/Teahouse_Bucket/Temple_Bucket).
+        if (IsDuplicateVisualChildJar())
+        {
+            enabled = false;
+            return;
+        }
+        // Guard 2: Container folder accidentally tagged with WaterJarInteractable
+        // (e.g. 03_CoolingWaterJars holding multiple WaterJarInteractable children).
+        if (IsContainerFolder())
+        {
+            enabled = false;
+            return;
+        }
         EnsureGeometry();
+    }
+
+    private bool IsDuplicateVisualChildJar()
+    {
+        if (transform.parent == null) return false;
+        return transform.parent.GetComponent<WaterJarInteractable>() != null
+            && transform.parent.GetComponent<Collider>() != null;
+    }
+
+    private bool IsContainerFolder()
+    {
+        if (GetComponent<Renderer>() != null || GetComponent<Collider>() != null) return false;
+        int childJars = 0;
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            if (transform.GetChild(i).GetComponent<WaterJarInteractable>() != null)
+            {
+                childJars++;
+                if (childJars >= 2) return true;
+            }
+        }
+        return false;
     }
 
     private void OnDestroy()
@@ -113,7 +150,7 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
 
     public void TakeHit(Vector3 hitDirection, float knockbackForce)
     {
-        if (IsBroken) return;
+        if (!enabled || IsBroken) return;
         Shatter(hitDirection);
     }
 
@@ -322,10 +359,22 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
         if (existingRends != null && existingRends.Length > 0)
         {
             Transform namedVisual = transform.Find("WaterJarVisual");
-            if (namedVisual != null) visualRoot = namedVisual.gameObject;
+            if (namedVisual != null)
+            {
+                visualRoot = namedVisual.gameObject;
+                // If user moved the child WaterJarVisual in Scene view instead of the parent root,
+                // pull the root (and its collider/puddle spawn point) onto the visual automatically.
+                if (namedVisual.localPosition.sqrMagnitude > 0.01f)
+                {
+                    Vector3 worldVisPos = namedVisual.position;
+                    transform.position = worldVisPos;
+                    namedVisual.localPosition = Vector3.zero;
+                }
+            }
             cachedRenderers = existingRends;
 
             EnsureColliderExists();
+            FitCapsuleColliderToVisuals(existingRends);
             cachedColliders = GetComponentsInChildren<Collider>(true);
             return;
         }
@@ -350,10 +399,46 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
     private void EnsureColliderExists()
     {
         if (GetComponentInChildren<Collider>(true) != null) return;
+        if (IsDuplicateVisualChildJar() || IsContainerFolder()) return;
+
+        // Normalize fallback CapsuleCollider dimensions by lossyScale so 100x FBX meshes
+        // never spawn gigantic invisible walls.
+        Vector3 s = transform.lossyScale;
+        float maxScale = Mathf.Max(0.01f, Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+        float inv = 1f / maxScale;
+
         var cap = gameObject.AddComponent<CapsuleCollider>();
-        cap.radius = 0.45f;
-        cap.height = 1.15f;
-        cap.center = new Vector3(0f, 0.58f, 0f);
+        cap.radius = 0.45f * inv;
+        cap.height = 1.15f * inv;
+        cap.center = new Vector3(0f, 0.58f * inv, 0f);
+    }
+
+    private void FitCapsuleColliderToVisuals(Renderer[] rends)
+    {
+        var cap = GetComponent<CapsuleCollider>();
+        if (cap == null || rends == null || rends.Length == 0) return;
+
+        bool hasB = false;
+        Bounds wb = default;
+        for (int i = 0; i < rends.Length; i++)
+        {
+            var r = rends[i];
+            if (r == null || r is ParticleSystemRenderer) continue;
+            if (!hasB) { wb = r.bounds; hasB = true; }
+            else wb.Encapsulate(r.bounds);
+        }
+        if (!hasB || wb.size.sqrMagnitude < 0.0001f) return;
+
+        Vector3 localCenter = transform.InverseTransformPoint(wb.center);
+        Vector3 s = transform.lossyScale;
+        float sx = Mathf.Max(0.01f, Mathf.Abs(s.x));
+        float sy = Mathf.Max(0.01f, Mathf.Abs(s.y));
+        float sz = Mathf.Max(0.01f, Mathf.Abs(s.z));
+        float horizScale = Mathf.Max(sx, sz);
+
+        cap.center = localCenter;
+        cap.radius = Mathf.Clamp(Mathf.Max(wb.extents.x, wb.extents.z) / horizScale, 0.15f / horizScale, 1.5f / horizScale);
+        cap.height = Mathf.Clamp(wb.size.y / sy, cap.radius * 2f, 2.5f / sy);
     }
 
     private void BuildGeometryInternal(Material clayMat, Material glazeBandMat, bool isEditorBuild)

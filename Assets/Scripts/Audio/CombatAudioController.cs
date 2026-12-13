@@ -339,16 +339,16 @@ public sealed class CombatAudioController : MonoBehaviour
     }
 
     public void PlayLightHit() =>
-        Play("LightHit", bank ? Choose(bank.lightHits) : null, 0.86f, 92, Random.Range(1.04f, 1.14f), 22000f);
+        Play("LightHit", bank ? Choose(bank.lightHits) : null, 0.32f, 92, Random.Range(1.04f, 1.14f), 22000f);
 
     public void PlayHeavyHit() =>
-        Play("HeavyHit", bank ? Choose(bank.heavyHits) : null, 1.0f, 76, Random.Range(0.79f, 0.89f), 9600f);
+        Play("HeavyHit", bank ? Choose(bank.heavyHits) : null, 0.38f, 76, Random.Range(0.79f, 0.89f), 9600f);
 
     public void PlayCritCounter()
     {
         if (!bank) return;
         // Single curated voice only (exact PlaybackCount +1 contract in ZenithAudioPlayModeTests)
-        Play("CritCounter", Choose(bank.critCounters), 1.0f, 32, 0.96f, 22000f);
+        Play("CritCounter", Choose(bank.critCounters), 0.40f, 32, 0.96f, 22000f);
     }
 
     public void PlayParry()
@@ -357,14 +357,14 @@ public sealed class CombatAudioController : MonoBehaviour
         deflectStreak = (now - lastParryTime) <= DeflectStreakWindow ? Mathf.Min(deflectStreak + 1, 8) : 1;
         lastParryTime = now;
         float pitch = Mathf.Min(1.30f, 1.00f + (deflectStreak - 1) * 0.065f) + Random.Range(-0.015f, 0.015f);
-        Play("Parry", bank ? Choose(bank.parryClangs) : null, 1.0f, 48, pitch, 22000f);
+        Play("Parry", bank ? Choose(bank.parryClangs) : null, 0.55f, 48, pitch, 22000f);
     }
 
     public void PlayBlock()
     {
         // Passive guard breaks the melodic deflect chain and sounds distinctly muffled & heavy
         deflectStreak = 0;
-        Play("Block", bank ? Choose(bank.blocks) : null, 0.72f, 96, Random.Range(0.74f, 0.82f), 1650f);
+        Play("Block", bank ? Choose(bank.blocks) : null, 0.42f, 96, Random.Range(0.74f, 0.82f), 1650f);
     }
 
     public void PlayGuardBreak()
@@ -422,7 +422,7 @@ public sealed class CombatAudioController : MonoBehaviour
     public void PlayHurt()
     {
         deflectStreak = 0;
-        Play("Hurt", bank ? bank.playerHurt : null, 0.92f, 72, Random.Range(0.82f, 0.90f), 6800f);
+        Play("Hurt", bank ? bank.playerHurt : null, 0.35f, 72, Random.Range(0.82f, 0.90f), 6800f);
     }
 
     public void PlayCustomClip(string cue, AudioClip clip, float gain = 0.95f, int priority = 56, float pitch = 1f, float lowPassHz = 22000f)
