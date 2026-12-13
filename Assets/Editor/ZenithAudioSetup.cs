@@ -147,6 +147,7 @@ public static class ZenithAudioSetup
         combat.dodges = new[] { Combat("Combat_Dodge") };
         combat.swings = new[] { Combat("Combat_Swing") };
         combat.playerHurt = Combat("Combat_HitHeavy");
+        combat.runFootstepLoop = Combat("spinopel-running-on-dirt-road-345729");
 
         var boss = Bank<LavaBossAudioBank>(BossBankPath);
         boss.swings = combat.swings;
