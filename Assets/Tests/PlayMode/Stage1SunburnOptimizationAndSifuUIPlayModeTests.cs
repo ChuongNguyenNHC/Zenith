@@ -177,32 +177,23 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Stage1_MapBoundaryBarriers_AndClamp_PreventEscapingMap()
+    public IEnumerator Stage1_HasZeroInvisibleMapBoundaryWalls()
     {
         yield return LoadStage1AndWait();
 
         var barrierRoot = GameObject.Find("Stage1_MapBoundaryBarriers");
-        Assert.IsNotNull(barrierRoot, "Stage1_MapBoundaryBarriers root missing in Stage 1.");
+        Assert.IsNull(barrierRoot, "Legacy Stage1_MapBoundaryBarriers invisible wall root must be removed from Stage 1.");
 
-        var wallColliders = barrierRoot.GetComponentsInChildren<BoxCollider>(false);
-        Assert.GreaterOrEqual(wallColliders.Length, 4, "Stage 1 must have 4 solid perimeter boundary walls.");
-
-        var clamp = barrierRoot.GetComponent<MapBoundaryClamp>();
-        Assert.IsNotNull(clamp, "MapBoundaryClamp failsafe missing on Stage1_MapBoundaryBarriers.");
-
-        // Push player outside map bounds and verify MapBoundaryClamp brings them right back in on LateUpdate
-        var player = Object.FindAnyObjectByType<PlayerController>();
-        var cc = player.GetComponent<CharacterController>();
-        if (cc != null) cc.enabled = false;
-        player.transform.position = new Vector3(310f, 8f, -310f);
-        if (cc != null) cc.enabled = true;
-
-        yield return null;
-        yield return null;
-
-        Vector3 clamped = player.transform.position;
-        Assert.LessOrEqual(Mathf.Abs(clamped.x), 232f, $"Player X ({clamped.x}) was not clamped inside Stage 1 bounds.");
-        Assert.LessOrEqual(Mathf.Abs(clamped.z), 232f, $"Player Z ({clamped.z}) was not clamped inside Stage 1 bounds.");
+        foreach (var col in Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Include))
+        {
+            if (col == null) continue;
+            string n = col.gameObject.name;
+            Assert.IsFalse(
+                n.IndexOf("BoundaryWall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("BoundaryBarrier", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("InvisibleWall", StringComparison.OrdinalIgnoreCase) >= 0,
+                $"Invisible map-blocking collider '{n}' must be removed from Stage 1.");
+        }
     }
 
     [UnityTest]

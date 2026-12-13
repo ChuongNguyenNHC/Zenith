@@ -26,9 +26,8 @@ using Object = UnityEngine.Object;
 ///      - Marks static world geometry with BatchingStatic | OccluderStatic | OccludeeStatic
 ///      - Enables GPU instancing on Stage 1 URP materials
 ///      - Prunes shadows on tiny decorative micro-props while strictly keeping shadows on trees, canopies, roofs & characters
-///   3. Seamless Map Boundary Barriers:
-///      - 4 solid perimeter BoxCollider walls at +/-234m sealing the 520m valley
-///      - MapBoundaryClamp runtime failsafe at +/-230m
+///   3. Clean Natural Map Boundaries (Zero Invisible Wall Hitboxes):
+///      - Removes any legacy Stage1_MapBoundaryBarriers / BoundaryWall_* invisible colliders so terrain & cliffs define the valley naturally
 ///   4. Distinct Enemy Weapons & 14-Move Animator Wiring:
 ///      - Upgrades EnemyAnimatorController with all 14 moveset clips + GuardStance
 ///      - Mounts 3D KayKit weapons (Twin Daggers / Steel Sword / Great-Axe / War Hammer) + CombatAudioBank on all enemies in Stage 1
@@ -46,9 +45,6 @@ public static class Stage1SunburnAndOptimizationSetup
     private const string SunburnRootName = "Stage1_SunburnSystems";
     private const string PerfRootName = "Stage1_PerformanceOptimizer";
     private const string BarrierRootName = "Stage1_MapBoundaryBarriers";
-
-    private const float BoundaryWallOffset = 234f;
-    private const float BoundaryClampLimit = 230f;
 
     [MenuItem("Zenith/Apply Stage 1 Sunburn, Optimization, Barriers & Enemy Weapons")]
     public static void RunMenu()
@@ -126,9 +122,8 @@ public static class Stage1SunburnAndOptimizationSetup
         // Apply Stage 1 performance optimization (light/particle proximity culler, static batching, instancing, shadow pruning)
         var perfStats = ApplyStage1PerformanceOptimization();
 
-        // Add seamless 360-degree map boundary barriers + runtime failsafe clamp
-        float spawnY = GroundY(0f, -162f, 3.0f);
-        BuildStage1MapBoundaryBarriers(new Vector3(0f, spawnY + 1.2f, -162f));
+        // Remove any legacy invisible map-boundary wall hitboxes (let real terrain/cliffs define the map!)
+        RemoveLegacyMapBoundaryBarriers();
 
         // Mount 3D archetype weapons & wire CombatAudioBank on all Stage 1 Forest enemies
         int wiredEnemies = ZenithEncounterBuilderUtility.WireAllSceneEnemyWeaponsAndAudio();
@@ -658,48 +653,33 @@ public static class Stage1SunburnAndOptimizationSetup
     }
 
     // =========================================================================
-    // 3. SEAMLESS MAP BOUNDARY BARRIERS
+    // 3. REMOVE LEGACY INVISIBLE MAP BOUNDARY WALLS
     // =========================================================================
 
-    private static void BuildStage1MapBoundaryBarriers(Vector3 safeSpawnFallback)
+    private static void RemoveLegacyMapBoundaryBarriers()
     {
         GameObject oldBarriers = GameObject.Find(BarrierRootName);
-        if (oldBarriers != null) Object.DestroyImmediate(oldBarriers);
+        if (oldBarriers != null)
+        {
+            Object.DestroyImmediate(oldBarriers);
+        }
 
-        var root = new GameObject(BarrierRootName);
-        root.isStatic = true;
-
-        var clamp = root.AddComponent<MapBoundaryClamp>();
-        clamp.Configure(-BoundaryClampLimit, BoundaryClampLimit, -BoundaryClampLimit, BoundaryClampLimit, safeSpawnFallback);
-        EditorUtility.SetDirty(clamp);
-
-        const float wallSpan = (BoundaryWallOffset + 16f) * 2f;
-        const float wallHeight = 140f;
-        const float wallThickness = 16f;
-        const float wallCenterY = 45f;
-
-        CreateBoundaryWall(root.transform, "BoundaryWall_North",
-            new Vector3(0f, wallCenterY, BoundaryWallOffset + wallThickness * 0.5f),
-            new Vector3(wallSpan, wallHeight, wallThickness));
-        CreateBoundaryWall(root.transform, "BoundaryWall_South",
-            new Vector3(0f, wallCenterY, -(BoundaryWallOffset + wallThickness * 0.5f)),
-            new Vector3(wallSpan, wallHeight, wallThickness));
-        CreateBoundaryWall(root.transform, "BoundaryWall_East",
-            new Vector3(BoundaryWallOffset + wallThickness * 0.5f, wallCenterY, 0f),
-            new Vector3(wallThickness, wallHeight, wallSpan));
-        CreateBoundaryWall(root.transform, "BoundaryWall_West",
-            new Vector3(-(BoundaryWallOffset + wallThickness * 0.5f), wallCenterY, 0f),
-            new Vector3(wallThickness, wallHeight, wallSpan));
-    }
-
-    private static void CreateBoundaryWall(Transform parent, string name, Vector3 center, Vector3 size)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        go.transform.position = center;
-        go.isStatic = true;
-        var col = go.AddComponent<BoxCollider>();
-        col.size = size;
+        // Also strip any stray BoundaryWall_* or MapBoundaryClamp objects anywhere in the scene
+        foreach (var clamp in Object.FindObjectsByType<MapBoundaryClamp>(FindObjectsInactive.Include))
+        {
+            if (clamp != null) Object.DestroyImmediate(clamp.gameObject);
+        }
+        foreach (var col in Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Include))
+        {
+            if (col == null) continue;
+            string n = col.gameObject.name;
+            if (n.IndexOf("BoundaryWall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("BoundaryBarrier", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("InvisibleWall", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Object.DestroyImmediate(col.gameObject);
+            }
+        }
     }
 
     private static int AttachBreakableWaterJarToExistingStage1Jars()
