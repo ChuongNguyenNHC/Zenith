@@ -10,8 +10,8 @@ using UnityEngine;
 public class PlayerFootIK : MonoBehaviour
 {
     [Header("Foot IK Tuning")]
-    [Tooltip("Chiều cao từ lòng bàn chân lên khớp mắt cá (đo thực tế trên NewMC_Rigged = 0.105m)")]
-    [SerializeField] private float footSoleOffset = 0.105f;
+    [Tooltip("Chiều cao từ lòng bàn chân lên khớp mắt cá (đo thực tế trên TrueMCRigged = 0.082m)")]
+    [SerializeField] private float footSoleOffset = 0.082f;
 
     [Tooltip("Độ cao bắt đầu bắn raycast phía trên bàn chân")]
     [SerializeField] private float raycastStartHeight = 0.60f;
