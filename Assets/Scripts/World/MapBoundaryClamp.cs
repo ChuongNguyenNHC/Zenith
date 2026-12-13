@@ -30,6 +30,16 @@ public sealed class MapBoundaryClamp : MonoBehaviour
         fallbackSafePosition = safeFallback;
     }
 
+    private void Awake()
+    {
+        // Disable any legacy invisible BoundaryWall_* child colliders so no invisible walls block movement
+        var cols = GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < cols.Length; i++)
+        {
+            if (cols[i] != null) cols[i].enabled = false;
+        }
+    }
+
     private void LateUpdate()
     {
         if (cachedPlayer == null)
@@ -39,14 +49,11 @@ public sealed class MapBoundaryClamp : MonoBehaviour
         }
         if (cachedPlayer == null) return;
 
+        // Only recover if the player falls into the void below the world — zero horizontal invisible-wall clamping!
         Vector3 pos = cachedPlayer.transform.position;
-        bool outXZ = pos.x < minX || pos.x > maxX || pos.z < minZ || pos.z > maxZ;
-        bool fellBelow = pos.y < minY;
-        if (!outXZ && !fellBelow) return;
+        if (pos.y >= minY) return;
 
-        Vector3 target = fellBelow
-            ? fallbackSafePosition
-            : new Vector3(Mathf.Clamp(pos.x, minX, maxX), pos.y, Mathf.Clamp(pos.z, minZ, maxZ));
+        Vector3 target = fallbackSafePosition;
 
         if (cachedController != null && cachedController.enabled)
         {
