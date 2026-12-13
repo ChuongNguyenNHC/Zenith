@@ -176,13 +176,15 @@ public sealed class SunExposureSensor : MonoBehaviour
 
     private Collider FindClosestShadeBlocker(Vector3 origin, Vector3 dir, float distance, float minTerrainDistance)
     {
+        // QueryTriggerInteraction.Collide lets us hit exact 1:1 non-blocking SunShadeMeshCaster trigger
+        // MeshColliders (tree crowns, roof eaves, arches) while ignoring unrelated gameplay triggers!
         int hitCount = Physics.RaycastNonAlloc(
             origin,
             dir,
             hitBuffer,
             distance,
             shadeCasterMask,
-            QueryTriggerInteraction.Ignore);
+            QueryTriggerInteraction.Collide);
 
         Collider closestBlocker = null;
         float closestDist = float.MaxValue;
@@ -191,6 +193,7 @@ public sealed class SunExposureSensor : MonoBehaviour
             Collider col = hitBuffer[i].collider;
             if (col == null) continue;
             if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+            if (col.isTrigger && col.GetComponent<SunShadeMeshCaster>() == null) continue;
             if (col is TerrainCollider && hitBuffer[i].distance < minTerrainDistance) continue;
             if (hitBuffer[i].distance < closestDist)
             {

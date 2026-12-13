@@ -246,6 +246,78 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         }
     }
 
+    /// <summary>
+    /// Cleanly resets a living enemy back to its home patrol pose and idle locomotion animator state
+    /// (called on Bonfire respawn / fast-travel). Strictly never revives dead enemies.
+    /// </summary>
+    public void ResetToHomeState()
+    {
+        if (IsDead) return;
+
+        ReleaseAttackToken();
+        aggroed = false;
+        activePattern = null;
+        activeStepIndex = 0;
+        currentStep = default;
+        hasDealtAttackHit = false;
+        preferSkillAfterBackstep = false;
+        consecutiveLightHits = 0;
+        guardedLightHits = 0;
+        currentStructure = 0f;
+        timeSinceDamaged = 99f;
+        timeSinceStructureHit = 99f;
+        stateTimer = 0f;
+        cooldownTimer = 0.75f;
+        skillCooldownTimer = 2.0f;
+        backstepCooldownTimer = 0f;
+        guardCooldownTimer = 0f;
+        punishWindowTimer = 0f;
+        tempoSlowTimer = 0f;
+        tempoSlowMultiplier = 1f;
+        showBarTimer = 0f;
+        knockbackVelocity = Vector3.zero;
+        currentMoveVelocity = Vector3.zero;
+        attackLungeVelocity = Vector3.zero;
+        backstepVelocity = Vector3.zero;
+        smoothedAnimMoveX = 0f;
+        smoothedAnimMoveZ = 0f;
+        state = AIState.Patrol;
+        patrolTarget = homePosition;
+        patrolWaitTimer = 1.2f;
+
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
+        warningSignal?.UpdateVisual(false, 0f, false, null, unblockable: false);
+
+        if (controller != null)
+        {
+            bool wasEnabled = controller.enabled;
+            controller.enabled = false;
+            transform.SetPositionAndRotation(homePosition, homeRotation);
+            controller.enabled = wasEnabled;
+        }
+        else
+        {
+            transform.SetPositionAndRotation(homePosition, homeRotation);
+        }
+
+        if (animator != null)
+        {
+            animator.speed = 1.0f;
+            animator.SetFloat(SpeedHash, 0f);
+            if (hasMoveXYParams)
+            {
+                animator.SetFloat(MoveXHash, 0f);
+                animator.SetFloat(MoveZHash, 0f);
+            }
+            int locoHash = hasCombatLocomotionState ? CombatLocomotionHash : LocomotionHash;
+            if (animator.HasState(0, locoHash))
+            {
+                animator.Play(locoHash, 0, 0f);
+            }
+        }
+    }
+
     private void Awake()
     {
         stats = EnemyArchetypeStats.Get(archetype);
@@ -441,12 +513,10 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
         // Leash check when player disengages far from camp anchor (never interrupts active hitstun/stagger or fresh ranged hits!)
         bool inReactionState = state == AIState.HitStun || state == AIState.Parried || state == AIState.GuardBroken;
-        if (aggroed && state != AIState.LeashReturn && !inReactionState && timeSinceDamaged > 3.5f &&
-            (!playerAlive || distHome > leashRadius || distPlayer > leashRadius * 1.15f))
+        if (aggroed && state != AIState.LeashReturn && !inReactionState &&
+            (!playerAlive || (timeSinceDamaged > 3.5f && (distHome > leashRadius || distPlayer > leashRadius * 1.15f))))
         {
-            ReleaseAttackToken();
-            aggroed = false;
-            state = AIState.LeashReturn;
+            EnterLeashReturn();
         }
 
         switch (state)
@@ -491,7 +561,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             case AIState.CombatStrafe:
                 if (!playerAlive)
                 {
-                    state = AIState.LeashReturn;
+                    EnterLeashReturn();
                     break;
                 }
 
@@ -543,8 +613,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             case AIState.Approach:
                 if (!playerAlive)
                 {
-                    ReleaseAttackToken();
-                    state = AIState.LeashReturn;
+                    EnterLeashReturn();
                     break;
                 }
                 FacePlayer(dt);
@@ -573,8 +642,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             case AIState.ActiveGuard:
                 if (!playerAlive)
                 {
-                    weaponRig?.ClearWeaponGlow();
-                    state = AIState.LeashReturn;
+                    EnterLeashReturn();
                     break;
                 }
                 FacePlayer(dt);
@@ -607,6 +675,11 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
                 break;
 
             case AIState.Windup:
+                if (!playerAlive)
+                {
+                    EnterLeashReturn();
+                    break;
+                }
                 FacePlayer(dt);
                 stateTimer -= dt;
                 if (stateTimer <= 0f)
@@ -616,6 +689,11 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
                 break;
 
             case AIState.Attack:
+                if (!playerAlive)
+                {
+                    EnterLeashReturn();
+                    break;
+                }
                 stateTimer += dt;
                 float activeDuration = Mathf.Max(0.32f, currentStep.ActiveSec);
                 float hitTime = activeDuration * Mathf.Clamp(currentStep.HitNormalizedTime, 0.22f, 0.65f);
@@ -1009,6 +1087,32 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         combatAudio?.PlayDodge(isAvoid: true);
     }
 
+    private void EnterLeashReturn()
+    {
+        ReleaseAttackToken();
+        aggroed = false;
+        activePattern = null;
+        activeStepIndex = 0;
+        currentStep = default;
+        hasDealtAttackHit = false;
+        preferSkillAfterBackstep = false;
+        attackLungeVelocity = Vector3.zero;
+        backstepVelocity = Vector3.zero;
+        weaponRig?.SetTrailEmitting(false);
+        weaponRig?.ClearWeaponGlow();
+        state = AIState.LeashReturn;
+
+        if (animator != null)
+        {
+            animator.speed = 1.0f;
+            int locoHash = hasCombatLocomotionState ? CombatLocomotionHash : LocomotionHash;
+            if (animator.HasState(0, locoHash))
+            {
+                animator.CrossFadeInFixedTime(locoHash, 0.12f);
+            }
+        }
+    }
+
     private void ReturnToCombatStance()
     {
         weaponRig?.SetTrailEmitting(false);
@@ -1054,7 +1158,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             {
                 GuardShatterCount++;
                 weaponRig?.ClearWeaponGlow();
-                combatAudio?.PlayGuardBreak();
+                combatAudio?.PlayEnemyDeath();
                 structureDamage += 38f;
                 guardCooldownTimer = stats.GuardCooldown;
             }
@@ -1277,7 +1381,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             col.enabled = false;
         }
 
-        combatAudio?.PlayGuardBreak();
+        combatAudio?.PlayEnemyDeath();
         if (animator != null)
         {
             animator.speed = 0.75f;
@@ -1535,6 +1639,18 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
                 animator.SetFloat(MoveZHash, smoothedAnimMoveZ);
             }
             return;
+        }
+
+        // Self-healing Animator guard: never allow an enemy in a locomotion state (Patrol / Leash / Strafe / Approach)
+        // to remain stuck looping an interrupted attack, guard, or hit animation clip!
+        if (!animator.IsInTransition(0))
+        {
+            int locoHash = hasCombatLocomotionState ? CombatLocomotionHash : LocomotionHash;
+            AnimatorStateInfo stInfo = animator.GetCurrentAnimatorStateInfo(0);
+            if (stInfo.shortNameHash != locoHash && stInfo.shortNameHash != LocomotionHash && animator.HasState(0, locoHash))
+            {
+                animator.CrossFadeInFixedTime(locoHash, 0.10f);
+            }
         }
 
         Vector3 localVel = transform.InverseTransformDirection(actualWorldVel);

@@ -4,8 +4,11 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Breakable ancient glazed clay water jar (Lu Nuoc Co) implementing IDamageable.
-/// Shatters on melee hit, martial art skill, or ThrowingKunaiProjectile [4], spawning a CooledPuddle.
+/// Breakable ancient glazed clay water jar / urn (Lu Nuoc Co) implementing IDamageable.
+/// Shatters on melee punches/kicks, martial art skills, or ThrowingKunaiProjectile [4],
+/// bursting with ceramic shards & water spray and spawning a CooledPuddle that immediately
+/// cools Sunburn (-50 heat + 4.0s Cooled buff). Works cleanly on both procedural jars and
+/// existing 3D environmental jar/urn props in Stage 1 & Stage 2.
 /// </summary>
 public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
 {
@@ -20,7 +23,8 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
     public event Action<WaterJarInteractable, CooledPuddle> OnShattered;
 
     private GameObject visualRoot;
-    private Collider jarCollider;
+    private Renderer[] cachedRenderers;
+    private Collider[] cachedColliders;
     private float respawnTimer;
     private readonly List<UnityEngine.Object> ownedRuntimeAssets = new List<UnityEngine.Object>();
 
@@ -60,26 +64,33 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
     public void TakeHit(Vector3 hitDirection, float knockbackForce)
     {
         if (IsBroken) return;
-        Shatter();
+        Shatter(hitDirection);
     }
 
-    public CooledPuddle Shatter()
+    public CooledPuddle Shatter() => Shatter(Vector3.up);
+
+    public CooledPuddle Shatter(Vector3 hitDirection)
     {
         if (IsBroken) return LastSpawnedPuddle;
         IsBroken = true;
         respawnTimer = respawnDelay;
 
-        if (visualRoot != null) visualRoot.SetActive(false);
-        if (jarCollider != null) jarCollider.enabled = false;
+        SetJarVisibleAndSolid(false);
 
         Vector3 puddlePos = transform.position;
-        if (Physics.Raycast(transform.position + Vector3.up * 0.6f, Vector3.down, out RaycastHit groundHit, 4f, ~0, QueryTriggerInteraction.Ignore))
+        if (Physics.Raycast(transform.position + Vector3.up * 0.75f, Vector3.down, out RaycastHit groundHit, 4.5f, ~0, QueryTriggerInteraction.Ignore))
         {
             puddlePos = groundHit.point;
         }
 
         LastSpawnedPuddle = CooledPuddle.Spawn(puddlePos, puddleRadius, puddleDuration);
-        UIAudioHooks.Play(UISound.Confirm);
+        // Immediately splash & cool player on the shatter frame if standing within melee splash reach!
+        LastSpawnedPuddle?.CheckPlayerContact();
+        ApplyImmediateMeleeSplashCooling(puddlePos);
+
+        SpawnShatterSplashVfx(transform.position + Vector3.up * 0.45f, hitDirection);
+        PlayPhysicalShatterAudio();
+
         OnShattered?.Invoke(this, LastSpawnedPuddle);
         return LastSpawnedPuddle;
     }
@@ -87,27 +98,189 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
     public void RestoreJar()
     {
         IsBroken = false;
-        if (visualRoot != null) visualRoot.SetActive(true);
-        if (jarCollider != null) jarCollider.enabled = true;
+        SetJarVisibleAndSolid(true);
+    }
+
+    private void SetJarVisibleAndSolid(bool active)
+    {
+        if (visualRoot != null)
+        {
+            visualRoot.SetActive(active);
+        }
+        else if (cachedRenderers != null)
+        {
+            for (int i = 0; i < cachedRenderers.Length; i++)
+            {
+                if (cachedRenderers[i] != null) cachedRenderers[i].enabled = active;
+            }
+        }
+
+        if (cachedColliders != null)
+        {
+            for (int i = 0; i < cachedColliders.Length; i++)
+            {
+                if (cachedColliders[i] != null) cachedColliders[i].enabled = active;
+            }
+        }
+    }
+
+    private void ApplyImmediateMeleeSplashCooling(Vector3 puddlePos)
+    {
+        float splashRadius = puddleRadius + 0.85f;
+        var controllers = FindObjectsByType<PlayerSunburnController>(FindObjectsSortMode.None);
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            var sb = controllers[i];
+            if (sb == null || !sb.IsActive || sb.IsCooled) continue;
+            Vector3 d = sb.transform.position - puddlePos;
+            if ((d.x * d.x + d.z * d.z) <= splashRadius * splashRadius && Mathf.Abs(d.y) <= 3.0f)
+            {
+                sb.ApplyCooling(50.0f, 4.0f);
+            }
+        }
+    }
+
+    private void PlayPhysicalShatterAudio()
+    {
+        var player = FindAnyObjectByType<PlayerController>();
+        if (player != null)
+        {
+            var sunburnAudio = player.GetComponent<ZenithSunburnAudioDriver>();
+            if (sunburnAudio != null)
+            {
+                sunburnAudio.PlayWaterJarShatter();
+                return;
+            }
+            var combatAudio = player.GetComponent<CombatAudioController>();
+            if (combatAudio != null)
+            {
+                combatAudio.PlayPropShatter();
+                return;
+            }
+        }
+        UIAudioHooks.Play(UISound.Click);
+    }
+
+    private static void SpawnShatterSplashVfx(Vector3 origin, Vector3 hitDir)
+    {
+        var fxRoot = new GameObject("WaterJarShatterVFX");
+        fxRoot.transform.position = origin;
+
+        Shader particleShader = Shader.Find("Zenith/URP/SoftParticle")
+            ?? Shader.Find("Sprites/Default")
+            ?? Shader.Find("Universal Render Pipeline/Unlit");
+        Texture2D mistTex = Resources.Load<Texture2D>("SunburnVFX/T_VFX_CoolMistSwirl");
+
+        // 1. Crisp radial turquoise/white water splash spray (feathered organic droplets, zero square quads!)
+        var splashPs = fxRoot.AddComponent<ParticleSystem>();
+        splashPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = splashPs.main;
+        main.loop = false;
+        main.duration = 0.55f;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.32f, 0.58f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 5.2f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.40f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.gravityModifier = 1.25f;
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.68f, 0.96f, 0.98f, 0.88f),
+            new Color(0.24f, 0.78f, 0.86f, 0.80f));
+        main.maxParticles = 36;
+
+        var em = splashPs.emission;
+        em.rateOverTime = 0f;
+        em.SetBursts(new[] { new ParticleSystem.Burst(0f, 26) });
+
+        var shape = splashPs.shape;
+        shape.shapeType = ParticleSystemShapeType.Hemisphere;
+        shape.radius = 0.32f;
+
+        var colLife = splashPs.colorOverLifetime;
+        colLife.enabled = true;
+        var grad = new Gradient();
+        grad.SetKeys(
+            new[] { new GradientColorKey(new Color(0.78f, 0.99f, 1.0f), 0f), new GradientColorKey(new Color(0.26f, 0.76f, 0.82f), 1f) },
+            new[] { new GradientAlphaKey(0.88f, 0f), new GradientAlphaKey(0f, 1f) });
+        colLife.color = new ParticleSystem.MinMaxGradient(grad);
+
+        var splashRend = fxRoot.GetComponent<ParticleSystemRenderer>();
+        var splashMat = new Material(particleShader);
+        if (mistTex != null && splashMat.HasProperty("_BaseMap")) splashMat.SetTexture("_BaseMap", mistTex);
+        if (splashMat.HasProperty("_BaseColor")) splashMat.SetColor("_BaseColor", Color.white);
+        else if (splashMat.HasProperty("_Color")) splashMat.SetColor("_Color", Color.white);
+        if (splashMat.HasProperty("_SrcBlend")) splashMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        if (splashMat.HasProperty("_DstBlend")) splashMat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        splashRend.sharedMaterial = splashMat;
+        splashRend.shadowCastingMode = ShadowCastingMode.Off;
+        splashPs.Play();
+
+        // 2. Terracotta ceramic shards flying outward
+        var shardGo = new GameObject("ClayShards");
+        shardGo.transform.SetParent(fxRoot.transform, false);
+        var shardPs = shardGo.AddComponent<ParticleSystem>();
+        shardPs.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var sm = shardPs.main;
+        sm.loop = false;
+        sm.duration = 0.65f;
+        sm.startLifetime = new ParticleSystem.MinMaxCurve(0.38f, 0.62f);
+        sm.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.6f);
+        sm.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+        sm.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        sm.gravityModifier = 1.9f;
+        sm.startColor = new Color(0.58f, 0.32f, 0.18f, 1f);
+        sm.maxParticles = 16;
+
+        var sem = shardPs.emission;
+        sem.rateOverTime = 0f;
+        sem.SetBursts(new[] { new ParticleSystem.Burst(0f, 12) });
+
+        var sShape = shardPs.shape;
+        sShape.shapeType = ParticleSystemShapeType.Sphere;
+        sShape.radius = 0.28f;
+
+        var shardRend = shardGo.GetComponent<ParticleSystemRenderer>();
+        var shardMat = new Material(particleShader);
+        if (shardMat.HasProperty("_BaseColor")) shardMat.SetColor("_BaseColor", Color.white);
+        else if (shardMat.HasProperty("_Color")) shardMat.SetColor("_Color", Color.white);
+        if (shardMat.HasProperty("_EdgeFeather")) shardMat.SetFloat("_EdgeFeather", 0.35f);
+        if (shardMat.HasProperty("_SrcBlend")) shardMat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        if (shardMat.HasProperty("_DstBlend")) shardMat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        shardRend.sharedMaterial = shardMat;
+        shardRend.shadowCastingMode = ShadowCastingMode.Off;
+        shardPs.Play();
+
+        var cleaner = fxRoot.AddComponent<VfxMaterialCleanup>();
+        cleaner.Track(splashMat);
+        cleaner.Track(shardMat);
+        Destroy(fxRoot, 1.35f);
+    }
+
+    private sealed class VfxMaterialCleanup : MonoBehaviour
+    {
+        private readonly List<Material> mats = new List<Material>(2);
+        public void Track(Material m) { if (m != null) mats.Add(m); }
+        private void OnDestroy()
+        {
+            for (int i = 0; i < mats.Count; i++) if (mats[i] != null) Destroy(mats[i]);
+        }
     }
 
     private void EnsureGeometry()
     {
-        jarCollider = GetComponent<Collider>();
-        if (jarCollider == null)
+        // Preserve existing 3D mesh props (e.g., Stage 1 D04_Water_Jar / WineUrn) cleanly!
+        var existingRends = GetComponentsInChildren<Renderer>(true);
+        if (existingRends != null && existingRends.Length > 0)
         {
-            var cap = gameObject.AddComponent<CapsuleCollider>();
-            cap.radius = 0.45f;
-            cap.height = 1.15f;
-            cap.center = new Vector3(0f, 0.58f, 0f);
-            jarCollider = cap;
-        }
+            Transform namedVisual = transform.Find("WaterJarVisual");
+            if (namedVisual != null) visualRoot = namedVisual.gameObject;
+            cachedRenderers = existingRends;
 
-        if (transform.childCount > 0)
-        {
-            visualRoot = transform.GetChild(0).gameObject;
+            EnsureColliderExists();
+            cachedColliders = GetComponentsInChildren<Collider>(true);
             return;
         }
+
+        EnsureColliderExists();
 
         Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         Material clayMat = new Material(lit) { color = new Color(0.56f, 0.30f, 0.18f, 1f) };
@@ -120,19 +293,22 @@ public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
         ownedRuntimeAssets.Add(clayMat);
         ownedRuntimeAssets.Add(glazeBandMat);
         BuildGeometryInternal(clayMat, glazeBandMat, isEditorBuild: false);
+        cachedRenderers = GetComponentsInChildren<Renderer>(true);
+        cachedColliders = GetComponentsInChildren<Collider>(true);
+    }
+
+    private void EnsureColliderExists()
+    {
+        if (GetComponentInChildren<Collider>(true) != null) return;
+        var cap = gameObject.AddComponent<CapsuleCollider>();
+        cap.radius = 0.45f;
+        cap.height = 1.15f;
+        cap.center = new Vector3(0f, 0.58f, 0f);
     }
 
     private void BuildGeometryInternal(Material clayMat, Material glazeBandMat, bool isEditorBuild)
     {
-        jarCollider = GetComponent<Collider>();
-        if (jarCollider == null)
-        {
-            var cap = gameObject.AddComponent<CapsuleCollider>();
-            cap.radius = 0.45f;
-            cap.height = 1.15f;
-            cap.center = new Vector3(0f, 0.58f, 0f);
-            jarCollider = cap;
-        }
+        EnsureColliderExists();
 
         visualRoot = new GameObject("WaterJarVisual");
         visualRoot.transform.SetParent(transform, false);

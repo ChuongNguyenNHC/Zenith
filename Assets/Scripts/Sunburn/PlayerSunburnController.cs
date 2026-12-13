@@ -32,6 +32,8 @@ public sealed class PlayerSunburnController : MonoBehaviour
     public SunExposureSensor Sensor => sensor;
     public int FrostShockwaveTriggerCount { get; private set; }
     public int LastFrostShockwaveHits { get; private set; }
+    public SunburnAuraVisualController AuraVisual => auraVisual;
+    public ZenithSunburnAudioDriver SunburnAudio => audioDriver;
 
     public float DamageMultiplier
     {
@@ -79,11 +81,14 @@ public sealed class PlayerSunburnController : MonoBehaviour
     private float heatPauseTimer;
     private readonly Dictionary<string, float> externalMultipliers = new Dictionary<string, float>(StringComparer.Ordinal);
 
-    // Studio-grade diegetic heat VFX (soft radial embers + thermal shimmer wisps + warm rim light + jade steam)
+    // Studio-grade diegetic heat VFX (custom URP fiery outline/ember cracks shader + flame wisps + cool jade mist + psychoacoustic audio)
     private ParticleSystem scorchParticles;
     private ParticleSystem heatMistParticles;
     private ParticleSystem coolSteamParticles;
+    private ParticleSystem cooledAmbientParticles;
     private Light heatRimLight;
+    private SunburnAuraVisualController auraVisual;
+    private ZenithSunburnAudioDriver audioDriver;
     private readonly List<UnityEngine.Object> ownedRuntimeAssets = new List<UnityEngine.Object>();
 
     private void Awake()
@@ -94,9 +99,14 @@ public sealed class PlayerSunburnController : MonoBehaviour
         playerHealth = GetComponent<PlayerHealth>();
         playerController = GetComponent<PlayerController>();
 
+        audioDriver = GetComponent<ZenithSunburnAudioDriver>() ?? gameObject.AddComponent<ZenithSunburnAudioDriver>();
+        audioDriver.EnsureInitialized();
+
         if (enableDiegeticVfx)
         {
             BuildDiegeticHeatVfx();
+            auraVisual = GetComponent<SunburnAuraVisualController>() ?? gameObject.AddComponent<SunburnAuraVisualController>();
+            auraVisual.InitializeForPlayer(transform);
         }
     }
 
@@ -253,7 +263,7 @@ public sealed class PlayerSunburnController : MonoBehaviour
                 OnSunburnChanged?.Invoke(SunburnValue);
             }
 
-            UpdateDiegeticVfx();
+            UpdateDiegeticVfx(dt);
             return;
         }
 
@@ -282,7 +292,7 @@ public sealed class PlayerSunburnController : MonoBehaviour
             OnSunburnChanged?.Invoke(SunburnValue);
         }
 
-        UpdateDiegeticVfx();
+        UpdateDiegeticVfx(dt);
     }
 
     // =========================================================================
@@ -414,6 +424,8 @@ public sealed class PlayerSunburnController : MonoBehaviour
         if (amount > 0f || cooledDurationSec > 0f)
         {
             OnCooledApplied?.Invoke(amount);
+            auraVisual?.TriggerCoolReliefPulse(Mathf.Max(1.3f, cooledDurationSec));
+            audioDriver?.PlayShadeSanctuaryRelief(Mathf.Clamp01(amount / 40f + (cooledDurationSec > 0f ? 0.5f : 0f)));
             PlayCoolSteamBurst();
             UpdateDiegeticVfx();
         }
@@ -511,13 +523,19 @@ public sealed class PlayerSunburnController : MonoBehaviour
         if (CurrentTier == next) return;
         SunburnTier prev = CurrentTier;
         CurrentTier = next;
+        if (next == SunburnTier.Sunburned && IsActive)
+        {
+            audioDriver?.PlayOverheatSnap();
+        }
         OnTierChanged?.Invoke(prev, next);
     }
 
     private void HandleExposureChanged(bool exposed)
     {
-        if (!exposed && IsActive && SunburnValue >= 25f)
+        if (!exposed && IsActive && SunburnValue >= 18f)
         {
+            auraVisual?.TriggerCoolReliefPulse(1.45f);
+            audioDriver?.PlayShadeSanctuaryRelief(SunburnNormalized);
             PlayCoolSteamBurst();
         }
         UpdateDiegeticVfx();
@@ -526,11 +544,23 @@ public sealed class PlayerSunburnController : MonoBehaviour
 
     private void BuildDiegeticHeatVfx()
     {
-        Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+        Shader particleShader = Shader.Find("Zenith/URP/SoftParticle")
+            ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
+            ?? Shader.Find("Sprites/Default");
         Texture2D emberTex = CreateSoftRadialTexture(64, power: 2.8f, wispy: false);
-        Texture2D mistTex = CreateSoftRadialTexture(96, power: 1.65f, wispy: true);
+        Texture2D flameTex = Resources.Load<Texture2D>("SunburnVFX/T_VFX_FlameLick");
+        Texture2D mistTex = Resources.Load<Texture2D>("SunburnVFX/T_VFX_CoolMistSwirl");
+        if (flameTex == null)
+        {
+            flameTex = CreateSoftRadialTexture(96, power: 1.65f, wispy: true);
+            ownedRuntimeAssets.Add(flameTex);
+        }
+        if (mistTex == null)
+        {
+            mistTex = CreateSoftRadialTexture(96, power: 1.55f, wispy: true);
+            ownedRuntimeAssets.Add(mistTex);
+        }
         ownedRuntimeAssets.Add(emberTex);
-        ownedRuntimeAssets.Add(mistTex);
 
         // Layer A: Fine glowing floating ember sparks (additive soft circular sparks — ZERO blocky quads!)
         var heatGo = new GameObject("SunburnEmberSparksVFX");
@@ -544,7 +574,7 @@ public sealed class PlayerSunburnController : MonoBehaviour
         main.duration = 2.0f;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 1.15f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.15f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.024f, 0.056f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.032f, 0.072f);
         main.startColor = new Color(1.0f, 0.78f, 0.34f, 0.92f);
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.maxParticles = 48;
@@ -606,37 +636,48 @@ public sealed class PlayerSunburnController : MonoBehaviour
         mMain.loop = true;
         mMain.playOnAwake = false;
         mMain.duration = 2.0f;
-        mMain.startLifetime = new ParticleSystem.MinMaxCurve(0.75f, 1.15f);
-        mMain.startSpeed = new ParticleSystem.MinMaxCurve(0.28f, 0.58f);
-        mMain.startSize = new ParticleSystem.MinMaxCurve(0.24f, 0.42f);
-        mMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        mMain.startColor = new Color(1.0f, 0.60f, 0.24f, 0.22f);
+        mMain.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 0.95f);
+        mMain.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+        mMain.startSize = new ParticleSystem.MinMaxCurve(0.36f, 0.64f);
+        mMain.startRotation = new ParticleSystem.MinMaxCurve(-0.24f, 0.24f);
+        mMain.startColor = new Color(1.0f, 0.46f, 0.10f, 0.88f);
         mMain.simulationSpace = ParticleSystemSimulationSpace.World;
-        mMain.maxParticles = 24;
+        mMain.maxParticles = 44;
 
         var mEm = heatMistParticles.emission;
         mEm.rateOverTime = 0f;
 
         var mShape = heatMistParticles.shape;
         mShape.shapeType = ParticleSystemShapeType.Circle;
-        mShape.radius = 0.34f;
+        mShape.radius = 0.36f;
         mShape.rotation = new Vector3(-90f, 0f, 0f);
 
         var mCol = heatMistParticles.colorOverLifetime;
         mCol.enabled = true;
         var mistGrad = new Gradient();
         mistGrad.SetKeys(
-            new[] { new GradientColorKey(new Color(1.0f, 0.72f, 0.34f), 0f), new GradientColorKey(new Color(0.95f, 0.32f, 0.12f), 1f) },
-            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.26f, 0.28f), new GradientAlphaKey(0.14f, 0.72f), new GradientAlphaKey(0f, 1f) });
+            new[]
+            {
+                new GradientColorKey(new Color(1.0f, 0.88f, 0.42f), 0f),
+                new GradientColorKey(new Color(1.0f, 0.36f, 0.06f), 0.52f),
+                new GradientColorKey(new Color(0.68f, 0.08f, 0.02f), 1f)
+            },
+            new[]
+            {
+                new GradientAlphaKey(0f, 0f),
+                new GradientAlphaKey(0.76f, 0.22f),
+                new GradientAlphaKey(0.48f, 0.65f),
+                new GradientAlphaKey(0f, 1f)
+            });
         mCol.color = new ParticleSystem.MinMaxGradient(mistGrad);
 
         var mSz = heatMistParticles.sizeOverLifetime;
         mSz.enabled = true;
         mSz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-            new Keyframe(0f, 0.55f), new Keyframe(0.5f, 1.0f), new Keyframe(1f, 1.45f)));
+            new Keyframe(0f, 0.45f), new Keyframe(0.35f, 1.0f), new Keyframe(1f, 0.30f)));
 
         var mRend = mistGo.GetComponent<ParticleSystemRenderer>();
-        mRend.sharedMaterial = CreateSoftParticleMaterial(particleShader, mistTex, Color.white, additive: true);
+        mRend.sharedMaterial = CreateSoftParticleMaterial(particleShader, flameTex, Color.white, additive: false, glowBoost: 2.1f);
 
         // Layer C: Subtle diegetic ember rim point light around player chest
         var lightGo = new GameObject("SunburnHeatRimLight");
@@ -659,34 +700,71 @@ public sealed class PlayerSunburnController : MonoBehaviour
         cMain.loop = false;
         cMain.playOnAwake = false;
         cMain.duration = 0.65f;
-        cMain.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.78f);
-        cMain.startSpeed = new ParticleSystem.MinMaxCurve(0.65f, 1.55f);
-        cMain.startSize = new ParticleSystem.MinMaxCurve(0.24f, 0.44f);
+        cMain.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.82f);
+        cMain.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 1.15f);
+        cMain.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.42f);
         cMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-        cMain.startColor = new Color(0.64f, 0.96f, 0.92f, 0.52f);
+        cMain.startColor = new Color(0.68f, 0.98f, 0.94f, 0.42f);
         cMain.simulationSpace = ParticleSystemSimulationSpace.World;
         var cEm = coolSteamParticles.emission;
         cEm.rateOverTime = 0f;
         cEm.SetBursts(new[] { new ParticleSystem.Burst(0f, 14) });
         var cShape = coolSteamParticles.shape;
         cShape.shapeType = ParticleSystemShapeType.Sphere;
-        cShape.radius = 0.44f;
+        cShape.radius = 0.42f;
         var cCol = coolSteamParticles.colorOverLifetime;
         cCol.enabled = true;
         var steamGrad = new Gradient();
         steamGrad.SetKeys(
-            new[] { new GradientColorKey(new Color(0.76f, 0.98f, 0.95f), 0f), new GradientColorKey(new Color(0.42f, 0.86f, 0.88f), 1f) },
-            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.55f, 0.20f), new GradientAlphaKey(0.24f, 0.68f), new GradientAlphaKey(0f, 1f) });
+            new[] { new GradientColorKey(new Color(0.84f, 1.0f, 0.97f), 0f), new GradientColorKey(new Color(0.32f, 0.86f, 0.88f), 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.48f, 0.22f), new GradientAlphaKey(0.20f, 0.70f), new GradientAlphaKey(0f, 1f) });
         cCol.color = new ParticleSystem.MinMaxGradient(steamGrad);
         var cSz = coolSteamParticles.sizeOverLifetime;
         cSz.enabled = true;
         cSz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-            new Keyframe(0f, 0.45f), new Keyframe(0.5f, 1.0f), new Keyframe(1f, 1.65f)));
+            new Keyframe(0f, 0.45f), new Keyframe(0.5f, 1.0f), new Keyframe(1f, 1.55f)));
         var cRend = coolGo.GetComponent<ParticleSystemRenderer>();
-        cRend.sharedMaterial = CreateSoftParticleMaterial(particleShader, mistTex, Color.white, additive: false);
+        cRend.sharedMaterial = CreateSoftParticleMaterial(particleShader, mistTex, Color.white, additive: false, glowBoost: 1.05f);
+
+        // Layer E: Continuous silky jade-frost cooling mist ribbons while Cooled buff or shade cooling is active
+        var cooledAmbGo = new GameObject("SunburnCooledMistAuraVFX");
+        cooledAmbGo.transform.SetParent(transform, false);
+        cooledAmbGo.transform.localPosition = new Vector3(0f, 0.92f, 0f);
+        cooledAmbientParticles = cooledAmbGo.AddComponent<ParticleSystem>();
+        cooledAmbientParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var caMain = cooledAmbientParticles.main;
+        caMain.loop = true;
+        caMain.playOnAwake = false;
+        caMain.duration = 2.0f;
+        caMain.startLifetime = new ParticleSystem.MinMaxCurve(0.65f, 1.15f);
+        caMain.startSpeed = new ParticleSystem.MinMaxCurve(0.22f, 0.52f);
+        caMain.startSize = new ParticleSystem.MinMaxCurve(0.24f, 0.44f);
+        caMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        caMain.startColor = new Color(0.64f, 0.97f, 0.93f, 0.34f);
+        caMain.simulationSpace = ParticleSystemSimulationSpace.World;
+        caMain.maxParticles = 24;
+        var caEm = cooledAmbientParticles.emission;
+        caEm.rateOverTime = 0f;
+        var caShape = cooledAmbientParticles.shape;
+        caShape.shapeType = ParticleSystemShapeType.Circle;
+        caShape.radius = 0.40f;
+        caShape.rotation = new Vector3(-90f, 0f, 0f);
+        var caCol = cooledAmbientParticles.colorOverLifetime;
+        caCol.enabled = true;
+        var caGrad = new Gradient();
+        caGrad.SetKeys(
+            new[] { new GradientColorKey(new Color(0.84f, 1.0f, 0.98f), 0f), new GradientColorKey(new Color(0.28f, 0.84f, 0.86f), 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.38f, 0.25f), new GradientAlphaKey(0.16f, 0.72f), new GradientAlphaKey(0f, 1f) });
+        caCol.color = new ParticleSystem.MinMaxGradient(caGrad);
+        var caSz = cooledAmbientParticles.sizeOverLifetime;
+        caSz.enabled = true;
+        caSz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+            new Keyframe(0f, 0.50f), new Keyframe(0.5f, 1.0f), new Keyframe(1f, 1.45f)));
+        var caRend = cooledAmbGo.GetComponent<ParticleSystemRenderer>();
+        caRend.sharedMaterial = CreateSoftParticleMaterial(particleShader, mistTex, Color.white, additive: false, glowBoost: 1.05f);
     }
 
-    private Material CreateSoftParticleMaterial(Shader shader, Texture2D tex, Color tint, bool additive)
+    private Material CreateSoftParticleMaterial(Shader shader, Texture2D tex, Color tint, bool additive, float glowBoost = 1.25f)
     {
         if (shader == null) return null;
         var mat = new Material(shader);
@@ -694,12 +772,15 @@ public sealed class PlayerSunburnController : MonoBehaviour
         if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
         else mat.color = tint;
+        if (mat.HasProperty("_GlowBoost")) mat.SetFloat("_GlowBoost", glowBoost);
+        if (mat.HasProperty("_EdgeFeather")) mat.SetFloat("_EdgeFeather", 1f);
         if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
         if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", additive ? 2f : 0f);
         if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
         if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
         if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
-        mat.renderQueue = 3000;
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = 3020;
         ownedRuntimeAssets.Add(mat);
         return mat;
     }
@@ -735,13 +816,40 @@ public sealed class PlayerSunburnController : MonoBehaviour
         return tex;
     }
 
-    private void UpdateDiegeticVfx()
+    private void UpdateDiegeticVfx(float dt = 0.016f)
     {
+        float stepDt = dt > 0f ? dt : 0.016f;
+        bool exposed = IsExposedToSun;
+        bool activelyCoolingInShade = IsActive && !exposed && SunburnValue > 4f;
+        bool coolAuraActive = IsActive && (IsCooled || activelyCoolingInShade);
+
+        // 1. Update custom URP HLSL Fiery Outline / Molten Ember Cracks / Cool Jade Mist overlay shell
+        auraVisual?.UpdateAura(IsActive, SunburnNormalized, CurrentTier, exposed, IsCooled, stepDt);
+
+        // 2. Update Sound-Designer psychoacoustic continuous solar pressure audio
+        audioDriver?.UpdateContinuousHeatAudio(IsActive, SunburnNormalized, CurrentTier, exposed, stepDt);
+
+        // 3. Update Cooled / Shade-Cooling silky jade vapor loop
+        if (cooledAmbientParticles != null)
+        {
+            var caEm = cooledAmbientParticles.emission;
+            if (coolAuraActive)
+            {
+                caEm.rateOverTime = IsCooled ? 9f : 5.5f;
+                if (!cooledAmbientParticles.isPlaying) cooledAmbientParticles.Play();
+            }
+            else
+            {
+                caEm.rateOverTime = 0f;
+                if (cooledAmbientParticles.isPlaying) cooledAmbientParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
         if (scorchParticles == null) return;
         var em = scorchParticles.emission;
         var main = scorchParticles.main;
 
-        bool activeHeat = IsActive && CurrentTier != SunburnTier.Stable && IsExposedToSun;
+        bool activeHeat = IsActive && CurrentTier != SunburnTier.Stable && exposed;
         if (!activeHeat)
         {
             em.rateOverTime = 0f;
@@ -752,40 +860,51 @@ public sealed class PlayerSunburnController : MonoBehaviour
                 mEm.rateOverTime = 0f;
                 if (heatMistParticles.isPlaying) heatMistParticles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
-            if (heatRimLight != null) heatRimLight.intensity = 0f;
+            if (heatRimLight != null)
+            {
+                if (coolAuraActive)
+                {
+                    heatRimLight.color = new Color(0.38f, 0.92f, 0.88f);
+                    heatRimLight.intensity = IsCooled ? 0.62f : 0.36f;
+                }
+                else
+                {
+                    heatRimLight.intensity = 0f;
+                }
+            }
             return;
         }
 
         if (CurrentTier == SunburnTier.ScorchedEdge)
         {
-            em.rateOverTime = 10f;
-            main.startColor = new Color(1.0f, 0.76f, 0.30f, 0.85f);
+            em.rateOverTime = 14f;
+            main.startColor = new Color(1.0f, 0.76f, 0.30f, 0.90f);
             if (heatMistParticles != null)
             {
                 var mEm = heatMistParticles.emission;
-                mEm.rateOverTime = 6f;
+                mEm.rateOverTime = 9f;
                 if (!heatMistParticles.isPlaying) heatMistParticles.Play();
             }
             if (heatRimLight != null)
             {
-                heatRimLight.color = new Color(1.0f, 0.68f, 0.22f);
-                heatRimLight.intensity = 0.72f + 0.16f * Mathf.Sin(Time.time * 7f);
+                heatRimLight.color = new Color(1.0f, 0.64f, 0.20f);
+                heatRimLight.intensity = 0.85f + 0.18f * Mathf.Sin(Time.time * 7f);
             }
         }
         else // Sunburned
         {
-            em.rateOverTime = IsExposedToSun ? 24f : 8f;
-            main.startColor = new Color(1.0f, 0.44f, 0.14f, 0.95f);
+            em.rateOverTime = 28f;
+            main.startColor = new Color(1.0f, 0.42f, 0.12f, 0.96f);
             if (heatMistParticles != null)
             {
                 var mEm = heatMistParticles.emission;
-                mEm.rateOverTime = IsExposedToSun ? 12f : 4f;
+                mEm.rateOverTime = 16f;
                 if (!heatMistParticles.isPlaying) heatMistParticles.Play();
             }
             if (heatRimLight != null)
             {
-                heatRimLight.color = new Color(1.0f, 0.38f, 0.12f);
-                heatRimLight.intensity = IsExposedToSun ? (1.45f + 0.35f * Mathf.Sin(Time.time * 12f)) : 0.45f;
+                heatRimLight.color = new Color(1.0f, 0.34f, 0.08f);
+                heatRimLight.intensity = 1.65f + 0.38f * Mathf.Sin(Time.time * 12f);
             }
         }
 

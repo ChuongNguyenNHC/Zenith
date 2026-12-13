@@ -481,13 +481,15 @@ public class InventoryPanelUI : MonoBehaviour
             rootGroup.alpha = 0f;
             rootGroup.interactable = true;
             rootGroup.blocksRaycasts = true;
-            UIAudioHooks.Play(UISound.Click);
+            UIAudioHooks.Play(UISound.PauseOpen);
             SelectTab(initialTab, playAudio: false);
         }
         else
         {
+            bool wasOpen = isOpen;
             pendingInitialTab = null;
             SetVisibleImmediate(false);
+            if (wasOpen) UIAudioHooks.Play(UISound.PauseClose);
         }
     }
 
@@ -574,8 +576,9 @@ public class InventoryPanelUI : MonoBehaviour
         var list = PlayerInventoryService.Accessories;
         if (selectedAccessoryIndex < 0 || selectedAccessoryIndex >= list.Count) return false;
         var entry = list[selectedAccessoryIndex];
+        bool wasEquipped = entry.isEquipped;
         bool ok = PlayerInventoryService.TryToggleEquipAccessory(entry.id, out string msg);
-        UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+        UIAudioHooks.Play(!ok ? UISound.Error : (wasEquipped ? UISound.Unequip : UISound.Equip));
         if (feedbackText != null)
         {
             feedbackText.color = ok ? Jade : Vermilion;
@@ -1046,7 +1049,7 @@ public class InventoryPanelUI : MonoBehaviour
         if (currentSlot >= 0)
         {
             bool ok = PlayerSkillService.TryUnequipSlot(currentSlot, out string msg);
-            UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+            UIAudioHooks.Play(ok ? UISound.Unequip : UISound.Error);
             SetSkillFeedback(msg, ok);
             RefreshSkillsTab();
             return;
@@ -1063,7 +1066,7 @@ public class InventoryPanelUI : MonoBehaviour
         }
 
         bool equippedOk = PlayerSkillService.TryEquipSkillToSlot(skill.skillId, targetSlot, out string equipMsg);
-        UIAudioHooks.Play(equippedOk ? UISound.Confirm : UISound.Error);
+        UIAudioHooks.Play(equippedOk ? UISound.Equip : UISound.Error);
         SetSkillFeedback(equipMsg, equippedOk);
         RefreshSkillsTab();
     }
@@ -1082,13 +1085,13 @@ public class InventoryPanelUI : MonoBehaviour
             if (curSlot == slotIndex)
             {
                 bool ok = PlayerSkillService.TryUnequipSlot(slotIndex, out string msg);
-                UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+                UIAudioHooks.Play(ok ? UISound.Unequip : UISound.Error);
                 SetSkillFeedback(msg, ok);
             }
             else
             {
                 bool ok = PlayerSkillService.TryEquipSkillToSlot(curSkill.skillId, slotIndex, out string msg);
-                UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
+                UIAudioHooks.Play(ok ? UISound.Equip : UISound.Error);
                 SetSkillFeedback(msg, ok);
             }
             RefreshSkillsTab();

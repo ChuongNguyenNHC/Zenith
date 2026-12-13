@@ -16,10 +16,12 @@ MonoBehaviour:
   click: {fileID: 8300000, guid: fe635e40d09a51642aded36427a07731, type: 3}
   confirm: {fileID: 8300000, guid: decce4b9fe2b84c4e9167427d089bc18, type: 3}
   back: {fileID: 8300000, guid: 3e501ec1de8ff2a4e81f29ed01b800d1, type: 3}
-  tabSwitch: {fileID: 8300000, guid: ebf4612a03e8676498a4a1ecb915b4f7, type: 3}
+  tabSwitch: {fileID: 8300000, guid: fe635e40d09a51642aded36427a07731, type: 3}
   sliderTick: {fileID: 8300000, guid: e45fdf49be509314b9282032ac9f665a, type: 3}
   rebindStart: {fileID: 8300000, guid: ebf4612a03e8676498a4a1ecb915b4f7, type: 3}
   rebindComplete: {fileID: 8300000, guid: decce4b9fe2b84c4e9167427d089bc18, type: 3}
   pauseOpen: {fileID: 8300000, guid: 0879a525c05ebf74dbacb1daf53879a6, type: 3}
   pauseClose: {fileID: 8300000, guid: 952da927d135006488008583b6521824, type: 3}
   error: {fileID: 8300000, guid: f980dee4563be0c4f90ed558c7ffdfcc, type: 3}
+  equip: {fileID: 8300000, guid: ebf4612a03e8676498a4a1ecb915b4f7, type: 3}
+  unequip: {fileID: 8300000, guid: 9969a553905118c4f8fb8cbf14a7704c, type: 3}

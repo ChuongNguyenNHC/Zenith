@@ -204,7 +204,7 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
         if (isTransitioning || string.IsNullOrEmpty(targetSceneName)) return;
         isTransitioning = true;
 
-        UIAudioHooks.Play(UISound.Confirm);
+        UIAudioHooks.PlayGameplaySfx("SFX_PortalEnter", 0.88f, 0.97f, 1.03f, UISound.Confirm);
         if (PlayerController.IsInventoryOpenAny) PlayerController.CloseActiveInventory();
         if (PauseMenuController.IsPaused && PauseMenuController.Instance != null) PauseMenuController.Instance.Resume();
 

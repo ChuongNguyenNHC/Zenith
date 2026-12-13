@@ -58,6 +58,7 @@ public static class Stage1SunburnAndOptimizationSetup
     public static void RunFromCli()
     {
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        EnsureSunburnVfxTexturesImported();
 
         // 1. Ensure humanoid avatars & upgrade shared EnemyAnimatorController with all 14 combat clips + GuardStance
         ZenithEncounterBuilderUtility.EnsureEnemyFbxHumanoidAvatars();
@@ -129,6 +130,9 @@ public static class Stage1SunburnAndOptimizationSetup
         var mats = BuildStage1SunburnMaterials();
         BuildStage1SunburnWorld(sunLight, GroundY, GroundPt, mats);
 
+        // Make ALL pre-existing Stage 1 decorative water jars/urns/buckets breakable to cool Sunburn too!
+        int convertedJars = AttachBreakableWaterJarToExistingStage1Jars();
+
         // Apply Stage 1 performance optimization (light/particle proximity culler, static batching, instancing, shadow pruning)
         var perfStats = ApplyStage1PerformanceOptimization();
 
@@ -145,7 +149,7 @@ public static class Stage1SunburnAndOptimizationSetup
         EditorSceneManager.MarkSceneDirty(stage1);
         EditorSceneManager.SaveScene(stage1, Stage1ScenePath);
 
-        Debug.Log($"[Stage1SunburnAndOptimizationSetup] Saved Stage 1: enemiesWired={wiredEnemies}, refitColliders={refitCols}, " +
+        Debug.Log($"[Stage1SunburnAndOptimizationSetup] Saved Stage 1: enemiesWired={wiredEnemies}, convertedExistingJars={convertedJars}, refitColliders={refitCols}, " +
                   $"disabledEmberLights={perfStats.disabledEmberLights}, staticObjects={perfStats.staticMarked}, " +
                   $"instancedMats={perfStats.instancedMaterials}, prunedMicroShadows={perfStats.prunedMicroShadows}.");
     }
@@ -172,12 +176,12 @@ public static class Stage1SunburnAndOptimizationSetup
             keyLight.type = LightType.Directional;
         }
 
-        // Crisp high mountain morning sun: rich readable shadows under pine canopies, eaves & pergolas
-        keyLight.transform.rotation = Quaternion.Euler(50f, -38f, 0f);
+        // Crisp dynamic mountain morning sun: rich readable shadows matching 1:1 object meshes with zero acne/peter-panning
+        keyLight.transform.rotation = Quaternion.Euler(48f, -38f, 0f);
         keyLight.shadows = LightShadows.Soft;
-        keyLight.shadowStrength = 0.72f;
-        keyLight.shadowBias = 0.05f;
-        keyLight.shadowNormalBias = 0.35f;
+        keyLight.shadowStrength = 0.78f;
+        keyLight.shadowBias = 0.03f;
+        keyLight.shadowNormalBias = 0.25f;
         RenderSettings.sun = keyLight;
         EditorUtility.SetDirty(keyLight);
         return keyLight;
@@ -250,15 +254,22 @@ public static class Stage1SunburnAndOptimizationSetup
         flareSo.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(flare);
 
+        // 1A-2. Dynamic Real-Time Sun Arc Controller (sweeps real URP shadows & SunExposureSensor 1:1!)
+        var sunCycleGo = new GameObject("DynamicSunCycleController");
+        sunCycleGo.transform.SetParent(root.transform, false);
+        var sunCycle = sunCycleGo.AddComponent<DynamicSunCycleController>();
+        sunCycle.Configure(sunLight, cycleSec: 160f, phase01: 0.20f);
+        EditorUtility.SetDirty(sunCycle);
+
         // 1B. Guaranteed Safe Shade Pergolas over Spawn & Master SuFu courtyard
         var arborsRoot = CreateChild(root.transform, "01_SafeShadeArbors");
         PlaceCanopy(arborsRoot, "S1_SpawnShadePergola", groundPt(0f, -162f, 3.0f), 0f, deployed: true, new Vector2(7.2f, 7.2f), 3.85f, mats);
         PlaceCanopy(arborsRoot, "S1_SuFuShadePergola", groundPt(-8.2f, -153.8f, 3.0f), 45f, deployed: true, new Vector2(5.4f, 5.4f), 3.85f, mats);
 
-        // 1C. Non-blocking Overhead Forest Tree Canopy Shade Colliders (minY >= groundY + 3.6m)
-        var canopyRoot = CreateChild(root.transform, "02_ForestCanopyShadeColliders");
-        int canopyColliders = BuildNonBlockingTreeCanopyShadeColliders(canopyRoot, groundY);
-        int roofColliders = EnsureBuildingRoofShadeColliders(canopyRoot, groundY);
+        // 1C. Exact 1:1 Non-Blocking Trigger Mesh Shade Casters (trees, pines, roofs, arches, overhangs)
+        // Matches real visual URP directional shadows pixel-for-pixel without ever blocking movement!
+        var canopyRoot = CreateChild(root.transform, "02_ExactObjectShadeMeshCasters");
+        int meshShadeCasters = BuildExact1to1ObjectShadeMeshCasters(canopyRoot);
 
         // 1D. 15 Grounded Ceramic Cooling Water Jars across Zones 1-6
         var jarsRoot = CreateChild(root.transform, "03_CoolingWaterJars");
@@ -337,86 +348,114 @@ public static class Stage1SunburnAndOptimizationSetup
                 });
         }
 
-        Debug.Log($"[Stage1SunburnAndOptimizationSetup] Built Stage 1 Sunburn world: canopyShadeColliders={canopyColliders}, " +
-                  $"roofShadeColliders={roofColliders}, waterJars={jarSpecs.Length}, kunaiCanopies={canopySpecs.Length}.");
+        Debug.Log($"[Stage1SunburnAndOptimizationSetup] Built Stage 1 Sunburn world: exactMeshShadeCasters={meshShadeCasters}, " +
+                  $"waterJars={jarSpecs.Length}, kunaiCanopies={canopySpecs.Length}.");
     }
 
-    private static int BuildNonBlockingTreeCanopyShadeColliders(Transform parent, Func<float, float, float, float> groundY)
+    private static int BuildExact1to1ObjectShadeMeshCasters(Transform parent)
     {
-        var seenCells = new HashSet<Vector2Int>();
         int created = 0;
-
-        var allRenderers = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude);
-        for (int i = 0; i < allRenderers.Length; i++)
+        var allMeshFilters = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude);
+        for (int i = 0; i < allMeshFilters.Length; i++)
         {
-            Renderer r = allRenderers[i];
+            MeshFilter mf = allMeshFilters[i];
+            if (mf == null || mf.sharedMesh == null || mf.sharedMesh.vertexCount < 4) continue;
+            Renderer r = mf.GetComponent<Renderer>();
             if (r == null || !r.enabled || r is ParticleSystemRenderer || r is TrailRenderer) continue;
-            if (!IsTreeOrFoliageCanopy(r.transform)) continue;
+            if (IsDynamicGameplayTransform(mf.transform)) continue;
+            if (mf.transform.IsChildOf(parent)) continue;
+
+            // Skip if object already has a non-trigger collider covering its shape
+            var ownCol = mf.GetComponent<Collider>();
+            if (ownCol != null && ownCol.enabled && !ownCol.isTrigger) continue;
+
+            string n = mf.gameObject.name;
+            bool isIgnoredAtmosphere =
+                n.IndexOf("Cloud", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Bird", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("SunRay", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Mist", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Grass", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Flower", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Petal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Fern", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (isIgnoredAtmosphere) continue;
 
             Bounds b = r.bounds;
-            float footprint = Mathf.Max(b.size.x, b.size.z);
-            if (b.size.y < 3.4f || footprint < 2.2f || footprint > 32f) continue;
+            bool isShadeObject = IsTreeOrFoliageCanopy(mf.transform) ||
+                n.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("TileSlope", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Eave", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Arch", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Gate", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Pillar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Rock", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Boulder", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Cliff", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (b.size.y >= 2.0f && Mathf.Max(b.size.x, b.size.z) >= 1.4f);
 
-            float gY = groundY(b.center.x, b.center.z, b.min.y);
-            float crownTopY = b.max.y;
-            if (crownTopY < gY + 4.4f) continue;
+            if (!isShadeObject) continue;
+            if (b.size.y < 1.15f && Mathf.Max(b.size.x, b.size.z) < 1.5f) continue;
+            if (Mathf.Max(b.size.x, b.size.z) > 65f) continue;
 
-            // Spatial deduplication per 2.6m cell so multi-mesh trees get one clean overhead canopy volume
-            var cell = new Vector2Int(Mathf.RoundToInt(b.center.x / 2.6f), Mathf.RoundToInt(b.center.z / 2.6f));
-            if (!seenCells.Add(cell)) continue;
+            // Guarantee real visual URP shadow casting on every shade-casting object!
+            if (r.shadowCastingMode != ShadowCastingMode.On)
+            {
+                r.shadowCastingMode = ShadowCastingMode.On;
+                EditorUtility.SetDirty(r);
+            }
+            if (!r.receiveShadows)
+            {
+                r.receiveShadows = true;
+                EditorUtility.SetDirty(r);
+            }
 
-            // Strictly place canopy shade collider ABOVE player jump clearance (minY >= groundY + 3.65m)
-            float crownBottomY = Mathf.Max(gY + 3.65f, Mathf.Lerp(gY, crownTopY, 0.45f));
-            float crownHeight = Mathf.Max(1.2f, crownTopY - crownBottomY);
-            float crownCenterY = crownBottomY + crownHeight * 0.5f;
-            float crownWidthX = Mathf.Clamp(b.size.x * 0.78f, 1.8f, 12.0f);
-            float crownWidthZ = Mathf.Clamp(b.size.z * 0.78f, 1.8f, 12.0f);
+            // Create exact 1:1 non-blocking trigger MeshCollider mirroring the object's transform & mesh!
+            var proxy = new GameObject($"ShadeMesh_{created:0000}");
+            proxy.transform.SetParent(parent, false);
+            proxy.transform.SetPositionAndRotation(mf.transform.position, mf.transform.rotation);
+            proxy.transform.localScale = mf.transform.lossyScale;
+            proxy.isStatic = true;
 
-            var colGo = new GameObject($"TreeCanopyShade_{created:000}");
-            colGo.transform.SetParent(parent, false);
-            colGo.transform.position = new Vector3(b.center.x, crownCenterY, b.center.z);
-            colGo.isStatic = true;
-            var box = colGo.AddComponent<BoxCollider>();
-            box.size = new Vector3(crownWidthX, crownHeight, crownWidthZ);
+            bool attached = false;
+            try
+            {
+                // Non-flat 3D meshes use exact convex hull trigger MeshCollider (1:1 pine cone / roof / rock silhouette!)
+                Bounds lb = mf.sharedMesh.bounds;
+                if (lb.size.x > 0.04f && lb.size.y > 0.04f && lb.size.z > 0.04f)
+                {
+                    var mc = proxy.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    mc.convex = true;
+                    mc.isTrigger = true;
+                    attached = true;
+                }
+            }
+            catch
+            {
+                attached = false;
+            }
+
+            if (!attached)
+            {
+                // Thin planar roof tiles fall back to an exact local-space trigger BoxCollider matching the mesh bounds
+                Bounds lb = mf.sharedMesh.bounds;
+                var bc = proxy.AddComponent<BoxCollider>();
+                bc.center = lb.center;
+                bc.size = new Vector3(
+                    Mathf.Max(0.20f, lb.size.x),
+                    Mathf.Max(0.20f, lb.size.y),
+                    Mathf.Max(0.20f, lb.size.z));
+                bc.isTrigger = true;
+            }
+
+            proxy.AddComponent<SunShadeMeshCaster>();
             created++;
         }
 
-        return created;
-    }
-
-    private static int EnsureBuildingRoofShadeColliders(Transform parent, Func<float, float, float, float> groundY)
-    {
-        int created = 0;
-        var seenCells = new HashSet<Vector2Int>();
-        var allRenderers = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude);
-        for (int i = 0; i < allRenderers.Length; i++)
-        {
-            Renderer r = allRenderers[i];
-            if (r == null || !r.enabled) continue;
-            string n = r.gameObject.name;
-            bool isRoof = n.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0
-                       || n.IndexOf("TileSlope", StringComparison.OrdinalIgnoreCase) >= 0
-                       || n.IndexOf("Eave", StringComparison.OrdinalIgnoreCase) >= 0
-                       || n.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!isRoof) continue;
-            if (r.GetComponent<Collider>() != null) continue;
-
-            Bounds b = r.bounds;
-            if (b.size.x < 1.5f || b.size.z < 1.5f) continue;
-            float gY = groundY(b.center.x, b.center.z, b.min.y - 3.0f);
-            if (b.min.y < gY + 2.8f) continue;
-
-            var cell = new Vector2Int(Mathf.RoundToInt(b.center.x / 2.2f), Mathf.RoundToInt(b.center.z / 2.2f));
-            if (!seenCells.Add(cell)) continue;
-
-            var colGo = new GameObject($"RoofShade_{created:000}");
-            colGo.transform.SetParent(parent, false);
-            colGo.transform.position = b.center;
-            colGo.isStatic = true;
-            var box = colGo.AddComponent<BoxCollider>();
-            box.size = new Vector3(Mathf.Max(1.2f, b.size.x), Mathf.Max(0.35f, b.size.y * 0.65f), Mathf.Max(1.2f, b.size.z));
-            created++;
-        }
         return created;
     }
 
@@ -639,6 +678,45 @@ public static class Stage1SunburnAndOptimizationSetup
         col.size = size;
     }
 
+    private static int AttachBreakableWaterJarToExistingStage1Jars()
+    {
+        int converted = 0;
+        var allTransforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
+        for (int i = 0; i < allTransforms.Length; i++)
+        {
+            Transform t = allTransforms[i];
+            if (t == null) continue;
+            if (t.GetComponentInParent<WaterJarInteractable>() != null) continue;
+
+            string n = t.name;
+            bool isExistingJarProp =
+                (n.IndexOf("WaterJar", StringComparison.OrdinalIgnoreCase) >= 0 && !n.StartsWith("S1_", StringComparison.OrdinalIgnoreCase) && n != "WaterJarVisual") ||
+                n.IndexOf("WineUrn", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Bucket", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (!isExistingJarProp) continue;
+            if (t.GetComponentsInChildren<Renderer>(true).Length == 0) continue;
+
+            // Unmark static on jar and children so Shatter() cleanly hides meshes without static batching ghosting!
+            foreach (Transform child in t.GetComponentsInChildren<Transform>(true))
+            {
+                GameObjectUtility.SetStaticEditorFlags(child.gameObject, 0);
+            }
+
+            // Ensure hittable collider exists on existing decorative jar/urn
+            if (t.GetComponentInChildren<Collider>(true) == null)
+            {
+                ZenithEncounterBuilderUtility.FitLocalSpaceBoxCollider(t.gameObject);
+            }
+
+            var jar = t.gameObject.AddComponent<WaterJarInteractable>();
+            EditorUtility.SetDirty(jar);
+            EditorUtility.SetDirty(t.gameObject);
+            converted++;
+        }
+        return converted;
+    }
+
     private static int FixOversizedStage1Colliders()
     {
         Physics.SyncTransforms();
@@ -799,6 +877,55 @@ public static class Stage1SunburnAndOptimizationSetup
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         return go.transform;
+    }
+
+    private static void EnsureSunburnVfxTexturesImported()
+    {
+        string[] dirs = { "Assets/Resources/SunburnVFX", "Assets/Textures/VFX" };
+        foreach (string dir in dirs)
+        {
+            if (!Directory.Exists(dir)) continue;
+            foreach (string file in Directory.GetFiles(dir, "*.png"))
+            {
+                string assetPath = file.Replace('\\', '/');
+                var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (imp == null) continue;
+                bool isTileNoise = assetPath.EndsWith("T_Sunburn_EmberNoise.png", StringComparison.OrdinalIgnoreCase);
+                bool dirty = false;
+                if (imp.textureType != TextureImporterType.Default) { imp.textureType = TextureImporterType.Default; dirty = true; }
+                if (!isTileNoise && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; dirty = true; }
+                var desiredWrap = isTileNoise ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                if (imp.wrapMode != desiredWrap) { imp.wrapMode = desiredWrap; dirty = true; }
+                if (imp.sRGBTexture && isTileNoise) { imp.sRGBTexture = false; dirty = true; }
+                if (dirty) imp.SaveAndReimport();
+            }
+        }
+
+        // Bake Resources shader reference materials so standalone/WebGL/Mobile builds never strip our custom URP shaders!
+        EnsureFolder("Assets/Resources/SunburnVFX");
+        BakeResourceShaderMaterial("Assets/Resources/SunburnVFX/Mat_SunburnAuraOverlay.mat", "Zenith/URP/SunburnAuraOverlay",
+            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/SunburnVFX/T_Sunburn_EmberNoise.png"), "_BurnNoiseTex");
+        BakeResourceShaderMaterial("Assets/Resources/SunburnVFX/Mat_SoftParticle.mat", "Zenith/URP/SoftParticle",
+            AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/SunburnVFX/T_VFX_FlameLick.png"), "_BaseMap");
+    }
+
+    private static void BakeResourceShaderMaterial(string matPath, string shaderName, Texture2D defaultTex, string texProp)
+    {
+        var sh = Shader.Find(shaderName);
+        if (sh == null) return;
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (mat == null)
+        {
+            mat = new Material(sh);
+            if (defaultTex != null && mat.HasProperty(texProp)) mat.SetTexture(texProp, defaultTex);
+            AssetDatabase.CreateAsset(mat, matPath);
+        }
+        else
+        {
+            if (mat.shader != sh) mat.shader = sh;
+            if (defaultTex != null && mat.HasProperty(texProp)) mat.SetTexture(texProp, defaultTex);
+            EditorUtility.SetDirty(mat);
+        }
     }
 
     private static void EnsureFolder(string assetPath)
