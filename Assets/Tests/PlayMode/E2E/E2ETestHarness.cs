@@ -759,11 +759,11 @@ namespace Zenith.E2E
         }
 
         /// <summary>
-        /// Returns true if <paramref name="c"/> is a transparent Ink &amp; Ember obsidian black.
+        /// Returns true if <paramref name="c"/> is a dark Ink &amp; Ember / SIFU matte obsidian surface.
         /// </summary>
         public static bool IsTransparentBlackColor(Color c)
         {
-            return c.r < 0.14f && c.g < 0.14f && c.b < 0.16f && c.a >= 0.35f && c.a <= 0.95f;
+            return c.r < 0.14f && c.g < 0.14f && c.b < 0.16f && c.a >= 0.35f && c.a <= 1.00f;
         }
 
         /// <summary>

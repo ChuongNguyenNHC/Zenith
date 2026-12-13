@@ -30,6 +30,7 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
     private BonfireWaystoneInteractable currentBonfire;
     private string selectedBonfireId = string.Empty;
     private bool isOpen;
+    private bool teleportInFlight;
     private bool changedTimeScale;
     private bool hadPauseControllerState;
     private bool pauseControllerWasEnabled;
@@ -136,6 +137,7 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
     {
         if (rootCanvas == null) BuildCanvas();
 
+        teleportInFlight = false;
         currentBonfire = bonfire;
         selectedBonfireId = bonfire != null ? bonfire.BonfireId : BonfireCheckpointService.ActiveBonfireId;
 
@@ -153,6 +155,7 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
     public void Close()
     {
         if (!isOpen) return;
+        teleportInFlight = false;
         isOpen = false;
         if (rootCanvas != null) rootCanvas.gameObject.SetActive(false);
         RestoreModalIsolation();
@@ -264,7 +267,9 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
         bool canRest = currentBonfire != null && !blocked;
         if (restButton != null) restButton.interactable = canRest;
 
-        bool canTeleport = !blocked && BonfireCatalog.TryGet(selectedBonfireId, out BonfireDefinition selDef)
+        bool isSelectedCurrent = !string.IsNullOrEmpty(currentId)
+            && string.Equals(selectedBonfireId, currentId, StringComparison.OrdinalIgnoreCase);
+        bool canTeleport = !blocked && !isSelectedCurrent && BonfireCatalog.TryGet(selectedBonfireId, out BonfireDefinition selDef)
             && BonfireCheckpointService.IsUnlocked(selDef.Id)
             && (ZenithProgressionState.IsCampaignSession || string.Equals(selDef.SceneName, "ZenithUnity", StringComparison.OrdinalIgnoreCase));
         if (teleportButton != null) teleportButton.interactable = canTeleport;
@@ -320,9 +325,13 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
 
     private void HandleTeleportClicked()
     {
+        if (teleportInFlight) return;
+        if (teleportButton != null && !teleportButton.interactable) return;
         if (string.IsNullOrEmpty(selectedBonfireId)) return;
+        teleportInFlight = true;
         if (!BonfireCheckpointService.TryTeleportTo(selectedBonfireId))
         {
+            teleportInFlight = false;
             RefreshUI();
         }
     }

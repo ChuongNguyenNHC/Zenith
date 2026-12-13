@@ -15,7 +15,7 @@ using UnityEngine.UI;
 public sealed class IntroCutscenePlayer : MonoBehaviour
 {
     public static IntroCutscenePlayer ActiveInstance { get; private set; }
-    public static bool IsPlaying => ActiveInstance != null && ActiveInstance.isPlayingInternal;
+    public static bool IsPlaying => (ActiveInstance != null && ActiveInstance.isPlayingInternal) || ZenithRealtimeCutsceneDirector.IsPlaying;
     public static bool SkipAutoPlayForTests { get; set; }
 
     public static bool ShouldAutoPlayFromMainMenu() => !SkipAutoPlayForTests;
@@ -56,8 +56,8 @@ public sealed class IntroCutscenePlayer : MonoBehaviour
             ResourcePath = "UI/Intro/Intro_Panel_02_Cataclysm",
             TagVi = "HỒI II  ·  LIỆT NHẬT NGOÀI RỪNG THẲM",
             TagEn = "CHAPTER II  ·  BEYOND THE CANOPY",
-            CaptionVi = "Dù tán rừng sâu còn che chở thung lũng, lời đồn kể ngoài kia đất đá đã nứt toác dưới Liệt Nhật không đêm.",
-            CaptionEn = "Though the forest canopy still sheltered the valley, word spread of ridges cracked beneath a pitiless, nightless sun.",
+            CaptionVi = "Dù dưới tán rừng sâu vẫn còn bóng râm che chở, hễ bước ra khoảng trống là hơi nóng Liệt Nhật đã thiêu đốt đất đá.",
+            CaptionEn = "Though deep forest canopies still offer fleeting shade, open clearings already blister beneath the unblinking Sunburn.",
             StartScale = 1.07f, EndScale = 1.00f, StartPan = new Vector2(14f, -10f), EndPan = new Vector2(-8f, 6f),
         },
         new ComicBeat

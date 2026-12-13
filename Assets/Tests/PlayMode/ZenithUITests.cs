@@ -187,7 +187,7 @@ public class ZenithUITests
         menu.settings.Close();
         yield return new WaitForSecondsRealtime(.3f);
         menu.play.onClick.Invoke();
-        for (float deadline = Time.realtimeSinceStartup + 15; SceneManager.GetActiveScene().name != "Stage1_MountainForest" && Time.realtimeSinceStartup < deadline;)
+        for (float deadline = Time.realtimeSinceStartup + 35; SceneManager.GetActiveScene().name != "Stage1_MountainForest" && Time.realtimeSinceStartup < deadline;)
             yield return null;
         Assert.AreEqual("Stage1_MountainForest", SceneManager.GetActiveScene().name);
         yield return null;

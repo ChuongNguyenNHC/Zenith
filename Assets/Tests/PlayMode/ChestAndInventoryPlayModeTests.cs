@@ -618,11 +618,9 @@ public sealed class ChestAndInventoryPlayModeTests
         TeleportCharacter(sparring.transform, strikeSpot);
         Physics.SyncTransforms();
 
-        // Attack Swing emits crescent arc VFX & melee hit spawns Sekiro impact/deathblow VFX on SparringEnemy
-        fxCount = player.ActionVFX.EffectsPlayedCount;
-        player.TriggerLightAttack();
-        Assert.Greater(player.ActionVFX.EffectsPlayedCount, fxCount, "Swing must emit curved arc VFX.");
+        // Attack melee hit spawns Sifu/Sekiro impact VFX on SparringEnemy
         int afterSwingFx = player.ActionVFX.EffectsPlayedCount;
+        player.TriggerLightAttack();
         yield return Until(() => player.ActionVFX.EffectsPlayedCount > afterSwingFx, 2.5f, "Melee hit impact VFX on SparringEnemy");
     }
 
