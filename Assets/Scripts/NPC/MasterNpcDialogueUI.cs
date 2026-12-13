@@ -265,7 +265,7 @@ public class MasterNpcDialogueUI : MonoBehaviour
         activeStoryKeys = null;
         pendingOpeningGift = false;
         if (storyContinueHintText != null) storyContinueHintText.gameObject.SetActive(false);
-        UIAudioHooks.Play(UISound.Back);
+        UIAudioHooks.Play(UISound.PauseOpen);
 
         if (typewriterRoutine != null)
         {

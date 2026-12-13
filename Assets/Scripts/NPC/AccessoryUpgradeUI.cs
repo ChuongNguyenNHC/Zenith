@@ -444,7 +444,7 @@ public class AccessoryUpgradeUI : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
-        UIAudioHooks.Play(UISound.Back);
+        UIAudioHooks.Play(UISound.PauseOpen);
 
         upgradeGroup.interactable = false;
         upgradeGroup.blocksRaycasts = false;

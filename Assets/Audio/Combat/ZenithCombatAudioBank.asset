@@ -28,3 +28,4 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f817c527d028dd24d95356f657000b22, type: 3}
   guardBreak: {fileID: 8300000, guid: f91682aaf7e75dd4abf3c97855bbcc2c, type: 3}
   playerHurt: {fileID: 8300000, guid: c8d08f605e6434f44884b34c97cd0b00, type: 3}
+  runFootstepLoop: {fileID: 8300000, guid: 1c03d34df966c2c40a5d8c45610d6517, type: 3}

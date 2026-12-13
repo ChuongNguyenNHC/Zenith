@@ -321,7 +321,7 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         TMP_FontAsset headerFont = BonfireInkTheme.GetHeaderFont();
         TMP_FontAsset bodyFont = BonfireInkTheme.GetBodyFont();
         Sprite inkBgSprite = BonfireInkTheme.GetInkBrushBackdropSprite();
-        Sprite inkCardSprite = BonfireInkTheme.GetInkCardSprite();
+        Sprite skewSprite = ZenithInkTheme.GetSkewFrameSprite();
         Sprite dividerSprite = BonfireInkTheme.GetBrushDividerSprite();
 
         // 2. Main modal container
@@ -334,19 +334,17 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         modalImg.color = InkBackdrop;
         Stretch(modalImg.rectTransform);
 
-        // Center calligraphic band
+        // Center calligraphic torn-paper band
         var band = new GameObject("DefeatBand", typeof(RectTransform), typeof(Image));
         band.transform.SetParent(modalImg.rectTransform, false);
         var bandImg = band.GetComponent<Image>();
-        bandImg.sprite = inkCardSprite;
-        bandImg.type = Image.Type.Sliced;
-        bandImg.color = new Color(0.045f, 0.032f, 0.038f, 0.92f);
+        ZenithInkTheme.ApplyTornPaperCard(bandImg, new Color(0.045f, 0.032f, 0.038f, 0.92f));
         var bRt = bandImg.rectTransform;
         bRt.anchorMin = new Vector2(0f, 0.5f);
         bRt.anchorMax = new Vector2(1f, 0.5f);
         bRt.pivot = new Vector2(0.5f, 0.5f);
         bRt.anchoredPosition = new Vector2(0f, 58f);
-        bRt.sizeDelta = new Vector2(0f, 220f);
+        bRt.sizeDelta = new Vector2(36f, 228f);
 
         // Top & bottom thin crimson brush strokes (zero gold/orange borders)
         AddRule(bRt, "TopRule", 1f, CrimsonBand, 6f, dividerSprite);
@@ -390,58 +388,67 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
         rowGo.transform.SetParent(modalImg.rectTransform, false);
         var rowRt = rowGo.GetComponent<RectTransform>();
         rowRt.anchorMin = rowRt.anchorMax = rowRt.pivot = new Vector2(0.5f, 0.5f);
-        rowRt.anchoredPosition = new Vector2(0f, -126f);
-        rowRt.sizeDelta = new Vector2(1040f, 68f);
+        rowRt.anchoredPosition = new Vector2(0f, -128f);
+        rowRt.sizeDelta = new Vector2(1140f, 72f);
         var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
-        hlg.spacing = 28f;
+        hlg.spacing = 24f;
         hlg.childAlignment = TextAnchor.MiddleCenter;
         hlg.childControlWidth = false;
         hlg.childControlHeight = false;
 
-        retryButton = CreateActionButton(rowRt, "BtnRetry", LocalizationService.Get("deathRetryStage"), VermilionAccent, bodyFont, inkCardSprite, RetryCurrentStage);
-        dojoButton = CreateActionButton(rowRt, "BtnDojo", LocalizationService.Get("deathReturnDojo"), SubtleBorder, bodyFont, inkCardSprite, ReturnToDojo);
-        menuButton = CreateActionButton(rowRt, "BtnMenu", LocalizationService.Get("menu"), SubtleBorder, bodyFont, inkCardSprite, ReturnToMainMenu);
+        retryButton = CreateActionButton(rowRt, "BtnRetry", LocalizationService.Get("deathRetryStage"), bodyFont, skewSprite, RetryCurrentStage);
+        dojoButton = CreateActionButton(rowRt, "BtnDojo", LocalizationService.Get("deathReturnDojo"), bodyFont, skewSprite, ReturnToDojo);
+        menuButton = CreateActionButton(rowRt, "BtnMenu", LocalizationService.Get("menu"), bodyFont, skewSprite, ReturnToMainMenu);
         RefreshLocalizedLabels();
     }
 
-    private static Button CreateActionButton(RectTransform parent, string name, string label, Color accent,
-        TMP_FontAsset bodyFont, Sprite cardSprite, UnityEngine.Events.UnityAction onClick)
+    private static Button CreateActionButton(RectTransform parent, string name, string label,
+        TMP_FontAsset bodyFont, Sprite skewSprite, UnityEngine.Events.UnityAction onClick)
     {
-        var borderGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-        borderGo.transform.SetParent(parent, false);
-        var bRt = borderGo.GetComponent<RectTransform>();
-        bRt.sizeDelta = new Vector2(310f, 58f);
-        var borderImg = borderGo.GetComponent<Image>();
-        borderImg.sprite = cardSprite;
-        borderImg.type = Image.Type.Sliced;
-        borderImg.color = accent;
+        var btnGo = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        btnGo.transform.SetParent(parent, false);
+        var bRt = btnGo.GetComponent<RectTransform>();
+        bRt.sizeDelta = new Vector2(344f, 62f);
 
-        var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-        fillGo.transform.SetParent(bRt, false);
-        var fillImg = fillGo.GetComponent<Image>();
-        fillImg.sprite = cardSprite;
-        fillImg.type = Image.Type.Sliced;
-        fillImg.color = ButtonFill;
-        Stretch(fillImg.rectTransform, 2f, 2f);
+        var bgImg = btnGo.GetComponent<Image>();
+        if (skewSprite != null)
+        {
+            bgImg.sprite = skewSprite;
+            bgImg.type = skewSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            bgImg.color = Color.white;
+        }
+        else
+        {
+            ZenithInkTheme.ApplyTornPaperCard(bgImg, ButtonFill);
+        }
 
         var txtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        txtGo.transform.SetParent(fillImg.rectTransform, false);
+        txtGo.transform.SetParent(bRt, false);
         var tmp = txtGo.GetComponent<TextMeshProUGUI>();
         tmp.font = bodyFont;
-        tmp.fontSize = 20f;
+        tmp.fontSize = 19f;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 14f;
+        tmp.fontSizeMax = 19.5f;
         tmp.fontStyle = FontStyles.Bold;
-        tmp.characterSpacing = 2.0f;
+        tmp.characterSpacing = 1.8f;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = BoneIvory;
         tmp.text = label;
-        Stretch(tmp.rectTransform, 10f, 4f);
+        tmp.raycastTarget = false;
+        tmp.rectTransform.anchorMin = Vector2.zero;
+        tmp.rectTransform.anchorMax = Vector2.one;
+        tmp.rectTransform.offsetMin = new Vector2(36f, 4f);
+        tmp.rectTransform.offsetMax = new Vector2(-20f, -4f);
 
-        var btn = borderGo.GetComponent<Button>();
-        btn.targetGraphic = fillImg;
+        var btn = btnGo.GetComponent<Button>();
+        btn.targetGraphic = bgImg;
         var colors = btn.colors;
-        colors.normalColor = ButtonFill;
-        colors.highlightedColor = new Color(0.18f, 0.08f, 0.08f, 0.98f);
-        colors.pressedColor = new Color(0.28f, 0.09f, 0.08f, 1f);
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.14f, 1.14f, 1.14f, 1f);
+        colors.pressedColor = new Color(0.85f, 0.82f, 0.80f, 1f);
+        colors.selectedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+        colors.fadeDuration = 0.08f;
         btn.colors = colors;
         btn.onClick.AddListener(onClick);
         return btn;

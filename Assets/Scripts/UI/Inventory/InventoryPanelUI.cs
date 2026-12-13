@@ -67,6 +67,8 @@ public class InventoryPanelUI : MonoBehaviour
 
     private Canvas rootCanvas;
     private CanvasGroup rootGroup;
+    private RectTransform sheetRt;
+    private float openAnimProgress = 1f;
     private bool isOpen;
     private InventoryTab activeTab = InventoryTab.Items;
     private int selectedAccessoryIndex;
@@ -367,7 +369,21 @@ public class InventoryPanelUI : MonoBehaviour
     private void Update()
     {
         if (!isOpen) return;
-        rootGroup.alpha = Mathf.MoveTowards(rootGroup.alpha, 1f, Time.unscaledDeltaTime * 8f);
+        if (openAnimProgress < 1f)
+        {
+            openAnimProgress = Mathf.MoveTowards(openAnimProgress, 1f, Time.unscaledDeltaTime / 0.22f);
+            float eased = 1f - Mathf.Pow(1f - openAnimProgress, 4f);
+            rootGroup.alpha = eased;
+            if (sheetRt != null)
+            {
+                sheetRt.anchoredPosition = Vector2.left * (24f * (1f - eased));
+            }
+        }
+        else
+        {
+            rootGroup.alpha = 1f;
+            if (sheetRt != null) sheetRt.anchoredPosition = Vector2.zero;
+        }
 
         // Sync if player closed/destroyed externally
         if (activePlayer == null || !activePlayer.IsInventoryOpen || PauseMenuController.IsPaused ||
@@ -478,7 +494,9 @@ public class InventoryPanelUI : MonoBehaviour
             if (skillFeedbackText != null) skillFeedbackText.text = string.Empty;
             if (bagFeedbackText != null) bagFeedbackText.text = string.Empty;
             rootCanvas.gameObject.SetActive(true);
+            openAnimProgress = 0f;
             rootGroup.alpha = 0f;
+            if (sheetRt != null) sheetRt.anchoredPosition = Vector2.left * 24f;
             rootGroup.interactable = true;
             rootGroup.blocksRaycasts = true;
             UIAudioHooks.Play(UISound.PauseOpen);
@@ -489,7 +507,7 @@ public class InventoryPanelUI : MonoBehaviour
             bool wasOpen = isOpen;
             pendingInitialTab = null;
             SetVisibleImmediate(false);
-            if (wasOpen) UIAudioHooks.Play(UISound.PauseClose);
+            if (wasOpen) UIAudioHooks.Play(UISound.PauseOpen);
         }
     }
 
@@ -654,7 +672,7 @@ public class InventoryPanelUI : MonoBehaviour
                 loadSlotSubs[slotIdx].text = $"Lv.{e.level}  ·  " + RelicCopy(e, "s1", e.stat1Label);
                 loadSlotSubs[slotIdx].color = AccentBone;
             }
-            if (loadSlotBorders[slotIdx] != null) loadSlotBorders[slotIdx].color = ZenithInkTheme.InkRimActive;
+            if (loadSlotBorders[slotIdx] != null) loadSlotBorders[slotIdx].color = Color.clear;
             slotIdx++;
         }
         for (int s = slotIdx; s < 2; s++)
@@ -670,7 +688,7 @@ public class InventoryPanelUI : MonoBehaviour
                 loadSlotSubs[s].text = Copy("Chọn phụ kiện bên dưới để đeo", "Select a relic below to equip");
                 loadSlotSubs[s].color = Ash;
             }
-            if (loadSlotBorders[s] != null) loadSlotBorders[s].color = ZenithInkTheme.InkRimSubtle;
+            if (loadSlotBorders[s] != null) loadSlotBorders[s].color = Color.clear;
         }
 
         // Refresh 6 accessories grid (unowned relics stay clean dark mystery tiles to avoid clutter)
@@ -1163,6 +1181,7 @@ public class InventoryPanelUI : MonoBehaviour
         if (rootCanvas != null) return;
 
         ZenithInkTheme.ResolveFonts(ref headerFont, ref bodyFont);
+        if (panelBevelSprite == null) panelBevelSprite = ZenithInkTheme.GetPanelBevelSprite();
         if (inkCardSprite == null) inkCardSprite = ZenithInkTheme.GetInkCardSprite();
         if (inkBrushBgSprite == null) inkBrushBgSprite = ZenithInkTheme.GetInkBrushBgSprite();
         if (brushDividerSprite == null) brushDividerSprite = ZenithInkTheme.GetBrushDividerSprite();
@@ -1196,32 +1215,35 @@ public class InventoryPanelUI : MonoBehaviour
         rootGroup = cGo.GetComponent<CanvasGroup>();
         var cRt = cGo.GetComponent<RectTransform>();
 
-        // Deep matte blackout scrim completely prevents noisy 3D world bleed-through
-        var bg = MakeImg(cRt, "Backdrop", InkBackdrop);
+        // Settings-style smoky translucent backdrop (matches SettingsPanelController)
+        var bg = MakeImg(cRt, "Backdrop", new Color32(11, 11, 14, 205));
         Stretch(bg.rectTransform);
         if (vignetteSprite != null)
         {
-            var vig = MakeImg(cRt, "Vignette", new Color(0f, 0f, 0f, 0.35f), vignetteSprite);
+            var vig = MakeImg(cRt, "Vignette", new Color(0f, 0f, 0f, 0.28f), vignetteSprite);
             Stretch(vig.rectTransform);
             vig.raycastTarget = false;
         }
 
-        // Crisp SIFU-inspired solid architectural container (zero blurry feathered edges)
+        // Settings-style outer beveled frame (UI_Panel_BevelFrame) with borderless interior cards
         var winRt = MakeUi("WindowContent", cRt);
+        sheetRt = winRt;
         winRt.anchorMin = winRt.anchorMax = winRt.pivot = new Vector2(0.5f, 0.5f);
-        winRt.sizeDelta = new Vector2(1760f, 920f);
+        winRt.sizeDelta = new Vector2(1600f, 880f);
 
-        var outerFrame = MakeImg(winRt, "OuterBorder", new Color(0.95f, 0.93f, 0.89f, 0.14f), ZenithInkTheme.GetSolidSprite());
-        Stretch(outerFrame.rectTransform, -1.5f, -1.5f);
-        outerFrame.raycastTarget = false;
-
-        var surface = MakeImg(winRt, "ContentSurface", PanelBg, ZenithInkTheme.GetSolidSprite());
-        Stretch(surface.rectTransform);
-        surface.raycastTarget = false;
-
-        var topAccentStripe = MakeImg(winRt, "TopVermilionBar", Vermilion, ZenithInkTheme.GetSolidSprite());
-        topAccentStripe.raycastTarget = false;
-        PinTop(topAccentStripe.rectTransform, 0f, 4f);
+        if (panelBevelSprite != null)
+        {
+            var bevelFrame = MakeImg(winRt, "ContentSurface", Color.white, panelBevelSprite);
+            bevelFrame.type = panelBevelSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            Stretch(bevelFrame.rectTransform);
+            bevelFrame.raycastTarget = false;
+        }
+        else
+        {
+            var surface = MakeImg(winRt, "ContentSurface", new Color(0.055f, 0.058f, 0.068f, 0.92f), ZenithInkTheme.GetSolidSprite());
+            Stretch(surface.rectTransform);
+            surface.raycastTarget = false;
+        }
 
         BuildHeader(winRt);
 
@@ -1231,8 +1253,8 @@ public class InventoryPanelUI : MonoBehaviour
         var itemsRt = tabItemsGo.GetComponent<RectTransform>();
         itemsRt.anchorMin = Vector2.zero;
         itemsRt.anchorMax = Vector2.one;
-        itemsRt.offsetMin = new Vector2(36f, 28f);
-        itemsRt.offsetMax = new Vector2(-36f, -110f);
+        itemsRt.offsetMin = new Vector2(52f, 46f);
+        itemsRt.offsetMax = new Vector2(-52f, -104f);
         BuildItemsBodyColumns(itemsRt);
 
         var tabBagGo = new GameObject("TabBody_Bag", typeof(RectTransform));
@@ -1241,8 +1263,8 @@ public class InventoryPanelUI : MonoBehaviour
         var bagRt = tabBagGo.GetComponent<RectTransform>();
         bagRt.anchorMin = Vector2.zero;
         bagRt.anchorMax = Vector2.one;
-        bagRt.offsetMin = new Vector2(36f, 28f);
-        bagRt.offsetMax = new Vector2(-36f, -110f);
+        bagRt.offsetMin = new Vector2(52f, 46f);
+        bagRt.offsetMax = new Vector2(-52f, -104f);
         BuildBagTabBody(bagRt);
 
         var tabSkillsGo = new GameObject("TabBody_Skills", typeof(RectTransform));
@@ -1251,8 +1273,8 @@ public class InventoryPanelUI : MonoBehaviour
         var skillsRt = tabSkillsGo.GetComponent<RectTransform>();
         skillsRt.anchorMin = Vector2.zero;
         skillsRt.anchorMax = Vector2.one;
-        skillsRt.offsetMin = new Vector2(36f, 28f);
-        skillsRt.offsetMax = new Vector2(-36f, -110f);
+        skillsRt.offsetMin = new Vector2(52f, 46f);
+        skillsRt.offsetMax = new Vector2(-52f, -104f);
         BuildSkillsTabBody(skillsRt);
 
         var tabQuestsGo = new GameObject("TabBody_Quests", typeof(RectTransform));
@@ -1261,12 +1283,12 @@ public class InventoryPanelUI : MonoBehaviour
         var questsRt = tabQuestsGo.GetComponent<RectTransform>();
         questsRt.anchorMin = Vector2.zero;
         questsRt.anchorMax = Vector2.one;
-        questsRt.offsetMin = new Vector2(36f, 28f);
-        questsRt.offsetMax = new Vector2(-36f, -110f);
+        questsRt.offsetMin = new Vector2(52f, 46f);
+        questsRt.offsetMax = new Vector2(-52f, -104f);
         BuildQuestsTabBody(questsRt);
 
-        navigationHintText = MakeTxt(winRt, "NavigationHint", bodyFont, 14f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
-        PinBottom(navigationHintText.rectTransform, 8f, 18f, 36f, 36f);
+        navigationHintText = MakeTxt(winRt, "NavigationHint", bodyFont, 13.5f, Ash, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        PinBottom(navigationHintText.rectTransform, 16f, 22f, 52f, 52f);
 
         ApplyTabVisuals();
     }
@@ -1277,39 +1299,60 @@ public class InventoryPanelUI : MonoBehaviour
         hdr.anchorMin = new Vector2(0f, 1f);
         hdr.anchorMax = new Vector2(1f, 1f);
         hdr.pivot = new Vector2(0.5f, 1f);
-        hdr.anchoredPosition = new Vector2(0f, -4f);
-        hdr.sizeDelta = new Vector2(0f, 90f);
+        hdr.anchoredPosition = new Vector2(0f, -24f);
+        hdr.sizeDelta = new Vector2(0f, 64f);
 
-        var hdrBg = MakeImg(hdr, "HeaderSurface", new Color(0.043f, 0.047f, 0.055f, 1f), ZenithInkTheme.GetSolidSprite());
-        hdrBg.raycastTarget = false;
-        Stretch(hdrBg.rectTransform);
+        Sprite skewSprite = ZenithInkTheme.GetSkewFrameSprite();
+        Sprite activeUnderlineSprite = ZenithInkTheme.ResolveArtSprite("UI_Tab_ActiveUnderline") ?? brushHoverSprite;
 
-        // Four clickable tabs: PHỤ KIỆN | TÚI ĐỒ | CHIÊU THỨC | NHIỆM VỤ [J]
-        BuildHeaderTab(hdr, "TabItems", "PHỤ KIỆN", "RELICS", 36f, 185f, InventoryTab.Items, out tabItemsBrushStreak, out tabItemsLabel);
-        BuildHeaderTab(hdr, "TabBag", "TÚI ĐỒ", "BAG", 236f, 170f, InventoryTab.Bag, out tabBagBrushStreak, out tabBagLabel);
-        BuildHeaderTab(hdr, "TabSkills", "CHIÊU THỨC", "TECHNIQUES", 422f, 200f, InventoryTab.Skills, out tabSkillsBrushStreak, out tabSkillsLabel);
-        BuildHeaderTab(hdr, "TabQuests", "NHIỆM VỤ [J]", "QUESTS [J]", 638f, 225f, InventoryTab.Quests, out tabQuestsBrushStreak, out tabQuestsLabel);
+        // Settings-style slanted 4-tab bar (UI_Button_SkewFrame + UI_Tab_ActiveUnderline)
+        const float tabW = 236f;
+        const float tabGap = 8f;
+        float startX = -1.5f * (tabW + tabGap);
+        BuildHeaderTab(hdr, "TabItems", "PHỤ KIỆN", "RELICS", startX + 0f * (tabW + tabGap), tabW, InventoryTab.Items, skewSprite, activeUnderlineSprite, out tabItemsBrushStreak, out tabItemsLabel);
+        BuildHeaderTab(hdr, "TabBag", "TÚI ĐỒ", "BAG", startX + 1f * (tabW + tabGap), tabW, InventoryTab.Bag, skewSprite, activeUnderlineSprite, out tabBagBrushStreak, out tabBagLabel);
+        BuildHeaderTab(hdr, "TabSkills", "CHIÊU THỨC", "TECHNIQUES", startX + 2f * (tabW + tabGap), tabW, InventoryTab.Skills, skewSprite, activeUnderlineSprite, out tabSkillsBrushStreak, out tabSkillsLabel);
+        BuildHeaderTab(hdr, "TabQuests", "NHIỆM VỤ [J]", "QUESTS [J]", startX + 3f * (tabW + tabGap), tabW, InventoryTab.Quests, skewSprite, activeUnderlineSprite, out tabQuestsBrushStreak, out tabQuestsLabel);
 
-        // Crisp rectilinear close button on top-right (preserves Header/BtnClose path)
-        var closeFill = MakeInkCard(hdr, "BtnClose", new Color(0.11f, 0.115f, 0.13f, 1f), sliced: true);
+        // Settings-style slanted close button on top-right (preserves Header/BtnClose path)
+        Image closeFill;
+        if (skewSprite != null)
+        {
+            closeFill = MakeImg(hdr, "BtnClose", Color.white, skewSprite);
+            closeFill.type = skewSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        }
+        else
+        {
+            closeFill = MakeInkCard(hdr, "BtnClose", new Color(0.11f, 0.115f, 0.13f, 0.96f), sliced: true);
+        }
         closeFill.rectTransform.anchorMin = closeFill.rectTransform.anchorMax = new Vector2(1f, 0.5f);
         closeFill.rectTransform.pivot = new Vector2(1f, 0.5f);
-        closeFill.rectTransform.anchoredPosition = new Vector2(-36f, 0f);
-        closeFill.rectTransform.sizeDelta = new Vector2(156f, 40f);
+        closeFill.rectTransform.anchoredPosition = new Vector2(-46f, 0f);
+        closeFill.rectTransform.sizeDelta = new Vector2(248f, 54f);
         var closeBtn = closeFill.gameObject.AddComponent<Button>();
-        StyleButton(closeBtn, closeFill);
+        StyleSettingsButton(closeBtn, closeFill);
         closeBtn.onClick.AddListener(() => PlayerController.CloseActiveInventory());
 
-        closeHintText = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 13.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
-        Stretch(closeHintText.rectTransform);
+        closeHintText = MakeTxt(closeFill.rectTransform, "Label", bodyFont, 14.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+        closeHintText.enableAutoSizing = true;
+        closeHintText.fontSizeMin = 12f;
+        closeHintText.fontSizeMax = 15f;
+        closeHintText.rectTransform.anchorMin = Vector2.zero;
+        closeHintText.rectTransform.anchorMax = Vector2.one;
+        closeHintText.rectTransform.offsetMin = new Vector2(36f, 4f);
+        closeHintText.rectTransform.offsetMax = new Vector2(-22f, -4f);
+    }
 
-        // Razor-sharp 1px structural hairline divider under header
-        var div = MakeImg(hdr, "Divider", new Color(0.95f, 0.93f, 0.89f, 0.14f), ZenithInkTheme.GetSolidSprite());
-        div.rectTransform.anchorMin = new Vector2(0f, 0f);
-        div.rectTransform.anchorMax = new Vector2(1f, 0f);
-        div.rectTransform.pivot = new Vector2(0.5f, 0f);
-        div.rectTransform.anchoredPosition = Vector2.zero;
-        div.rectTransform.sizeDelta = new Vector2(0f, 1.5f);
+    private static void StyleSettingsButton(Button btn, Image target)
+    {
+        btn.targetGraphic = target;
+        var colors = btn.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+        colors.pressedColor = new Color(0.85f, 0.82f, 0.80f, 1f);
+        colors.selectedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
+        colors.fadeDuration = 0.08f;
+        btn.colors = colors;
     }
 
     private void BuildHeaderTab(
@@ -1317,41 +1360,59 @@ public class InventoryPanelUI : MonoBehaviour
         string name,
         string labelVi,
         string labelEn,
-        float xPos,
+        float centerX,
         float width,
         InventoryTab tab,
+        Sprite skewSprite,
+        Sprite activeUnderlineSprite,
         out Image brushStreak,
         out TMP_Text labelText)
     {
         var tabRt = MakeUi(name, parent);
-        tabRt.anchorMin = new Vector2(0f, 0f);
-        tabRt.anchorMax = new Vector2(0f, 1f);
-        tabRt.pivot = new Vector2(0f, 0.5f);
-        tabRt.anchoredPosition = new Vector2(xPos, 0f);
-        tabRt.sizeDelta = new Vector2(width, 0f);
+        tabRt.anchorMin = tabRt.anchorMax = new Vector2(0.5f, 0.5f);
+        tabRt.pivot = new Vector2(0.5f, 0.5f);
+        tabRt.anchoredPosition = new Vector2(centerX, 0f);
+        tabRt.sizeDelta = new Vector2(width, 58f);
 
-        var hitImg = tabRt.gameObject.AddComponent<Image>();
-        hitImg.color = new Color(0f, 0f, 0f, 0f);
+        Image tabBg;
+        if (skewSprite != null)
+        {
+            tabBg = MakeImg(tabRt, "Bg", Color.white, skewSprite);
+            tabBg.type = skewSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        }
+        else
+        {
+            tabBg = MakeInkCard(tabRt, "Bg", new Color(0.085f, 0.088f, 0.102f, 0.92f), sliced: true);
+        }
+        Stretch(tabBg.rectTransform);
         var btn = tabRt.gameObject.AddComponent<Button>();
-        btn.transition = Selectable.Transition.None;
+        StyleSettingsButton(btn, tabBg);
         btn.onClick.AddListener(() => SelectTab(tab));
 
-        // Razor-sharp solid crimson active underline flush with the header bottom
-        brushStreak = MakeImg(tabRt, "RedBrushStreak", Vermilion, ZenithInkTheme.GetSolidSprite());
+        // Exact Settings active tab underline (UI_Tab_ActiveUnderline)
+        Color underlineTint = activeUnderlineSprite != null && activeUnderlineSprite.name == "UI_Tab_ActiveUnderline"
+            ? Color.white
+            : Vermilion;
+        brushStreak = MakeImg(tabRt, "RedBrushStreak", underlineTint, activeUnderlineSprite != null ? activeUnderlineSprite : ZenithInkTheme.GetSolidSprite());
         brushStreak.raycastTarget = false;
         brushStreak.preserveAspect = false;
-        brushStreak.rectTransform.anchorMin = new Vector2(0.06f, 0f);
-        brushStreak.rectTransform.anchorMax = new Vector2(0.94f, 0f);
-        brushStreak.rectTransform.pivot = new Vector2(0.5f, 0f);
-        brushStreak.rectTransform.anchoredPosition = new Vector2(0f, 1.5f);
-        brushStreak.rectTransform.sizeDelta = new Vector2(0f, 4f);
+        brushStreak.rectTransform.anchorMin = brushStreak.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        brushStreak.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        brushStreak.rectTransform.anchoredPosition = new Vector2(5f, -26f);
+        brushStreak.rectTransform.sizeDelta = new Vector2(width * 0.78f, activeUnderlineSprite != null ? 11f : 3.5f);
 
-        TMP_FontAsset tabFont = headerFont != null ? headerFont : bodyFont;
-        labelText = MakeTxt(tabRt, "Label", tabFont, 30f, Bone, TextAlignmentOptions.Center, FontStyles.UpperCase);
+        TMP_FontAsset tabFont = bodyFont != null ? bodyFont : headerFont;
+        labelText = MakeTxt(tabRt, "Label", tabFont, 17f, Bone, TextAlignmentOptions.Center, FontStyles.Bold | FontStyles.UpperCase);
         labelText.raycastTarget = false;
-        labelText.characterSpacing = 1.6f;
+        labelText.enableAutoSizing = true;
+        labelText.fontSizeMin = 13f;
+        labelText.fontSizeMax = 17.5f;
+        labelText.characterSpacing = 1.4f;
         Label(labelText, labelVi, labelEn);
-        Stretch(labelText.rectTransform);
+        labelText.rectTransform.anchorMin = Vector2.zero;
+        labelText.rectTransform.anchorMax = Vector2.one;
+        labelText.rectTransform.offsetMin = new Vector2(22f, 4f);
+        labelText.rectTransform.offsetMax = new Vector2(-12f, -4f);
     }
 
     // =====================================================================
@@ -1467,8 +1528,8 @@ public class InventoryPanelUI : MonoBehaviour
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         int accCount = Mathf.Max(8, PlayerInventoryService.Accessories.Count);
         grid.constraintCount = accCount > 6 ? 4 : 3;
-        grid.cellSize = accCount > 6 ? new Vector2(196f, 268f) : new Vector2(268f, 286f);
-        grid.spacing = accCount > 6 ? new Vector2(14f, 16f) : new Vector2(16f, 16f);
+        grid.cellSize = accCount > 6 ? new Vector2(180f, 260f) : new Vector2(244f, 268f);
+        grid.spacing = accCount > 6 ? new Vector2(12f, 12f) : new Vector2(14f, 14f);
         grid.childAlignment = TextAnchor.UpperLeft;
 
         accBorders.Clear();
@@ -1579,7 +1640,7 @@ public class InventoryPanelUI : MonoBehaviour
         PinTop(secTitle.rectTransform, 0f, 28f);
 
         var detailBox = MakeInkCard(parent, "DetailCard", TileInset, sliced: true);
-        PinTop(detailBox.rectTransform, 38f, 474f);
+        PinTop(detailBox.rectTransform, 34f, 430f);
         var dRt = detailBox.rectTransform;
 
         detailSlotText = MakeTxt(dRt, "SlotTag", bodyFont, 13f, Vermilion, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
@@ -1606,9 +1667,9 @@ public class InventoryPanelUI : MonoBehaviour
         var line2 = MakeImg(dRt, "L2", new Color(0.95f, 0.93f, 0.89f, 0.12f), ZenithInkTheme.GetSolidSprite());
         PinTop(line2.rectTransform, 178f, 1f, 22f, 22f);
 
-        detailPassivesText = MakeTxt(dRt, "Passives", bodyFont, 15.5f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        detailPassivesText = MakeTxt(dRt, "Passives", bodyFont, 15f, Soft, TextAlignmentOptions.TopLeft, FontStyles.Normal);
         detailPassivesText.lineSpacing = 3f;
-        PinTop(detailPassivesText.rectTransform, 192f, 174f, 22f, 22f);
+        PinTop(detailPassivesText.rectTransform, 188f, 146f, 22f, 22f);
 
         feedbackText = MakeTxt(dRt, "Feedback", bodyFont, 13.5f, Jade, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         PinBottom(feedbackText.rectTransform, 86f, 20f, 22f, 22f);
@@ -1635,34 +1696,34 @@ public class InventoryPanelUI : MonoBehaviour
         var totTitle = MakeTxt(parent, "TotTitle", headerFont != null ? headerFont : bodyFont, 20f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.UpperCase);
         totTitle.characterSpacing = 1.5f;
         Label(totTitle, "CHỈ SỐ NHÂN VẬT", "CHARACTER STATS");
-        PinTop(totTitle.rectTransform, 526f, 26f);
+        PinTop(totTitle.rectTransform, 478f, 26f);
 
         var totBox = MakeInkCard(parent, "TotalStatsBox", TileInset, sliced: true);
         totBox.rectTransform.anchorMin = new Vector2(0f, 0f);
         totBox.rectTransform.anchorMax = new Vector2(1f, 1f);
         totBox.rectTransform.offsetMin = Vector2.zero;
-        totBox.rectTransform.offsetMax = new Vector2(0f, -556f);
+        totBox.rectTransform.offsetMax = new Vector2(0f, -508f);
 
-        totalStatsLeftText = MakeTxt(totBox.rectTransform, "StatsLeft", bodyFont, 14.5f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
-        totalStatsLeftText.lineSpacing = 12f;
+        totalStatsLeftText = MakeTxt(totBox.rectTransform, "StatsLeft", bodyFont, 14f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        totalStatsLeftText.lineSpacing = 8f;
         totalStatsLeftText.rectTransform.anchorMin = new Vector2(0f, 0f);
         totalStatsLeftText.rectTransform.anchorMax = new Vector2(0.49f, 1f);
         totalStatsLeftText.rectTransform.offsetMin = new Vector2(18f, 44f);
-        totalStatsLeftText.rectTransform.offsetMax = new Vector2(-6f, -14f);
+        totalStatsLeftText.rectTransform.offsetMax = new Vector2(-6f, -12f);
 
         var midDiv = MakeImg(totBox.rectTransform, "MidDiv", new Color(1f, 1f, 1f, 0.06f));
         midDiv.rectTransform.anchorMin = new Vector2(0.495f, 0f);
         midDiv.rectTransform.anchorMax = new Vector2(0.495f, 1f);
         midDiv.rectTransform.sizeDelta = new Vector2(1f, 0f);
         midDiv.rectTransform.offsetMin = new Vector2(0f, 46f);
-        midDiv.rectTransform.offsetMax = new Vector2(1f, -14f);
+        midDiv.rectTransform.offsetMax = new Vector2(1f, -12f);
 
-        totalStatsRightText = MakeTxt(totBox.rectTransform, "StatsRight", bodyFont, 14.5f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
-        totalStatsRightText.lineSpacing = 12f;
+        totalStatsRightText = MakeTxt(totBox.rectTransform, "StatsRight", bodyFont, 14f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+        totalStatsRightText.lineSpacing = 8f;
         totalStatsRightText.rectTransform.anchorMin = new Vector2(0.51f, 0f);
         totalStatsRightText.rectTransform.anchorMax = new Vector2(1f, 1f);
         totalStatsRightText.rectTransform.offsetMin = new Vector2(8f, 44f);
-        totalStatsRightText.rectTransform.offsetMax = new Vector2(-14f, -14f);
+        totalStatsRightText.rectTransform.offsetMax = new Vector2(-14f, -12f);
 
         var pLine = MakeImg(totBox.rectTransform, "PassiveDiv", new Color(1f, 1f, 1f, 0.06f));
         PinBottom(pLine.rectTransform, 38f, 1f, 16f, 16f);
@@ -2926,26 +2987,69 @@ public class InventoryPanelUI : MonoBehaviour
         return go.GetComponent<RectTransform>();
     }
 
+    private static Sprite cachedCornerSlashSprite;
+
+    private static float TornEdgeNoise1D(float p, float seed)
+    {
+        float n1 = Mathf.PerlinNoise(p * 0.22f + seed, seed * 0.37f);
+        float n2 = Mathf.PerlinNoise(p * 0.58f + seed * 1.9f, seed * 0.73f);
+        float n3 = Mathf.PerlinNoise(p * 1.35f + seed * 3.1f, seed * 1.13f);
+        return n1 * 0.50f + n2 * 0.32f + n3 * 0.18f;
+    }
+
     private Image MakeInkCard(RectTransform parent, string name, Color color, bool sliced = true)
     {
-        var img = MakeImg(parent, name, color, ZenithInkTheme.GetSolidSprite());
-        if (color.a > 0.05f)
-        {
-            var outline = img.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0.95f, 0.93f, 0.89f, 0.11f);
-            outline.effectDistance = new Vector2(1f, -1f);
-        }
+        var img = MakeImg(parent, name, color, ZenithInkTheme.GetTornPaperCardSprite());
+        img.type = Image.Type.Sliced;
         return img;
+    }
+
+    private static Sprite GetTopLeftCornerSlashSprite()
+    {
+        if (cachedCornerSlashSprite != null) return cachedCornerSlashSprite;
+        const int sz = 48;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[sz * sz];
+
+        for (int y = 0; y < sz; y++)
+        {
+            float leftTear = 1.0f + TornEdgeNoise1D(y, 17.5f) * 3.2f;
+            for (int x = 0; x < sz; x++)
+            {
+                float topTear = 1.0f + TornEdgeNoise1D(x, 33.9f) * 3.2f;
+                // Jagged torn diagonal from bottom-left (0, 0) to top-right (sz-1, sz-1)
+                float diagNoise = (TornEdgeNoise1D(x + y, 71.3f) - 0.5f) * 5.2f;
+                float dDiag = (y - x) + diagNoise;
+                float dLeft = x - leftTear;
+                float dTop = (sz - 1 - y) - topTear;
+
+                float minDist = Mathf.Min(dDiag, Mathf.Min(dLeft, dTop));
+                float alpha = Mathf.Clamp01((minDist + 0.7f) / 1.4f);
+
+                float grain = Mathf.PerlinNoise(x * 0.22f + 2.1f, y * 0.22f + 6.7f);
+                byte lum = (byte)Mathf.RoundToInt(Mathf.Lerp(232f, 255f, grain));
+                byte a = (byte)Mathf.RoundToInt(alpha * 255f);
+                pixels[y * sz + x] = new Color32(lum, lum, lum, a);
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedCornerSlashSprite = Sprite.Create(tex, new Rect(0f, 0f, sz, sz), new Vector2(0f, 1f));
+        cachedCornerSlashSprite.name = "ZenithTopLeftCornerSlash";
+        return cachedCornerSlashSprite;
     }
 
     private static Image SelectionMark(RectTransform parent)
     {
-        var mark = MakeImg(parent, "Selection", Vermilion, ZenithInkTheme.GetSolidSprite());
+        var mark = MakeImg(parent, "Selection", Vermilion, GetTopLeftCornerSlashSprite());
         mark.raycastTarget = false;
-        mark.rectTransform.anchorMin = new Vector2(0, 0);
-        mark.rectTransform.anchorMax = new Vector2(0, 1);
-        mark.rectTransform.offsetMin = new Vector2(0, 0);
-        mark.rectTransform.offsetMax = new Vector2(4, 0);
+        mark.rectTransform.anchorMin = mark.rectTransform.anchorMax = new Vector2(0f, 1f);
+        mark.rectTransform.pivot = new Vector2(0f, 1f);
+        mark.rectTransform.anchoredPosition = new Vector2(2f, -2f);
+        mark.rectTransform.sizeDelta = new Vector2(30f, 30f);
         mark.enabled = false;
         return mark;
     }

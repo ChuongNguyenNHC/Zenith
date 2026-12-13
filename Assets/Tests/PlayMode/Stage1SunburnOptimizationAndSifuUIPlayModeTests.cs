@@ -389,10 +389,10 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
             Assert.IsTrue(inv.TryToggleEquipSelected(), "Unequipping relic must succeed.");
             Assert.AreEqual(UISound.Unequip, lastPlayed, "Unequipping relic must play UISound.Unequip.");
 
-            // 4. Close Inventory through real PlayerController path -> PauseClose
+            // 4. Close Inventory through real PlayerController path -> PauseOpen (same SFX as opening inventory)
             player.SetInventoryOpen(false);
             yield return null;
-            Assert.AreEqual(UISound.PauseClose, lastPlayed, "Closing Inventory must play UISound.PauseClose.");
+            Assert.AreEqual(UISound.PauseOpen, lastPlayed, "Closing Inventory must play UISound.PauseOpen.");
         }
         finally
         {
@@ -424,7 +424,7 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
         UISound[] coreUiSlots =
         {
             UISound.Hover, UISound.Click, UISound.Back, UISound.Confirm, UISound.Error,
-            UISound.PauseOpen, UISound.PauseClose, UISound.Equip, UISound.Unequip
+            UISound.PauseOpen, UISound.Equip, UISound.Unequip
         };
         var distinctUiClips = new System.Collections.Generic.HashSet<AudioClip>();
         foreach (var slot in coreUiSlots)
@@ -434,6 +434,8 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
             Assert.IsTrue(distinctUiClips.Add(clip),
                 $"UIAudioBank slot {slot} reuses duplicate clip '{clip.name}' — every UI action must have its own distinct SFX.");
         }
+        Assert.AreEqual(hooks.bank.Clip(UISound.PauseOpen), hooks.bank.Clip(UISound.PauseClose),
+            "Menu close (PauseClose) must share the PauseOpen clip.");
 
         // 7. Verify all 11 dedicated Gameplay / Sunburn / CombatDeath studio clips load distinctly in Resources/SunburnAudio
         string[] dedicatedClips =
@@ -449,11 +451,11 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
             Assert.Greater(c.length, 0.10f, $"Dedicated studio SFX '{resName}' length too short.");
         }
 
-        // 8. Verify PlayItemPickup uses dedicated SFX_ItemPickup (NOT UI_Confirm!)
+        // 8. Verify PlayItemPickup uses Combat/PickupSound (NOT UI_Confirm!)
         UIAudioHooks.PlayItemPickup();
         Assert.IsNotNull(hooks.LastClip);
-        Assert.AreEqual("SFX_ItemPickup", hooks.LastClip.name,
-            "World item pickup must play dedicated SFX_ItemPickup (distinct from UI_Confirm).");
+        Assert.AreEqual("PickupSound", hooks.LastClip.name,
+            "World item pickup must play Assets/Audio/Combat/PickupSound.mp3.");
     }
 
     [UnityTest]

@@ -58,11 +58,32 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private Image hpTrailFill;
     private Image hpMainFill;
     private Image hpHealFlash;
+    private Image hpLeadingTip;
     private Image hpFrameBorder;
     private TMP_Text hpValueText;
     private RectTransform structGroupRt;
     private Vector2 structBasePos;
     private Image structFill;
+
+    // Diegetic Ink & Ember Guard Shield anchored at player's guarding hand
+    private RectTransform guardShieldRoot;
+    private CanvasGroup guardShieldGroup;
+    private Image guardShieldFill;
+    private Image guardShieldRim;
+    private Image guardShieldCrack;
+    private Image guardShieldFlash;
+    private RectTransform guardShieldIntactRt;
+    private readonly Image[] guardShieldShards = new Image[4];
+    private readonly Vector2[] guardShardPos = new Vector2[4];
+    private readonly Vector2[] guardShardVel = new Vector2[4];
+    private readonly float[] guardShardRot = new float[4];
+    private readonly float[] guardShardSpin = new float[4];
+    private float displayedShieldFill = 1f;
+    private float lastShieldTarget = 1f;
+    private float guardShieldHitTimer;
+    private float guardShieldShatterTimer;
+    private Vector2 lastGuardScreenPos;
+    private Animator cachedPlayerAnimator;
     private float displayedHpTrail = 1f;
     private float lastHpRatio = 1f;
     private float hpTrailDelay;
@@ -98,6 +119,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     private RectTransform sunburnGroupRt;
     private Vector2 sunburnBasePos;
     private Image sunburnFill;
+    private Image sunburnLeadingTip;
     private Image sunburnBorder;
     private TMP_Text sunburnStatusText;
     public bool IsSunburnBarVisible => sunburnGroupObj != null && sunburnGroupObj.activeSelf;
@@ -117,7 +139,16 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     // Bottom-Right: Gold & 4 Quick-Item Slots
     private RectTransform goldGroupRt;
     private TMP_Text goldText;
+    private RectTransform goldDeltaRt;
+    private CanvasGroup goldDeltaGroup;
+    private TMP_Text goldDeltaText;
     private int lastGoldSeen = -1;
+    private float displayedGold;
+    private int targetGold;
+    private int goldDeltaPending;
+    private float goldDeltaHoldTimer;
+    private float goldDeltaFadeTimer;
+    private float goldRollSpeed;
     private float goldBounceTimer;
 
     private readonly RectTransform[] itemSlotRts = new RectTransform[4];
@@ -453,6 +484,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     {
         breakCalloutTimer = 1.15f;
         TriggerLensPulse(Crimson, 0.44f, 0.95f);
+        TriggerGuardShieldShatter();
     }
 
     private void HandleParryVisual()
@@ -489,6 +521,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
         float dt = Time.deltaTime;
         UpdateVitals(dt);
+        UpdateGuardShield(dt);
         UpdateSunburnHud(dt);
         UpdateBuffBadges();
         UpdateSlotAnimations(Time.unscaledDeltaTime);
@@ -608,7 +641,20 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
 
             hpMainFill.fillAmount = ratio;
             hpTrailFill.fillAmount = Mathf.Max(ratio, displayedHpTrail);
-            hpMainFill.color = Color.Lerp(Vermilion, Crimson, ratio);
+            hpMainFill.color = Color.Lerp(new Color(0.95f, 0.28f, 0.22f, 1f), Color.white, Mathf.Clamp01(ratio * 1.4f));
+
+            if (hpLeadingTip != null)
+            {
+                bool showTip = ratio > 0.01f && ratio < 0.999f;
+                if (hpLeadingTip.enabled != showTip) hpLeadingTip.enabled = showTip;
+                if (showTip)
+                {
+                    var tipRt = hpLeadingTip.rectTransform;
+                    tipRt.anchorMin = new Vector2(ratio, 0f);
+                    tipRt.anchorMax = new Vector2(ratio, 1f);
+                    tipRt.anchoredPosition = Vector2.zero;
+                }
+            }
 
             if (healFlashAlpha > 0f)
             {
@@ -617,7 +663,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
 
             float bonusHp = ph.MaxHP - PlayerHealth.Maximum;
-            hpFrameBorder.color = bonusHp > 0.5f ? new Color(Jade.r, Jade.g, Jade.b, 0.72f) : InkRim;
+            hpFrameBorder.color = bonusHp > 0.5f ? new Color(0.84f, 0.98f, 0.88f, 1f) : Color.white;
             hpValueText.text = bonusHp > 0.5f
                 ? $"{Mathf.RoundToInt(ph.HP)}<color=#D4CEC3>/{Mathf.RoundToInt(ph.MaxHP)}</color>  <size=12><color=#52D68E>+{Mathf.RoundToInt(bonusHp)}</color></size>"
                 : $"{Mathf.RoundToInt(ph.HP)}<color=#D4CEC3>/{Mathf.RoundToInt(ph.MaxHP)}</color>";
@@ -689,13 +735,26 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
                     }
                 }
 
+                if (sunburnLeadingTip != null)
+                {
+                    bool showTip = norm > 0.01f && norm < 0.999f;
+                    if (sunburnLeadingTip.enabled != showTip) sunburnLeadingTip.enabled = showTip;
+                    if (showTip)
+                    {
+                        var tipRt = sunburnLeadingTip.rectTransform;
+                        tipRt.anchorMin = new Vector2(norm, 0f);
+                        tipRt.anchorMax = new Vector2(norm, 1f);
+                        tipRt.anchoredPosition = Vector2.zero;
+                    }
+                }
+
                 if (sunburnBorder != null)
                 {
                     sunburnBorder.color = sb.IsCooled
-                        ? new Color(CoolAqua.r, CoolAqua.g, CoolAqua.b, 0.72f)
+                        ? new Color(0.80f, 0.96f, 0.96f, 1f)
                         : sb.CurrentTier == SunburnTier.Sunburned
-                            ? new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.90f)
-                            : InkRim;
+                            ? new Color(1f, 0.72f, 0.56f, 1f)
+                            : Color.white;
                 }
 
                 if (sunburnCanvasGroup != null)
@@ -767,8 +826,14 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         {
             goldBounceTimer = Mathf.Max(0f, goldBounceTimer - udt);
             float n = goldBounceTimer / 0.30f;
-            goldGroupRt.localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.16f);
+            goldGroupRt.localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.14f);
         }
+        else if (goldGroupRt != null)
+        {
+            goldGroupRt.localScale = Vector3.one;
+        }
+
+        UpdateGoldPickupAnimation(udt);
 
         for (int i = 0; i < 4; i++)
         {
@@ -893,14 +958,94 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         breakCalloutRt.localScale = Vector3.one * sc;
     }
 
+    private void UpdateGoldPickupAnimation(float udt)
+    {
+        if (goldDeltaGroup == null || goldDeltaRt == null) return;
+
+        bool hasPendingGain = goldDeltaPending > 0 || displayedGold < targetGold - 0.01f;
+        if (hasPendingGain)
+        {
+            goldDeltaGroup.alpha = Mathf.MoveTowards(goldDeltaGroup.alpha, 1f, udt * 9f);
+            Vector2 pos = goldDeltaRt.anchoredPosition;
+            pos.x = Mathf.MoveTowards(pos.x, 0f, udt * 120f);
+            goldDeltaRt.anchoredPosition = pos;
+
+            if (goldDeltaHoldTimer > 0f)
+            {
+                goldDeltaHoldTimer = Mathf.Max(0f, goldDeltaHoldTimer - udt);
+            }
+            else if (displayedGold < targetGold)
+            {
+                float step = Mathf.Max(goldRollSpeed, 30f) * udt;
+                displayedGold = Mathf.MoveTowards(displayedGold, targetGold, step);
+                int shown = Mathf.RoundToInt(displayedGold);
+                if (goldText != null) goldText.text = $"{shown:N0}";
+
+                if (shown >= targetGold)
+                {
+                    displayedGold = targetGold;
+                    if (goldText != null) goldText.text = $"{targetGold:N0}";
+                    goldBounceTimer = 0.24f;
+                    goldDeltaFadeTimer = 0.45f;
+                    goldDeltaPending = 0;
+                }
+            }
+            else
+            {
+                goldDeltaFadeTimer = 0.45f;
+                goldDeltaPending = 0;
+            }
+        }
+        else if (goldDeltaFadeTimer > 0f)
+        {
+            goldDeltaFadeTimer = Mathf.Max(0f, goldDeltaFadeTimer - udt);
+        }
+        else if (goldDeltaGroup.alpha > 0.001f)
+        {
+            goldDeltaGroup.alpha = Mathf.MoveTowards(goldDeltaGroup.alpha, 0f, udt * 3.5f);
+        }
+    }
+
     public void RefreshInventoryVisuals()
     {
         if (rootCanvas == null) return;
 
         int curGold = PlayerInventoryService.Gold;
-        if (goldText != null) goldText.text = $"{curGold:N0}";
-        if (lastGoldSeen >= 0 && curGold > lastGoldSeen) goldBounceTimer = 0.30f;
-        lastGoldSeen = curGold;
+        if (lastGoldSeen < 0)
+        {
+            lastGoldSeen = curGold;
+            targetGold = curGold;
+            displayedGold = curGold;
+            goldDeltaPending = 0;
+            if (goldText != null) goldText.text = $"{curGold:N0}";
+            if (goldDeltaGroup != null) goldDeltaGroup.alpha = 0f;
+        }
+        else if (curGold > lastGoldSeen)
+        {
+            int delta = curGold - lastGoldSeen;
+            lastGoldSeen = curGold;
+            targetGold = curGold;
+            goldDeltaPending += delta;
+            goldDeltaHoldTimer = 0.65f;
+            goldDeltaFadeTimer = 0f;
+            float remaining = Mathf.Max(1f, targetGold - displayedGold);
+            goldRollSpeed = Mathf.Max(35f, remaining / 0.60f);
+
+            if (goldDeltaText != null) goldDeltaText.text = $"+{goldDeltaPending:N0}";
+            if (goldDeltaRt != null && (goldDeltaGroup == null || goldDeltaGroup.alpha < 0.05f))
+            {
+                goldDeltaRt.anchoredPosition = new Vector2(18f, 6f);
+            }
+            goldBounceTimer = 0.22f;
+        }
+        else if (curGold < lastGoldSeen)
+        {
+            lastGoldSeen = curGold;
+            targetGold = curGold;
+            displayedGold = curGold;
+            goldDeltaPending = 0;
+            if (goldText != null) goldText.text = $"{curGold:N0}";
+        }
 
         // 4 Quick-Item slots
         for (int i = 0; i < 4; i++)
@@ -915,7 +1060,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
             if (itemSlotBorders[i] != null)
             {
-                itemSlotBorders[i].color = hasAny ? Bone : InkRim;
+                itemSlotBorders[i].color = Color.clear;
             }
             if (itemSlotAccentBars[i] != null)
             {
@@ -941,7 +1086,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             {
                 var acc = equipped[s];
                 Sprite art = acc.artwork != null ? acc.artwork : acc.icon;
-                relicBorders[s].color = acc.level >= 6 ? Vermilion : Bone;
+                relicBorders[s].color = Color.clear;
                 relicArts[s].gameObject.SetActive(art != null);
                 if (art != null) relicArts[s].sprite = art;
                 relicLevels[s].gameObject.SetActive(true);
@@ -950,7 +1095,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             }
             else
             {
-                relicBorders[s].color = InkRim;
+                relicBorders[s].color = Color.clear;
                 relicArts[s].gameObject.SetActive(false);
                 relicLevels[s].gameObject.SetActive(false);
                 relicEmptyMarks[s].SetActive(true);
@@ -1166,6 +1311,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         BuildBottomCenterSkillBar(rootRt);
         BuildBottomRightQuickItems(rootRt);
         BuildGuardBreakCallout(rootRt);
+        BuildDiegeticGuardShield(rootRt);
         RefreshSkillBarVisuals();
         RefreshKeybindLabels();
         ApplyHudScale();
@@ -1216,6 +1362,207 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         cornerHintText.textWrappingMode = TextWrappingModes.NoWrap;
         Stretch(cornerHintText.rectTransform, 0f, 0f);
         holder.SetActive(false);
+    }
+
+    private static Sprite cachedEldenBarFrameSprite;
+    private static Sprite cachedEldenHpFillSprite;
+    private static Sprite cachedEldenShadedFillSprite;
+    private static Sprite cachedEldenLeadingTipSprite;
+
+    private static RectTransform MakeUi(string name, RectTransform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        return go.GetComponent<RectTransform>();
+    }
+
+    private static Sprite GetEldenRingBarFrameSprite()
+    {
+        if (cachedEldenBarFrameSprite != null) return cachedEldenBarFrameSprite;
+        const int w = 128;
+        const int h = 24;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        Color32 shadow = new Color32(16, 15, 13, 195);
+        Color32 brassDark = new Color32(118, 110, 88, 255);
+        Color32 brassMid = new Color32(174, 165, 136, 255);
+        Color32 brassHi = new Color32(224, 216, 186, 255);
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                Color32 c = new Color32(0, 0, 0, 0);
+
+                // 1. Continuous tarnished-gold bottom rail + subtle drop shadow
+                if (x >= 2 && x <= w - 3)
+                {
+                    if (y == 1) c = shadow;
+                    else if (y == 2) c = brassDark;
+                    else if (y == 3 || y == 4) c = brassMid;
+                    else if (y == 5) c = brassHi;
+                }
+
+                // 2. Left ornate stepped/angled finial (x = 1..25)
+                if (x >= 1 && x <= 25 && y >= 2 && y <= 21)
+                {
+                    // Outer left tapered slope rising from (2, 4) to (22, 21)
+                    float slopeTop = 4.5f + (x - 2f) * 0.85f;
+                    // Subtle decorative step notch around x = 9..13
+                    if (x >= 8 && x <= 13) slopeTop += 1.4f;
+                    // Inner right concave bevel hugging the left edge of the HP trough (x = 22..25)
+                    float innerCut = x <= 22 ? 0f : (x - 22f) * 4.5f;
+                    bool inFinial = y <= slopeTop && y >= 2 && (x <= 22 || y <= 6f + (25f - x) * 1.4f) && y > innerCut * 0.25f;
+
+                    if (inFinial)
+                    {
+                        float distToSlope = slopeTop - y;
+                        float grain = Mathf.PerlinNoise(x * 0.35f + 2.3f, y * 0.35f + 7.1f);
+                        if (distToSlope < 1.35f) c = brassHi;
+                        else if (y <= 3 || distToSlope > 5.5f) c = brassDark;
+                        else c = Color32.Lerp(brassDark, brassMid, 0.45f + grain * 0.55f);
+                    }
+                }
+
+                // 3. Right upturned corner bracket cap (x = 114..126)
+                if (x >= w - 14 && x <= w - 2 && y >= 2 && y <= 13)
+                {
+                    float rightSlope = 5.5f + (x - (w - 13)) * 0.72f;
+                    if (x >= w - 4) rightSlope -= (x - (w - 4)) * 2.5f;
+                    if (y <= rightSlope)
+                    {
+                        c = (rightSlope - y) < 1.3f ? brassHi : (y <= 3 ? brassDark : brassMid);
+                    }
+                }
+
+                pixels[y * w + x] = c;
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedEldenBarFrameSprite = Sprite.Create(
+            tex,
+            new Rect(0f, 0f, w, h),
+            new Vector2(0.5f, 0.5f),
+            100f,
+            0,
+            SpriteMeshType.FullRect,
+            new Vector4(28f, 0f, 18f, 0f));
+        cachedEldenBarFrameSprite.name = "ZenithEldenRingBarFrame";
+        return cachedEldenBarFrameSprite;
+    }
+
+    private static Sprite GetEldenRingHpFillSprite()
+    {
+        if (cachedEldenHpFillSprite != null) return cachedEldenHpFillSprite;
+        const int w = 8;
+        const int h = 16;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        Color bottomCol = new Color(0.32f, 0.06f, 0.055f, 1f);
+        Color midCol = new Color(0.58f, 0.11f, 0.095f, 1f);
+        Color sheenCol = new Color(0.72f, 0.17f, 0.14f, 1f);
+        Color topCol = new Color(0.38f, 0.07f, 0.065f, 1f);
+
+        for (int y = 0; y < h; y++)
+        {
+            float v = y / (float)(h - 1);
+            Color col;
+            if (v < 0.25f) col = Color.Lerp(bottomCol, midCol, v / 0.25f);
+            else if (v < 0.72f) col = Color.Lerp(midCol, sheenCol, (v - 0.25f) / 0.47f);
+            else col = Color.Lerp(sheenCol, topCol, (v - 0.72f) / 0.28f);
+
+            Color32 c32 = col;
+            for (int x = 0; x < w; x++) pixels[y * w + x] = c32;
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedEldenHpFillSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f));
+        cachedEldenHpFillSprite.name = "ZenithEldenRingHpFill";
+        return cachedEldenHpFillSprite;
+    }
+
+    private static Sprite GetEldenRingShadedFillSprite()
+    {
+        if (cachedEldenShadedFillSprite != null) return cachedEldenShadedFillSprite;
+        const int w = 8;
+        const int h = 16;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            float v = y / (float)(h - 1);
+            float lum;
+            if (v < 0.25f) lum = Mathf.Lerp(0.55f, 0.88f, v / 0.25f);
+            else if (v < 0.72f) lum = Mathf.Lerp(0.88f, 1.0f, (v - 0.25f) / 0.47f);
+            else lum = Mathf.Lerp(1.0f, 0.62f, (v - 0.72f) / 0.28f);
+
+            byte b = (byte)Mathf.RoundToInt(lum * 255f);
+            var c32 = new Color32(b, b, b, 255);
+            for (int x = 0; x < w; x++) pixels[y * w + x] = c32;
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedEldenShadedFillSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f));
+        cachedEldenShadedFillSprite.name = "ZenithEldenRingShadedFill";
+        return cachedEldenShadedFillSprite;
+    }
+
+    private static Sprite GetEldenRingLeadingTipSprite()
+    {
+        if (cachedEldenLeadingTipSprite != null) return cachedEldenLeadingTipSprite;
+        const int w = 24;
+        const int h = 16;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            float vNorm = Mathf.Abs((y / (float)(h - 1)) - 0.5f) * 2f;
+            float vFade = Mathf.Clamp01(1f - vNorm * 0.25f);
+            for (int x = 0; x < w; x++)
+            {
+                float u = x / (float)(w - 1);
+                Color col;
+                if (x >= w - 5 && x <= w - 2)
+                {
+                    // Crisp bright pale-gold/ivory leading vertical spark
+                    float core = 1f - Mathf.Abs(x - (w - 3.5f)) * 0.45f;
+                    col = new Color(0.98f, 0.93f, 0.78f, Mathf.Clamp01(core * 1.1f) * vFade);
+                }
+                else if (x < w - 5)
+                {
+                    // Soft warm amber-gold feathered glow trailing into the crimson fill
+                    float trail = Mathf.Pow(u / ((w - 5f) / (w - 1f)), 2.4f);
+                    col = new Color(0.92f, 0.74f, 0.42f, trail * 0.52f * vFade);
+                }
+                else
+                {
+                    col = new Color(0.98f, 0.93f, 0.78f, 0.25f * vFade);
+                }
+                pixels[y * w + x] = col;
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedEldenLeadingTipSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.88f, 0.5f));
+        cachedEldenLeadingTipSprite.name = "ZenithEldenRingLeadingTip";
+        return cachedEldenLeadingTipSprite;
     }
 
     private static Sprite GetSolidFillSprite()
@@ -1308,19 +1655,14 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         vRt.anchoredPosition = new Vector2(34f, 28f);
         vRt.sizeDelta = new Vector2(468f, 134f);
 
-        // Compact Ink & Ember obsidian backing enclosing Relic Sockets + HP/Structure/Sunburn bars (ZERO redundant text!)
-        var backingBorder = MakeImg(vRt, "VitalsBacking", InkBg);
-        ZenithInkTheme.ApplyInkCard(backingBorder, InkBg, sliced: true);
+        // Torn-paper Ink & Ember obsidian backing enclosing Relic Sockets + HP/Structure/Sunburn bars
+        var backingBorder = MakeImg(vRt, "VitalsBacking", new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        ZenithInkTheme.ApplyTornPaperCard(backingBorder, new Color(0.055f, 0.052f, 0.064f, 0.92f));
         var bRt = backingBorder.rectTransform;
         bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 0f);
         bRt.pivot = new Vector2(0f, 0f);
         bRt.anchoredPosition = Vector2.zero;
-        bRt.sizeDelta = new Vector2(464f, 68f);
-
-        var backingFill = MakeImg(bRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
-        Stretch(backingFill.rectTransform, 1f, 1f);
-
-        var leftSeal = ZenithInkTheme.AddInkSplashAccent(backingFill.rectTransform, new Color(Vermilion.r, Vermilion.g, Vermilion.b, 0.90f), 2.5f);
+        bRt.sizeDelta = new Vector2(468f, 72f);
 
         // Active Buff timer badges row above VitalsBacking
         var buffRow = new GameObject("BuffRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
@@ -1351,75 +1693,108 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         // 2 Equipped Relic Medallion Sockets on left of bars
         BuildRelicSockets(vRt, new Vector2(10f, 8f), 52f, 8f);
 
-        // HP bar (pure visual SIFU/Sekiro bar — no RPG "100/100" numbers floating above it)
-        hpFrameBorder = MakeImg(vRt, "HpBorder", InkRim);
-        ZenithInkTheme.ApplyInkCard(hpFrameBorder, InkRim, sliced: true);
-        var hbRt = hpFrameBorder.rectTransform;
-        hbRt.anchorMin = hbRt.anchorMax = new Vector2(0f, 0f);
-        hbRt.pivot = new Vector2(0f, 0f);
-        hbRt.anchoredPosition = new Vector2(132f, 36f);
-        hbRt.sizeDelta = new Vector2(318f, 20f);
+        // Elden Ring-style HP bar: slender blood-crimson fill, dark trough, golden damage trail, glowing tip & tarnished-gold finial bracket
+        var hpContainer = MakeUi("HpBarRoot", vRt);
+        hpContainer.anchorMin = hpContainer.anchorMax = new Vector2(0f, 0f);
+        hpContainer.pivot = new Vector2(0f, 0f);
+        hpContainer.anchoredPosition = new Vector2(124f, 32f);
+        hpContainer.sizeDelta = new Vector2(334f, 22f);
 
-        var hpBg = MakeImg(hbRt, "Bg", InkBg);
-        Stretch(hpBg.rectTransform, 2f, 2f);
+        var hpBg = MakeImg(hpContainer, "Bg", new Color(0.055f, 0.062f, 0.072f, 0.96f), GetSolidFillSprite());
+        hpBg.rectTransform.anchorMin = Vector2.zero;
+        hpBg.rectTransform.anchorMax = Vector2.one;
+        hpBg.rectTransform.offsetMin = new Vector2(22f, 5f);
+        hpBg.rectTransform.offsetMax = new Vector2(-10f, -4f);
 
-        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", Bone, barDelaySprite != null ? barDelaySprite : GetSolidFillSprite());
+        hpTrailFill = MakeImg(hpBg.rectTransform, "Trail", new Color(0.76f, 0.59f, 0.25f, 0.96f), GetSolidFillSprite());
         hpTrailFill.type = Image.Type.Filled;
         hpTrailFill.fillMethod = Image.FillMethod.Horizontal;
         hpTrailFill.fillAmount = 1f;
         Stretch(hpTrailFill.rectTransform);
 
-        hpMainFill = MakeImg(hpBg.rectTransform, "Fill", Crimson, barFillSprite != null ? barFillSprite : GetSolidFillSprite());
+        hpMainFill = MakeImg(hpBg.rectTransform, "Fill", Color.white, GetEldenRingHpFillSprite());
         hpMainFill.type = Image.Type.Filled;
         hpMainFill.fillMethod = Image.FillMethod.Horizontal;
         hpMainFill.fillAmount = 1f;
         Stretch(hpMainFill.rectTransform);
 
+        hpLeadingTip = MakeImg(hpBg.rectTransform, "LeadingTip", Color.white, GetEldenRingLeadingTipSprite());
+        hpLeadingTip.raycastTarget = false;
+        hpLeadingTip.rectTransform.anchorMin = new Vector2(1f, 0f);
+        hpLeadingTip.rectTransform.anchorMax = new Vector2(1f, 1f);
+        hpLeadingTip.rectTransform.pivot = new Vector2(0.88f, 0.5f);
+        hpLeadingTip.rectTransform.anchoredPosition = Vector2.zero;
+        hpLeadingTip.rectTransform.sizeDelta = new Vector2(26f, 2f);
+        hpLeadingTip.enabled = false;
+
         hpHealFlash = MakeImg(hpBg.rectTransform, "HealFlash", new Color(Jade.r, Jade.g, Jade.b, 0f));
         Stretch(hpHealFlash.rectTransform);
+
+        hpFrameBorder = MakeImg(hpContainer, "HpBorder", Color.white, GetEldenRingBarFrameSprite());
+        hpFrameBorder.type = Image.Type.Sliced;
+        hpFrameBorder.raycastTarget = false;
+        Stretch(hpFrameBorder.rectTransform);
 
         hpValueText = MakeTxt(vRt, "HpVal", bodyFont, 15f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         hpValueText.gameObject.SetActive(false);
 
-        // Structure bar underneath HP
-        var sBorder = MakeImg(vRt, "StructBorder", InkRim);
+        // Structure bar hidden (replaced by diegetic Guard Shield at player's hand)
+        var sBorder = MakeImg(vRt, "StructBorder", Color.clear);
         structGroupRt = sBorder.rectTransform;
         structGroupRt.anchorMin = structGroupRt.anchorMax = new Vector2(0f, 0f);
         structGroupRt.pivot = new Vector2(0f, 0f);
-        structBasePos = new Vector2(132f, 20f);
+        structBasePos = new Vector2(132f, 22f);
         structGroupRt.anchoredPosition = structBasePos;
         structGroupRt.sizeDelta = new Vector2(254f, 10f);
 
-        var sBg = MakeImg(structGroupRt, "Bg", InkBg);
-        Stretch(sBg.rectTransform, 1.5f, 1.5f);
+        var sBg = MakeImg(structGroupRt, "Bg", new Color(0.028f, 0.026f, 0.034f, 0.94f));
+        Stretch(sBg.rectTransform, 1f, 1f);
 
         structFill = MakeImg(sBg.rectTransform, "Fill", Bone, structFillSprite != null ? structFillSprite : GetSolidFillSprite());
         structFill.type = Image.Type.Filled;
         structFill.fillMethod = Image.FillMethod.Horizontal;
         structFill.fillAmount = 0f;
         Stretch(structFill.rectTransform);
+        structGroupRt.gameObject.SetActive(false);
 
-        // Sleek Sunburn gauge tucked cleanly beneath Structure bar — pure visual bar, ZERO text, fades to alpha 0 at 0% calm!
-        sunburnBorder = MakeImg(vRt, "SunburnBorder", InkRim);
-        sunburnGroupObj = sunburnBorder.gameObject;
+        // Elden Ring-style Sunburn heat gauge tucked cleanly beneath HP bar (aligned left finials, fades to alpha 0 at 0% calm)
+        var sbContainer = MakeUi("SunburnBarRoot", vRt);
+        sunburnGroupObj = sbContainer.gameObject;
         sunburnCanvasGroup = sunburnGroupObj.AddComponent<CanvasGroup>();
         sunburnCanvasGroup.alpha = 0f;
-        sunburnGroupRt = sunburnBorder.rectTransform;
+        sunburnGroupRt = sbContainer;
         sunburnGroupRt.anchorMin = sunburnGroupRt.anchorMax = new Vector2(0f, 0f);
         sunburnGroupRt.pivot = new Vector2(0f, 0f);
-        sunburnBasePos = new Vector2(132f, 8f);
+        sunburnBasePos = new Vector2(124f, 10f);
         sunburnGroupRt.anchoredPosition = sunburnBasePos;
-        sunburnGroupRt.sizeDelta = new Vector2(220f, 6f);
+        sunburnGroupRt.sizeDelta = new Vector2(266f, 16f);
 
-        var sbBg = MakeImg(sunburnGroupRt, "Bg", InkBg);
-        Stretch(sbBg.rectTransform, 1f, 1f);
+        var sbBg = MakeImg(sunburnGroupRt, "Bg", new Color(0.055f, 0.062f, 0.072f, 0.96f), GetSolidFillSprite());
+        sbBg.rectTransform.anchorMin = Vector2.zero;
+        sbBg.rectTransform.anchorMax = Vector2.one;
+        sbBg.rectTransform.offsetMin = new Vector2(18f, 4f);
+        sbBg.rectTransform.offsetMax = new Vector2(-8f, -3f);
 
-        sunburnFill = MakeImg(sbBg.rectTransform, "Fill", SolarAmber, structFillSprite != null ? structFillSprite : GetSolidFillSprite());
+        sunburnFill = MakeImg(sbBg.rectTransform, "Fill", SolarAmber, GetEldenRingShadedFillSprite());
         sunburnFill.type = Image.Type.Filled;
         sunburnFill.fillMethod = Image.FillMethod.Horizontal;
         sunburnFill.fillOrigin = (int)Image.OriginHorizontal.Left;
         sunburnFill.fillAmount = 0f;
         Stretch(sunburnFill.rectTransform);
+
+        sunburnLeadingTip = MakeImg(sbBg.rectTransform, "LeadingTip", Color.white, GetEldenRingLeadingTipSprite());
+        sunburnLeadingTip.raycastTarget = false;
+        sunburnLeadingTip.rectTransform.anchorMin = new Vector2(0f, 0f);
+        sunburnLeadingTip.rectTransform.anchorMax = new Vector2(0f, 1f);
+        sunburnLeadingTip.rectTransform.pivot = new Vector2(0.88f, 0.5f);
+        sunburnLeadingTip.rectTransform.anchoredPosition = Vector2.zero;
+        sunburnLeadingTip.rectTransform.sizeDelta = new Vector2(20f, 2f);
+        sunburnLeadingTip.enabled = false;
+
+        sunburnBorder = MakeImg(sunburnGroupRt, "SunburnBorder", Color.white, GetEldenRingBarFrameSprite());
+        sunburnBorder.type = Image.Type.Sliced;
+        sunburnBorder.raycastTarget = false;
+        Stretch(sunburnBorder.rectTransform);
 
         sunburnStatusText = MakeTxt(sunburnGroupRt, "Status", bodyFont, 10.5f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
         sunburnStatusText.text = string.Empty;
@@ -1458,8 +1833,7 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     {
         for (int i = 0; i < 2; i++)
         {
-            var border = MakeImg(parent, $"RelicSocket_{i}", InkRim);
-            ZenithInkTheme.ApplyInkCard(border, InkRim, sliced: true);
+            var border = MakeImg(parent, $"RelicSocket_{i}", Color.clear);
             var rt = border.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0f, 0f);
@@ -1467,7 +1841,8 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             rt.sizeDelta = new Vector2(size, size);
 
             var bg = MakeImg(rt, "Bg", SlotBg);
-            Stretch(bg.rectTransform, 1.5f, 1.5f);
+            ZenithInkTheme.ApplyTornPaperCard(bg, SlotBg);
+            Stretch(bg.rectTransform);
 
             var art = MakeImg(bg.rectTransform, "Art", Color.white);
             art.preserveAspect = true;
@@ -1660,41 +2035,57 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", Cinder);
         }
 
-        // Sleek Gold Sun-Coin obsidian pill above the 4 quick-item slots
-        var goldBorder = MakeImg(cRt, "GoldPill", InkBg);
-        ZenithInkTheme.ApplyInkCard(goldBorder, InkBg, sliced: true);
+        // Torn-paper Gold Sun-Coin obsidian pill above the 4 quick-item slots
+        var goldBorder = MakeImg(cRt, "GoldPill", new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        ZenithInkTheme.ApplyTornPaperCard(goldBorder, new Color(0.055f, 0.052f, 0.064f, 0.92f));
         goldGroupRt = goldBorder.rectTransform;
         goldGroupRt.anchorMin = goldGroupRt.anchorMax = new Vector2(1f, 1f);
         goldGroupRt.pivot = new Vector2(1f, 1f);
         goldGroupRt.anchoredPosition = new Vector2(0f, 0f);
-        goldGroupRt.sizeDelta = new Vector2(156f, 34f);
-
-        var goldBg = MakeImg(goldGroupRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
-        Stretch(goldBg.rectTransform, 1f, 1f);
+        goldGroupRt.sizeDelta = new Vector2(162f, 38f);
 
         var coinHolder = new GameObject("Coin", typeof(RectTransform));
-        coinHolder.transform.SetParent(goldBg.rectTransform, false);
+        coinHolder.transform.SetParent(goldGroupRt, false);
         var chRt = coinHolder.GetComponent<RectTransform>();
         chRt.anchorMin = chRt.anchorMax = new Vector2(0f, 0.5f);
         chRt.pivot = new Vector2(0f, 0.5f);
-        chRt.anchoredPosition = new Vector2(9f, 0f);
+        chRt.anchoredPosition = new Vector2(12f, 0f);
         chRt.sizeDelta = new Vector2(22f, 22f);
         ItemIconRenderer.BuildGoldIcon(chRt, sunCoinSprite);
 
-        goldText = MakeTxt(goldBg.rectTransform, "GoldVal", bodyFont, 18f, Cinder, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldText = MakeTxt(goldGroupRt, "GoldVal", bodyFont, 18f, Cinder, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         goldText.rectTransform.anchorMin = Vector2.zero;
         goldText.rectTransform.anchorMax = Vector2.one;
-        goldText.rectTransform.offsetMin = new Vector2(34f, 0f);
-        goldText.rectTransform.offsetMax = new Vector2(-10f, 0f);
+        goldText.rectTransform.offsetMin = new Vector2(36f, 0f);
+        goldText.rectTransform.offsetMax = new Vector2(-14f, 0f);
 
-        // 4 Unified Ink & Ember Quick-Item Slots (74x74, spacing 12 -> 332px total)
+        // Elden Ring-style torn-paper gold gain popup right above the Gold pill (no side bar)
+        var deltaBorder = MakeImg(cRt, "GoldDeltaPopup", new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        ZenithInkTheme.ApplyTornPaperCard(deltaBorder, new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        goldDeltaRt = deltaBorder.rectTransform;
+        goldDeltaRt.anchorMin = goldDeltaRt.anchorMax = new Vector2(1f, 1f);
+        goldDeltaRt.pivot = new Vector2(1f, 0f);
+        goldDeltaRt.anchoredPosition = new Vector2(0f, 6f);
+        goldDeltaRt.sizeDelta = new Vector2(132f, 30f);
+        goldDeltaGroup = deltaBorder.gameObject.AddComponent<CanvasGroup>();
+        goldDeltaGroup.alpha = 0f;
+        goldDeltaGroup.interactable = false;
+        goldDeltaGroup.blocksRaycasts = false;
+
+        goldDeltaText = MakeTxt(goldDeltaRt, "DeltaVal", bodyFont, 15.5f, new Color(0.98f, 0.84f, 0.42f, 1f), TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldDeltaText.rectTransform.anchorMin = Vector2.zero;
+        goldDeltaText.rectTransform.anchorMax = Vector2.one;
+        goldDeltaText.rectTransform.offsetMin = new Vector2(12f, 0f);
+        goldDeltaText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+        goldDeltaText.text = string.Empty;
+
+        // 4 Torn-Paper Ink & Ember Quick-Item Slots (74x74, spacing 12 -> 332px total)
         const float slotSize = 74f;
         const float gap = 12f;
         for (int i = 0; i < 4; i++)
         {
             Color accent = ItemIconRenderer.GetConsumableAccent(i);
-            var border = MakeImg(cRt, $"QuickItem_{i}", InkRim);
-            ZenithInkTheme.ApplyInkCard(border, InkRim, sliced: true);
+            var border = MakeImg(cRt, $"QuickItem_{i}", Color.clear);
             var rt = border.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0.5f, 0.5f);
@@ -1702,37 +2093,39 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             rt.anchoredPosition = basePos;
             rt.sizeDelta = new Vector2(slotSize, slotSize);
 
-            var bg = MakeImg(rt, "Bg", new Color(0.055f, 0.052f, 0.064f, 0.94f));
-            Stretch(bg.rectTransform, 1.5f, 1.5f);
+            var bg = MakeImg(rt, "Bg", new Color(0.055f, 0.052f, 0.064f, 0.92f));
+            ZenithInkTheme.ApplyTornPaperCard(bg, new Color(0.055f, 0.052f, 0.064f, 0.92f));
+            Stretch(bg.rectTransform);
 
-            // Crisp 3px bottom accent bar identifying item element cleanly without neon borders
+            // Crisp 3px bottom accent bar inset cleanly inside torn-paper edge
             var accentBar = MakeImg(bg.rectTransform, "AccentBar", new Color(accent.r, accent.g, accent.b, 0.88f));
             accentBar.rectTransform.anchorMin = new Vector2(0f, 0f);
             accentBar.rectTransform.anchorMax = new Vector2(1f, 0f);
             accentBar.rectTransform.pivot = new Vector2(0.5f, 0f);
-            accentBar.rectTransform.anchoredPosition = Vector2.zero;
-            accentBar.rectTransform.sizeDelta = new Vector2(0f, 3f);
+            accentBar.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+            accentBar.rectTransform.sizeDelta = new Vector2(-12f, 3f);
 
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(CanvasGroup));
             iconGo.transform.SetParent(bg.rectTransform, false);
             var icRt = iconGo.GetComponent<RectTransform>();
-            Stretch(icRt, 6f, 7f);
+            Stretch(icRt, 8f, 9f);
             ItemIconRenderer.BuildConsumableIcon(icRt, i);
 
-            // Dynamic corner keycap [1]-[4] (top-left)
-            var kc = MakeImg(bg.rectTransform, "Keycap", new Color(0.03f, 0.028f, 0.036f, 0.94f));
+            // Dynamic corner keycap [1]-[4] (top-left, inset inside torn edge)
+            var kc = MakeImg(bg.rectTransform, "Keycap", new Color(0.03f, 0.028f, 0.036f, 0.88f));
             kc.rectTransform.anchorMin = kc.rectTransform.anchorMax = new Vector2(0f, 1f);
             kc.rectTransform.pivot = new Vector2(0f, 1f);
-            kc.rectTransform.sizeDelta = new Vector2(22f, 19f);
+            kc.rectTransform.anchoredPosition = new Vector2(5f, -5f);
+            kc.rectTransform.sizeDelta = new Vector2(21f, 18f);
             var kt = MakeTxt(kc.rectTransform, "K", bodyFont, 12f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
             Stretch(kt.rectTransform);
 
-            // Dark readability backing behind count pill (bottom-right)
-            var cntChip = MakeImg(bg.rectTransform, "CountChip", new Color(0.03f, 0.028f, 0.036f, 0.88f));
+            // Dark readability backing behind count pill (bottom-right, inset inside torn edge)
+            var cntChip = MakeImg(bg.rectTransform, "CountChip", new Color(0.03f, 0.028f, 0.036f, 0.84f));
             cntChip.rectTransform.anchorMin = cntChip.rectTransform.anchorMax = new Vector2(1f, 0f);
             cntChip.rectTransform.pivot = new Vector2(1f, 0f);
-            cntChip.rectTransform.anchoredPosition = new Vector2(-2f, 4f);
-            cntChip.rectTransform.sizeDelta = new Vector2(25f, 19f);
+            cntChip.rectTransform.anchoredPosition = new Vector2(-5f, 8f);
+            cntChip.rectTransform.sizeDelta = new Vector2(24f, 18f);
             var cnt = MakeTxt(cntChip.rectTransform, "Count", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
             Stretch(cnt.rectTransform);
 
@@ -1749,6 +2142,424 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             itemKeyTexts[i] = kt;
             itemCountTexts[i] = cnt;
         }
+    }
+
+    private static Sprite cachedInkShieldFillSprite;
+    private static Sprite cachedInkShieldRimSprite;
+    private static Sprite cachedInkShieldCrackSprite;
+    private static Sprite[] cachedInkShieldShardSprites;
+
+    private void BuildDiegeticGuardShield(RectTransform root)
+    {
+        var go = new GameObject("DiegeticGuardShield", typeof(RectTransform), typeof(CanvasGroup));
+        go.transform.SetParent(root, false);
+        guardShieldRoot = go.GetComponent<RectTransform>();
+        guardShieldRoot.anchorMin = guardShieldRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        guardShieldRoot.pivot = new Vector2(0.5f, 0.5f);
+        guardShieldRoot.sizeDelta = new Vector2(56f, 66f);
+
+        guardShieldGroup = go.GetComponent<CanvasGroup>();
+        guardShieldGroup.alpha = 0f;
+        guardShieldGroup.interactable = false;
+        guardShieldGroup.blocksRaycasts = false;
+
+        // Intact shield container
+        guardShieldIntactRt = MakeUi("Intact", guardShieldRoot);
+        Stretch(guardShieldIntactRt);
+
+        var bg = MakeImg(guardShieldIntactRt, "Bg", new Color(0.055f, 0.050f, 0.062f, 0.90f), GetInkShieldFillSprite());
+        bg.raycastTarget = false;
+        Stretch(bg.rectTransform);
+
+        guardShieldFill = MakeImg(guardShieldIntactRt, "Fill", new Color(0.90f, 0.85f, 0.72f, 0.96f), GetInkShieldFillSprite());
+        guardShieldFill.type = Image.Type.Filled;
+        guardShieldFill.fillMethod = Image.FillMethod.Vertical;
+        guardShieldFill.fillOrigin = (int)Image.OriginVertical.Bottom;
+        guardShieldFill.fillAmount = 1f;
+        guardShieldFill.raycastTarget = false;
+        Stretch(guardShieldFill.rectTransform);
+
+        guardShieldCrack = MakeImg(guardShieldIntactRt, "Crack", new Color(0.10f, 0.02f, 0.02f, 0f), GetInkShieldCrackSprite());
+        guardShieldCrack.raycastTarget = false;
+        Stretch(guardShieldCrack.rectTransform);
+
+        guardShieldRim = MakeImg(guardShieldIntactRt, "Rim", new Color(0.84f, 0.78f, 0.62f, 0.95f), GetInkShieldRimSprite());
+        guardShieldRim.raycastTarget = false;
+        Stretch(guardShieldRim.rectTransform);
+
+        guardShieldFlash = MakeImg(guardShieldIntactRt, "HitFlash", new Color(1f, 0.94f, 0.82f, 0f), GetInkShieldFillSprite());
+        guardShieldFlash.raycastTarget = false;
+        Stretch(guardShieldFlash.rectTransform);
+
+        // 4 shattered ink-shield shards (activated when guard breaks)
+        Sprite[] shardSprites = GetInkShieldShardSprites();
+        for (int i = 0; i < 4; i++)
+        {
+            var sh = MakeImg(guardShieldRoot, $"Shard_{i}", new Color(0.88f, 0.24f, 0.18f, 1f), shardSprites[i]);
+            sh.raycastTarget = false;
+            Stretch(sh.rectTransform);
+            sh.gameObject.SetActive(false);
+            guardShieldShards[i] = sh;
+        }
+    }
+
+    private void TriggerGuardShieldShatter()
+    {
+        if (guardShieldRoot == null) return;
+        guardShieldShatterTimer = 0.62f;
+        displayedShieldFill = 0f;
+        lastShieldTarget = 0f;
+        if (guardShieldIntactRt != null) guardShieldIntactRt.gameObject.SetActive(false);
+
+        Vector2[] baseVels =
+        {
+            new Vector2(-115f, 145f), // Top-Left
+            new Vector2(118f, 150f),  // Top-Right
+            new Vector2(-92f, 45f),   // Bottom-Left
+            new Vector2(96f, 40f)     // Bottom-Right
+        };
+        float[] baseSpins = { 210f, -230f, 165f, -185f };
+
+        for (int i = 0; i < 4; i++)
+        {
+            if (guardShieldShards[i] == null) continue;
+            guardShieldShards[i].gameObject.SetActive(true);
+            guardShardPos[i] = Vector2.zero;
+            guardShardVel[i] = baseVels[i] + new Vector2(UnityEngine.Random.Range(-18f, 18f), UnityEngine.Random.Range(-15f, 20f));
+            guardShardRot[i] = 0f;
+            guardShardSpin[i] = baseSpins[i] + UnityEngine.Random.Range(-35f, 35f);
+            guardShieldShards[i].rectTransform.anchoredPosition = Vector2.zero;
+            guardShieldShards[i].rectTransform.localRotation = Quaternion.identity;
+            guardShieldShards[i].color = new Color(0.92f, 0.28f, 0.20f, 1f);
+        }
+    }
+
+    private void UpdateGuardShield(float dt)
+    {
+        if (guardShieldRoot == null || guardShieldGroup == null || player == null) return;
+
+        // Shatter animation takes priority when guard breaks
+        if (guardShieldShatterTimer > 0f)
+        {
+            guardShieldShatterTimer = Mathf.Max(0f, guardShieldShatterTimer - dt);
+            float t = guardShieldShatterTimer / 0.62f;
+            guardShieldGroup.alpha = 1f;
+            guardShieldRoot.anchoredPosition = lastGuardScreenPos;
+
+            for (int i = 0; i < 4; i++)
+            {
+                if (guardShieldShards[i] == null) continue;
+                guardShardVel[i].y -= 680f * dt;
+                guardShardPos[i] += guardShardVel[i] * dt;
+                guardShardRot[i] += guardShardSpin[i] * dt;
+                var rt = guardShieldShards[i].rectTransform;
+                rt.anchoredPosition = guardShardPos[i];
+                rt.localRotation = Quaternion.Euler(0f, 0f, guardShardRot[i]);
+                Color col = Color.Lerp(new Color(0.75f, 0.14f, 0.12f, 0f), new Color(0.98f, 0.84f, 0.68f, 1f), Mathf.Clamp01(t * 1.4f));
+                col.a = Mathf.Clamp01(t * 1.5f);
+                guardShieldShards[i].color = col;
+                if (guardShieldShatterTimer <= 0.001f) guardShieldShards[i].gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        bool show = player.IsGuarding && !player.IsStructureBroken &&
+                    !(player.Health != null && player.Health.IsDead) &&
+                    !PlayerController.IsInventoryOpenAny && !PauseMenuController.IsPaused;
+
+        float targetAlpha = show ? 1f : 0f;
+        guardShieldGroup.alpha = Mathf.MoveTowards(guardShieldGroup.alpha, targetAlpha, dt * (show ? 11f : 7f));
+        if (guardShieldGroup.alpha <= 0.004f)
+        {
+            displayedShieldFill = Mathf.Clamp01(1f - player.StructureNormalized);
+            lastShieldTarget = displayedShieldFill;
+            return;
+        }
+
+        if (guardShieldIntactRt != null && !guardShieldIntactRt.gameObject.activeSelf)
+        {
+            guardShieldIntactRt.gameObject.SetActive(true);
+        }
+
+        // Track player's raised guarding hand in screen space
+        Camera cam = Camera.main;
+        if (cam != null && rootCanvas != null)
+        {
+            Vector3 worldAnchor = ResolveGuardHandWorldPosition();
+            Vector3 screenPos = cam.WorldToScreenPoint(worldAnchor);
+            if (screenPos.z > 0.05f)
+            {
+                var canvasRt = (RectTransform)rootCanvas.transform;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, screenPos, null, out Vector2 localPos))
+                {
+                    lastGuardScreenPos = localPos;
+                }
+            }
+        }
+
+        // Smooth downward drain when struck while guarding
+        float targetShield = Mathf.Clamp01(1f - player.StructureNormalized);
+        if (targetShield < lastShieldTarget - 0.01f)
+        {
+            guardShieldHitTimer = 0.24f;
+        }
+        lastShieldTarget = targetShield;
+
+        float drainRate = targetShield < displayedShieldFill ? 1.85f : 2.6f;
+        displayedShieldFill = Mathf.MoveTowards(displayedShieldFill, targetShield, dt * drainRate);
+        if (guardShieldFill != null)
+        {
+            guardShieldFill.fillAmount = displayedShieldFill;
+            Color healthy = new Color(0.90f, 0.85f, 0.72f, 0.96f);
+            Color mid = new Color(0.90f, 0.56f, 0.22f, 0.98f);
+            Color low = new Color(0.86f, 0.18f, 0.14f, 1f);
+            guardShieldFill.color = displayedShieldFill > 0.5f
+                ? Color.Lerp(mid, healthy, (displayedShieldFill - 0.5f) / 0.5f)
+                : Color.Lerp(low, mid, displayedShieldFill / 0.5f);
+        }
+
+        if (guardShieldCrack != null)
+        {
+            float crackAlpha = Mathf.InverseLerp(0.58f, 0.08f, displayedShieldFill) * 0.92f;
+            guardShieldCrack.color = new Color(0.08f, 0.02f, 0.02f, crackAlpha);
+        }
+
+        if (guardShieldRim != null)
+        {
+            guardShieldRim.color = displayedShieldFill < 0.28f
+                ? Color.Lerp(Vermilion, new Color(0.95f, 0.72f, 0.52f, 1f), Mathf.PingPong(Time.unscaledTime * 6f, 1f))
+                : new Color(0.84f, 0.78f, 0.62f, 0.95f);
+        }
+
+        Vector2 jitter = Vector2.zero;
+        float scale = 1f;
+        if (guardShieldHitTimer > 0f)
+        {
+            guardShieldHitTimer = Mathf.Max(0f, guardShieldHitTimer - dt);
+            float hNorm = guardShieldHitTimer / 0.24f;
+            jitter.x = Mathf.Sin(hNorm * Mathf.PI * 6f) * 5.5f * hNorm;
+            scale = 1f + Mathf.Sin(hNorm * Mathf.PI) * 0.16f;
+            if (guardShieldFlash != null)
+            {
+                guardShieldFlash.color = new Color(1f, 0.92f, 0.78f, hNorm * 0.58f);
+            }
+        }
+        else
+        {
+            if (guardShieldFlash != null) guardShieldFlash.color = new Color(1f, 0.92f, 0.78f, 0f);
+            if (displayedShieldFill < 0.28f)
+            {
+                float urgency = (0.28f - displayedShieldFill) / 0.28f;
+                jitter.x = Mathf.Sin(Time.time * 54f) * 2.6f * urgency;
+                jitter.y = Mathf.Cos(Time.time * 47f) * 1.4f * urgency;
+            }
+        }
+
+        guardShieldRoot.anchoredPosition = lastGuardScreenPos + jitter;
+        guardShieldRoot.localScale = Vector3.one * scale;
+    }
+
+    private Vector3 ResolveGuardHandWorldPosition()
+    {
+        if (cachedPlayerAnimator == null && player != null)
+        {
+            cachedPlayerAnimator = player.GetComponentInChildren<Animator>();
+        }
+        if (cachedPlayerAnimator != null && cachedPlayerAnimator.isHuman)
+        {
+            Transform rh = cachedPlayerAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform lh = cachedPlayerAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (rh != null && lh != null)
+            {
+                return Vector3.Lerp(lh.position, rh.position, 0.55f) + player.transform.forward * 0.14f + Vector3.up * 0.04f;
+            }
+            if (rh != null) return rh.position + player.transform.forward * 0.12f;
+        }
+        return player.transform.position + Vector3.up * 1.32f + player.transform.forward * 0.44f;
+    }
+
+    // Signed distance inside a pointed martial-arts kite shield (positive = inside)
+    private static float EvalInkShieldSdf(float u, float v)
+    {
+        // u in [-1, 1], v in [0, 1] (0 = bottom point, 1 = top crest)
+        float au = Mathf.Abs(u);
+        float halfW;
+        if (v >= 0.52f)
+        {
+            // Upper shield body: gently widens toward top-shoulder then arches across the top
+            float topArch = 1f - 0.12f * (au * au);
+            if (v > topArch) return (topArch - v) * 2.2f;
+            halfW = Mathf.Lerp(0.84f, 0.90f, (v - 0.52f) / 0.48f);
+        }
+        else
+        {
+            // Lower tapered point curving down to v = 0
+            float t = Mathf.Clamp01(v / 0.52f);
+            halfW = 0.84f * Mathf.Pow(t, 0.68f);
+        }
+        // Subtle torn-ink organic roughness along the silhouette
+        float rough = (Mathf.PerlinNoise(u * 4.5f + 13.7f, v * 5.2f + 7.1f) - 0.5f) * 0.065f;
+        float topDist = (1f - 0.12f * au * au) - v;
+        float sideDist = (halfW + rough) - au;
+        return Mathf.Min(topDist * 1.5f, sideDist);
+    }
+
+    private static Sprite GetInkShieldFillSprite()
+    {
+        if (cachedInkShieldFillSprite != null) return cachedInkShieldFillSprite;
+        const int w = 96;
+        const int h = 112;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            float v = (y + 0.5f) / h;
+            for (int x = 0; x < w; x++)
+            {
+                float u = ((x + 0.5f) / w) * 2f - 1f;
+                float sdf = EvalInkShieldSdf(u, v);
+                float alpha = Mathf.Clamp01(sdf * 26f + 0.5f);
+                // Subtle center ridge + ink-paper fiber shading
+                float ridge = u < 0f ? 1.0f : 0.90f;
+                float grain = Mathf.PerlinNoise(x * 0.16f + 4.2f, y * 0.16f + 8.9f);
+                byte lum = (byte)Mathf.RoundToInt(Mathf.Clamp01(ridge * Mathf.Lerp(0.88f, 1.0f, grain)) * 255f);
+                byte a = (byte)Mathf.RoundToInt(alpha * 255f);
+                pixels[y * w + x] = new Color32(lum, lum, lum, a);
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedInkShieldFillSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f));
+        cachedInkShieldFillSprite.name = "ZenithInkShieldFill";
+        return cachedInkShieldFillSprite;
+    }
+
+    private static Sprite GetInkShieldRimSprite()
+    {
+        if (cachedInkShieldRimSprite != null) return cachedInkShieldRimSprite;
+        const int w = 96;
+        const int h = 112;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            float v = (y + 0.5f) / h;
+            for (int x = 0; x < w; x++)
+            {
+                float u = ((x + 0.5f) / w) * 2f - 1f;
+                float sdf = EvalInkShieldSdf(u, v);
+                // Outer ink-brush rim band + subtle vertical center spine
+                float outerMask = Mathf.Clamp01(sdf * 28f + 0.5f);
+                float innerMask = Mathf.Clamp01((sdf - 0.095f) * 26f + 0.5f);
+                float rimAlpha = Mathf.Clamp01(outerMask - innerMask);
+                float spine = (sdf > 0.08f && Mathf.Abs(u) < 0.035f) ? 0.32f : 0f;
+                float a = Mathf.Clamp01(Mathf.Max(rimAlpha, spine));
+                pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedInkShieldRimSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f));
+        cachedInkShieldRimSprite.name = "ZenithInkShieldRim";
+        return cachedInkShieldRimSprite;
+    }
+
+    private static Sprite GetInkShieldCrackSprite()
+    {
+        if (cachedInkShieldCrackSprite != null) return cachedInkShieldCrackSprite;
+        const int w = 96;
+        const int h = 112;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            float v = (y + 0.5f) / h;
+            for (int x = 0; x < w; x++)
+            {
+                float u = ((x + 0.5f) / w) * 2f - 1f;
+                float sdf = EvalInkShieldSdf(u, v);
+                float a = 0f;
+                if (sdf > 0.03f)
+                {
+                    float jag1 = (Mathf.PerlinNoise(v * 9f + 2.1f, 3.4f) - 0.5f) * 0.24f;
+                    float jag2 = (Mathf.PerlinNoise(u * 8f + 6.7f, 9.2f) - 0.5f) * 0.22f;
+                    float dCrack1 = Mathf.Abs((u - (v - 0.52f) * 0.55f) - jag1);
+                    float dCrack2 = Mathf.Abs((v - 0.54f + u * 0.28f) - jag2);
+                    float c1 = Mathf.Clamp01(1f - dCrack1 / 0.048f);
+                    float c2 = Mathf.Clamp01(1f - dCrack2 / 0.042f);
+                    a = Mathf.Max(c1, c2);
+                }
+                pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedInkShieldCrackSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f));
+        cachedInkShieldCrackSprite.name = "ZenithInkShieldCrack";
+        return cachedInkShieldCrackSprite;
+    }
+
+    private static Sprite[] GetInkShieldShardSprites()
+    {
+        if (cachedInkShieldShardSprites != null) return cachedInkShieldShardSprites;
+        cachedInkShieldShardSprites = new Sprite[4];
+        const int w = 96;
+        const int h = 112;
+
+        for (int q = 0; q < 4; q++)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            var pixels = new Color32[w * h];
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = (y + 0.5f) / h;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = ((x + 0.5f) / w) * 2f - 1f;
+                    float sdf = EvalInkShieldSdf(u, v);
+                    float a = 0f;
+                    if (sdf > 0f)
+                    {
+                        float jagV = (Mathf.PerlinNoise(v * 9f + 2.1f, 3.4f) - 0.5f) * 0.24f;
+                        float jagH = (Mathf.PerlinNoise(u * 8f + 6.7f, 9.2f) - 0.5f) * 0.22f;
+                        float splitX = (v - 0.52f) * 0.55f + jagV;
+                        float splitY = 0.54f - u * 0.28f + jagH;
+                        bool inLeft = u < splitX;
+                        bool inTop = v >= splitY;
+                        bool match = (q == 0 && inLeft && inTop) ||
+                                     (q == 1 && !inLeft && inTop) ||
+                                     (q == 2 && inLeft && !inTop) ||
+                                     (q == 3 && !inLeft && !inTop);
+                        if (match)
+                        {
+                            a = Mathf.Clamp01(sdf * 26f + 0.5f);
+                        }
+                    }
+                    pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            cachedInkShieldShardSprites[q] = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f));
+            cachedInkShieldShardSprites[q].name = $"ZenithInkShieldShard_{q}";
+        }
+        return cachedInkShieldShardSprites;
     }
 
     private void BuildGuardBreakCallout(RectTransform root)

@@ -124,7 +124,7 @@ public sealed class SunShadeCanopy : MonoBehaviour
         if (ropeAnchor != null) ropeAnchor.MarkReleased();
 
         Physics.SyncTransforms();
-        UIAudioHooks.Play(UISound.Confirm);
+        UIAudioHooks.PlayScaled(UISound.Confirm, 0.32f);
         OnDeployed?.Invoke(this);
     }
 
