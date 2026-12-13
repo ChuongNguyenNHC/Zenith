@@ -84,11 +84,11 @@ public class PlayerController : MonoBehaviour
     [Tooltip("Chuỗi 5 đòn đánh nhẹ (LMB)")]
     [SerializeField] private string[] comboStateNames = new string[]
     {
-        "Atk_P_1",
-        "Atk_P_2",
-        "elbow chop",
-        "back fist",
-        "spinning axe kick"
+        "hp_straight_A",
+        "hp_straight_right_A",
+        "ho_hook_left_A",
+        "hp_upper_right_A",
+        "hk_rh_right_A"
     };
 
     [Tooltip("Chuỗi 3 đòn đánh nặng / quét trụ (RMB)")]
@@ -98,6 +98,26 @@ public class PlayerController : MonoBehaviour
         "spinning elbow",
         "front sweep"
     };
+
+    [Tooltip("Bật hệ thống đòn biến hóa kiểu SIFU (đòn ngữ cảnh theo khoảng cách/lùi/chạy/phản đòn + Delay Combo + pool 18 đòn luân phiên Trái/Phải)")]
+    [SerializeField] private bool useDynamicSifuCombos = true;
+
+    [Tooltip("Khoảng khựng tối thiểu (giây) sau đòn trước để kích hoạt nhánh Delay Combo kiểu SIFU (L ... L)")]
+    [SerializeField] private float delayComboMinPause = 0.16f;
+
+    [Tooltip("Khoảng khựng tối đa (giây) cho phép vào nhánh Delay Combo kiểu SIFU")]
+    [SerializeField] private float delayComboMaxPause = 0.65f;
+
+    public enum AttackEasingStyle
+    {
+        SifuSnap,
+        EaseInOutExpo,
+        EaseOutExpo,
+        Linear
+    }
+
+    [Tooltip("Kiểu easing đường cong tốc độ animation đòn đánh (SifuSnap = lấy đà nén lò xo -> bung EaseInExpo cực gắt -> ghìm EaseOutQuart đầm tay)")]
+    [SerializeField] private AttackEasingStyle attackEasingStyle = AttackEasingStyle.SifuSnap;
 
     [Tooltip("Hệ số tăng tốc độ ra đòn (1.0 = bình thường, 1.25 -> 1.4 = nhanh, dứt khoát chuẩn Sifu)")]
     [Range(0.8f, 2.0f)]
@@ -121,13 +141,13 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float softLockRotationSpeed = 1200.0f;
 
     [Tooltip("Khoảng cách dừng cho đòn đánh nhẹ")]
-    [SerializeField] private float[] stopDistancesPerHit = new float[] { 1.05f, 1.05f, 1.0f, 1.15f, 1.4f };
+    [SerializeField] private float[] stopDistancesPerHit = new float[] { 0.95f, 1.05f, 0.92f, 0.98f, 1.28f };
 
     [Tooltip("Khoảng cách dừng cho đòn đánh nặng")]
     [SerializeField] private float[] heavyStopDistances = new float[] { 0.95f, 1.05f, 1.35f };
 
     [Tooltip("Thời điểm trúng đòn nhẹ theo % animation")]
-    [SerializeField] private float[] hitTimingRatios = new float[] { 0.28f, 0.28f, 0.25f, 0.30f, 0.55f };
+    [SerializeField] private float[] hitTimingRatios = new float[] { 0.40f, 0.33f, 0.48f, 0.48f, 0.45f };
 
     [Tooltip("Thời điểm trúng đòn nặng theo % animation")]
     [SerializeField] private float[] heavyHitTimingRatios = new float[] { 0.32f, 0.38f, 0.42f };
@@ -363,6 +383,9 @@ public class PlayerController : MonoBehaviour
     private bool isAttacking = false;
     private bool hasBufferedAttack = false;
     private bool bufferedAttackIsHeavy = false;
+    private float pendingAttackBufferTimer = 0f;
+    private bool pendingAttackBufferIsHeavy = false;
+    private const float AttackInputBufferDuration = 0.22f;
     private float currentAttackDuration = 0f;
     private float attackTimer = 0f;
     private float hitstopTimer = 0f;
@@ -375,6 +398,9 @@ public class PlayerController : MonoBehaviour
     private bool skillCastStructureRestored = false;
     private Transform targetEnemy;
     private float currentAttackRootTravel = 0f;
+    private readonly SifuComboResolver sifuComboResolver = new SifuComboResolver();
+    private SifuResolvedAttack activeResolvedAttack;
+    private float timeSinceLastAttackEnded = 99f;
     private PlayerRootMotionBridge rootMotionBridge;
     private readonly Collider[] combatEnemyOverlapBuffer = new Collider[24];
     private readonly Transform[] combatCheckedEnemies = new Transform[16];
@@ -435,12 +461,16 @@ public class PlayerController : MonoBehaviour
     public int EvadesLanded { get; private set; }
     public int AvoidsLanded { get; private set; }
     public int BlocksLanded { get; private set; }
+    public SifuAttackContextTag CurrentAttackContextTag => activeResolvedAttack.ContextTag;
+    public CombatLimbSide CurrentAttackLimbSide => activeResolvedAttack.Move.Side;
+    public bool UseDynamicSifuCombos { get => useDynamicSifuCombos; set => useDynamicSifuCombos = value; }
     public string CurrentMoveName
     {
         get
         {
             if (!string.IsNullOrEmpty(activeSkillStateName) && isAttacking) return activeSkillStateName;
             if (comboStep <= 0) return "Idle";
+            if (activeResolvedAttack.Move.IsValid) return activeResolvedAttack.Move.StateName;
             string[] list = currentAttackIsHeavy ? heavyComboStateNames : comboStateNames;
             if (list != null && comboStep <= list.Length) return list[comboStep - 1];
             return "Idle";
@@ -795,7 +825,11 @@ public class PlayerController : MonoBehaviour
         wasGroundedLastFrame = true;
         actionVfx?.UpdateIronSkinVisual(false, 0f);
         attackTimer = comboResetTimer = avoidCounterTimer = 0f;
+        pendingAttackBufferTimer = 0f;
         comboStep = 0;
+        activeResolvedAttack = default;
+        timeSinceLastAttackEnded = 99f;
+        sifuComboResolver.ResetChainMemory();
         usingLockOnBlendState = false;
         usingGuardIdleState = false;
         if (thirdPersonCamera) thirdPersonCamera.SetSprinting(false);
@@ -828,7 +862,6 @@ public class PlayerController : MonoBehaviour
     {
         if (!IsGrabbed || damage <= 0f || !playerHealth || playerHealth.IsDead) return;
         combatAudio?.PlayHurt();
-        hitFlashController.TriggerFlash(PlayerHitFlashColor, .30f, pulseHz: 14f, baseBlend: .72f, emissionIntensity: 2f);
         playerHealth.TakeDamage(ScaleIncomingDamage(damage));
     }
 
@@ -920,8 +953,17 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            UpdateComboResetTimer();
-            HandleFreeMovement();
+            if (pendingAttackBufferTimer > 0f && !isJumping && fallAirTime <= 0.32f && !IsGrabbed && !IsCinematicLocked)
+            {
+                bool bufferedHeavy = pendingAttackBufferIsHeavy;
+                pendingAttackBufferTimer = 0f;
+                ExecuteNextComboStep(bufferedHeavy);
+            }
+            else
+            {
+                UpdateComboResetTimer();
+                HandleFreeMovement();
+            }
         }
 
         SyncAttackRootMotionState();
@@ -1238,6 +1280,7 @@ public class PlayerController : MonoBehaviour
             actionVfx.UpdateEmberFistVisual(emberParryCounterTimer > 0f);
         }
         if (dodgeCooldownTimer > 0f) dodgeCooldownTimer -= dt;
+        if (pendingAttackBufferTimer > 0f) pendingAttackBufferTimer = Mathf.Max(0f, pendingAttackBufferTimer - dt);
         if (jumpCooldownTimer > 0f) jumpCooldownTimer -= dt;
         if (jumpBufferTimer > 0f) jumpBufferTimer -= dt;
         if (jumpLandTimer > 0f)
@@ -1291,13 +1334,21 @@ public class PlayerController : MonoBehaviour
     {
         if (comboStep > 0)
         {
+            timeSinceLastAttackEnded += Time.deltaTime;
             comboResetTimer -= Time.deltaTime;
             if (comboResetTimer <= 0f)
             {
                 comboStep = 0;
                 currentAttackIsHeavy = false;
+                activeResolvedAttack = default;
+                timeSinceLastAttackEnded = 99f;
+                sifuComboResolver.ResetChainMemory();
                 if (!IsLockedOn) targetEnemy = null;
             }
+        }
+        else
+        {
+            timeSinceLastAttackEnded = 99f;
         }
     }
 
@@ -1373,9 +1424,78 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private float EvaluateAttackKineticSpeedMultiplier()
+    {
+        if (attackEasingStyle == AttackEasingStyle.Linear) return 1f;
+
+        float p = AttackProgress;
+        float hitP = Mathf.Clamp(GetCurrentHitTimingRatio(), 0.18f, 0.72f);
+        bool heavyFeel = currentAttackIsHeavy
+            || comboStep == MaxComboSteps
+            || (activeResolvedAttack.Move.IsValid && activeResolvedAttack.TreatAsHeavyImpact);
+
+        if (attackEasingStyle == AttackEasingStyle.EaseOutExpo)
+        {
+            float peak = heavyFeel ? 2.25f : 2.05f;
+            float floor = heavyFeel ? 0.62f : 0.72f;
+            float easeOut = 1f - Mathf.Pow(2f, -8f * p);
+            return Mathf.Lerp(peak, floor, easeOut);
+        }
+
+        if (attackEasingStyle == AttackEasingStyle.EaseInOutExpo)
+        {
+            float distFromPeak = Mathf.Abs(p - hitP) / Mathf.Max(0.20f, Mathf.Max(hitP, 1f - hitP));
+            float bell = Mathf.Pow(2f, -6.5f * distFromPeak * distFromPeak);
+            float minSpd = heavyFeel ? 0.56f : 0.66f;
+            float maxSpd = heavyFeel ? 2.65f : 2.35f;
+            return Mathf.Lerp(minSpd, maxSpd, bell);
+        }
+
+        // Default: AttackEasingStyle.SifuSnap
+        // Continuous smooth martial-arts curve (zero robotic jumps):
+        // 1) Anticipation coil (EaseOutQuad dip to load kinetic tension)
+        // 2) Explosive whip acceleration (EaseInExpo surge peaking right on the strike frame)
+        // 3) Heavy physical follow-through (EaseOutQuart recoil settling smoothly into recovery)
+        float coilEnd = hitP * 0.28f;
+        float coilFloor = heavyFeel ? 0.68f : 0.76f;
+        float whipPeak = heavyFeel ? 2.65f : 2.38f;
+        float followFloor = heavyFeel ? 0.50f : 0.60f;
+        float recoverEnd = heavyFeel ? 1.06f : 1.14f;
+
+        if (p < coilEnd)
+        {
+            float t = Mathf.Clamp01(p / Mathf.Max(0.001f, coilEnd));
+            float easeOutQuad = 1f - (1f - t) * (1f - t);
+            return Mathf.Lerp(0.96f, coilFloor, easeOutQuad);
+        }
+
+        if (p < hitP)
+        {
+            float t = Mathf.Clamp01((p - coilEnd) / Mathf.Max(0.001f, hitP - coilEnd));
+            // Smooth EaseInExpo (zero kink at t=0, blistering acceleration right into impact!)
+            float easeInExpo = t <= 0.0001f ? 0f : Mathf.Pow(2f, 6.5f * (t - 1f));
+            return Mathf.Lerp(coilFloor, whipPeak, easeInExpo);
+        }
+
+        float postT = Mathf.Clamp01((p - hitP) / Mathf.Max(0.001f, 1f - hitP));
+        // Smooth EaseOutQuart deceleration out of hitstop into athletic recovery
+        float inv = 1f - postT;
+        float easeOutQuart = 1f - inv * inv * inv * inv;
+        return Mathf.Lerp(followFloor, recoverEnd, easeOutQuart);
+    }
+
     private void UpdateAttackState()
     {
-        attackTimer += Time.deltaTime;
+        float kineticMul = activeSkillDef == null ? EvaluateAttackKineticSpeedMultiplier() : 1f;
+        if (animator != null)
+        {
+            float skillScale = (activeSkillDef != null && activeSkillDef.attackSpeedScale > 0.01f)
+                ? activeSkillDef.attackSpeedScale
+                : 1f;
+            animator.speed = GetEffectiveAttackSpeed(currentAttackIsHeavy) * skillScale * kineticMul;
+        }
+
+        attackTimer += Time.deltaTime * kineticMul;
 
         HandleCombatMovement();
 
@@ -1417,7 +1537,7 @@ public class PlayerController : MonoBehaviour
             {
                 bool nextIsHeavy = bufferedAttackIsHeavy;
                 hasBufferedAttack = false;
-                ExecuteNextComboStep(nextIsHeavy);
+                ExecuteNextComboStep(nextIsHeavy, fromBuffer: true);
             }
             else
             {
@@ -1426,6 +1546,7 @@ public class PlayerController : MonoBehaviour
                 ResetSkillCastState();
                 usingLockOnBlendState = false;
                 comboResetTimer = comboWindowTime;
+                timeSinceLastAttackEnded = 0f;
                 RestoreLocomotionOrGuardState();
             }
         }
@@ -1441,6 +1562,7 @@ public class PlayerController : MonoBehaviour
         hasBufferedAttack = false;
         usingLockOnBlendState = false;
         comboResetTimer = comboWindowTime;
+        timeSinceLastAttackEnded = 0f;
 
         if (animator != null)
         {
@@ -1909,13 +2031,27 @@ public class PlayerController : MonoBehaviour
             // Chỉ lướt áp sát khi đứng trong tầm effectiveRange, ngoài tầm thì chỉ đánh animation tại chỗ
             if (lungeNeeded > 0.02f && distance <= effectiveRange)
             {
-                float step = Mathf.Min(lungeNeeded, dashSpeed * Time.deltaTime);
+                float hitP = Mathf.Max(0.15f, GetCurrentHitTimingRatio());
+                float approachT = Mathf.Clamp01(AttackProgress / hitP);
+                // EaseOutExpo lunge: explosive snap into range, smoothly braking to a firm plant on impact
+                float lungeEase = 1f - Mathf.Pow(2f, -6f * approachT);
+                float burstSpeed = AttackProgress < hitP
+                    ? Mathf.Lerp(dashSpeed * 1.75f, dashSpeed * 0.75f, lungeEase)
+                    : dashSpeed * 0.42f;
+                float step = Mathf.Min(lungeNeeded, burstSpeed * Time.deltaTime);
                 moveVector = directionToEnemy.normalized * step;
             }
         }
-        else if (!hasStrongRootStride && attackTimer < currentAttackDuration * 0.35f)
+        else if (!hasStrongRootStride)
         {
-            moveVector = transform.forward * (2.6f * Time.deltaTime);
+            // Smooth EaseOutExpo step-in burst that drives hips into the strike and plants cleanly on impact
+            float hitP = Mathf.Max(0.15f, GetCurrentHitTimingRatio());
+            if (AttackProgress < hitP)
+            {
+                float t = Mathf.Clamp01(AttackProgress / hitP);
+                float burst = Mathf.Sin(t * Mathf.PI) * (1f - 0.35f * t);
+                moveVector = transform.forward * ((1.8f + 4.8f * burst) * Time.deltaTime);
+            }
         }
 
         moveVector = ClampCombatPlanarMotionAgainstEnemies(moveVector);
@@ -2415,7 +2551,6 @@ public class PlayerController : MonoBehaviour
                 OnGuardBrokenVisual?.Invoke();
                 combatAudio?.PlayGuardBreak();
                 actionVfx?.PlayGuardBreakVFX(actionVfx.GetChestPosition(), awayDir);
-                hitFlashController.TriggerFlash(PlayerHitFlashColor, 0.55f, pulseHz: 10f, baseBlend: 0.38f, emissionIntensity: 0.68f);
 
                 if (animator != null && animator.HasState(0, HitFrontHash))
                 {
@@ -2451,8 +2586,14 @@ public class PlayerController : MonoBehaviour
         }
 
         // 5. Unblocked Hit
-        SpawnContactEffect(hitEffect, awayDir);
-        actionVfx?.PlayPlayerHurtVFX(actionVfx.GetGuardContactPosition(awayDir), awayDir);
+        if (actionVfx != null)
+        {
+            actionVfx.PlayPlayerHurtVFX(actionVfx.GetGuardContactPosition(awayDir), awayDir);
+        }
+        else
+        {
+            SpawnContactEffect(hitEffect, awayDir);
+        }
         ApplyUnblockedHit(awayDir, knockbackForce, hpDamage);
     }
 
@@ -2516,7 +2657,6 @@ public class PlayerController : MonoBehaviour
         playerStructure = Mathf.Min(90f, playerStructure + 14f);
         timeSinceStructureDamaged = 0f;
         TryActivateTigerShield();
-        hitFlashController.TriggerFlash(PlayerHitFlashColor, 0.42f, pulseHz: 14f, baseBlend: 0.72f, emissionIntensity: 2.0f);
 
         if (animator != null && animator.HasState(0, HitFrontHash))
         {
@@ -2561,7 +2701,6 @@ public class PlayerController : MonoBehaviour
         if (critCounterGlow) critCounterGlow.SetActive(false);
 
         combatAudio?.PlayGuardBreak();
-        hitFlashController.TriggerFlash(new Color(0.88f, 0.10f, 0.08f), 0.42f, pulseHz: 0f, baseBlend: 0.65f, emissionIntensity: 1.8f);
 
         if (animator != null)
         {
@@ -2637,7 +2776,11 @@ public class PlayerController : MonoBehaviour
         jumpBufferTimer = jumpLandTimer = fallAirTime = 0f;
         wasGroundedLastFrame = true;
         attackTimer = comboResetTimer = avoidCounterTimer = 0f;
+        pendingAttackBufferTimer = 0f;
         comboStep = 0;
+        activeResolvedAttack = default;
+        timeSinceLastAttackEnded = 99f;
+        sifuComboResolver.ResetChainMemory();
         usingLockOnBlendState = false;
         usingGuardIdleState = false;
         lockedTarget = null;
@@ -2913,7 +3056,6 @@ public class PlayerController : MonoBehaviour
         else
         {
             combatAudio?.PlaySwing(5, true);
-            actionVfx?.PlaySwingArcVFX(5, true, isSkill: true);
         }
     }
 
@@ -3171,13 +3313,33 @@ public class PlayerController : MonoBehaviour
 
     private void HandleAttackRequest(bool isHeavy)
     {
-        if (IsGrabbed || IsCinematicLocked || IsAirborne) return;
-        if (isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f) return;
+        if (IsGrabbed || IsCinematicLocked) return;
+
+        // Only treat the player as airborne if genuinely jumping or falling off a ledge,
+        // NOT brief grounded flickers when running down terrain slopes/stairs with WASD.
+        if (isJumping || fallAirTime > 0.32f)
+        {
+            pendingAttackBufferTimer = AttackInputBufferDuration;
+            pendingAttackBufferIsHeavy = isHeavy;
+            return;
+        }
+
+        if (isDodging || hitReactionTimer > 0f || guardBreakStunTimer > 0f)
+        {
+            pendingAttackBufferTimer = AttackInputBufferDuration;
+            pendingAttackBufferIsHeavy = isHeavy;
+            return;
+        }
 
         if (isAvoiding)
         {
             // Sifu signature cancel: strike immediately during an Avoid Counter window or late weave!
-            if (avoidCounterTimer <= 0f && avoidTimer < avoidDuration * 0.45f) return;
+            if (avoidCounterTimer <= 0f && avoidTimer < avoidDuration * 0.35f)
+            {
+                pendingAttackBufferTimer = AttackInputBufferDuration;
+                pendingAttackBufferIsHeavy = isHeavy;
+                return;
+            }
             isAvoiding = false;
             currentAvoidDirection = AvoidDirection.None;
         }
@@ -3189,14 +3351,13 @@ public class PlayerController : MonoBehaviour
 
         if (isAttacking)
         {
-            if (attackTimer > currentAttackDuration * 0.15f)
-            {
-                hasBufferedAttack = true;
-                bufferedAttackIsHeavy = isHeavy;
-            }
+            // Buffer immediately at any point during an attack so rapid WASD+LMB never drops clicks
+            hasBufferedAttack = true;
+            bufferedAttackIsHeavy = isHeavy;
             return;
         }
 
+        pendingAttackBufferTimer = 0f;
         ExecuteNextComboStep(isHeavy);
     }
 
@@ -3362,13 +3523,15 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private void ExecuteNextComboStep(bool isHeavy)
+    private void ExecuteNextComboStep(bool isHeavy, bool fromBuffer = false)
     {
+        bool wasSprintingNow = isSprinting && moveInput.sqrMagnitude >= 0.01f;
         planarVelocity = Vector3.zero;
         ResetSkillCastState();
         string[] activeList = isHeavy ? heavyComboStateNames : comboStateNames;
         if (activeList == null || activeList.Length == 0) return;
 
+        int previousLightStep = (!currentAttackIsHeavy && comboStep > 0) ? comboStep : 0;
         if (currentAttackIsHeavy != isHeavy)
         {
             // Smoothly mix from Light -> Heavy or Heavy -> Light mid-chain!
@@ -3384,30 +3547,96 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        string targetState = activeList[comboStep - 1];
+        targetEnemy = FindBestTarget();
 
-        float effectiveSpeed = GetEffectiveAttackSpeed(currentAttackIsHeavy);
-        if (animator != null)
+        // When attacking without a nearby soft-lock target, snap-face held WASD direction immediately!
+        if (targetEnemy == null)
         {
-            animator.speed = effectiveSpeed;
-            if (animator.HasState(0, Animator.StringToHash(targetState)))
+            Vector3 desiredDir = GetCameraRelativeInputDirection();
+            if (desiredDir.sqrMagnitude > 0.04f)
             {
-                animator.CrossFadeInFixedTime(targetState, transitionDuration);
+                transform.rotation = Quaternion.LookRotation(desiredDir.normalized);
             }
         }
 
-        targetEnemy = FindBestTarget();
+        string targetState;
+        string clipLookupName;
+        float stateSpeed = 1f;
+        bool heavyVisual = currentAttackIsHeavy;
+        bool? vfxMirrorOverride = null;
+
+        if (useDynamicSifuCombos)
+        {
+            float targetDist = -1f;
+            bool holdingBack = false;
+            if (targetEnemy != null)
+            {
+                Vector3 toTarget = targetEnemy.position - transform.position;
+                toTarget.y = 0f;
+                targetDist = toTarget.magnitude;
+                Vector3 inputDir = GetCameraRelativeInputDirection();
+                if (targetDist > 0.05f && inputDir.sqrMagnitude > 0.25f)
+                {
+                    holdingBack = Vector3.Dot(inputDir.normalized, toTarget / targetDist) < -0.55f;
+                }
+            }
+
+            bool isDelayBeat = !fromBuffer && comboStep > 1 && !currentAttackIsHeavy
+                && timeSinceLastAttackEnded >= delayComboMinPause
+                && timeSinceLastAttackEnded <= delayComboMaxPause;
+
+            var ctx = new SifuAttackRequestContext
+            {
+                Step = comboStep,
+                PreviousLightStep = currentAttackIsHeavy ? previousLightStep : 0,
+                IsHeavy = currentAttackIsHeavy,
+                WasSprinting = wasSprintingNow,
+                IsCounterWindow = HasAvoidCounterWindow || HasCritCounterBuff || HasEmberParryCounterBuff,
+                HoldingBackFromTarget = holdingBack,
+                IsDelayBeat = isDelayBeat,
+                TargetDistance = targetDist,
+                HasTarget = targetEnemy != null
+            };
+
+            activeResolvedAttack = sifuComboResolver.Resolve(
+                ctx,
+                stateName => animator == null || animator.HasState(0, Animator.StringToHash(stateName))
+            );
+            targetState = activeResolvedAttack.Move.StateName;
+            clipLookupName = activeResolvedAttack.Move.ClipName;
+            stateSpeed = activeResolvedAttack.Move.StateSpeed;
+            heavyVisual = currentAttackIsHeavy || activeResolvedAttack.TreatAsHeavyImpact;
+            vfxMirrorOverride = activeResolvedAttack.Move.Side == CombatLimbSide.Right;
+        }
+        else
+        {
+            activeResolvedAttack = default;
+            targetState = activeList[comboStep - 1];
+            clipLookupName = targetState;
+        }
+
+        float effectiveSpeed = GetEffectiveAttackSpeed(currentAttackIsHeavy);
+        float combatCrossfade = Mathf.Min(transitionDuration, fromBuffer ? 0.035f : 0.042f);
+        if (animator != null)
+        {
+            animator.speed = effectiveSpeed * 1.20f;
+            if (animator.HasState(0, Animator.StringToHash(targetState)))
+            {
+                animator.CrossFadeInFixedTime(targetState, combatCrossfade);
+            }
+        }
+
         isAttacking = true;
         usingLockOnBlendState = false;
         hasBufferedAttack = false;
         hasDealtDamage = false;
         attackTimer = 0f;
+        timeSinceLastAttackEnded = 0f;
 
-        currentAttackDuration = GetStateDuration(targetState) / effectiveSpeed;
-        currentAttackRootTravel = GetClipRootTravelDistance(targetState);
+        currentAttackDuration = GetStateDuration(clipLookupName, stateSpeed) / effectiveSpeed;
+        currentAttackRootTravel = GetClipRootTravelDistance(clipLookupName);
         SyncAttackRootMotionState();
-        combatAudio?.PlaySwing(comboStep, currentAttackIsHeavy);
-        actionVfx?.PlaySwingArcVFX(comboStep, currentAttackIsHeavy);
+        combatAudio?.PlaySwing(comboStep, heavyVisual);
     }
 
     private void GrantCritCounter()
@@ -3493,25 +3722,31 @@ public class PlayerController : MonoBehaviour
                 if (damageable != null)
                 {
                     bool isFinisher = comboStep == MaxComboSteps;
-                    float knockbackForce = currentAttackIsHeavy
+                    bool hasDynamicMove = activeResolvedAttack.Move.IsValid;
+                    bool heavyImpact = currentAttackIsHeavy || (hasDynamicMove && activeResolvedAttack.TreatAsHeavyImpact);
+                    float moveDmgScale = hasDynamicMove ? activeResolvedAttack.Move.DamageScale : 1f;
+                    float movePostureScale = hasDynamicMove ? activeResolvedAttack.Move.PostureScale : 1f;
+                    float moveKbScale = hasDynamicMove ? activeResolvedAttack.Move.KnockbackScale : 1f;
+
+                    float knockbackForce = (currentAttackIsHeavy
                         ? (isFinisher ? 16.0f : 11.0f)
-                        : (isFinisher ? 14.0f : 7.0f);
+                        : (isFinisher ? 14.0f : 7.0f)) * moveKbScale;
 
                     Vector3 hitDir = distToTarget > 0.001f ? toTarget / distToTarget : transform.forward;
                     if (damageable is LavaBossController lava && !lava.CanReceiveCombatHit) return;
                     bool critical = ConsumeCritCounter();
-                    float dmgMul = ComputeAttackDamageMultiplier(isFinisher, currentAttackIsHeavy, critical, out bool triggeredEmberCounter);
+                    float dmgMul = ComputeAttackDamageMultiplier(isFinisher, currentAttackIsHeavy, critical, out bool triggeredEmberCounter) * moveDmgScale;
 
                     if (damageable is IBossDamageable boss)
                     {
                         float hp = (currentAttackIsHeavy ? (isFinisher ? 68 : 46) : (isFinisher ? 52 : 28)) * dmgMul;
-                        float posture = (currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10)) * EffectivePostureBreakMultiplier;
-                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, currentAttackIsHeavy, HasAvoidCounterWindow, critical);
+                        float posture = (currentAttackIsHeavy ? (isFinisher ? 26 : 18) : (isFinisher ? 18 : 10)) * movePostureScale * EffectivePostureBreakMultiplier;
+                        boss.TakeCombatHit(hitDir, knockbackForce, hp, posture, heavyImpact, HasAvoidCounterWindow, critical);
                     }
                     else if (damageable is SparringEnemy sparring)
                     {
                         sparring.TakeHit(hitDir, knockbackForce, false);
-                        float extraPosture = knockbackForce * 2.2f * (EffectivePostureBreakMultiplier - 1f);
+                        float extraPosture = knockbackForce * 2.2f * (EffectivePostureBreakMultiplier * movePostureScale - 1f);
                         if (extraPosture > 0.01f) sparring.ApplyBonusStructureDamage(extraPosture, hitDir);
                     }
                     else damageable.TakeHit(hitDir, knockbackForce);
@@ -3539,25 +3774,53 @@ public class PlayerController : MonoBehaviour
 
                     if (thirdPersonCamera != null)
                     {
-                        float shake = currentAttackIsHeavy || isFinisher ? 0.14f : 0.06f;
-                        thirdPersonCamera.AddImpactShake(shake, 0.10f);
+                        float shake = critical ? 0.20f : (heavyImpact || isFinisher ? 0.16f : 0.085f);
+                        float shakeDur = heavyImpact || isFinisher ? 0.12f : 0.085f;
+                        thirdPersonCamera.AddImpactShake(shake, shakeDur);
+                        if (!critical)
+                        {
+                            thirdPersonCamera.AddFovPunch(heavyImpact || isFinisher ? -2.6f : -1.25f, heavyImpact || isFinisher ? 0.12f : 0.085f);
+                        }
                     }
 
                     Vector3 contactPos = ResolveTargetHitPosition(targetEnemy, hitDir);
-                    actionVfx?.PlayMeleeHitVFX(contactPos, hitDir, currentAttackIsHeavy, isFinisher, critical);
+                    actionVfx?.PlayMeleeHitVFX(contactPos, hitDir, heavyImpact, isFinisher, critical);
+
+                    bool isPushStrike = knockbackForce >= 11.5f
+                        || isFinisher
+                        || (hasDynamicMove && activeResolvedAttack.ContextTag == SifuAttackContextTag.BackPush);
+                    if (isPushStrike)
+                    {
+                        SifuCombatVFX.PlayPushBackVFX(contactPos, targetEnemy.position, hitDir);
+                    }
+                    if (critical)
+                    {
+                        SifuCombatVFX.PlayDizzyImpact(targetEnemy);
+                    }
 
                     if (critical)
                     {
                         combatAudio?.PlayCritCounter();
                         ShowCritCounterImpact(contactPos, hitDir);
                     }
-                    else if (currentAttackIsHeavy) combatAudio?.PlayHeavyHit();
+                    else if (heavyImpact) combatAudio?.PlayHeavyHit();
                     else combatAudio?.PlayLightHit();
-                    float hitstop = critical ? .065f : currentAttackIsHeavy ? hitstopDuration * 1.25f : hitstopDuration;
+
+                    float hitstop = critical
+                        ? 0.105f
+                        : (heavyImpact || isFinisher ? Mathf.Max(hitstopDuration * 1.38f, 0.085f) : Mathf.Max(hitstopDuration * 0.90f, 0.052f));
                     if (hitstop > 0f)
                     {
                         hitstopTimer = hitstop;
-                        if (animator != null) animator.speed = 0.05f;
+                        if (animator != null) animator.speed = 0.02f;
+                        if (targetEnemy.TryGetComponent(out DesertEnemyController desertTarget))
+                        {
+                            desertTarget.ApplyImpactFreeze(hitstop);
+                        }
+                        else if (targetEnemy.TryGetComponent(out SparringEnemy sparringTarget))
+                        {
+                            sparringTarget.ApplyImpactFreeze(hitstop);
+                        }
                     }
                 }
             }
@@ -3915,6 +4178,7 @@ public class PlayerController : MonoBehaviour
     private float GetCurrentHitTimingRatio()
     {
         if (activeSkillDef != null) return activeSkillDef.hitTimingRatio;
+        if (activeResolvedAttack.Move.IsValid) return activeResolvedAttack.Move.HitTimingRatio;
         float[] table = currentAttackIsHeavy ? heavyHitTimingRatios : hitTimingRatios;
         if (table != null && table.Length >= comboStep && comboStep > 0)
         {
@@ -3926,6 +4190,7 @@ public class PlayerController : MonoBehaviour
     private float GetCurrentStopDistance()
     {
         if (activeSkillDef != null) return activeSkillDef.stopDistance;
+        if (activeResolvedAttack.Move.IsValid) return activeResolvedAttack.Move.StopDistance;
         float[] table = currentAttackIsHeavy ? heavyStopDistances : stopDistancesPerHit;
         if (table != null && table.Length >= comboStep && comboStep > 0)
         {
@@ -3967,12 +4232,13 @@ public class PlayerController : MonoBehaviour
         return fallbackLength;
     }
 
-    private float GetStateDuration(string stateName)
+    private float GetStateDuration(string stateName, float stateSpeed = 1f)
     {
         float raw = GetRawClipLength(stateName, 0f);
         if (raw > 0f)
         {
-            return Mathf.Max(0.35f, raw * 0.80f);
+            float effectiveRaw = raw / Mathf.Max(0.25f, stateSpeed);
+            return Mathf.Max(0.35f, effectiveRaw * 0.80f);
         }
 
         return 0.50f;

@@ -140495,15 +140495,18 @@ MonoBehaviour:
   lockOnRotationSpeed: 720
   parryWindowDuration: 0.24
   comboStateNames:
-  - Atk_P_1
-  - Atk_P_2
-  - elbow chop
-  - back fist
-  - spinning axe kick
+  - hp_straight_A
+  - hp_straight_right_A
+  - ho_hook_left_A
+  - hp_upper_right_A
+  - hk_rh_right_A
   heavyComboStateNames:
   - knee strike
   - spinning elbow
   - front sweep
+  useDynamicSifuCombos: 1
+  delayComboMinPause: 0.16
+  delayComboMaxPause: 0.65
   attackSpeedMultiplier: 1.35
   comboWindowTime: 1.8
   transitionDuration: 0.1
@@ -140511,21 +140514,21 @@ MonoBehaviour:
   attackRange: 5
   softLockRotationSpeed: 1200
   stopDistancesPerHit:
+  - 0.95
   - 1.05
-  - 1.05
-  - 1
-  - 1.15
-  - 1.4
+  - 0.92
+  - 0.98
+  - 1.28
   heavyStopDistances:
   - 0.95
   - 1.05
   - 1.35
   hitTimingRatios:
-  - 0.28
-  - 0.28
-  - 0.25
-  - 0.3
-  - 0.55
+  - 0.4
+  - 0.33
+  - 0.48
+  - 0.48
+  - 0.45
   heavyHitTimingRatios:
   - 0.32
   - 0.38
@@ -512042,7 +512045,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 6594968128082907717, guid: 88f2fd29f58b9734683512546acec310, type: 3}
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 7155140798900432468, guid: 88f2fd29f58b9734683512546acec310, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 88f2fd29f58b9734683512546acec310, type: 3}

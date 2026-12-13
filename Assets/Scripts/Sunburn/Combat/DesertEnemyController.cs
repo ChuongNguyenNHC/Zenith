@@ -140,6 +140,19 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     private float verticalVelocity;
     private float tempoSlowTimer;
     private float tempoSlowMultiplier = 1f;
+    private float impactFreezeTimer;
+    private float preFreezeAnimSpeed = 1f;
+
+    public void ApplyImpactFreeze(float duration)
+    {
+        if (IsDead || duration <= 0f) return;
+        if (impactFreezeTimer <= 0f && animator != null)
+        {
+            preFreezeAnimSpeed = Mathf.Max(0.45f, animator.speed);
+            animator.speed = 0.02f;
+        }
+        impactFreezeTimer = Mathf.Max(impactFreezeTimer, duration);
+    }
     private float deathElapsed;
     private bool hasToken;
     private bool hasCombatLocomotionState;
@@ -395,6 +408,15 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         }
 
         float dt = Time.deltaTime;
+        if (impactFreezeTimer > 0f)
+        {
+            impactFreezeTimer -= dt;
+            if (impactFreezeTimer <= 0f && animator != null)
+            {
+                animator.speed = preFreezeAnimSpeed;
+            }
+            return;
+        }
         if (playerTarget == null)
         {
             playerTarget = FindAnyObjectByType<PlayerController>();
@@ -478,6 +500,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
         bool telegraphUnblockable = currentStep.IsGuardCrush || currentStep.IsHyperArmor || currentStep.SkillKind != EnemySkillKind.None;
         warningSignal?.UpdateVisual(state == AIState.Windup, WindupNormalized, IsLowSweep, Camera.main, unblockable: telegraphUnblockable);
+        SifuCombatVFX.SetDizzyState(transform, state == AIState.GuardBroken || state == AIState.Parried);
         UpdateOverheadBar(dt);
     }
 
@@ -898,7 +921,6 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
         Color cue = (step.IsHyperArmor || step.IsGuardCrush) ? HyperArmorCueColor
             : (step.Height == AttackHeight.Low ? LowSweepCueColor : HighCueColor);
-        flashController.TriggerFlash(cue, activeWindupDuration, pulseHz: 9.0f, baseBlend: 0.62f, emissionIntensity: step.IsHyperArmor ? 2.4f : 1.85f);
 
         if (step.IsHyperArmor || step.IsGuardCrush || step.SkillKind != EnemySkillKind.None)
         {
@@ -1168,11 +1190,6 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         float kbScale = (stats.IsElite || hitActiveGuard || IsHyperArmorActive) ? 0.35f : 1.0f;
         knockbackVelocity = pushDir * (force * kbScale);
 
-        if (!hitActiveGuard)
-        {
-            flashController.TriggerFlash(HitFlashColor, 0.26f, pulseHz: 14f, baseBlend: 0.72f, emissionIntensity: 2.0f);
-        }
-
         if (currentHP <= 0f)
         {
             Die(pushDir);
@@ -1269,7 +1286,8 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         stateTimer = wasArmored ? 1.50f : (stats.IsElite ? 1.25f : 1.35f);
         punishWindowTimer = Mathf.Max(punishWindowTimer, stateTimer);
         cooldownTimer = stats.AttackCooldown + 0.5f;
-        flashController.TriggerFlash(ParryFlashColor, 0.36f, pulseHz: 6f, baseBlend: 0.60f, emissionIntensity: 2.3f);
+        SifuCombatVFX.PlayDizzyImpact(transform);
+        SifuCombatVFX.SetDizzyState(transform, true);
 
         if (animator != null)
         {
@@ -1325,7 +1343,8 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
             state = AIState.GuardBroken;
             stateTimer = 2.2f;
             cooldownTimer = stats.AttackCooldown + 1.0f;
-            flashController.TriggerFlash(ParryFlashColor, 0.55f, pulseHz: 8f, baseBlend: 0.75f, emissionIntensity: 2.6f);
+            SifuCombatVFX.PlayDizzyImpact(transform);
+            SifuCombatVFX.SetDizzyState(transform, true);
             if (animator != null)
             {
                 animator.speed = 0.72f;
@@ -1333,6 +1352,11 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
                 if (animator.HasState(0, hash)) animator.Play(hash, 0, 0f);
             }
         }
+    }
+
+    public void SetLastManStandingVisual(bool active)
+    {
+        SifuCombatVFX.SetLastManStanding(transform, active && !IsDead);
     }
 
     private void Die(Vector3 hitDir)
@@ -1344,6 +1368,8 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         weaponRig?.ClearWeaponGlow();
         ReleaseAttackToken();
         warningSignal?.UpdateVisual(false, 0f, false, null);
+        SifuCombatVFX.SetDizzyState(transform, false);
+        SifuCombatVFX.SetLastManStanding(transform, false);
         if (overheadGroup != null) overheadGroup.alpha = 0f;
 
         // Immediately remove Enemy tag so Lock-On / Auto-Target snaps cleanly to living foes!
