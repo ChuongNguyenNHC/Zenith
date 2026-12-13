@@ -59,7 +59,7 @@ public class SettingsPanelController : MonoBehaviour
         closing = true;
         KeybindRebindService.Cancel();
         GameSettingsService.Save();
-        UIAudioHooks.Play(UISound.Back);
+        UIAudioHooks.Play(UISound.PauseOpen);
         StopAllCoroutines();
         StartCoroutine(Motion(false));
     }

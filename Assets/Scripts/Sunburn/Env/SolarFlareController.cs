@@ -143,11 +143,11 @@ public sealed class SolarFlareController : MonoBehaviour
         {
             if (next == SolarFlarePhase.Telegraph)
             {
-                UIAudioHooks.Play(UISound.PauseOpen);
+                UIAudioHooks.PlayScaled(UISound.PauseOpen, 0.28f);
             }
             else if (next == SolarFlarePhase.Active)
             {
-                UIAudioHooks.Play(UISound.Confirm);
+                UIAudioHooks.PlayScaled(UISound.Confirm, 0.28f);
             }
             OnPhaseChanged?.Invoke(next);
         }

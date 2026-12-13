@@ -69,7 +69,7 @@ public sealed class ZenithSunburnAudioDriver : MonoBehaviour
         if (isActive && isExposed && Time.timeScale > 0.01f && sunburnNormalized >= 0.32f)
         {
             float t = Mathf.InverseLerp(0.32f, 1.0f, sunburnNormalized);
-            targetVol = (tier == SunburnTier.Sunburned ? 0.44f : Mathf.Lerp(0.06f, 0.30f, t)) * sfxGain;
+            targetVol = (tier == SunburnTier.Sunburned ? 0.12f : Mathf.Lerp(0.02f, 0.08f, t)) * sfxGain;
             targetPitch = Mathf.Lerp(0.92f, 1.14f, t);
         }
 
@@ -98,7 +98,7 @@ public sealed class ZenithSunburnAudioDriver : MonoBehaviour
         if (oneShotSource != null && overheatSnapClip != null)
         {
             oneShotSource.pitch = Random.Range(0.97f, 1.03f);
-            oneShotSource.PlayOneShot(overheatSnapClip, 0.78f * ResolveSfxGain());
+            oneShotSource.PlayOneShot(overheatSnapClip, 0.26f * ResolveSfxGain());
         }
     }
 
@@ -112,7 +112,7 @@ public sealed class ZenithSunburnAudioDriver : MonoBehaviour
         if (oneShotSource != null && shadeSanctuaryClip != null)
         {
             oneShotSource.pitch = Random.Range(0.96f, 1.04f);
-            oneShotSource.PlayOneShot(shadeSanctuaryClip, Mathf.Lerp(0.38f, 0.74f, Mathf.Clamp01(intensity01)) * ResolveSfxGain());
+            oneShotSource.PlayOneShot(shadeSanctuaryClip, Mathf.Lerp(0.14f, 0.24f, Mathf.Clamp01(intensity01)) * ResolveSfxGain());
         }
     }
 
@@ -123,7 +123,7 @@ public sealed class ZenithSunburnAudioDriver : MonoBehaviour
         if (oneShotSource != null && jarShatterClip != null)
         {
             oneShotSource.pitch = Random.Range(0.94f, 1.07f);
-            oneShotSource.PlayOneShot(jarShatterClip, 0.82f * ResolveSfxGain());
+            oneShotSource.PlayOneShot(jarShatterClip, 0.34f * ResolveSfxGain());
         }
     }
 

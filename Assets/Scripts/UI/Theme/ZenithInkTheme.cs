@@ -50,6 +50,7 @@ public static class ZenithInkTheme
     private static TMP_FontAsset cachedBodyFont;
     private static Sprite cachedSolidSprite;
     private static Sprite cachedProceduralInkCardSprite;
+    private static Sprite cachedTornPaperCardSprite;
     private static readonly Dictionary<string, Sprite> SpriteCache = new Dictionary<string, Sprite>(16);
 
 #if UNITY_EDITOR
@@ -266,6 +267,69 @@ public static class ZenithInkTheme
         img.sprite = sp;
         img.color = tint;
         img.type = (sliced && sp != null && sp.border != Vector4.zero) ? Image.Type.Sliced : Image.Type.Simple;
+    }
+
+    private static float TornEdgeNoise1D(float p, float seed)
+    {
+        float n1 = Mathf.PerlinNoise(p * 0.22f + seed, seed * 0.37f);
+        float n2 = Mathf.PerlinNoise(p * 0.58f + seed * 1.9f, seed * 0.73f);
+        float n3 = Mathf.PerlinNoise(p * 1.35f + seed * 3.1f, seed * 1.13f);
+        return n1 * 0.50f + n2 * 0.32f + n3 * 0.18f;
+    }
+
+    public static Sprite GetTornPaperCardSprite()
+    {
+        if (cachedTornPaperCardSprite != null) return cachedTornPaperCardSprite;
+        const int sz = 128;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[sz * sz];
+
+        for (int y = 0; y < sz; y++)
+        {
+            float leftTear = 1.5f + TornEdgeNoise1D(y, 11.3f) * 4.5f;
+            float rightTear = 1.5f + TornEdgeNoise1D(y, 27.7f) * 4.5f;
+            for (int x = 0; x < sz; x++)
+            {
+                float bottomTear = 1.5f + TornEdgeNoise1D(x, 43.1f) * 4.5f;
+                float topTear = 1.5f + TornEdgeNoise1D(x, 61.9f) * 4.5f;
+
+                float dLeft = x - leftTear;
+                float dRight = (sz - 1 - x) - rightTear;
+                float dBottom = y - bottomTear;
+                float dTop = (sz - 1 - y) - topTear;
+
+                float minDist = Mathf.Min(Mathf.Min(dLeft, dRight), Mathf.Min(dBottom, dTop));
+                float alpha = Mathf.Clamp01((minDist + 0.75f) / 1.5f);
+
+                float grain = Mathf.PerlinNoise(x * 0.14f + 5.2f, y * 0.14f + 9.8f);
+                byte lum = (byte)Mathf.RoundToInt(Mathf.Lerp(234f, 255f, grain));
+                byte a = (byte)Mathf.RoundToInt(alpha * 255f);
+                pixels[y * sz + x] = new Color32(lum, lum, lum, a);
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        cachedTornPaperCardSprite = Sprite.Create(
+            tex,
+            new Rect(0f, 0f, sz, sz),
+            new Vector2(0.5f, 0.5f),
+            100f,
+            0,
+            SpriteMeshType.FullRect,
+            new Vector4(18f, 18f, 18f, 18f));
+        cachedTornPaperCardSprite.name = "ZenithTornPaperCard";
+        return cachedTornPaperCardSprite;
+    }
+
+    public static void ApplyTornPaperCard(Image img, Color tint)
+    {
+        if (img == null) return;
+        img.sprite = GetTornPaperCardSprite();
+        img.color = tint;
+        img.type = Image.Type.Sliced;
     }
 
     public static Image AddInkSplashAccent(RectTransform parent, Color accentColor, float width = 4f)

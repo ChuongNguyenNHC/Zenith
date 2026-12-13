@@ -2945,7 +2945,7 @@ public class PlayerController : MonoBehaviour
         }
         if (changed)
         {
-            UIAudioHooks.Play(isInventoryOpen ? UISound.PauseOpen : UISound.PauseClose);
+            UIAudioHooks.Play(UISound.PauseOpen);
             OnInventoryStateChanged?.Invoke(this, isInventoryOpen);
         }
     }

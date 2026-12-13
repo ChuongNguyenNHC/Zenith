@@ -115,7 +115,16 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
     // Bottom-Right: Gold & 4 Quick-Item Slots
     private RectTransform goldGroupRt;
     private TMP_Text goldText;
+    private RectTransform goldDeltaRt;
+    private CanvasGroup goldDeltaGroup;
+    private TMP_Text goldDeltaText;
     private int lastGoldSeen = -1;
+    private float displayedGold;
+    private int targetGold;
+    private int goldDeltaPending;
+    private float goldDeltaHoldTimer;
+    private float goldDeltaFadeTimer;
+    private float goldRollSpeed;
     private float goldBounceTimer;
 
     private readonly RectTransform[] itemSlotRts = new RectTransform[4];
@@ -770,8 +779,14 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         {
             goldBounceTimer = Mathf.Max(0f, goldBounceTimer - udt);
             float n = goldBounceTimer / 0.30f;
-            goldGroupRt.localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.16f);
+            goldGroupRt.localScale = Vector3.one * (1f + Mathf.Sin(n * Mathf.PI) * 0.14f);
         }
+        else if (goldGroupRt != null)
+        {
+            goldGroupRt.localScale = Vector3.one;
+        }
+
+        UpdateGoldPickupAnimation(udt);
 
         for (int i = 0; i < 4; i++)
         {
@@ -896,14 +911,94 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
         breakCalloutRt.localScale = Vector3.one * sc;
     }
 
+    private void UpdateGoldPickupAnimation(float udt)
+    {
+        if (goldDeltaGroup == null || goldDeltaRt == null) return;
+
+        bool hasPendingGain = goldDeltaPending > 0 || displayedGold < targetGold - 0.01f;
+        if (hasPendingGain)
+        {
+            goldDeltaGroup.alpha = Mathf.MoveTowards(goldDeltaGroup.alpha, 1f, udt * 9f);
+            Vector2 pos = goldDeltaRt.anchoredPosition;
+            pos.x = Mathf.MoveTowards(pos.x, 0f, udt * 120f);
+            goldDeltaRt.anchoredPosition = pos;
+
+            if (goldDeltaHoldTimer > 0f)
+            {
+                goldDeltaHoldTimer = Mathf.Max(0f, goldDeltaHoldTimer - udt);
+            }
+            else if (displayedGold < targetGold)
+            {
+                float step = Mathf.Max(goldRollSpeed, 30f) * udt;
+                displayedGold = Mathf.MoveTowards(displayedGold, targetGold, step);
+                int shown = Mathf.RoundToInt(displayedGold);
+                if (goldText != null) goldText.text = $"{shown:N0}";
+
+                if (shown >= targetGold)
+                {
+                    displayedGold = targetGold;
+                    if (goldText != null) goldText.text = $"{targetGold:N0}";
+                    goldBounceTimer = 0.24f;
+                    goldDeltaFadeTimer = 0.45f;
+                    goldDeltaPending = 0;
+                }
+            }
+            else
+            {
+                goldDeltaFadeTimer = 0.45f;
+                goldDeltaPending = 0;
+            }
+        }
+        else if (goldDeltaFadeTimer > 0f)
+        {
+            goldDeltaFadeTimer = Mathf.Max(0f, goldDeltaFadeTimer - udt);
+        }
+        else if (goldDeltaGroup.alpha > 0.001f)
+        {
+            goldDeltaGroup.alpha = Mathf.MoveTowards(goldDeltaGroup.alpha, 0f, udt * 3.5f);
+        }
+    }
+
     public void RefreshInventoryVisuals()
     {
         if (rootCanvas == null) return;
 
         int curGold = PlayerInventoryService.Gold;
-        if (goldText != null) goldText.text = $"{curGold:N0}";
-        if (lastGoldSeen >= 0 && curGold > lastGoldSeen) goldBounceTimer = 0.30f;
-        lastGoldSeen = curGold;
+        if (lastGoldSeen < 0)
+        {
+            lastGoldSeen = curGold;
+            targetGold = curGold;
+            displayedGold = curGold;
+            goldDeltaPending = 0;
+            if (goldText != null) goldText.text = $"{curGold:N0}";
+            if (goldDeltaGroup != null) goldDeltaGroup.alpha = 0f;
+        }
+        else if (curGold > lastGoldSeen)
+        {
+            int delta = curGold - lastGoldSeen;
+            lastGoldSeen = curGold;
+            targetGold = curGold;
+            goldDeltaPending += delta;
+            goldDeltaHoldTimer = 0.65f;
+            goldDeltaFadeTimer = 0f;
+            float remaining = Mathf.Max(1f, targetGold - displayedGold);
+            goldRollSpeed = Mathf.Max(35f, remaining / 0.60f);
+
+            if (goldDeltaText != null) goldDeltaText.text = $"+{goldDeltaPending:N0}";
+            if (goldDeltaRt != null && (goldDeltaGroup == null || goldDeltaGroup.alpha < 0.05f))
+            {
+                goldDeltaRt.anchoredPosition = new Vector2(18f, 6f);
+            }
+            goldBounceTimer = 0.22f;
+        }
+        else if (curGold < lastGoldSeen)
+        {
+            lastGoldSeen = curGold;
+            targetGold = curGold;
+            displayedGold = curGold;
+            goldDeltaPending = 0;
+            if (goldText != null) goldText.text = $"{curGold:N0}";
+        }
 
         // 4 Quick-Item slots
         for (int i = 0; i < 4; i++)
@@ -1675,32 +1770,49 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             buffCrit = CreateBuffBadge(brRt, "PHẢN KÍCH", Cinder);
         }
 
-        // Sleek Gold Sun-Coin obsidian pill above the 4 quick-item slots
-        var goldBorder = MakeImg(cRt, "GoldPill", InkBg);
-        ZenithInkTheme.ApplyInkCard(goldBorder, InkBg, sliced: true);
+        // Torn-paper Gold Sun-Coin obsidian pill above the 4 quick-item slots
+        var goldBorder = MakeImg(cRt, "GoldPill", new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        ZenithInkTheme.ApplyTornPaperCard(goldBorder, new Color(0.055f, 0.052f, 0.064f, 0.92f));
         goldGroupRt = goldBorder.rectTransform;
         goldGroupRt.anchorMin = goldGroupRt.anchorMax = new Vector2(1f, 1f);
         goldGroupRt.pivot = new Vector2(1f, 1f);
         goldGroupRt.anchoredPosition = new Vector2(0f, 0f);
-        goldGroupRt.sizeDelta = new Vector2(156f, 34f);
-
-        var goldBg = MakeImg(goldGroupRt, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
-        Stretch(goldBg.rectTransform, 1f, 1f);
+        goldGroupRt.sizeDelta = new Vector2(162f, 38f);
 
         var coinHolder = new GameObject("Coin", typeof(RectTransform));
-        coinHolder.transform.SetParent(goldBg.rectTransform, false);
+        coinHolder.transform.SetParent(goldGroupRt, false);
         var chRt = coinHolder.GetComponent<RectTransform>();
         chRt.anchorMin = chRt.anchorMax = new Vector2(0f, 0.5f);
         chRt.pivot = new Vector2(0f, 0.5f);
-        chRt.anchoredPosition = new Vector2(9f, 0f);
+        chRt.anchoredPosition = new Vector2(12f, 0f);
         chRt.sizeDelta = new Vector2(22f, 22f);
         ItemIconRenderer.BuildGoldIcon(chRt, sunCoinSprite);
 
-        goldText = MakeTxt(goldBg.rectTransform, "GoldVal", bodyFont, 18f, Cinder, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldText = MakeTxt(goldGroupRt, "GoldVal", bodyFont, 18f, Cinder, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
         goldText.rectTransform.anchorMin = Vector2.zero;
         goldText.rectTransform.anchorMax = Vector2.one;
-        goldText.rectTransform.offsetMin = new Vector2(34f, 0f);
-        goldText.rectTransform.offsetMax = new Vector2(-10f, 0f);
+        goldText.rectTransform.offsetMin = new Vector2(36f, 0f);
+        goldText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+
+        // Elden Ring-style torn-paper gold gain popup right above the Gold pill (no side bar)
+        var deltaBorder = MakeImg(cRt, "GoldDeltaPopup", new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        ZenithInkTheme.ApplyTornPaperCard(deltaBorder, new Color(0.055f, 0.052f, 0.064f, 0.92f));
+        goldDeltaRt = deltaBorder.rectTransform;
+        goldDeltaRt.anchorMin = goldDeltaRt.anchorMax = new Vector2(1f, 1f);
+        goldDeltaRt.pivot = new Vector2(1f, 0f);
+        goldDeltaRt.anchoredPosition = new Vector2(0f, 6f);
+        goldDeltaRt.sizeDelta = new Vector2(132f, 30f);
+        goldDeltaGroup = deltaBorder.gameObject.AddComponent<CanvasGroup>();
+        goldDeltaGroup.alpha = 0f;
+        goldDeltaGroup.interactable = false;
+        goldDeltaGroup.blocksRaycasts = false;
+
+        goldDeltaText = MakeTxt(goldDeltaRt, "DeltaVal", bodyFont, 15.5f, new Color(0.98f, 0.84f, 0.42f, 1f), TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        goldDeltaText.rectTransform.anchorMin = Vector2.zero;
+        goldDeltaText.rectTransform.anchorMax = Vector2.one;
+        goldDeltaText.rectTransform.offsetMin = new Vector2(12f, 0f);
+        goldDeltaText.rectTransform.offsetMax = new Vector2(-14f, 0f);
+        goldDeltaText.text = string.Empty;
 
         // 4 Unified Ink & Ember Quick-Item Slots (74x74, spacing 12 -> 332px total)
         const float slotSize = 74f;

@@ -7,6 +7,7 @@ public class UIAudioBank : ScriptableObject
 {
     public AudioClip hover, click, confirm, back, tabSwitch, sliderTick, rebindStart, rebindComplete;
     public AudioClip pauseOpen, pauseClose, error, equip, unequip;
+    public AudioClip itemPickup;
     public AudioClip Clip(UISound sound) => sound switch
     {
         UISound.Hover => hover, UISound.Click => click, UISound.Confirm => confirm,

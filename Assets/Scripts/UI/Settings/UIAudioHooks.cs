@@ -12,6 +12,20 @@ public class UIAudioHooks : MonoBehaviour
     public static event Action<UISound> Played;
     public static void Play(UISound sound) => Played?.Invoke(sound);
 
+    public static void PlayScaled(UISound sound, float gainScale)
+    {
+        var receiver = PrimaryReceiver();
+        if (receiver == null || receiver.voices == null || receiver.bank == null) return;
+        var clip = receiver.bank.Clip(sound);
+        if (!clip) return;
+        receiver.UpdateMusic();
+        float pitch = sound == UISound.SliderTick ? UnityEngine.Random.Range(.95f, 1.05f)
+            : sound == UISound.Hover ? UnityEngine.Random.Range(.96f, 1.04f) : 1f;
+        float baseGain = sound == UISound.SliderTick ? .35f : sound == UISound.Hover ? .6f : 1f;
+        receiver.LastSource = receiver.voices.Play(clip, pitch, baseGain * Mathf.Clamp01(gainScale), 48);
+        receiver.LastSound = sound;
+    }
+
     private static float lastPickupAudioTime = -10f;
     private static int pickupCascadeStep;
     private static readonly Dictionary<string, AudioClip> gameplaySfxCache = new Dictionary<string, AudioClip>(8);
@@ -69,7 +83,9 @@ public class UIAudioHooks : MonoBehaviour
             Play(UISound.Confirm);
             return;
         }
-        AudioClip clip = LoadGameplaySfx("SFX_ItemPickup") ?? (receiver.bank != null ? receiver.bank.Clip(UISound.Confirm) : null);
+        AudioClip clip = (receiver.bank != null ? receiver.bank.itemPickup : null)
+            ?? LoadGameplaySfx("SFX_ItemPickup")
+            ?? (receiver.bank != null ? receiver.bank.Clip(UISound.Confirm) : null);
         if (clip == null) return;
         receiver.UpdateMusic();
         float pitch = 0.98f + pickupCascadeStep * 0.045f + UnityEngine.Random.Range(-0.01f, 0.01f);
