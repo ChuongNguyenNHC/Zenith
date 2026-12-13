@@ -617,7 +617,7 @@ namespace Zenith.E2E
                 {
                     var rtDirector = ZenithRealtimeCutsceneDirector.ActiveInstance;
                     yield return new WaitForSecondsRealtime(0.35f);
-                    float[] checkTimes = { 0.4f, 17.4f };
+                    float[] checkTimes = { 0.4f, 9.2f };
                     for (int i = 0; i < checkTimes.Length && ZenithRealtimeCutsceneDirector.IsPlaying; i++)
                     {
                         rtDirector.JumpToTimeForTest(checkTimes[i]);

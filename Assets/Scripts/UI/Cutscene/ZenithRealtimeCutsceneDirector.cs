@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,8 +9,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Permanent 3D realtime cutscene director for ZENITH:
-/// 1. Seamless 3D Opening Intro in Stage1_MountainForest (canopy fade-in -> lateral martial showcase ->
-///    Catmull-Rom landmark flythrough -> Zone 1 sky ZENITH title drop & courtyard walk -> seamless shoulder release).
+/// 1. Seamless 3D Opening Intro in Stage1_MountainForest (high unobstructed aerial landmark flythrough ->
+///    smooth tilt up to open Zenith sky with calligraphic ZENITH title drop -> slow tilt & curved descent
+///    directly into the live ThirdPersonCamera behind the player).
 /// 2. 3D Realtime Post-Boss Epilogue in LavaBossArena (low-angle orbit across defeated Titan's ashes & MC ->
 ///    upward tilt toward the unmoving blazing Zenith sun -> calligraphic ZENITH + To Be Continued -> fade out).
 /// Zero .unity scene edits required; integrates with IntroCutscenePlayer.IsPlaying and SkipAutoPlayForTests.
@@ -24,21 +24,15 @@ public sealed class ZenithRealtimeCutsceneDirector : MonoBehaviour
 
     private static bool queuedOpeningIntro;
 
-    private static readonly MethodInfo ExecuteSkillAttackMethod = typeof(PlayerController).GetMethod(
-        "ExecuteSkillAttack",
-        BindingFlags.Instance | BindingFlags.NonPublic,
-        null,
-        new[] { typeof(string), typeof(SkillDefinitionSO) },
-        null);
-
     // Stage 1 fallback coordinates (verified against Stage1_MountainForest.unity)
     private static readonly Vector3 FallbackHermitagePos = new Vector3(-12f, 3f, -150f);
     private static readonly Vector3 FallbackBrookBridgePos = new Vector3(-4.5f, 2.48f, -112f);
     private static readonly Vector3 FallbackJadePondPos = new Vector3(-5f, 1.85f, -94.21f);
     private static readonly Vector3 FallbackMoonGatePos = new Vector3(18f, 11.5f, 68f);
-    private static readonly Vector3 FallbackSummitRidgePos = new Vector3(0f, 22f, 172f);
 
-    private const float IntroTotalDuration = 23.0f;
+    private const float IntroTotalDuration = 16.0f;
+    private const float IntroFlythroughEnd = 8.2f;
+    private const float IntroSkyTitleEnd = 11.8f;
     private const float EpilogueTotalDuration = 13.0f;
     private const float LetterboxHeight1080p = 138f; // Exact 2.39:1 cinema matte on 1920x1080
 
@@ -290,53 +284,76 @@ public sealed class ZenithRealtimeCutsceneDirector : MonoBehaviour
                 ZoneTitleBannerUI.Instance.gameObject.SetActive(false);
             }
 
-            // Capture & ground-probe NewMC starting pose
+            // Capture & ground-probe NewMC starting pose (player remains cleanly idle — no skill showcase)
             CaptureAndGroundPlayerStartPose();
+            SetPlayerIdleAtStartPose();
 
             // Resolve Stage 1 landmarks dynamically with safe fallbacks
             Vector3 hermitagePos = ResolveLandmarkPosition("Zone1_MasterHermitage", FallbackHermitagePos);
             Vector3 brookPos = ResolveLandmarkPosition("Zone1_BrookBridge", FallbackBrookBridgePos);
             Vector3 pondPos = ResolveLandmarkPosition("Zone1_JadePondWater", FallbackJadePondPos);
             Vector3 moonGatePos = ResolveMoonGatePosition();
-            Vector3 summitPos = ResolveSummitPosition();
 
-            // Prepare Beat 1 martial sequence state
-            bool strike1 = false, strike2 = false, strike3 = false, strike4 = false, strikeHeavy = false, strikeSkill = false;
-            bool beat1Cleaned = false;
-            bool beat2Started = false;
-            bool beat3Started = false;
-            bool beat3WalkStopped = false;
-            bool titleSoundPlayed = false;
+            Vector3 mcForward = playerStartRot * Vector3.forward;
+            mcForward.y = 0f;
+            if (mcForward.sqrMagnitude < 0.001f) mcForward = Vector3.forward;
+            mcForward.Normalize();
+            Vector3 mcRight = Vector3.Cross(Vector3.up, mcForward).normalized;
 
-            SkillDefinitionSO showcaseSkill = Resources.Load<SkillDefinitionSO>("Skills/crescent_kick")
-                ?? Resources.Load<SkillDefinitionSO>("Skills/five_inch_punch");
+            // Live ThirdPersonCamera Sifu explore target pose behind player's right shoulder
+            float targetYaw = Quaternion.LookRotation(mcForward, Vector3.up).eulerAngles.y;
+            Quaternion gameplayRot = Quaternion.Euler(13.0f, targetYaw, 0f);
+            Vector3 gameplayPivot = playerStartPos + Vector3.up * 0.58f + mcRight * 0.46f;
+            Vector3 gameplayCamPos = gameplayPivot - (gameplayRot * Vector3.forward * 1.82f);
+            Vector3 gameplayLook = gameplayPivot + (gameplayRot * Vector3.forward * 10.0f);
 
-            // Catmull-Rom waypoints for Beat 2 (9.2s -> 16.8s)
+            // Sky vantage point positioned cleanly high above/behind the courtyard (zero tree/roof occlusion)
+            Vector3 skyAnchorPos = EnsureClearAerialPosition(
+                playerStartPos - mcForward * 15.0f + mcRight * 3.2f + Vector3.up * 23.0f,
+                minAboveTerrain: 22.0f,
+                minAboveObstacle: 11.0f);
+            Vector3 skyPeakPos = EnsureClearAerialPosition(
+                skyAnchorPos - mcForward * 2.2f + Vector3.up * 3.8f,
+                minAboveTerrain: 25.0f,
+                minAboveObstacle: 13.0f);
+
+            // Gentle, slow wide-vista Catmull-Rom glide for Beat 0 (0.0s -> 8.2s):
+            // ~95m total arc (~11.5 m/s serene drone pace) well above every tree crown & roof
+            Vector3 valleyCenter = Vector3.Lerp(brookPos, pondPos, 0.55f);
             Vector3[] flyCamWaypoints =
             {
-                playerStartPos + new Vector3(4.2f, 2.1f, -1.5f),                  // Departing Beat 1 lateral angle
-                brookPos + new Vector3(-7.5f, 7.5f, -14.0f),                       // Approach Brook Bridge
-                pondPos + new Vector3(8.5f, 7.0f, -6.0f),                          // Glide across Jade Pond water
-                Vector3.Lerp(pondPos, moonGatePos, 0.5f) + new Vector3(-12f, 15f, -8f), // Forest ridge climb
-                moonGatePos + new Vector3(-9.5f, 6.2f, -13.5f),                    // Moon Gate Sanctuary swoop
-                summitPos + new Vector3(13.0f, 14.0f, -24.0f),                     // Misty high angle near Zone 6 Summit (no Boss spoiler)
-                Vector3.Lerp(summitPos, hermitagePos, 0.55f) + new Vector3(-18f, 24f, 0f), // High canopy return arc
-                hermitagePos + new Vector3(11.0f, 6.0f, -18.0f),                   // Descend toward Zone 1 Hermitage sky
+                EnsureClearAerialPosition(pondPos + new Vector3(24f, 28f, 16f), 26f, 12f),
+                EnsureClearAerialPosition(valleyCenter + new Vector3(14f, 27f, -6f), 25f, 12f),
+                EnsureClearAerialPosition(brookPos + new Vector3(-14f, 26f, -14f), 24f, 12f),
+                EnsureClearAerialPosition(Vector3.Lerp(brookPos, hermitagePos, 0.65f) + new Vector3(-10f, 25f, -10f), 24f, 11f),
+                skyAnchorPos,
             };
 
             Vector3[] flyLookWaypoints =
             {
-                playerStartPos + Vector3.up * 1.3f,
-                brookPos + Vector3.up * 0.6f,
-                pondPos + Vector3.up * 0.3f,
-                Vector3.Lerp(pondPos, moonGatePos, 0.55f) + Vector3.up * 3.0f,
-                moonGatePos + Vector3.up * 3.2f,
-                summitPos + new Vector3(0f, 6.5f, 10f),
-                hermitagePos + new Vector3(0f, 10f, 15f),
-                hermitagePos + Vector3.up * 4.5f,
+                Vector3.Lerp(pondPos, moonGatePos, 0.25f) + Vector3.up * 3.0f,
+                pondPos + Vector3.up * 2.5f,
+                brookPos + Vector3.up * 2.0f,
+                hermitagePos + Vector3.up * 5.0f,
+                playerStartPos + mcForward * 18.0f + Vector3.up * 9.0f,
             };
 
-            // Start immediately with Beat 0 Ink Veil + Calligraphic Line
+            // Open-sky look point (tilted cleanly upward into open sky above all silhouettes)
+            Vector3 skyLookStart = flyLookWaypoints[flyLookWaypoints.Length - 1];
+            Vector3 skyLookUp = skyPeakPos + mcForward * 34.0f + Vector3.up * 26.0f;
+
+            // Smooth curved descent control points from high sky down behind player's shoulder
+            Vector3 descentCtrl1 = EnsureClearAerialPosition(
+                Vector3.Lerp(skyPeakPos, gameplayCamPos, 0.36f) - mcForward * 3.0f + mcRight * 1.4f + Vector3.up * 4.5f,
+                minAboveTerrain: 12.0f,
+                minAboveObstacle: 5.5f);
+            Vector3 descentCtrl2 = playerStartPos - mcForward * 4.4f + mcRight * 0.95f + Vector3.up * 2.75f;
+            descentCtrl2 = ResolveDescentClearance(gameplayPivot, descentCtrl2);
+
+            bool titleSoundPlayed = false;
+            float smoothedClearY = flyCamWaypoints[0].y;
+
+            // Start immediately with smooth Ink Veil fade-in into high aerial vista
             SetLetterboxAmount(1f);
             SetSkipHintAlpha(1f);
             SetInkFadeAlpha(1f);
@@ -348,195 +365,118 @@ public sealed class ZenithRealtimeCutsceneDirector : MonoBehaviour
                 float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
                 sequenceElapsed += dt;
                 float t = sequenceElapsed;
-
                 bool isEn = IsEnglish();
 
                 // -------------------------------------------------------------
-                // Beat 0 (0.0s - 2.8s): Ink fade-in onto live sunlit canopy/sky
+                // Beat 0 (0.0s - 8.2s): High Unobstructed Panoramic Aerial Flythrough
                 // -------------------------------------------------------------
-                if (t < 2.8f)
+                if (t < IntroFlythroughEnd)
                 {
                     CurrentBeatIndex = 0;
-                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 2.8f));
-                    SetInkFadeAlpha(1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 1.35f)));
+                    IsTitleBeatActive = false;
+                    SetTitleOverlay(false, string.Empty, string.Empty, 0f, 0f, 1f);
+                    SetInkFadeAlpha(1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 1.15f)));
 
-                    Vector3 canopyStart = playerStartPos + new Vector3(-3.5f, 9.5f, -7.5f);
-                    Vector3 canopyEnd = playerStartPos + new Vector3(3.8f, 2.2f, -2.2f);
-                    Vector3 lookStart = hermitagePos + new Vector3(0f, 14f, 22f);
-                    Vector3 lookEnd = playerStartPos + Vector3.up * 1.25f;
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / IntroFlythroughEnd));
+                    Vector3 camPos = EvaluateCatmullRomChain(flyCamWaypoints, u);
+                    float safeY = ComputeMinimumClearY(camPos, minAboveTerrain: 20.0f, minAboveObstacle: 8.5f);
+                    float targetY = Mathf.Max(camPos.y, safeY);
+                    smoothedClearY = Mathf.Lerp(smoothedClearY, targetY, 1f - Mathf.Exp(-6.0f * dt));
+                    camPos.y = Mathf.Max(targetY, smoothedClearY);
 
-                    Vector3 camPos = Vector3.Lerp(canopyStart, canopyEnd, u);
-                    Vector3 lookAt = Vector3.Lerp(lookStart, lookEnd, u);
-                    ApplyCinematicCamera(camPos, lookAt, Mathf.Lerp(54f, 44f, u));
+                    Vector3 lookAt = EvaluateCatmullRomChain(flyLookWaypoints, u);
+                    float fov = Mathf.Lerp(56f, 52f, u);
+                    ApplyCinematicCamera(camPos, lookAt, fov);
 
-                    string b0Line = isEn
-                        ? "WHEN THE SUN STOOD STILL AT ZENITH..."
-                        : "KHI MẶT TRỜI NGỪNG LẶN GIỮA THIÊN ĐỈNH...";
-                    float capAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.15f) / 0.55f))
-                                   * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((2.75f - t) / 0.45f));
-                    SetCaption(b0Line, capAlpha);
-                    CurrentOverlayText = capAlpha > 0.05f ? b0Line : string.Empty;
+                    if (t < 3.2f)
+                    {
+                        string b0Line = isEn
+                            ? "WHEN THE SUN STOOD STILL AT ZENITH..."
+                            : "KHI MẶT TRỜI NGỪNG LẶN GIỮA THIÊN ĐỈNH...";
+                        float capAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.20f) / 0.55f))
+                                       * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((3.15f - t) / 0.50f));
+                        SetCaption(b0Line, capAlpha);
+                        CurrentOverlayText = capAlpha > 0.05f ? b0Line : string.Empty;
+                    }
+                    else
+                    {
+                        SetCaption(string.Empty, 0f);
+                        CurrentOverlayText = string.Empty;
+                    }
                 }
                 // -------------------------------------------------------------
-                // Beat 1 (2.8s - 9.2s): Side-View Martial Showcase (Phantom Blade Zero framing)
+                // Beat 1 (8.2s - 11.8s): Smooth Tilt Up to Open Sky + ZENITH Title Drop
                 // -------------------------------------------------------------
-                else if (t < 9.2f)
+                else if (t < IntroSkyTitleEnd)
                 {
                     CurrentBeatIndex = 1;
                     SetInkFadeAlpha(0f);
                     SetCaption(string.Empty, 0f);
-                    CurrentOverlayText = string.Empty;
 
-                    float localT = t - 2.8f;
-                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(localT / 6.4f));
+                    float bt = t - IntroFlythroughEnd; // 0.0 -> 3.6s
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(bt / (IntroSkyTitleEnd - IntroFlythroughEnd)));
+                    float tiltU = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(bt / 1.15f));
 
-                    if (player != null)
+                    Vector3 camPos = Vector3.Lerp(skyAnchorPos, skyPeakPos, u);
+                    Vector3 lookAt = Vector3.Lerp(skyLookStart, skyLookUp, tiltU);
+                    ApplyCinematicCamera(camPos, lookAt, Mathf.Lerp(52f, 50f, u));
+
+                    if (!titleSoundPlayed && bt >= 0.25f)
                     {
-                        if (!strike1 && t >= 3.05f) { strike1 = true; player.TriggerLightAttack(); }
-                        if (!strike2 && t >= 3.65f) { strike2 = true; player.TriggerLightAttack(); }
-                        if (!strike3 && t >= 4.25f) { strike3 = true; player.TriggerLightAttack(); }
-                        if (!strike4 && t >= 4.90f) { strike4 = true; player.TriggerLightAttack(); }
-                        if (!strikeHeavy && t >= 5.75f) { strikeHeavy = true; player.TriggerHeavyAttack(); }
-                        if (!strikeSkill && t >= 6.85f)
-                        {
-                            strikeSkill = true;
-                            TriggerShowcaseSkill(showcaseSkill);
-                        }
+                        titleSoundPlayed = true;
+                        TryPlayCue(null, 1f, 1f, UISound.Confirm);
                     }
 
-                    Vector3 mcAnchor = player != null ? player.transform.position : playerStartPos;
-                    Vector3 mcForward = player != null ? player.transform.forward : Vector3.forward;
-                    Vector3 mcRight = Vector3.Cross(Vector3.up, mcForward).normalized;
-
-                    // Pure lateral side-view dolly track (Phantom Blade Zero / Street Fighter framing, FOV ~42°)
-                    float sideDist = Mathf.Lerp(4.25f, 3.65f, Mathf.Sin(u * Mathf.PI));
-                    float alongTrack = Mathf.Lerp(-0.65f, 0.95f, u);
-                    Vector3 camPos = mcAnchor + mcRight * sideDist + mcForward * alongTrack + Vector3.up * 1.18f;
-                    Vector3 lookAt = mcAnchor + mcForward * 0.45f + Vector3.up * 1.05f;
-                    ApplyCinematicCamera(camPos, lookAt, Mathf.Lerp(43f, 41f, u));
+                    IsTitleBeatActive = true;
+                    string sub = isEn
+                        ? "WHEN THE SUN STOOD STILL AT ZENITH"
+                        : "KHI MẶT TRỜI NGỪNG LẶN Ở THIÊN ĐỈNH";
+                    float fadeIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((bt - 0.25f) / 0.60f));
+                    float fadeOut = bt > 2.65f
+                        ? Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((bt - 2.65f) / 0.95f))
+                        : 1f;
+                    float titleAlpha = fadeIn * fadeOut;
+                    float barWidth = Mathf.Lerp(40f, 380f, Mathf.Clamp01((bt - 0.25f) / 0.60f));
+                    float scale = Mathf.Lerp(0.96f, 1.03f, u);
+                    SetTitleOverlay(true, "ZENITH", sub, titleAlpha, barWidth, scale);
+                    CurrentOverlayText = titleAlpha > 0.05f ? $"ZENITH\n{sub}" : string.Empty;
                 }
                 // -------------------------------------------------------------
-                // Beat 2 (9.2s - 16.8s): Smooth Catmull-Rom Spline Aerial Flythrough
-                // -------------------------------------------------------------
-                else if (t < 16.8f)
-                {
-                    CurrentBeatIndex = 2;
-                    if (!beat2Started)
-                    {
-                        beat2Started = true;
-                        if (!beat1Cleaned)
-                        {
-                            beat1Cleaned = true;
-                            SetPlayerIdleAtStartPose();
-                        }
-                        flyCamWaypoints[0] = mainCamera != null
-                            ? mainCamera.transform.position
-                            : playerStartPos + new Vector3(4.2f, 2.1f, -1.5f);
-                    }
-
-                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 9.2f) / 7.6f));
-                    Vector3 camPos = EvaluateCatmullRomChain(flyCamWaypoints, u);
-                    Vector3 lookAt = EvaluateCatmullRomChain(flyLookWaypoints, u);
-                    float fov = Mathf.Lerp(44f, 56f, Mathf.Sin(u * Mathf.PI));
-                    ApplyCinematicCamera(camPos, lookAt, fov);
-                }
-                // -------------------------------------------------------------
-                // Beat 3 (16.8s - 23.0s): Zone 1 Sky ZENITH Title Drop + Courtyard Walk + Shoulder Swoop
+                // Beat 2 (11.8s - 16.0s): Slow Tilt Down from Sky & Curved Descent to Player Camera
                 // -------------------------------------------------------------
                 else
                 {
-                    CurrentBeatIndex = 3;
-                    if (!beat3Started)
+                    CurrentBeatIndex = 2;
+                    IsTitleBeatActive = false;
+                    SetInkFadeAlpha(0f);
+                    SetCaption(string.Empty, 0f);
+                    SetTitleOverlay(false, string.Empty, string.Empty, 0f, 0f, 1f);
+                    CurrentOverlayText = string.Empty;
+
+                    float bt = t - IntroSkyTitleEnd; // 0.0 -> 4.2s
+                    float duration = IntroTotalDuration - IntroSkyTitleEnd;
+                    float rawU = Mathf.Clamp01(bt / duration);
+                    // Smootherstep (C2 continuous) for ultra-gentle sky tilt & seamless landing behind shoulder
+                    float u = rawU * rawU * rawU * (rawU * (rawU * 6f - 15f) + 10f);
+
+                    Vector3 camPos = EvaluateCubicBezier(skyPeakPos, descentCtrl1, descentCtrl2, gameplayCamPos, u);
+                    if (rawU > 0.45f)
                     {
-                        beat3Started = true;
-                        SetPlayerIdleAtStartPose();
+                        Vector3 safeDesc = ResolveDescentClearance(gameplayPivot, camPos);
+                        float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((rawU - 0.45f) / 0.25f));
+                        camPos = Vector3.Lerp(camPos, safeDesc, blend);
                     }
 
-                    float bt = t - 16.8f; // 0.0 -> 6.2s
-                    Vector3 mcPos = player != null ? player.transform.position : playerStartPos;
-                    Vector3 walkDir = (playerStartRot * Vector3.forward);
-                    walkDir.y = 0f;
-                    if (walkDir.sqrMagnitude < 0.001f) walkDir = Vector3.forward;
-                    walkDir.Normalize();
-                    Vector3 mcRight = Vector3.Cross(Vector3.up, walkDir).normalized;
+                    // Tilt down gently from open sky -> player silhouette -> live gameplay forward look
+                    Vector3 midPlayerLook = playerStartPos + Vector3.up * 1.45f;
+                    Vector3 lookAt = EvaluateQuadraticBezier(skyLookUp, midPlayerLook, gameplayLook, u);
+                    float fov = Mathf.Lerp(50f, 62f, u);
+                    ApplyCinematicCamera(camPos, lookAt, fov);
 
-                    // Drive grounded forward walk from 16.8s to 22.1s
-                    if (player != null)
+                    // Open cinema letterbox bars & fade skip hint cleanly into live gameplay (ZERO black cut!)
+                    if (bt >= duration - 1.05f)
                     {
-                        if (bt < 5.3f)
-                        {
-                            DrivePlayerWalkWorldDirection(walkDir, 0.62f);
-                        }
-                        else if (!beat3WalkStopped)
-                        {
-                            beat3WalkStopped = true;
-                            player.SetTestInputs(Vector2.zero, false, false);
-                        }
-                    }
-
-                    // Camera poses for Beat 3:
-                    // Phase A (0.0 -> 3.6s): Sweeping low-to-sky hero shot looking upward past MC onto Hermitage sky
-                    // Phase B (3.6 -> 6.2s): Swoop smoothly down right behind MC's right shoulder into gameplay!
-                    Vector3 skyStartPos = hermitagePos + new Vector3(11.0f, 6.0f, -18.0f);
-                    Vector3 skyHeroPos = mcPos + walkDir * 2.8f + mcRight * 1.4f + Vector3.up * 0.95f;
-                    Vector3 skyHeroLook = mcPos + walkDir * 6.5f + Vector3.up * 5.8f;
-
-                    // Target live ThirdPersonCamera explore pose behind right shoulder
-                    Quaternion gameplayRot = Quaternion.Euler(13f, Quaternion.LookRotation(walkDir).eulerAngles.y, 0f);
-                    Vector3 gameplayPivot = mcPos + Vector3.up * 0.58f + mcRight * 0.46f;
-                    Vector3 gameplayCamPos = gameplayPivot - (gameplayRot * Vector3.forward * 1.82f);
-                    Vector3 gameplayLook = gameplayPivot + (gameplayRot * Vector3.forward * 4.0f);
-
-                    if (bt < 3.6f)
-                    {
-                        float uA = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(bt / 3.6f));
-                        Vector3 camPos = Vector3.Lerp(skyStartPos, skyHeroPos, uA);
-                        Vector3 lookAt = Vector3.Lerp(hermitagePos + Vector3.up * 4.5f, skyHeroLook, uA);
-                        ApplyCinematicCamera(camPos, lookAt, Mathf.Lerp(50f, 48f, uA));
-                    }
-                    else
-                    {
-                        float uB = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((bt - 3.6f) / 2.4f));
-                        Vector3 midArcPos = Vector3.Lerp(skyHeroPos, gameplayCamPos, 0.5f) + mcRight * 1.1f + Vector3.up * 0.85f;
-                        Vector3 camPos = EvaluateQuadraticBezier(skyHeroPos, midArcPos, gameplayCamPos, uB);
-                        Vector3 lookAt = Vector3.Lerp(skyHeroLook, gameplayLook, uB);
-                        ApplyCinematicCamera(camPos, lookAt, Mathf.Lerp(48f, 62f, uB));
-                    }
-
-                    // Title Drop (bt 0.3s -> 4.6s, fading to ash after 3.6s)
-                    if (bt >= 0.3f && bt <= 4.7f)
-                    {
-                        IsTitleBeatActive = true;
-                        if (!titleSoundPlayed)
-                        {
-                            titleSoundPlayed = true;
-                            TryPlayCue(null, 1f, 1f, UISound.Confirm);
-                        }
-
-                        string sub = isEn
-                            ? "WHEN THE SUN STOOD STILL AT ZENITH"
-                            : "KHI MẶT TRỜI NGỪNG LẶN Ở THIÊN ĐỈNH";
-                        float fadeIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((bt - 0.3f) / 0.65f));
-                        float fadeToAsh = bt > 3.5f
-                            ? Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((bt - 3.5f) / 1.1f))
-                            : 1f;
-                        float titleAlpha = fadeIn * fadeToAsh;
-                        float barWidth = Mathf.Lerp(40f, 380f, Mathf.Clamp01((bt - 0.3f) / 0.65f));
-                        float scale = Mathf.Lerp(0.96f, 1.03f, Mathf.Clamp01((bt - 0.3f) / 3.5f));
-                        SetTitleOverlay(true, "ZENITH", sub, titleAlpha, barWidth, scale);
-                        CurrentOverlayText = titleAlpha > 0.05f ? $"ZENITH\n{sub}" : string.Empty;
-                    }
-                    else
-                    {
-                        IsTitleBeatActive = false;
-                        SetTitleOverlay(false, string.Empty, string.Empty, 0f, 0f, 1f);
-                        CurrentOverlayText = string.Empty;
-                    }
-
-                    // Smoothly open letterbox bars & fade skip hint right into live gameplay (ZERO black cut!)
-                    if (bt >= 5.2f)
-                    {
-                        float openU = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((bt - 5.2f) / 1.0f));
+                        float openU = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((bt - (duration - 1.05f)) / 1.05f));
                         SetLetterboxAmount(1f - openU);
                         SetSkipHintAlpha(1f - openU);
                     }
@@ -972,35 +912,82 @@ public sealed class ZenithRealtimeCutsceneDirector : MonoBehaviour
         return true;
     }
 
-    private void DrivePlayerWalkWorldDirection(Vector3 worldDir, float speedRatio)
+    private static Vector3 EnsureClearAerialPosition(Vector3 desiredPos, float minAboveTerrain, float minAboveObstacle)
     {
-        if (player == null) return;
-        float camYaw = mainCamera != null ? mainCamera.transform.eulerAngles.y : 0f;
-        Vector3 localMove = Quaternion.Euler(0f, -camYaw, 0f) * worldDir;
-        Vector2 inputVec = new Vector2(localMove.x, localMove.z);
-        if (inputVec.sqrMagnitude > 0.0001f)
-        {
-            inputVec = inputVec.normalized * Mathf.Clamp01(speedRatio);
-        }
-        player.SetTestInputs(inputVec, false, false);
+        float safeY = ComputeMinimumClearY(desiredPos, minAboveTerrain, minAboveObstacle);
+        return new Vector3(desiredPos.x, Mathf.Max(desiredPos.y, safeY), desiredPos.z);
     }
 
-    private void TriggerShowcaseSkill(SkillDefinitionSO skill)
+    private static float ComputeMinimumClearY(Vector3 worldPos, float minAboveTerrain, float minAboveObstacle)
     {
-        if (player == null) return;
-        if (skill != null && ExecuteSkillAttackMethod != null && !string.IsNullOrEmpty(skill.animStateName))
+        float minY = worldPos.y;
+
+        Terrain terrain = Terrain.activeTerrain;
+        if (terrain != null && terrain.terrainData != null)
         {
-            try
+            Vector3 tPos = terrain.transform.position;
+            Vector3 tSize = terrain.terrainData.size;
+            if (worldPos.x >= tPos.x && worldPos.x <= tPos.x + tSize.x &&
+                worldPos.z >= tPos.z && worldPos.z <= tPos.z + tSize.z)
             {
-                ExecuteSkillAttackMethod.Invoke(player, new object[] { skill.animStateName, skill });
-                return;
-            }
-            catch
-            {
-                // Safe fallback below
+                float terrainY = terrain.SampleHeight(worldPos) + tPos.y;
+                minY = Mathf.Max(minY, terrainY + minAboveTerrain);
             }
         }
-        player.TriggerHeavyAttack();
+
+        // Probe downward across center + 4 surrounding points (radius 3m) on ALL layers
+        // (including Layer 30 SunShadeMeshCaster tree canopies & roofs) so no nearby branch clips the lens.
+        float probeTopY = Mathf.Max(worldPos.y, minY) + 85f;
+        Vector2[] offsets =
+        {
+            Vector2.zero,
+            new Vector2(3.0f, 0f),
+            new Vector2(-3.0f, 0f),
+            new Vector2(0f, 3.0f),
+            new Vector2(0f, -3.0f),
+        };
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            Vector3 castOrigin = new Vector3(worldPos.x + offsets[i].x, probeTopY, worldPos.z + offsets[i].y);
+            if (Physics.SphereCast(castOrigin, 1.8f, Vector3.down, out RaycastHit hit, 170f, ~0, QueryTriggerInteraction.Collide))
+            {
+                if (hit.collider != null && !hit.collider.CompareTag("Player") && !hit.collider.CompareTag("Enemy"))
+                {
+                    minY = Mathf.Max(minY, hit.point.y + minAboveObstacle);
+                }
+            }
+        }
+
+        return minY;
+    }
+
+    private static Vector3 ResolveDescentClearance(Vector3 playerPivot, Vector3 desiredCamPos)
+    {
+        Vector3 offset = desiredCamPos - playerPivot;
+        float dist = offset.magnitude;
+        if (dist < 0.25f) return desiredCamPos;
+
+        Vector3 dir = offset / dist;
+        if (Physics.SphereCast(playerPivot, 0.32f, dir, out RaycastHit hit, dist, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider != null && !hit.collider.CompareTag("Player") && !hit.collider.CompareTag("Enemy"))
+            {
+                float safeDist = Mathf.Max(1.05f, hit.distance - 0.35f);
+                return playerPivot + dir * safeDist;
+            }
+        }
+
+        return desiredCamPos;
+    }
+
+    private static Vector3 EvaluateCubicBezier(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+    {
+        float c = Mathf.Clamp01(t);
+        float u = 1f - c;
+        return u * u * u * p0
+             + 3f * u * u * c * p1
+             + 3f * u * c * c * p2
+             + c * c * c * p3;
     }
 
     private void ApplyCinematicCamera(Vector3 worldPos, Vector3 lookAt, float fov, float dutchRollDeg = 0f)
@@ -1048,16 +1035,6 @@ public sealed class ZenithRealtimeCutsceneDirector : MonoBehaviour
             return gate.transform.position;
         }
         return ResolveLandmarkPosition("Zone4_MoonGateSanctuary", FallbackMoonGatePos);
-    }
-
-    private static Vector3 ResolveSummitPosition()
-    {
-        GameObject camp = GameObject.Find("Camp_S1_Z6_SummitGuardians") ?? GameObject.Find("BossArenaPortal");
-        if (camp != null && camp.transform.position.sqrMagnitude > 0.25f)
-        {
-            return camp.transform.position;
-        }
-        return ResolveLandmarkPosition("Zone6_SummitBossAltar", FallbackSummitRidgePos);
     }
 
     private static Vector3 EvaluateCatmullRomChain(Vector3[] points, float t)
