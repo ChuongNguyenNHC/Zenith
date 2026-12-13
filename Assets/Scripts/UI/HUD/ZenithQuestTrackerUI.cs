@@ -27,8 +27,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
     private const float MasterProximityAdvanceDistance = 3.5f;
 
     private static readonly Vector3 Stage1HighlandExit = new Vector3(0f, 0f, 160f);
-    private static readonly Vector3 Stage2SundialSummit = new Vector3(0f, 19.5f, 170f);
-    private static readonly Vector3 Stage2WaystationFallback = new Vector3(-114f, 6.5f, -76f);
 
     private Canvas rootCanvas;
     private RectTransform rootRect;
@@ -49,25 +47,16 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
 
     // Cached Scene Entities
     private PlayerController player;
-    private PlayerSunburnController sunburn;
     private MasterNpcInteractable masterNpc;
     private BossArenaPortalInteractable bossPortal;
     private LavaBossController lavaBoss;
-    private SundialGnomonRotator sundialLandmark;
     private LootChest[] sceneChests;
     private SparringEnemy[] sparringEnemies;
-    private SunShadeCanopy[] shadeCanopies;
-    private WaterJarInteractable[] waterJars;
 
     private string activeSceneName;
-    private float sceneEnterTime;
-    private Vector3 initialPlayerPos;
-    private bool hasInitialPos;
     private float cacheRefreshTimer;
 
     // Progression State
-    private bool hasSpokenToMaster;
-    private bool hasExperiencedShade;
     private int currentStepIndex;
 
     // Active Objective Output
@@ -156,10 +145,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
     private void OnSceneChanged(string sceneName)
     {
         activeSceneName = sceneName ?? string.Empty;
-        sceneEnterTime = Time.unscaledTime;
-        hasInitialPos = false;
-        hasSpokenToMaster = ZenithProgressionState.HasSpokenToMasterStory;
-        hasExperiencedShade = ZenithProgressionState.HasExperiencedStage2Shade;
         waypointPosInitialized = false;
         currentStepIndex = 0;
 
@@ -172,21 +157,11 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
     private void RefreshSceneCache()
     {
         player = FindAnyObjectByType<PlayerController>();
-        sunburn = player != null ? player.Sunburn : FindAnyObjectByType<PlayerSunburnController>();
-        if (player != null && !hasInitialPos)
-        {
-            initialPlayerPos = player.transform.position;
-            hasInitialPos = true;
-        }
-
         masterNpc = FindAnyObjectByType<MasterNpcInteractable>();
         bossPortal = FindAnyObjectByType<BossArenaPortalInteractable>();
         lavaBoss = FindAnyObjectByType<LavaBossController>();
-        sundialLandmark = FindAnyObjectByType<SundialGnomonRotator>();
         sceneChests = FindObjectsByType<LootChest>(FindObjectsSortMode.None);
         sparringEnemies = FindObjectsByType<SparringEnemy>(FindObjectsSortMode.None);
-        shadeCanopies = FindObjectsByType<SunShadeCanopy>(FindObjectsSortMode.None);
-        waterJars = FindObjectsByType<WaterJarInteractable>(FindObjectsSortMode.None);
     }
 
     private void SubscribeMasterEvent()
@@ -208,7 +183,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
 
     private void HandleMasterInteracted()
     {
-        hasSpokenToMaster = true;
         EvaluateObjective();
     }
 
@@ -247,55 +221,12 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
 
         if (player == null) return;
 
-        UpdateProgressionFlags();
         EvaluateObjective();
 
         if (!hidden && rootGroup.alpha > 0.01f)
         {
             UpdateDistanceReadout();
             UpdateWaypointMarker(udt);
-        }
-    }
-
-    private void UpdateProgressionFlags()
-    {
-        if (player == null) return;
-
-        if (!hasInitialPos)
-        {
-            initialPlayerPos = player.transform.position;
-            hasInitialPos = true;
-        }
-
-        if (!hasSpokenToMaster)
-        {
-            if (ZenithProgressionState.HasSpokenToMasterStory)
-            {
-                hasSpokenToMaster = true;
-            }
-        }
-
-        if (!hasExperiencedShade && string.Equals(activeSceneName, "Stage2_SunburnRidge", System.StringComparison.OrdinalIgnoreCase))
-        {
-            if (ZenithProgressionState.HasExperiencedStage2Shade)
-            {
-                hasExperiencedShade = true;
-            }
-            else
-            {
-                if (sunburn == null) sunburn = player.Sunburn != null ? player.Sunburn : FindAnyObjectByType<PlayerSunburnController>();
-
-                float movedFromSpawn = Vector3.Distance(player.transform.position, initialPlayerPos);
-                bool inShadeOrCooled = sunburn != null && sunburn.IsActive && (!sunburn.IsExposedToSun || sunburn.IsCooled);
-                bool advancedUpRidge = player.transform.position.z > -95f;
-                float elapsed = Time.unscaledTime - sceneEnterTime;
-
-                if ((inShadeOrCooled && (movedFromSpawn > 8f || elapsed > 4f)) || advancedUpRidge)
-                {
-                    hasExperiencedShade = true;
-                    ZenithProgressionState.MarkExperiencedStage2Shade(notify: false);
-                }
-            }
         }
     }
 
@@ -362,7 +293,13 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         {
             currentTitle = isEn ? "MOUNTAIN SANCTUARY [J]" : "SƠN TRANG TĨNH MỊCH [J]";
 
-            if (!ZenithProgressionState.HasSpokenToMasterStory && masterNpc != null)
+            if (ZenithProgressionState.HasDefeatedLavaBoss)
+            {
+                currentStepIndex = 4;
+                currentObjective = isEn ? "Magma Titan defeated" : "Đã hạ Nham Ma";
+                hasWorldTarget = false;
+            }
+            else if (!ZenithProgressionState.HasSpokenToMasterStory && masterNpc != null)
             {
                 currentStepIndex = 1;
                 currentObjective = isEn
@@ -406,31 +343,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
                 worldTargetYOffset = bossPortal != null ? 2.4f : 2.0f;
             }
         }
-        else if (string.Equals(activeSceneName, "Stage2_SunburnRidge", System.StringComparison.OrdinalIgnoreCase))
-        {
-            currentTitle = isEn ? "BENEATH THE ZENITH SUN [J]" : "DƯỚI ÁNH THIÊN ĐỈNH [J]";
-
-            if (!hasExperiencedShade)
-            {
-                currentStepIndex = 1;
-                currentObjective = isEn
-                    ? "Brave the scorching sun & seek shade"
-                    : "Vượt nắng thiêu đốt, tìm bóng râm";
-                hasWorldTarget = true;
-                worldTargetPos = FindNearestStage2Shelter();
-                worldTargetYOffset = 2.0f;
-            }
-            else
-            {
-                currentStepIndex = 2;
-                currentObjective = isEn
-                    ? "Reach the Sundial Summit"
-                    : "Tiến về Thiên Đỉnh Đài";
-                hasWorldTarget = true;
-                worldTargetPos = sundialLandmark != null ? sundialLandmark.transform.position : Stage2SundialSummit;
-                worldTargetYOffset = 2.8f;
-            }
-        }
         else if (string.Equals(activeSceneName, "ZenithUnity", System.StringComparison.OrdinalIgnoreCase))
         {
             currentTitle = isEn ? "DOJO TRAINING" : "LUYỆN VÕ ĐƯỜNG";
@@ -464,16 +376,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
                 worldTargetPos = bossPortal.transform.position;
                 worldTargetYOffset = 2.4f;
             }
-        }
-        else if (string.Equals(activeSceneName, "Stage2_SunburnGym", System.StringComparison.OrdinalIgnoreCase))
-        {
-            currentTitle = isEn ? "SOLAR TRIAL GYM" : "PHÒNG THỬ LIỆT NHẬT";
-            currentStepIndex = 1;
-            currentObjective = isEn
-                ? "Test Sunburn exposure, shade & arches"
-                : "Thử nghiệm Liệt Nhật, bóng râm & cổng vòm";
-            hasWorldTarget = false;
-            customBadgeOverride = "GYM";
         }
         else if (string.Equals(activeSceneName, "LavaBossArena", System.StringComparison.OrdinalIgnoreCase))
         {
@@ -527,50 +429,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         }
 
         return bestUnlocked != null ? bestUnlocked : bestAny;
-    }
-
-    private Vector3 FindNearestStage2Shelter()
-    {
-        if (player == null) return Stage2WaystationFallback;
-
-        Vector3 pPos = player.transform.position;
-        Vector3 bestPos = Stage2WaystationFallback;
-        float bestDistSq = float.PositiveInfinity;
-        bool foundAny = false;
-
-        if (shadeCanopies != null)
-        {
-            for (int i = 0; i < shadeCanopies.Length; i++)
-            {
-                if (shadeCanopies[i] == null) continue;
-                Vector3 cPos = shadeCanopies[i].transform.position;
-                float dSq = (cPos - pPos).sqrMagnitude;
-                if (dSq > 16f && dSq < bestDistSq)
-                {
-                    bestDistSq = dSq;
-                    bestPos = cPos;
-                    foundAny = true;
-                }
-            }
-        }
-
-        if (waterJars != null)
-        {
-            for (int i = 0; i < waterJars.Length; i++)
-            {
-                if (waterJars[i] == null) continue;
-                Vector3 wPos = waterJars[i].transform.position;
-                float dSq = (wPos - pPos).sqrMagnitude;
-                if (dSq > 16f && dSq < bestDistSq)
-                {
-                    bestDistSq = dSq;
-                    bestPos = wPos;
-                    foundAny = true;
-                }
-            }
-        }
-
-        return foundAny ? bestPos : Stage2WaystationFallback;
     }
 
     private Transform FindDojoTrainingTarget()

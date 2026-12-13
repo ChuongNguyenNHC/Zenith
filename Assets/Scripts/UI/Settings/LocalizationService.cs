@@ -109,7 +109,7 @@ public static class LocalizationService
         ["npcGuidanceNeedEquip"] = ("Ngọc bội ta vừa trao đang nằm trong [Tab → Phụ Kiện]. Hãy đeo nó vào rồi tìm thêm các rương cổ vật quanh thung lũng.", "The pendant I gave you rests in [Tab → Relics]. Attune it first, then seek the hidden relic chests across the valley."),
         ["npcGuidanceNeedChest"] = ("Khí tức cổ vật vẫn còn vang vọng gần khu rừng và trà thất cũ. Hãy mở ít nhất một rương cổ vật và luyện thế phản đòn [Chuột phải] trước khi lên đường.", "Resonance still lingers near the old woods and ruins. Open at least one relic chest and sharpen your deflect [RMB] before ascending."),
         ["npcGuidanceReadyBoss"] = ("Hơi thở và kình lực của con đã vững hơn nhiều. Con đường sâu trong làn sương dẫn thẳng tới Hỏa Ngục Đài — hãy cẩn trọng trước Nham Ma.", "Your breath and stance have grown steady. Follow the path deeper into the mist toward the Crucible Gate—and beware the Magma Titan."),
-        ["npcGuidanceAfterBoss"] = ("Con đã hạ được Nham Ma và mang về mảnh Nhật Quỹ Đồng... Bước ra khỏi tán rừng, Liệt Nhật sẽ thiêu đốt không một bóng râm. Hãy luôn tìm bóng mát dọc hẻm núi.", "You felled the Magma Titan and returned with the cracked Bronze Sundial... Beyond the forest canopy, Sunburn strikes without mercy. Seek every pocket of shade on the ridge."),
+        ["npcGuidanceAfterBoss"] = ("Con đã hạ Nham Ma và mang về mảnh Nhật Quỹ Đồng. Hãy giữ lấy nó, và nhớ lấy nhịp thở giữa biển lửa.", "You defeated the Magma Titan and recovered the cracked bronze sundial. Keep it close, and remember how you breathed amid the flames."),
         ["npcLearnSkillLine"] = ("Chiêu thức không chỉ nằm ở sức mạnh, mà ở nhịp thở và thời điểm. Con hãy chọn môn võ muốn lĩnh hội.", "True technique lies not in brute force, but in breath and timing. Choose the martial art you wish to master."),
         ["npcUpgradeRelicLine"] = ("Ngọc bội, hộ uyển hay ấn ký đều ẩn chứa linh khí. Hãy đưa phụ kiện của con đây, ta sẽ giúp tôi luyện thêm uy lực.", "Pendants, bracers, and sigils each harbor latent spirit. Present your relics, and I shall temper their power."),
         ["npcBack"] = ("Quay lại", "Back"),
@@ -221,7 +221,7 @@ public static class LocalizationService
         ["relic_solar_crown_ring_s1"] = ("Sát thương", "Damage"),
         ["relic_solar_crown_ring_s2"] = ("Phá giáp", "Guard Break"),
 
-        // Sunburn (Stage 2: Xich Nhat Coc)
+        // Sunburn
         ["sunburnLabel"] = ("NHẬT CHƯỚC", "SUNBURN"),
         ["sunburnScorchedBadge"] = ("DƯƠNG KHÍ", "SCORCHED"),
         ["sunburnOverheatBadge"] = ("CHÁY NẮNG", "SUNBURNED"),
@@ -230,17 +230,8 @@ public static class LocalizationService
         ["sunShadeShort"] = ("RÂM", "SHADE"),
         ["solarFlareTelegraph"] = ("LIỆT NHẬT SẮP ĐẾN — TÌM BÓNG RÂM", "SOLAR FLARE INCOMING — SEEK SHADE"),
         ["solarFlareActive"] = ("LIỆT NHẬT ĐỈNH NGỌ", "SOLAR FLARE ACTIVE"),
-        ["mirrorRotatePrompt"] = ("Xoay gương đồng", "Rotate Bronze Mirror"),
-        ["mirrorAlignedStatus"] = ("Đã hội tụ Nhật Quỹ", "Aligned to Sundial"),
-        ["mirrorName"] = ("GƯƠNG ĐỒNG CỔ", "BRONZE SUN MIRROR"),
-        ["sunSealLocked"] = ("Phong ấn Liệt Nhật — chiếu ánh dương để mở", "Solar Seal — focus sunlight to unseal"),
-        ["solarRitualProgressTitle"] = ("NHẬT QUỸ HỘI TỤ ({0}/{1})", "SUNDIAL ALIGNED ({0}/{1})"),
-        ["solarRitualSubSpeed"] = ("Kim Nhật Quỹ tăng tốc · Xoay các gương đồng còn lại hướng về Trụ Nhật Quỹ", "Sundial Gnomon accelerates · Align remaining mirrors to the Obelisk"),
-        ["solarRitualSubFlare"] = ("Liệt Nhật dâng trào · Còn 1 Gương Đồng cuối cùng để phá phong ấn!", "Solar Flare surging · Align the final mirror to break the seal!"),
-        ["solarRitualCompleteTitle"] = ("THIÊN ĐỈNH KHAI MỞ", "SUMMIT SEAL SHATTERED"),
-        ["solarRitualCompleteSub"] = ("Tia Nhật Quỹ đã phá vỡ phong ấn · Cổng Hỏa Ngục Đài đã mở!", "Converged solar beams broke the seal · Crucible Gate is open!"),
 
-        // Enemy Archetypes (Stage 1 Mountain Forest + Stage 2 Sunburn Ridge)
+        // Enemy archetypes
         ["enemyDuneAssassin"] = ("SA MẠC ẢNH KHÁCH", "DUNE ASSASSIN"),
         ["enemySunDuelist"] = ("XÍCH NHẬT VÕ SĨ", "SUN-SCORCHED DUELIST"),
         ["enemySolarEnforcer"] = ("LIỆT DƯƠNG HỘ PHÁP", "SOLAR ENFORCER"),
@@ -255,34 +246,18 @@ public static class LocalizationService
         ["portalStage1Sub"] = ("Sơn Lâm Cốc  ·  Rừng Trúc & Cổ Tự", "Bamboo Valley & Ruined Temple"),
         ["portalStage1Act"] = ("Tiến vào Thung Lũng Rừng Núi", "Enter Mountain Forest"),
 
-        ["portalStage2Title"] = ("XÍCH NHẬT CỐC", "SUNBURN RIDGE"),
-        ["portalStage2Sub"] = ("Hẻm Nắng Liệt Nhật  ·  Thiên Đỉnh Đài", "Scorched Canyon & Zenith Sundial"),
-        ["portalStage2Act"] = ("Tiến vào Xích Nhật Cốc", "Enter Sunburn Ridge"),
 
         ["portalDojoTitle"] = ("VÕ ĐƯỜNG CHÍNH", "ZENITH DOJO"),
         ["portalDojoSub"] = ("Gặp Sư phụ  ·  Luyện chiêu & Tôi luyện", "Master SuFu · Skills & Tempering"),
         ["portalDojoAct"] = ("Quay về Võ Đường", "Return to Dojo"),
 
         ["portalSummitLocked"] = ("Hạ Hộ Pháp Thiên Đỉnh để mở cổng", "Defeat Summit Vanguard to unseal"),
-        ["portalSolarRitualLocked"] = ("Hội tụ 3 Gương Nhật Quỹ để mở phong ấn", "Align 3 Sundial Mirrors to break the seal"),
 
         // Zone Discovery Calligraphic Banners (no Stage I/II meta labels)
         ["zoneDojoTitle"] = ("VÕ ĐƯỜNG ZENITH", "ZENITH TRAINING DOJO"),
         ["zoneDojoSub"] = ("Nơi tôi luyện võ đạo & xuất chinh", "Sanctum of Martial Mastery"),
         ["zoneS1IntroTitle"] = ("THUNG LŨNG RỪNG NÚI", "MOUNTAIN FOREST"),
         ["zoneS1IntroSub"] = ("Sơn Môn Cốc", "Mountain Gate Hermitage"),
-        ["zoneS2Z1Title"] = ("XÍCH NHẬT CỐC", "SUNBURN RIDGE"),
-        ["zoneS2Z1Sub"] = ("Cổng Hẻm Nắng  ·  Dưới Ánh Liệt Nhật", "Sun Gate & Water Post"),
-        ["zoneS2Z2Title"] = ("DỊCH TRẠM BỎ HOANG", "ABANDONED WAYSTATION"),
-        ["zoneS2Z2Sub"] = ("Cắt dây bạt râm bằng Phi Tiêu", "Sever Shade Canopies with Kunai"),
-        ["zoneS2Z3Title"] = ("HẺM GIÓ CÁT LIỆT NHẬT", "SCORCHED SAND CANYON"),
-        ["zoneS2Z3Sub"] = ("Tránh Liệt Nhật Đỉnh Ngọ giữa mái vòm", "Hop Arch Shade Through Solar Flares"),
-        ["zoneS2Z4Title"] = ("CỔ TRẤN GƯƠNG ĐỒNG", "BRONZE MIRROR RUINS"),
-        ["zoneS2Z4Sub"] = ("Xoay Gương Đồng giải ấn mật thất", "Align Bronze Mirrors to Unseal Vault"),
-        ["zoneS2Z5Title"] = ("HỒ CẠN KHÔ", "CRACKED DRY LAKEBED"),
-        ["zoneS2Z5Sub"] = ("Bóng râm Cờ Gió & Chum Nước Thanh Lương", "Wind Banner Shade & Cooling Jars"),
-        ["zoneS2Z6Title"] = ("THIÊN ĐỈNH ĐÀI", "ZENITH SUNDIAL ARENA"),
-        ["zoneS2Z6Sub"] = ("Hội Tụ 3 Gương Nhật Quỹ  ·  Phá Phong Ấn Hỏa Ngục Đài", "Align 3 Sundial Mirrors · Unseal the Crucible Gate"),
         ["zoneBossTitle"] = ("HỎA NGỤC ĐÀI", "CRUCIBLE OF THE MAGMA TITAN"),
         ["zoneBossSub"] = ("Quyết Chiến Nham Ma", "Final Trial · Magma Titan"),
 

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 /// <summary>
-/// Production action-RPG enemy controller for Stage 1 & Stage 2 combat encounters.
+/// Production action-RPG enemy controller for Stage 1 combat encounters.
 /// Features real HP, Structure, Guard Break (x1.5 dmg stagger), Death collapse + Ink & Ember dissolve +
 /// physical WorldLootPickup drops, Patrol/Aggro/Leash, Anti-Gank Attack Token coordination,
 /// AttackWarningSignal, EnemyAnimator locomotion/attack/hit playback, and diegetic overhead micro-bars.

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Reusable Ink & Ember multi-stage expedition/return portal connecting:
-///   ZenithUnity (Dojo Hub) <-> Stage1_MountainForest -> Stage2_SunburnRidge -> LavaBossArena.
+///   ZenithUnity (Dojo Hub) <-> Stage1_MountainForest -> LavaBossArena.
 /// Intentionally separate from BossArenaPortalInteractable so existing Boss Portal assertions
 /// in Phase1IntegrationPolishTests remain 100% untouched.
 /// </summary>

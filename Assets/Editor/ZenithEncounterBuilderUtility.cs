@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 
 /// <summary>
 /// Shared Editor factory for production enemies, relic sprite imports, URP re-materialized KayKit props,
-/// world supply pickups, and StageTransitionPortals across ZenithUnity, Stage1_MountainForest, and Stage2_SunburnRidge.
+/// world supply pickups, and StageTransitionPortals across ZenithUnity and Stage1_MountainForest.
 /// Guarantees ZERO Built-in Standard shaders and strictly ZERO Sunburn components on enemies.
 /// </summary>
 public static class ZenithEncounterBuilderUtility

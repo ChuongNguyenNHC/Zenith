@@ -316,12 +316,6 @@ public sealed class BonfireWaystoneInteractable : MonoBehaviour
             if (chests[i] != null && chests[i].IsPlayerInRange && PlanarSq(chests[i].transform.position) < mySq) return false;
         }
 
-        var mirrors = FindObjectsByType<BronzeSunMirror>(FindObjectsInactive.Exclude);
-        for (int i = 0; i < mirrors.Length; i++)
-        {
-            if (mirrors[i] != null && mirrors[i].IsPromptVisible && PlanarSq(mirrors[i].transform.position) < mySq) return false;
-        }
-
         return true;
     }
 

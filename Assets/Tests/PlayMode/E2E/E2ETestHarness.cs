@@ -315,38 +315,11 @@ namespace Zenith.E2E
             Physics.SyncTransforms();
         }
 
-        /// <summary>
-        /// Resolves a valid world-space position inside Stage 2 Zone 1..6 using
-        /// <see cref="Stage2ZoneManifest.Zones"/> and active terrain/ground height
-        /// (never the (0,0,0) Zone container Transform).
-        /// </summary>
-        public static Vector3 GetStage2ZoneWorldPos(int zoneIndex1Based)
+        protected static Vector3 ForestBonfirePosition(string id)
         {
-            Assert.GreaterOrEqual(zoneIndex1Based, 1, "Stage 2 zone index is 1-based (1..6).");
-            Assert.LessOrEqual(zoneIndex1Based, Stage2ZoneManifest.Zones.Length,
-                $"Stage 2 zone index must be <= {Stage2ZoneManifest.Zones.Length}.");
-
-            Stage2ZoneManifest.ZoneSpec spec = Stage2ZoneManifest.Zones[zoneIndex1Based - 1];
-            float y = spec.TargetY;
-
-            var terrain = Terrain.activeTerrain;
-            if (terrain != null)
-            {
-                float terrainY = terrain.SampleHeight(new Vector3(spec.CenterXZ.x, 0f, spec.CenterXZ.y))
-                                 + terrain.transform.position.y;
-                y = terrainY;
-            }
-
-            Vector3 rayOrigin = new Vector3(spec.CenterXZ.x, Mathf.Max(y, spec.TargetY) + 18f, spec.CenterXZ.y);
-            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 45f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.point.y >= y - 0.5f && hit.point.y <= spec.TargetY + 12f)
-                {
-                    y = hit.point.y;
-                }
-            }
-
-            return new Vector3(spec.CenterXZ.x, y + 0.2f, spec.CenterXZ.y);
+            var bonfire = BonfireWaystoneInteractable.FindById(id);
+            Assert.IsNotNull(bonfire, $"Forest checkpoint '{id}' is missing.");
+            return bonfire.transform.position;
         }
 
         /// <summary>

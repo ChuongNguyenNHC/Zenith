@@ -9,11 +9,7 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Full-game campaign wiring tool connecting ALL Zenith stages into ONE seamless playable game:
-///   MainMenu -> ZenithUnity (Dojo Hub: Master SuFu + Boss Portal + Stage 1 & Stage 2 Expedition Portals)
-///            <-> Stage1_MountainForest (8 live enemy camps / 23 Forest enemies + Return Portal + Summit Portal -> Stage 2)
-///            -> Stage2_SunburnRidge (10 live enemy camps / 26 Desert enemies + 8 chests / 2 new Sunburn relics + Return & Summit Portals)
-///            -> LavaBossArena (Final Boss: Magma Titan).
+/// Wires the dojo and forest, retaining their direct entrances to LavaBossArena.
 /// Preserves ALL existing Dojo chests, Master SuFu, SparringEnemy, BossArenaPortalInteractable, and LavaBossArena invariants.
 /// </summary>
 public static class ZenithCampaignWiringSetup
@@ -21,7 +17,6 @@ public static class ZenithCampaignWiringSetup
     private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
     private const string DojoScenePath = "Assets/ZenithUnity.unity";
     private const string Stage1ScenePath = "Assets/Scenes/Stage1_MountainForest.unity";
-    private const string Stage2ScenePath = Stage2ZoneManifest.Stage2ScenePath;
     private const string LavaBossScenePath = "Assets/Scenes/LavaBossArena.unity";
 
     private const string DojoExpeditionRootName = "ZenithDojoExpeditionPortals";
@@ -46,16 +41,10 @@ public static class ZenithCampaignWiringSetup
         ZenithEncounterBuilderUtility.EnsureEnemyFbxHumanoidAvatars();
         ZenithEncounterBuilderUtility.UpgradeEnemyAnimatorLocomotion();
 
-        // 1. Rebuild Stage 2 Sunburn Ridge + Gym (with 10 live camps, 26 enemies, 8 chests, upgraded art, portals)
-        Stage2SunburnWorldBuilder.BuildAllFromCli();
-
-        // 2. Wire ZenithUnity Dojo Hub (West Stage 1 Portal + East Stage 2 Portal + 8 Relic Sprites on Inventory & SuFu)
         WireDojoHubScene();
 
-        // 3. Wire Stage 1 Mountain Forest (8 live Forest Bandit camps + supply caches + Return Portal + Stage 2 Summit Portal + 8 Relic Sprites)
         WireStage1MountainForestScene();
 
-        // 4. Register all playable campaign scenes cleanly in EditorBuildSettings
         EnsureCampaignBuildSettings();
 
         AssetDatabase.SaveAssets();
@@ -75,14 +64,13 @@ public static class ZenithCampaignWiringSetup
         // Update InventoryPanelUI & AccessoryUpgradeUI (on RiggedSuFu) with all 8 relic artworks!
         ZenithEncounterBuilderUtility.WireAll8RelicsIntoActiveSceneUI();
 
-        // Clean & rebuild our 2 symmetric Dojo Expedition Portals (NEVER touches BossArenaPortalInteractable or 4 chests!)
+        // Rebuild only the forest portal. The boss gate and dojo chests belong to separate roots.
         GameObject oldRoot = GameObject.Find(DojoExpeditionRootName);
         if (oldRoot != null) Object.DestroyImmediate(oldRoot);
 
         var root = new GameObject(DojoExpeditionRootName);
         Material stoneMat = ZenithEncounterBuilderUtility.GetOrCreateUrpLitMat("Campaign_DojoPortalStone.mat", new Color(0.24f, 0.23f, 0.25f), 0.12f, 0.30f, Color.black);
         Material jadeTrim = ZenithEncounterBuilderUtility.GetOrCreateUrpLitMat("Campaign_DojoJadeTrim.mat", new Color(0.22f, 0.62f, 0.44f), 0.35f, 0.58f, new Color(0.08f, 0.26f, 0.18f));
-        Material solarTrim = ZenithEncounterBuilderUtility.GetOrCreateUrpLitMat("Campaign_DojoSolarTrim.mat", new Color(0.86f, 0.52f, 0.18f), 0.68f, 0.64f, new Color(0.32f, 0.14f, 0.03f));
 
         // West Flank Gate -> Stage 1: Mountain Forest (faces +X into courtyard)
         ZenithEncounterBuilderUtility.PlaceStagePortal(
@@ -98,23 +86,9 @@ public static class ZenithCampaignWiringSetup
             stoneMat: stoneMat,
             trimMat: jadeTrim);
 
-        // East Flank Gate -> Stage 2: Sunburn Ridge (faces -X into courtyard)
-        ZenithEncounterBuilderUtility.PlaceStagePortal(
-            root.transform,
-            "Portal_Stage2_SunburnRidge",
-            new Vector3(10.85f, 0f, 0f),
-            yawDeg: -90f,
-            targetScene: "Stage2_SunburnRidge",
-            titleKey: "portalStage2Title",
-            subtitleKey: "portalStage2Sub",
-            actionKey: "portalStage2Act",
-            accentColor: new Color(0.95f, 0.62f, 0.18f, 1f),
-            stoneMat: stoneMat,
-            trimMat: solarTrim);
-
         EditorSceneManager.MarkSceneDirty(dojo);
         EditorSceneManager.SaveScene(dojo, DojoScenePath);
-        Debug.Log("[ZenithCampaignWiringSetup] Wired ZenithUnity Dojo Hub with Stage 1 & Stage 2 Expedition Portals + 8 Relic Sprites.");
+        Debug.Log("[ZenithCampaignWiringSetup] Wired dojo and forest portal.");
     }
 
     private static void WireStage1MountainForestScene()
@@ -175,7 +149,6 @@ public static class ZenithCampaignWiringSetup
 
         Material stoneMat = ZenithEncounterBuilderUtility.GetOrCreateUrpLitMat("Campaign_ForestPortalStone.mat", new Color(0.28f, 0.30f, 0.28f), 0.10f, 0.26f, Color.black);
         Material goldTrim = ZenithEncounterBuilderUtility.GetOrCreateUrpLitMat("Campaign_ForestGoldTrim.mat", new Color(0.86f, 0.64f, 0.24f), 0.72f, 0.65f, new Color(0.22f, 0.14f, 0.04f));
-        Material solarTrim = ZenithEncounterBuilderUtility.GetOrCreateUrpLitMat("Campaign_DojoSolarTrim.mat", new Color(0.86f, 0.52f, 0.18f), 0.68f, 0.64f, new Color(0.32f, 0.14f, 0.03f));
 
         // Return Portal to Dojo (Zone 1 safe spawn area, East of Master's yard)
         ZenithEncounterBuilderUtility.PlaceStagePortal(
@@ -190,22 +163,6 @@ public static class ZenithCampaignWiringSetup
             accentColor: new Color(0.88f, 0.76f, 0.44f, 1f),
             stoneMat: stoneMat,
             trimMat: goldTrim);
-
-        // Summit Expedition Portal -> Stage 2: Sunburn Ridge (East flank of Zone 6 Summit Altar, clear of corner pillars, unlocked after Summit Guardians fall!)
-        StageTransitionPortal stage2Portal = ZenithEncounterBuilderUtility.PlaceStagePortal(
-            portalsParent,
-            "Portal_S1_ToStage2_SunburnRidge",
-            new Vector3(17.0f, GroundY(17.0f, 170.0f, 22.0f), 170.0f),
-            yawDeg: -90f,
-            targetScene: "Stage2_SunburnRidge",
-            titleKey: "portalStage2Title",
-            subtitleKey: "portalStage2Sub",
-            actionKey: "portalStage2Act",
-            accentColor: new Color(0.95f, 0.60f, 0.18f, 1f),
-            stoneMat: stoneMat,
-            trimMat: solarTrim,
-            locked: true,
-            lockedKey: "portalSummitLocked");
 
         // 8 Curated Forest Bandit Encounter Camps (23 real rigged enemies across Zones 1-6, keeping Spawn & SuFu peaceful!)
         ZenithEncounterBuilderUtility.BuildEncounterCamp(campsParent, "S1_Z1_GateRoad", Pt(18f, -112f, 2.5f), new[]
@@ -256,13 +213,13 @@ public static class ZenithCampaignWiringSetup
             (EnemyArchetypeId.ForestBrute, Pt(126f, 30f, 11.0f), -140f),
         });
 
-        // Zone 6 Summit Altar Guardians -> defeating them unseals the Expedition Portal to Stage 2!
+        // Summit guardians defend the approach to the existing boss gate.
         ZenithEncounterBuilderUtility.BuildEncounterCamp(campsParent, "S1_Z6_SummitGuardians", Pt(0f, 168f, 22.0f), new[]
         {
             (EnemyArchetypeId.ForestBrute, Pt(-4.5f, 171f, 22.0f), 170f),
             (EnemyArchetypeId.ForestBrute, Pt( 4.5f, 171f, 22.0f), -170f),
             (EnemyArchetypeId.ForestScout, Pt( 0.0f, 175f, 22.0f), 180f),
-        }, linkedChest: null, linkedPortal: stage2Portal);
+        }, linkedChest: null, linkedPortal: null);
 
         // Tactical 3D Supply Pickups along Stage 1 trail
         ZenithEncounterBuilderUtility.PlaceWorldSupplyPickup(lootParent, "S1_Supply_Poultice_Z1", WorldLootKind.HerbalPoultice, 1, Pt(6f, -138f, 3.0f));
@@ -272,7 +229,7 @@ public static class ZenithCampaignWiringSetup
 
         EditorSceneManager.MarkSceneDirty(stage1);
         EditorSceneManager.SaveScene(stage1, Stage1ScenePath);
-        Debug.Log("[ZenithCampaignWiringSetup] Wired Stage1_MountainForest with 8 live Forest camps (23 enemies), supply caches, Return Portal & Stage 2 Summit Portal.");
+        Debug.Log("[ZenithCampaignWiringSetup] Wired forest camps, supplies and dojo return portal.");
     }
 
     private static void UpgradeStage1BrokenShadersToUrp()
@@ -352,9 +309,7 @@ public static class ZenithCampaignWiringSetup
             MainMenuScenePath,
             DojoScenePath,
             Stage1ScenePath,
-            Stage2ScenePath,
             LavaBossScenePath,
-            Stage2ZoneManifest.GymScenePath
         };
 
         var existing = EditorBuildSettings.scenes.ToList();

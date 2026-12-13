@@ -29,8 +29,6 @@ public sealed class ZenithSaveData
     // Campaign progression & quests
     public bool hasSpokenToMasterStory;
     public bool hasDefeatedLavaBoss;
-    public bool hasVisitedStage2;
-    public bool hasExperiencedStage2Shade;
     public string trackedQuestId = ZenithProgressionState.QuestMainZenith;
     public List<string> keyItemIds = new List<string>();
 
@@ -195,11 +193,6 @@ public static class ZenithSaveService
             }
         }
 
-        if (string.Equals(sceneName, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase))
-        {
-            ZenithProgressionState.MarkVisitedStage2(notify: false);
-        }
-
         if (!justAutoBooted && ZenithProgressionState.IsCampaignSession && !SuppressAutoSaveForTests && IsPositionSaveScene(sceneName))
         {
             // Wait for Start/teleport setup; saving without a transform here erased the
@@ -225,6 +218,7 @@ public static class ZenithSaveService
             string json = File.ReadAllText(path);
             if (string.IsNullOrWhiteSpace(json)) return false;
             data = JsonUtility.FromJson<ZenithSaveData>(json);
+            if (data != null) MigrateRetiredCheckpoints(data);
             if (data == null || data.version != 1 || string.IsNullOrWhiteSpace(data.savedAtUtc) ||
                 !IsCampaignScene(data.sceneName) || data.consumableCounts == null ||
                 data.consumableCounts.Length != 4 || data.accessories == null ||
@@ -242,7 +236,6 @@ public static class ZenithSaveService
                 return false;
             }
 
-            data.unlockedBonfireIds ??= new List<string>();
             data.activeBonfireId ??= string.Empty;
             data.activeBonfireScene ??= string.Empty;
             data.preBossBonfireId ??= string.Empty;
@@ -254,6 +247,39 @@ public static class ZenithSaveService
             data = null;
             return false;
         }
+    }
+
+    // V1 saves may point into a retired map. Never apply its world coordinates in the forest.
+    private static void MigrateRetiredCheckpoints(ZenithSaveData data)
+    {
+        static bool Retired(string scene) =>
+            string.Equals(scene, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(scene, "Stage2_SunburnGym", StringComparison.OrdinalIgnoreCase);
+
+        bool relocate = Retired(data.sceneName);
+        if (relocate)
+        {
+            data.sceneName = "Stage1_MountainForest";
+            data.hasPlayerPosition = false;
+            data.posX = data.posY = data.posZ = data.rotY = 0f;
+        }
+
+        data.unlockedBonfireIds ??= new List<string>();
+        data.unlockedBonfireIds.RemoveAll(id => !BonfireCatalog.TryGet(id, out _));
+        if (relocate || Retired(data.activeBonfireScene) || IsRetiredId(data.activeBonfireId))
+        {
+            data.activeBonfireId = BonfireCatalog.S1MasterHermitageId;
+            data.activeBonfireScene = "Stage1_MountainForest";
+            if (!data.unlockedBonfireIds.Contains(data.activeBonfireId))
+                data.unlockedBonfireIds.Add(data.activeBonfireId);
+        }
+        if (Retired(data.preBossBonfireScene) || IsRetiredId(data.preBossBonfireId))
+        {
+            data.preBossBonfireId = BonfireCatalog.S1BossDoorId;
+            data.preBossBonfireScene = "Stage1_MountainForest";
+        }
+
+        static bool IsRetiredId(string id) => id?.StartsWith("s2_", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
@@ -491,8 +517,6 @@ public static class ZenithSaveService
             !string.Equals(a.trackedQuestId, b.trackedQuestId, StringComparison.Ordinal) ||
             a.hasSpokenToMasterStory != b.hasSpokenToMasterStory ||
             a.hasDefeatedLavaBoss != b.hasDefeatedLavaBoss ||
-            a.hasVisitedStage2 != b.hasVisitedStage2 ||
-            a.hasExperiencedStage2Shade != b.hasExperiencedStage2Shade ||
             a.gold != b.gold ||
             a.stoneTier1 != b.stoneTier1 ||
             a.stoneTier2 != b.stoneTier2 ||
@@ -518,13 +542,11 @@ public static class ZenithSaveService
     private static bool IsCampaignScene(string sceneName)
     {
         return string.Equals(sceneName, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(sceneName, "LavaBossArena", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(sceneName, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(sceneName, "LavaBossArena", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsPositionSaveScene(string sceneName)
     {
-        return string.Equals(sceneName, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(sceneName, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(sceneName, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase);
     }
 }

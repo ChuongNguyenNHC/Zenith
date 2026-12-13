@@ -61,8 +61,6 @@ public static class ZenithProgressionState
     public static bool IsCampaignSession { get; set; }
     public static bool HasSpokenToMasterStory { get; private set; }
     public static bool HasDefeatedLavaBoss { get; private set; }
-    public static bool HasVisitedStage2 { get; private set; }
-    public static bool HasExperiencedStage2Shade { get; private set; }
     public static string TrackedQuestId { get; private set; } = QuestMainZenith;
     public static IReadOnlyCollection<string> KeyItems => keyItems;
     public static IReadOnlyList<KeyItemInfo> KeyItemCatalog => Catalog;
@@ -81,8 +79,6 @@ public static class ZenithProgressionState
     {
         HasSpokenToMasterStory = false;
         HasDefeatedLavaBoss = false;
-        HasVisitedStage2 = false;
-        HasExperiencedStage2Shade = false;
         TrackedQuestId = QuestMainZenith;
         keyItems.Clear();
 
@@ -125,26 +121,6 @@ public static class ZenithProgressionState
         }
 
         if (notify && dirty)
-        {
-            OnProgressionChanged?.Invoke();
-        }
-    }
-
-    public static void MarkVisitedStage2(bool notify = true)
-    {
-        if (HasVisitedStage2) return;
-        HasVisitedStage2 = true;
-        if (notify)
-        {
-            OnProgressionChanged?.Invoke();
-        }
-    }
-
-    public static void MarkExperiencedStage2Shade(bool notify = true)
-    {
-        if (HasExperiencedStage2Shade) return;
-        HasExperiencedStage2Shade = true;
-        if (notify)
         {
             OnProgressionChanged?.Invoke();
         }
@@ -206,8 +182,6 @@ public static class ZenithProgressionState
         if (data == null) return;
         data.hasSpokenToMasterStory = HasSpokenToMasterStory;
         data.hasDefeatedLavaBoss = HasDefeatedLavaBoss;
-        data.hasVisitedStage2 = HasVisitedStage2;
-        data.hasExperiencedStage2Shade = HasExperiencedStage2Shade;
         data.trackedQuestId = NormalizeQuestId(TrackedQuestId);
         data.keyItemIds = new List<string>(keyItems);
     }
@@ -222,8 +196,6 @@ public static class ZenithProgressionState
 
         HasSpokenToMasterStory = data.hasSpokenToMasterStory;
         HasDefeatedLavaBoss = data.hasDefeatedLavaBoss;
-        HasVisitedStage2 = data.hasVisitedStage2;
-        HasExperiencedStage2Shade = data.hasExperiencedStage2Shade;
         TrackedQuestId = NormalizeQuestId(data.trackedQuestId);
 
         keyItems.Clear();

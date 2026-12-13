@@ -127,7 +127,7 @@ namespace Zenith.E2E
         [UnityTest]
         public IEnumerator Pair03_BonfireRest_SkillCooldownHud_And_SunburnReset()
         {
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
+            yield return LoadSceneAndWaitAsync("Stage1_MountainForest");
             PlayerController player = FindPlayer();
             Assert.IsNotNull(player?.Health);
             Assert.IsNotNull(player.Sunburn);
@@ -136,12 +136,12 @@ namespace Zenith.E2E
             PlayerSkillService.GrantSkillForTests("five_inch_punch", 0);
             player.SyncSkillSlotsFromService();
 
-            Vector3 z1Pos = GetStage2ZoneWorldPos(1);
+            Vector3 z1Pos = ForestBonfirePosition(BonfireCatalog.S1MasterHermitageId);
             WarpPlayer(player, z1Pos);
             yield return null;
 
             Component bonfire = FindBonfireComponentNear(z1Pos, 25f);
-            Assert.IsNotNull(bonfire, "No runtime Bonfire found near Stage 2 Zone 1.");
+            Assert.IsNotNull(bonfire, "No runtime Bonfire found near Stage 1 Zone 1.");
 
             player.Health.TakeDamage(40f);
             player.Sunburn.SetSunburnForTests(80f, SunburnTier.Sunburned);
@@ -157,7 +157,7 @@ namespace Zenith.E2E
 
             Assert.AreEqual(player.Health.MaxHP, player.Health.HP, 0.1f, "Bonfire rest must restore full HP.");
             Assert.AreEqual(0f, player.Structure, 0.1f, "Bonfire rest must reset player Structure to 0.");
-            Assert.AreEqual(0f, player.Sunburn.SunburnValue, 0.1f, "Bonfire rest must clear Stage 2 Sunburn heat.");
+            Assert.AreEqual(0f, player.Sunburn.SunburnValue, 0.1f, "Bonfire rest must clear Stage 1 Sunburn heat.");
             Assert.AreEqual(1, FindHudSkillSlotObjects().Count, "Skill HUD slot must remain visible after Bonfire rest.");
         }
 
@@ -407,19 +407,20 @@ namespace Zenith.E2E
         public IEnumerator Pair09_PreBossBonfireDefeatRespawn_And_BossHudRuntimeSkinning()
         {
             ZenithProgressionState.IsCampaignSession = true;
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
+            yield return LoadSceneAndWaitAsync("Stage1_MountainForest");
             PlayerController player = FindPlayer();
 
-            Vector3 summitPos = GetStage2ZoneWorldPos(6);
+            Vector3 summitPos = ForestBonfirePosition(BonfireCatalog.S1BossDoorId);
+            ClearLivingEnemiesNear(summitPos, 45f);
             WarpPlayer(player, summitPos);
             yield return null;
 
             Component preBossBonfire = FindBonfireComponentNear(summitPos, 35f);
-            Assert.IsNotNull(preBossBonfire, "Expected pre-Boss Bonfire near Stage 2 Zone 6 Sundial Summit.");
+            Assert.IsNotNull(preBossBonfire, "Expected pre-Boss Bonfire near the summit gate.");
             yield return InteractWithBonfireAsync(player, preBossBonfire.gameObject);
             CloseWaystoneIfOpen();
 
-            TryInvokeBonfireServiceMethod("NotifyEnteringBossArena", out _, "Stage2_SunburnRidge", preBossBonfire.gameObject.name);
+            BonfireCheckpointService.NotifyEnteringBossArena("Stage1_MountainForest", BonfireCatalog.S1BossDoorId);
 
             yield return LoadSceneAndWaitAsync("LavaBossArena");
             var bossHud = UnityEngine.Object.FindAnyObjectByType<BossHUDController>(FindObjectsInactive.Include);
@@ -434,9 +435,9 @@ namespace Zenith.E2E
 
             overlay.retry.onClick.Invoke();
             yield return WaitRealtimeUntil(
-                () => SceneManager.GetActiveScene().name == "Stage2_SunburnRidge",
+                () => SceneManager.GetActiveScene().name == "Stage1_MountainForest",
                 8f,
-                "Boss defeat retry must respawn player at pre-Boss Bonfire in Stage2_SunburnRidge.");
+                "Boss defeat retry must respawn player at pre-Boss Bonfire in Stage1_MountainForest.");
 
             PlayerController respawned = FindPlayer();
             Assert.IsNotNull(respawned?.Health);
@@ -572,25 +573,25 @@ namespace Zenith.E2E
         }
 
         // =====================================================================
-        // Pair 13: Stage 2 Sunburn + Bonfire Rest/Cooling + Waystone UI (F1 x F3 x F4)
+        // Pair 13: Stage 1 Sunburn + Bonfire Rest/Cooling + Waystone UI (F1 x F3 x F4)
         // =====================================================================
 
         [UnityTest]
-        public IEnumerator Pair13_Stage2Sunburn_BonfireRestCooling_And_WaystoneUI()
+        public IEnumerator Pair13_ForestSunburn_BonfireRestCooling_And_WaystoneUI()
         {
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
+            yield return LoadSceneAndWaitAsync("Stage1_MountainForest");
             PlayerController player = FindPlayer();
 
-            Vector3 z1Pos = GetStage2ZoneWorldPos(1);
-            Vector3 z2Pos = GetStage2ZoneWorldPos(2);
+            Vector3 z1Pos = ForestBonfirePosition(BonfireCatalog.S1MasterHermitageId);
+            Vector3 z2Pos = ForestBonfirePosition("s1_south_pine");
 
             ClearLivingEnemiesNear(z1Pos, 45f);
             WarpPlayer(player, z1Pos);
             yield return null;
             Component b1 = FindBonfireComponentNear(z1Pos, 25f);
-            Assert.IsNotNull(b1, "Stage 2 Zone 1 Bonfire missing.");
+            Assert.IsNotNull(b1, "Stage 1 Zone 1 Bonfire missing.");
             Assert.IsTrue(HasInkAndEmberBonfireVisuals(b1.gameObject),
-                "Stage 2 Zone 1 Bonfire missing Ink & Ember 3D/VFX/Light visuals.");
+                "Stage 1 Zone 1 Bonfire missing Ink & Ember 3D/VFX/Light visuals.");
             ClearLivingEnemiesNear(b1.transform.position, 35f);
             yield return InteractWithBonfireAsync(player, b1.gameObject);
             CloseWaystoneIfOpen();
@@ -599,17 +600,17 @@ namespace Zenith.E2E
             WarpPlayer(player, z2Pos);
             yield return null;
             Component b2 = FindBonfireComponentNear(z2Pos, 25f);
-            Assert.IsNotNull(b2, "Stage 2 Zone 2 Bonfire missing.");
+            Assert.IsNotNull(b2, "Stage 1 Zone 2 Bonfire missing.");
             Assert.IsTrue(HasInkAndEmberBonfireVisuals(b2.gameObject),
-                "Stage 2 Zone 2 Bonfire missing Ink & Ember 3D/VFX/Light visuals.");
+                "Stage 1 Zone 2 Bonfire missing Ink & Ember 3D/VFX/Light visuals.");
 
             ClearLivingEnemiesNear(b2.transform.position, 45f);
             player.Sunburn.SetSunburnForTests(85f, SunburnTier.Sunburned);
             yield return InteractWithBonfireAsync(player, b2.gameObject);
 
-            Assert.AreEqual(0f, player.Sunburn.SunburnValue, 0.1f, "Bonfire rest in Stage 2 must reset Sunburn heat.");
+            Assert.AreEqual(0f, player.Sunburn.SunburnValue, 0.1f, "Bonfire rest in Stage 1 must reset Sunburn heat.");
             GameObject waystoneUi = FindWaystoneTeleportUI();
-            Assert.IsNotNull(waystoneUi, "Waystone Teleport UI did not open at Stage 2 Zone 2 Bonfire.");
+            Assert.IsNotNull(waystoneUi, "Waystone Teleport UI did not open at Stage 1 Zone 2 Bonfire.");
             Assert.GreaterOrEqual(waystoneUi.GetComponentsInChildren<Button>(false).Length, 2,
                 "Waystone UI must list multiple unlocked travel targets.");
         }
@@ -633,8 +634,6 @@ namespace Zenith.E2E
   ""rotY"": 0.0,
   ""hasSpokenToMasterStory"": true,
   ""hasDefeatedLavaBoss"": false,
-  ""hasVisitedStage2"": false,
-  ""hasExperiencedStage2Shade"": false,
   ""trackedQuestId"": ""main_zenith"",
   ""keyItemIds"": [],
   ""gold"": 500,

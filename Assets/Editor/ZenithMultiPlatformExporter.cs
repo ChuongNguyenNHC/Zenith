@@ -27,7 +27,6 @@ public static class ZenithMultiPlatformExporter
         "Assets/Scenes/MainMenu.unity",
         "Assets/ZenithUnity.unity",
         "Assets/Scenes/Stage1_MountainForest.unity",
-        "Assets/Scenes/Stage2_SunburnRidge.unity",
         "Assets/Scenes/LavaBossArena.unity"
     };
 
@@ -153,13 +152,6 @@ public static class ZenithMultiPlatformExporter
     {
         var validScenes = ShippedCampaignScenes.Where(File.Exists).ToList();
         var list = validScenes.Select(p => new EditorBuildSettingsScene(p, true)).ToList();
-
-        // Keep Stage2_SunburnGym registered at the end (disabled for shipped builds, enabled in Editor if desired)
-        if (File.Exists(Stage2ZoneManifest.GymScenePath) &&
-            !list.Any(s => string.Equals(s.path, Stage2ZoneManifest.GymScenePath, StringComparison.OrdinalIgnoreCase)))
-        {
-            list.Add(new EditorBuildSettingsScene(Stage2ZoneManifest.GymScenePath, false));
-        }
 
         EditorBuildSettings.scenes = list.ToArray();
         return validScenes.ToArray();
