@@ -150,7 +150,8 @@ PlayerSettings:
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
   bundleVersion: 1.0.0
-  preloadedAssets: []
+  preloadedAssets:
+  - {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   xboxOneDisableKinectGpuReservation: 1
@@ -809,7 +810,7 @@ PlayerSettings:
     PS5: UNITY_MCP_READY;UNITY_MCP_DEPS_61
     QNX: UNITY_MCP_READY;UNITY_MCP_DEPS_61
     Server: UNITY_MCP_READY;UNITY_MCP_DEPS_61
-    Standalone: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_READY;UNITY_MCP_DEPS_61
+    Standalone: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED
     VisionOS: UNITY_MCP_READY;UNITY_MCP_DEPS_61
     WebGL: UNITY_MCP_READY;UNITY_MCP_DEPS_61
     Windows Store Apps: UNITY_MCP_READY;UNITY_MCP_DEPS_61
