@@ -159,7 +159,7 @@ public static class BonfireWaystoneBootstrap
     private static float SnapGroundY(Vector3 worldXZ, float fallbackY)
     {
         Ray ray = new Ray(new Vector3(worldXZ.x, fallbackY + 4.5f, worldXZ.z), Vector3.down);
-        var hits = Physics.RaycastAll(ray, 14f, ~0, QueryTriggerInteraction.Ignore);
+        var hits = Physics.RaycastAll(ray, 14f, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore);
         float bestDiff = float.MaxValue;
         float bestY = fallbackY;
         bool found = false;

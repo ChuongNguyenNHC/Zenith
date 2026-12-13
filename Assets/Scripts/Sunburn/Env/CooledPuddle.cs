@@ -120,50 +120,82 @@ public sealed class CooledPuddle : MonoBehaviour
         }
     }
 
+    private static readonly int FadeId = Shader.PropertyToID("_Fade");
+
     private void BuildVisuals()
     {
-        var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        disc.name = "WaterPuddleDisc";
-        disc.transform.SetParent(transform, false);
-        disc.transform.localScale = new Vector3(radius * 2f, 0.015f, radius * 2f);
-        Destroy(disc.GetComponent<Collider>());
-        discVisual = disc.transform;
+        // Replace ugly flat opaque baby-blue cylinder with a soft concentric animated WaterRipple decal quad!
+        var rippleQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        rippleQuad.name = "WaterRippleSurface";
+        rippleQuad.transform.SetParent(transform, false);
+        rippleQuad.transform.localPosition = Vector3.up * 0.04f;
+        rippleQuad.transform.localRotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
+        rippleQuad.transform.localScale = new Vector3(radius * 1.95f, radius * 1.95f, 1f);
+        Destroy(rippleQuad.GetComponent<Collider>());
+        discVisual = rippleQuad.transform;
 
-        Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        discMat = new Material(lit);
-        discMat.color = new Color(0.22f, 0.68f, 0.72f, 0.72f);
-        if (discMat.HasProperty("_Smoothness")) discMat.SetFloat("_Smoothness", 0.92f);
-        if (discMat.HasProperty("_Surface"))
+        Material anchor = Resources.Load<Material>("SunburnVFX/Mat_WaterRipple");
+        if (anchor != null)
         {
-            discMat.SetFloat("_Surface", 1f);
-            discMat.renderQueue = 3000;
+            discMat = new Material(anchor);
         }
-        disc.GetComponent<Renderer>().sharedMaterial = discMat;
+        else
+        {
+            Shader rShader = Shader.Find("Zenith/VFX/WaterRipple") ?? Shader.Find("Zenith/URP/SoftParticle") ?? Shader.Find("Sprites/Default");
+            discMat = new Material(rShader);
+            Texture2D noiseTex = Resources.Load<Texture2D>("SunburnVFX/FX_Tileable_PerlinNoise") ?? Resources.Load<Texture2D>("SunburnVFX/T_Sunburn_EmberNoise");
+            if (noiseTex != null && discMat.HasProperty("_NoiseTex")) discMat.SetTexture("_NoiseTex", noiseTex);
+        }
+        var quadRend = rippleQuad.GetComponent<Renderer>();
+        quadRend.sharedMaterial = discMat;
+        quadRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        quadRend.receiveShadows = false;
 
+        // Soft feathered mist & micro-droplet evaporation rising off wet ground (ZERO untextured square cubes!)
         var mistGo = new GameObject("CoolMist");
         mistGo.transform.SetParent(transform, false);
-        mistGo.transform.localPosition = Vector3.up * 0.12f;
+        mistGo.transform.localPosition = Vector3.up * 0.14f;
         mistParticles = mistGo.AddComponent<ParticleSystem>();
         mistParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = mistParticles.main;
         main.loop = true;
         main.playOnAwake = false;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.6f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.45f);
-        main.startColor = new Color(0.55f, 0.94f, 0.92f, 0.42f);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.65f, 1.15f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0.28f, 0.72f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.32f, 0.65f);
+        main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.84f, 0.96f, 0.99f, 0.30f),
+            new Color(0.55f, 0.88f, 0.96f, 0.24f));
         main.maxParticles = 24;
         var em = mistParticles.emission;
-        em.rateOverTime = 8f;
+        em.rateOverTime = 7f;
         var shape = mistParticles.shape;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = radius * 0.78f;
+        shape.radius = radius * 0.68f;
         shape.rotation = new Vector3(-90f, 0f, 0f);
-        Shader pShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+        var col = mistParticles.colorOverLifetime;
+        col.enabled = true;
+        var g = new Gradient();
+        g.SetKeys(
+            new[] { new GradientColorKey(new Color(0.82f, 0.96f, 1f), 0f), new GradientColorKey(new Color(0.75f, 0.92f, 0.98f), 1f) },
+            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.32f, 0.28f), new GradientAlphaKey(0f, 1f) });
+        col.color = new ParticleSystem.MinMaxGradient(g);
+
+        Shader pShader = Shader.Find("Zenith/URP/SoftParticle") ?? Shader.Find("Sprites/Default");
         if (pShader != null)
         {
-            mistMat = new Material(pShader) { color = new Color(0.55f, 0.94f, 0.92f, 0.48f) };
-            mistGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = mistMat;
+            mistMat = new Material(pShader);
+            Texture2D swirlTex = Resources.Load<Texture2D>("SunburnVFX/T_VFX_CoolMistSwirl");
+            if (swirlTex != null && mistMat.HasProperty("_BaseMap")) mistMat.SetTexture("_BaseMap", swirlTex);
+            if (mistMat.HasProperty("_BaseColor")) mistMat.SetColor("_BaseColor", Color.white);
+            if (mistMat.HasProperty("_EdgeFeather")) mistMat.SetFloat("_EdgeFeather", 0.75f);
+            if (mistMat.HasProperty("_SrcBlend")) mistMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (mistMat.HasProperty("_DstBlend")) mistMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            var mr = mistGo.GetComponent<ParticleSystemRenderer>();
+            mr.sharedMaterial = mistMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
         }
         mistParticles.Play();
     }
@@ -171,14 +203,22 @@ public sealed class CooledPuddle : MonoBehaviour
     private void UpdateVisualFade()
     {
         if (discVisual == null) return;
+        float popIn = Mathf.Clamp01(elapsed / 0.22f);
         float remNorm = Mathf.Clamp01(RemainingLifetime / Mathf.Min(2.0f, lifetime));
-        float scaleFactor = Mathf.Lerp(0.65f, 1.0f, remNorm);
-        discVisual.localScale = new Vector3(radius * 2f * scaleFactor, 0.015f, radius * 2f * scaleFactor);
+        float scaleFactor = Mathf.Lerp(0.55f, 1.0f, popIn) * Mathf.Lerp(0.82f, 1.0f, remNorm);
+        discVisual.localScale = new Vector3(radius * 1.95f * scaleFactor, radius * 1.95f * scaleFactor, 1f);
         if (discMat != null)
         {
-            Color c = discMat.color;
-            c.a = 0.72f * remNorm;
-            discMat.color = c;
+            if (discMat.HasProperty(FadeId))
+            {
+                discMat.SetFloat(FadeId, remNorm);
+            }
+            else
+            {
+                Color c = discMat.color;
+                c.a = 0.35f * remNorm;
+                discMat.color = c;
+            }
         }
     }
 }

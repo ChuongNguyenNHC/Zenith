@@ -132,7 +132,7 @@ public static class EnemyMovesetCatalog
             new EnemyMoveStep("low kick", AttackHeight.Low, 0.40f, 0.46f, 12f, 5.5f, lungeDistance: 0.6f),
             new EnemyMoveStep("axe kick", AttackHeight.HighMid, 0.50f, 0.68f, 20f, 9.5f, lungeDistance: 1.0f, isGuardCrush: true)),
         new EnemyAttackPattern("duelist_spin_lunge", 2.8f, 5.5f, false,
-            new EnemyMoveStep("webster side kick", AttackHeight.HighMid, 0.48f, 0.66f, 16f, 8.5f, lungeDistance: 2.8f)),
+            new EnemyMoveStep("5 inch punch", AttackHeight.HighMid, 0.46f, 0.62f, 16f, 8.5f, lungeDistance: 2.8f)),
         new EnemyAttackPattern("duelist_blade_wave", 3.2f, 8.5f, true,
             new EnemyMoveStep("cressent kick", AttackHeight.HighMid, 0.54f, 0.66f, 18f, 8.5f,
                 isGuardCrush: true, skillKind: EnemySkillKind.CrescentBladeWave, hitNormalizedTime: 0.36f))

@@ -162,18 +162,15 @@ public sealed class SunburnAuraVisualController : MonoBehaviour
         float targetCool = 0f;
         if (isActive)
         {
+            // Clearly visible glistening aqua water-cooling sheen while IN WATER or drenched by Water Jar (IsCooled).
+            // In regular tree/roof shade, let fiery ember cracks cleanly quench to natural skin + shoulder steam!
             if (isCooled)
             {
-                targetCool = 0.82f;
-            }
-            else if (!isExposed && sunburnNormalized > 0.04f)
-            {
-                // Visible cooling mountain-mist breath aura while actively shedding heat in shade
-                targetCool = Mathf.Clamp01(0.38f + sunburnNormalized * 0.45f);
+                targetCool = 0.90f;
             }
             else if (coolPulseTimer > 0f)
             {
-                targetCool = Mathf.Clamp01(coolPulseTimer * 0.72f);
+                targetCool = Mathf.Clamp01(coolPulseTimer * 0.55f);
             }
         }
 

@@ -234,6 +234,32 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         StartPattern(EnemyMovesetCatalog.GetSkillPattern(archetype));
     }
 
+    public void ForceTriggerMeleeNow(PlayerController target = null)
+    {
+        if (IsDead) return;
+        if (target != null) playerTarget = target;
+        aggroed = true;
+        cooldownTimer = 0f;
+        var patterns = EnemyMovesetCatalog.GetPatterns(archetype);
+        for (int i = 0; i < patterns.Length; i++)
+        {
+            if (!patterns[i].IsSkillPattern)
+            {
+                StartPattern(patterns[i]);
+                return;
+            }
+        }
+        if (patterns.Length > 0) StartPattern(patterns[0]);
+    }
+
+    public void SetHomeAnchor(Vector3 pos, Quaternion rot)
+    {
+        homePosition = pos;
+        homeRotation = rot;
+        patrolTarget = pos;
+        timeSinceDamaged = 0f;
+    }
+
     public void AlertFromZone(PlayerController target)
     {
         if (IsDead) return;
@@ -331,7 +357,9 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         controller = GetComponent<CharacterController>();
         if (controller != null)
         {
+            SunShadeMeshCaster.EnsureLayerCollisionsIgnored();
             controller.minMoveDistance = 0f;
+            controller.excludeLayers |= SunShadeMeshCaster.ShadeLayerMask;
         }
 
         combatAudio = GetComponent<CombatAudioController>();

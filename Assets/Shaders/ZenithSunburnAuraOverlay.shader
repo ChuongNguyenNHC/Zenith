@@ -12,7 +12,7 @@ Shader "Zenith/URP/SunburnAuraOverlay"
         [HDR] _FireCoreColor ("Fire Core Color (HDR)", Color) = (2.5, 1.42, 0.18, 1)
         [HDR] _FireEdgeColor ("Fire Outer Edge Color (HDR)", Color) = (1.45, 0.14, 0.02, 1)
         _CharColor ("Charred Sear Color", Color) = (0.14, 0.03, 0.01, 1)
-        [HDR] _CoolMistColor ("Cooling Jade Mist Color (HDR)", Color) = (0.18, 1.05, 0.96, 1)
+        [HDR] _CoolMistColor ("Crystal Water Cooling Sheen", Color) = (0.38, 0.92, 1.02, 1)
     }
 
     SubShader
@@ -79,8 +79,7 @@ Shader "Zenith/URP/SunburnAuraOverlay"
             {
                 Varyings o;
                 float heat = saturate(_HeatIntensity);
-                float cool = saturate(_CoolIntensity);
-                float activeAmt = max(heat, cool * 0.58);
+                float activeAmt = heat;
 
                 float t = _Time.y;
                 float wave1 = sin(input.positionOS.y * 16.0 - t * 10.5 + input.positionOS.x * 8.0) * 0.5 + 0.5;
@@ -103,8 +102,7 @@ Shader "Zenith/URP/SunburnAuraOverlay"
             half4 FragOutline(Varyings input) : SV_Target
             {
                 float heat = saturate(_HeatIntensity);
-                float cool = saturate(_CoolIntensity);
-                if (heat < 0.01 && cool < 0.01) discard;
+                if (heat < 0.01) discard;
 
                 float t = _Time.y;
                 float2 uvFlame = float2((input.posOS.x + input.posOS.z) * _NoiseScale, input.posOS.y * _NoiseScale * 0.9 - t * _ScrollSpeed);
@@ -121,14 +119,7 @@ Shader "Zenith/URP/SunburnAuraOverlay"
                 float flicker = 0.86 + 0.14 * sin(t * 13.0 + input.posOS.y * 9.0);
                 float fireAlpha = saturate((0.35 + 0.65 * outerFlame) * heat * flicker * 0.94);
 
-                float2 uvMist = float2((input.posOS.x - input.posOS.z) * 1.2, input.posOS.y * 0.95 + t * 0.55);
-                float mistN = SAMPLE_TEXTURE2D(_BurnNoiseTex, sampler_BurnNoiseTex, uvMist).r;
-                float coolAlpha = smoothstep(0.18, 0.82, mistN) * cool * 0.52;
-
-                float totalW = max(0.0001, fireAlpha + coolAlpha);
-                float3 finalCol = (fireCol * fireAlpha + _CoolMistColor.rgb * coolAlpha) / totalW;
-                float finalAlpha = saturate(max(fireAlpha, coolAlpha));
-                return half4(finalCol, finalAlpha);
+                return half4(fireCol, fireAlpha);
             }
             ENDHLSL
         }
@@ -225,11 +216,14 @@ Shader "Zenith/URP/SunburnAuraOverlay"
 
                 float heatAlpha = saturate(charBand * 0.58 + emberCore * 0.92 + rimFlame * 0.88);
 
-                // Cool serene jade-celadon mountain mist veil gliding gently downward
-                float2 uvCool = float2((input.posOS.x - input.posOS.z) * 1.35, input.posOS.y * 1.15 + t * 0.65);
-                float coolCloud = SAMPLE_TEXTURE2D(_BurnNoiseTex, sampler_BurnNoiseTex, uvCool).r;
-                float coolRim = pow(1.0 - ndotv, 1.95);
-                float coolAlpha = saturate((coolRim * 0.62 + smoothstep(0.45, 0.90, coolCloud) * 0.18) * cool);
+                // Crisp visible crystal-aqua wet water sheen & downward streaming ripples while IN WATER / COOLED
+                // (zero thick extruded neon face outline — pure translucent Fresnel liquid flow across body!)
+                float2 uvCool = float2((input.posOS.x - input.posOS.z) * 2.2, input.posOS.y * 1.85 + t * 1.35);
+                float waterStream = SAMPLE_TEXTURE2D(_BurnNoiseTex, sampler_BurnNoiseTex, uvCool).g;
+                float waterRipple = SAMPLE_TEXTURE2D(_BurnNoiseTex, sampler_BurnNoiseTex, uvCool * 1.45 + float2(0.3, t * 0.65)).r;
+                float wetSpecularRim = pow(1.0 - ndotv, 2.35);
+                float streamSheen = smoothstep(0.46, 0.88, waterStream) * (0.65 + 0.35 * waterRipple);
+                float coolAlpha = saturate((wetSpecularRim * 0.62 + streamSheen * 0.36) * cool);
 
                 float totalW = max(0.0001, heatAlpha + coolAlpha);
                 float3 rgb = (veinCol * heatAlpha + _CoolMistColor.rgb * coolAlpha) / totalW;

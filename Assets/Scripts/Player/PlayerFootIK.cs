@@ -155,7 +155,7 @@ public class PlayerFootIK : MonoBehaviour
             : 1f - Mathf.InverseLerp(swingFadeStartHeight, swingFadeEndHeight, animLift);
 
         Vector3 rayOrigin = new Vector3(animPos.x, rootY + raycastStartHeight, animPos.z);
-        int count = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, hitBuffer, raycastDistance, ~0, QueryTriggerInteraction.Ignore);
+        int count = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, hitBuffer, raycastDistance, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore);
         if (count <= 0) return false;
 
         int bestIdx = -1;

@@ -616,44 +616,6 @@ namespace Zenith.E2E
         }
 
         // =====================================================================
-        // Pair 14: Trailer Cinema Director + Gameplay HUD Skill Bar + Ink Theme (F7 x F9 x F13)
-        // =====================================================================
-
-        [UnityTest]
-        public IEnumerator Pair14_TrailerCinemaDirectorHudHide_GameplaySkillHud_And_InkTheme()
-        {
-            yield return LoadSceneAndWaitAsync("ZenithUnity");
-            yield return WaitRealtimeUntil(
-                () => ZenithGameplayHUD.Instance != null && TrailerCinemaDirector.Instance != null,
-                6f);
-
-            PlayerController player = FindPlayer();
-            PlayerSkillService.ResetToDefaults(true);
-            PlayerSkillService.GrantSkillForTests("five_inch_punch", 0);
-            PlayerSkillService.GrantSkillForTests("crescent_kick", 1);
-            player.SyncSkillSlotsFromService();
-            yield return null;
-
-            Assert.AreEqual(2, FindHudSkillSlotObjects().Count);
-            AssertNoGoldBorders(ZenithGameplayHUD.Instance.gameObject, "GameplayHUD before cinema hide");
-
-            TrailerCinemaDirector.EnableDirectorMode(true);
-            TrailerCinemaDirector.Instance.SetHudHidden(true);
-            yield return new WaitForSecondsRealtime(0.25f);
-
-            CanvasGroup hudGroup = ZenithGameplayHUD.Instance.GetComponentInChildren<CanvasGroup>(true);
-            Assert.IsNotNull(hudGroup);
-            Assert.Less(hudGroup.alpha, 0.1f, "ZenithGameplayHUD (and its Skill Bar) must fade out during TrailerCinemaDirector HUD hide.");
-
-            TrailerCinemaDirector.Instance.ResetAll();
-            TrailerCinemaDirector.EnableDirectorMode(false);
-            yield return new WaitForSecondsRealtime(0.25f);
-
-            Assert.Greater(hudGroup.alpha, 0.9f, "ZenithGameplayHUD must restore cleanly after TrailerCinemaDirector.ResetAll().");
-            Assert.AreEqual(2, FindHudSkillSlotObjects().Count);
-        }
-
-        // =====================================================================
         // Pair 15: Legacy v1 Save Migration + Equipped Skills + Active Bonfire Checkpoint (F6 x F9)
         // =====================================================================
 

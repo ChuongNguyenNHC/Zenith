@@ -177,32 +177,23 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Stage1_MapBoundaryBarriers_AndClamp_PreventEscapingMap()
+    public IEnumerator Stage1_HasZeroInvisibleMapBoundaryWalls()
     {
         yield return LoadStage1AndWait();
 
         var barrierRoot = GameObject.Find("Stage1_MapBoundaryBarriers");
-        Assert.IsNotNull(barrierRoot, "Stage1_MapBoundaryBarriers root missing in Stage 1.");
+        Assert.IsNull(barrierRoot, "Legacy Stage1_MapBoundaryBarriers invisible wall root must be removed from Stage 1.");
 
-        var wallColliders = barrierRoot.GetComponentsInChildren<BoxCollider>(false);
-        Assert.GreaterOrEqual(wallColliders.Length, 4, "Stage 1 must have 4 solid perimeter boundary walls.");
-
-        var clamp = barrierRoot.GetComponent<MapBoundaryClamp>();
-        Assert.IsNotNull(clamp, "MapBoundaryClamp failsafe missing on Stage1_MapBoundaryBarriers.");
-
-        // Push player outside map bounds and verify MapBoundaryClamp brings them right back in on LateUpdate
-        var player = Object.FindAnyObjectByType<PlayerController>();
-        var cc = player.GetComponent<CharacterController>();
-        if (cc != null) cc.enabled = false;
-        player.transform.position = new Vector3(310f, 8f, -310f);
-        if (cc != null) cc.enabled = true;
-
-        yield return null;
-        yield return null;
-
-        Vector3 clamped = player.transform.position;
-        Assert.LessOrEqual(Mathf.Abs(clamped.x), 232f, $"Player X ({clamped.x}) was not clamped inside Stage 1 bounds.");
-        Assert.LessOrEqual(Mathf.Abs(clamped.z), 232f, $"Player Z ({clamped.z}) was not clamped inside Stage 1 bounds.");
+        foreach (var col in Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Include))
+        {
+            if (col == null) continue;
+            string n = col.gameObject.name;
+            Assert.IsFalse(
+                n.IndexOf("BoundaryWall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("BoundaryBarrier", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("InvisibleWall", StringComparison.OrdinalIgnoreCase) >= 0,
+                $"Invisible map-blocking collider '{n}' must be removed from Stage 1.");
+        }
     }
 
     [UnityTest]
@@ -522,33 +513,49 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
             RenderCamToPng(cam, capDir, "Sunburn_01_FieryOutline_And_EmberCracks");
         }
 
-        // 2. Step back into Spawn Shade Pergola -> fiery outline quenches & cools into jade-mist sanctuary!
+        // Verify zero enemy patterns use goofy backflip/aerial-flip 'webster side kick'
+        foreach (EnemyArchetypeId arch in Enum.GetValues(typeof(EnemyArchetypeId)))
+        {
+            foreach (var pat in EnemyMovesetCatalog.GetPatterns(arch))
+            {
+                foreach (var st in pat.Steps)
+                {
+                    Assert.AreNotEqual("webster side kick", st.AnimStateName,
+                        $"Enemy archetype {arch} pattern '{pat.PatternId}' must not use goofy flip clip 'webster side kick'.");
+                }
+            }
+        }
+
+        // 2. Step back into Spawn Shade Pergola -> fiery outline quenches cleanly, zero annoying shade SFX!
         if (cc != null) cc.enabled = false;
         player.transform.position = new Vector3(0f, 3.9f, -162f);
         if (cc != null) cc.enabled = true;
         Physics.SyncTransforms();
         sensor.EvaluateImmediate();
-        Assert.IsFalse(sensor.IsExposedToSun, "Spawn pergola must shade player.");
+        Assert.IsFalse(sensor.IsExposedToSun, "Spawn pergola must shade player along exact live sun direction.");
 
-        sunburn.ApplyCooling(20f, 3.0f);
+        float heatBeforeShade = sunburn.SunburnValue;
         for (int i = 0; i < 16; i++)
         {
             sunburn.Step(0.05f);
             yield return null;
         }
-        float coolWait = 0.35f;
-        while (coolWait > 0f)
+        Assert.Less(sunburn.SunburnValue, heatBeforeShade - 5f,
+            "Standing inside real shade must immediately cool Sunburn down.");
+        Assert.LessOrEqual(sunburn.AuraVisual.CurrentHeatOverlayIntensity, 0.25f,
+            "Fiery heat outline must quench rapidly upon entering shade.");
+        Assert.AreNotEqual("ShadeSanctuary", sunburn.SunburnAudio.LastTriggeredCue,
+            "Entering shade must stay silent (zero annoying shade SFX spam!).");
+
+        // Water Jar drench / explicit Cooled buff still triggers cool water sheen
+        sunburn.ApplyCooling(20f, 3.0f);
+        for (int i = 0; i < 12; i++)
         {
-            coolWait -= Time.deltaTime;
+            sunburn.Step(0.05f);
             yield return null;
         }
-
-        Assert.LessOrEqual(sunburn.AuraVisual.CurrentHeatOverlayIntensity, 0.18f,
-            "Fiery heat outline must quench rapidly upon entering shade.");
-        Assert.GreaterOrEqual(sunburn.AuraVisual.CurrentCoolOverlayIntensity, 0.45f,
-            "Cool jade-mist relief rim must bloom when shaded / Cooled.");
-        Assert.AreEqual("ShadeSanctuary", sunburn.SunburnAudio.LastTriggeredCue,
-            "Entering shade / cooling must trigger Sound-Designer ShadeSanctuary relief cue.");
+        Assert.GreaterOrEqual(sunburn.AuraVisual.CurrentCoolOverlayIntensity, 0.35f,
+            "Water-drenched IsCooled buff must show subtle cool water sheen.");
 
         if (captureVisuals && cam != null)
         {
@@ -578,12 +585,265 @@ public sealed class Stage1SunburnOptimizationAndSifuUIPlayModeTests
 
         var meshCasters = Object.FindObjectsByType<SunShadeMeshCaster>(FindObjectsInactive.Exclude);
         Assert.GreaterOrEqual(meshCasters.Length, 100,
-            "Stage 1 must contain exact 1:1 non-blocking SunShadeMeshCaster trigger meshes for trees, roofs, and landmarks.");
+            "Stage 1 must contain exact 1:1 non-blocking SunShadeMeshCaster triangle meshes for trees, roofs, and landmarks.");
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        int playerLayer = player != null ? player.gameObject.layer : 0;
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(SunShadeMeshCaster.ShadeLayer, playerLayer),
+            "SunShadeMeshCaster Layer 30 must ignore all physical collisions with Player.");
         for (int i = 0; i < Mathf.Min(40, meshCasters.Length); i++)
         {
             var col = meshCasters[i].GetComponent<Collider>();
             Assert.IsNotNull(col);
-            Assert.IsTrue(col.isTrigger, $"SunShadeMeshCaster '{meshCasters[i].name}' must be isTrigger=true so it never blocks movement.");
+            Assert.AreEqual(SunShadeMeshCaster.ShadeLayer, meshCasters[i].gameObject.layer,
+                $"SunShadeMeshCaster '{meshCasters[i].name}' must live on non-colliding ShadeLayer (30).");
+            if (col is MeshCollider mc)
+            {
+                Assert.IsFalse(mc.convex, $"SunShadeMeshCaster '{meshCasters[i].name}' must be exact triangle-accurate non-convex MeshCollider.");
+            }
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator WaterSlashVfx_NaturalRiverCooling_NonBlockingCanopies_AndCleanHud()
+    {
+        yield return LoadStage1AndWait();
+
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        var sunburn = player.Sunburn;
+        var cc = player.GetComponent<CharacterController>();
+
+        // 1. Verify ALL SunShadeCanopy support posts have ZERO blocking colliders and none sit on GateRoad (15.5, -115.5)
+        var canopies = Object.FindObjectsByType<SunShadeCanopy>(FindObjectsInactive.Exclude);
+        Assert.GreaterOrEqual(canopies.Length, 6);
+        foreach (var c in canopies)
+        {
+            float distOldBlocker = Vector2.Distance(new Vector2(c.transform.position.x, c.transform.position.z), new Vector2(15.5f, -115.5f));
+            Assert.Greater(distOldBlocker, 8.0f, $"Canopy '{c.name}' must not block the GateRoad / BrookBridge intersection.");
+            foreach (Transform child in c.transform)
+            {
+                if (child.name.StartsWith("TimberPost_") || child.name.StartsWith("StonePlinth_") || child.name.StartsWith("CrossBeam_"))
+                {
+                    Assert.AreEqual(0, child.GetComponentsInChildren<Collider>(true).Length,
+                        $"Canopy decorative member '{c.name}/{child.name}' must have zero blocking colliders.");
+                }
+            }
+        }
+
+        // 2. Verify Stage 1 natural rivers/streams have NaturalWaterCoolingZone wired & actively cool Sunburn + trigger cooling visual!
+        var waterZones = Object.FindObjectsByType<NaturalWaterCoolingZone>(FindObjectsInactive.Exclude);
+        Assert.GreaterOrEqual(waterZones.Length, 1, "Stage 1 rivers/brooks must have NaturalWaterCoolingZone attached.");
+        var waterZone = waterZones
+            .Where(z => z != null && z.GetComponent<Renderer>() != null)
+            .OrderBy(z => z.GetComponent<Renderer>().bounds.size.y)
+            .First();
+        var waterRend = waterZone.GetComponent<Renderer>();
+        Assert.IsNotNull(waterRend);
+
+        // Step into real river water with Sunburn heat -> cools down immediately & turns on visible cooling sheen!
+        sunburn.SetSunburnForTests(80f, SunburnTier.ScorchedEdge);
+        Vector3 wCenter = waterRend.bounds.center;
+        if (cc != null) cc.enabled = false;
+        player.transform.position = new Vector3(wCenter.x, waterRend.bounds.max.y + 0.85f, wCenter.z);
+        if (cc != null) cc.enabled = true;
+        Physics.SyncTransforms();
+
+        for (int i = 0; i < 18; i++) yield return null;
+        Assert.IsTrue(sunburn.IsInWater, "Player standing inside Stage 1 natural stream water must report IsInWater == true.");
+        Assert.IsTrue(sunburn.IsCooled, "Standing in Stage 1 stream water must activate Cooled state.");
+        Assert.Less(sunburn.SunburnValue, 78f, "Standing in Stage 1 stream water must visibly cool Sunburn heat down.");
+        Assert.GreaterOrEqual(sunburn.AuraVisual.CurrentCoolOverlayIntensity, 0.55f,
+            "Player in water must show clearly visible water-cooling body sheen.");
+
+        bool captureVisuals = Environment.GetCommandLineArgs().Contains("-sunburnVisualCaptures");
+        if (captureVisuals && Camera.main != null)
+        {
+            string capDir = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "UI-Polish", "WaterAndUI");
+            Directory.CreateDirectory(capDir);
+            var cam = Camera.main;
+            var tpc = cam.GetComponent<ThirdPersonCamera>();
+            if (tpc != null) tpc.enabled = false;
+
+            // Shot 1: Player IN REAL RIVER WATER showing visible water-cooling sheen + droplets + clean Top-Left HUD!
+            cam.transform.position = player.transform.position + player.transform.forward * 2.75f + player.transform.right * 0.85f + Vector3.up * 0.65f;
+            cam.transform.LookAt(player.transform.position + Vector3.up * 0.05f);
+            yield return null;
+            RenderCamWithOverlayUiToPng(cam, capDir, "01_InWaterCooling_AndCleanTopLeftHUD");
+
+            // Shot 2: Shatter a real D04_Water_Jar mid-burst showing 3D Water Slash Ribbons + droplets + translucent WaterRipple!
+            var jar = Object.FindObjectsByType<WaterJarInteractable>(FindObjectsInactive.Exclude).FirstOrDefault(j => j != null && !j.IsBroken);
+            if (jar != null)
+            {
+                Vector3 jp = jar.transform.position;
+                cam.transform.position = jp + new Vector3(2.8f, 1.85f, -2.8f);
+                cam.transform.LookAt(jp + Vector3.up * 0.75f);
+                jar.Shatter(Vector3.forward);
+                for (int f = 0; f < 5; f++) yield return null; // Mid-swing peak of curved 3D Water Slash Ribbons!
+                RenderCamWithOverlayUiToPng(cam, capDir, "02_WaterSlashBurst_MidAnimation");
+
+                for (int f = 0; f < 22; f++) yield return null; // After splash settles: subtle WaterRipple (NO flat baby-blue cylinder!)
+                RenderCamWithOverlayUiToPng(cam, capDir, "03_WaterRippleGround_NoFlatDisc");
+            }
+
+            // Shot 3: Upgraded Chinese Teahouse roadside awning (real columns, stone plinths, hanging lantern, OFF road!)
+            var kunaiCanopy = canopies.FirstOrDefault(c => c.name.Contains("GateRoad"));
+            if (kunaiCanopy != null)
+            {
+                Vector3 cp = kunaiCanopy.transform.position;
+                cam.transform.position = cp + new Vector3(4.8f, 2.3f, -5.8f);
+                cam.transform.LookAt(cp + Vector3.up * 1.9f);
+                yield return null;
+                RenderCamWithOverlayUiToPng(cam, capDir, "04_UpgradedRoadsideCanopy_NonBlocking");
+            }
+
+            if (tpc != null) tpc.enabled = true;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Stage1_Zone1GateRoad_HasZeroInvisibleBlockers_AndZeroDetachedPropColliders()
+    {
+        yield return LoadStage1AndWait();
+
+        var player = Object.FindAnyObjectByType<PlayerController>();
+        Assert.IsNotNull(player);
+        var cc = player.GetComponent<CharacterController>();
+        Assert.IsNotNull(cc);
+
+        // 1. Domain-Reload-Off regression check: resetting Layer 30 matrix and calling EnsureLayerCollisionsIgnored MUST re-ignore Layer 30!
+        Physics.IgnoreLayerCollision(SunShadeMeshCaster.ShadeLayer, 0, false);
+        SunShadeMeshCaster.EnsureLayerCollisionsIgnored();
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(SunShadeMeshCaster.ShadeLayer, 0),
+            "Layer 30 (SunShadeMeshCaster.ShadeLayer) must ALWAYS ignore Layer 0 even across DisableDomainReload Play sessions!");
+        Assert.AreNotEqual(0, cc.excludeLayers.value & SunShadeMeshCaster.ShadeLayerMask,
+            "Player CharacterController.excludeLayers must explicitly exclude ShadeLayer (Layer 30).");
+
+        // 2. Zero active Sunbeam quad ShadeMesh proxies & zero shadow-casting Sunbeam RayPlanes
+        foreach (var caster in Object.FindObjectsByType<SunShadeMeshCaster>(FindObjectsInactive.Exclude))
+        {
+            var mc = caster.GetComponent<MeshCollider>();
+            if (mc != null && mc.enabled && mc.sharedMesh != null && mc.sharedMesh.name == "Quad")
+            {
+                Vector3 s = caster.transform.lossyScale;
+                Assert.IsFalse(Mathf.Abs(s.y) > 25f && Mathf.Abs(s.z) <= 1.5f,
+                    $"Erroneous Sunbeam Quad ShadeMesh '{caster.name}' at {caster.transform.position} must be disabled/removed!");
+            }
+        }
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+        {
+            if (SunShadeMeshCaster.IsAtmosphericSunbeamTransform(r.transform))
+            {
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode,
+                    $"Atmospheric Sunbeam '{r.name}' must never cast shadows!");
+            }
+        }
+
+        // 3. Zero detached static prop BoxColliders anywhere in Stage 1 (especially Waystone_Zone1Plaza/Rubble!)
+        Physics.SyncTransforms();
+        foreach (var box in Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Exclude))
+        {
+            if (box == null || !box.enabled || box.isTrigger || box.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
+            if (box.GetComponent<Renderer>() != null) continue;
+            if (box.GetComponentInParent<PlayerController>() != null ||
+                box.GetComponentInParent<DesertEnemyController>() != null ||
+                box.GetComponentInParent<SunShadeCanopy>() != null ||
+                box.GetComponentInParent<MapBoundaryClamp>() != null ||
+                box.GetComponentInParent<WaterJarInteractable>() != null ||
+                box.GetComponentInParent<LootChest>() != null ||
+                box.GetComponentInParent<BonfireWaystoneInteractable>() != null)
+            {
+                continue;
+            }
+
+            var childRends = box.GetComponentsInChildren<Renderer>(false);
+            Bounds vb = default;
+            bool any = false;
+            foreach (var cr in childRends)
+            {
+                if (cr == null || !cr.enabled || cr is ParticleSystemRenderer || cr is TrailRenderer) continue;
+                if (!any) { vb = cr.bounds; any = true; }
+                else vb.Encapsulate(cr.bounds);
+            }
+            if (!any) continue;
+
+            float offsetXZ = Vector2.Distance(
+                new Vector2(box.bounds.center.x, box.bounds.center.z),
+                new Vector2(vb.center.x, vb.center.z));
+            Assert.LessOrEqual(offsetXZ, 0.35f,
+                $"Static prop '{box.gameObject.name}' has a DETACHED invisible BoxCollider ({offsetXZ:F2}m from visual mesh: col={box.bounds.center}, vis={vb.center})!");
+        }
+
+        // 4. Live CharacterController walk-through right through (16.34, y, -115.03) — the EXACT spot next to Waystone_Zone1Plaza!
+        // Temporarily disable nearby Zone 1 enemies so only static world colliders are tested.
+        foreach (var enemy in Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Exclude))
+        {
+            if (Vector3.Distance(enemy.transform.position, new Vector3(16.5f, 2.6f, -114.5f)) < 15f)
+            {
+                enemy.gameObject.SetActive(false);
+            }
+        }
+
+        Vector3 startPos = new Vector3(17.2f, 3.0f, -118.2f);
+        if (Physics.Raycast(new Vector3(startPos.x, 40f, startPos.z), Vector3.down, out RaycastHit gHit, 80f, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore))
+        {
+            startPos.y = gHit.point.y + 0.15f;
+        }
+        cc.enabled = false;
+        player.transform.position = startPos;
+        cc.enabled = true;
+        Physics.SyncTransforms();
+
+        Vector3[] waypoints =
+        {
+            new Vector3(16.34f, startPos.y, -115.03f), // Exact former detached Rubble collider spot!
+            new Vector3(17.50f, startPos.y, -110.50f), // Open dirt road approaching Water Jar
+            new Vector3(23.00f, startPos.y, -104.50f)  // Straight through former Sunbeam_02 ShadeMesh wall!
+        };
+
+        foreach (var wp in waypoints)
+        {
+            for (int step = 0; step < 60; step++)
+            {
+                Vector3 toWp = new Vector3(wp.x - player.transform.position.x, 0f, wp.z - player.transform.position.z);
+                if (toWp.magnitude <= 0.45f) break;
+                Vector3 move = toWp.normalized * 0.25f + Vector3.down * 0.12f;
+                cc.Move(move);
+            }
+            float rem = Vector2.Distance(
+                new Vector2(player.transform.position.x, player.transform.position.z),
+                new Vector2(wp.x, wp.z));
+            Assert.LessOrEqual(rem, 0.85f,
+                $"Player CharacterController was blocked walking to waypoint {wp} (stopped at {player.transform.position}, remaining={rem:F2}m)!");
+        }
+    }
+
+    private static void RenderCamWithOverlayUiToPng(Camera cam, string folder, string fileBase)
+    {
+        var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude);
+        var overlayCanvases = new System.Collections.Generic.List<(Canvas c, RenderMode mode, Camera prevCam, float dist)>();
+        foreach (var c in canvases)
+        {
+            if (c != null && c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                overlayCanvases.Add((c, c.renderMode, c.worldCamera, c.planeDistance));
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+                c.planeDistance = 1.0f;
+            }
+        }
+        try
+        {
+            Canvas.ForceUpdateCanvases();
+            RenderCamToPng(cam, folder, fileBase);
+        }
+        finally
+        {
+            foreach (var item in overlayCanvases)
+            {
+                if (item.c == null) continue;
+                item.c.renderMode = item.mode;
+                item.c.worldCamera = item.prevCam;
+                item.c.planeDistance = item.dist;
+            }
         }
     }
 

@@ -546,7 +546,7 @@ public sealed class BonfireWaystoneInteractable : MonoBehaviour
     private static bool TryFindWalkableGroundY(Vector3 worldXZ, float referenceY, out float groundY)
     {
         Ray ray = new Ray(new Vector3(worldXZ.x, referenceY + 4.0f, worldXZ.z), Vector3.down);
-        var hits = Physics.RaycastAll(ray, 12f, ~0, QueryTriggerInteraction.Ignore);
+        var hits = Physics.RaycastAll(ray, 12f, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore);
         float bestDiff = float.MaxValue;
         float bestY = referenceY;
         bool found = false;

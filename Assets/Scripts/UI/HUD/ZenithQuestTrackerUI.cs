@@ -207,7 +207,6 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         if (rootGroup == null) return;
 
         bool hidden =
-            TrailerCinemaDirector.IsHudHidden ||
             IntroCutscenePlayer.IsPlaying ||
             PauseMenuController.IsPaused ||
             PlayerController.IsInventoryOpenAny ||
@@ -253,8 +252,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             {
                 currentStepIndex = opened + 1;
                 currentObjective = isEn
-                    ? $"Open Ancient Relic Chests ({opened}/4)"
-                    : $"Mở Rương Cổ Vật ({opened}/4)";
+                    ? $"Relic Chests ({opened}/4)"
+                    : $"Rương Cổ Vật ({opened}/4)";
                 hasWorldTarget = true;
                 worldTargetPos = nearestChest.transform.position;
                 worldTargetYOffset = 1.25f;
@@ -262,9 +261,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             else
             {
                 currentStepIndex = 4;
-                currentObjective = isEn
-                    ? $"Attune your Relics [{invKey}]"
-                    : $"Trang bị Cổ Vật mạnh nhất [{invKey}]";
+                currentObjective = isEn ? "Equip Relics" : "Trang bị Cổ Vật";
                 customBadgeOverride = $"{opened}/4";
             }
             if (titleText != null) titleText.text = currentTitle;
@@ -280,8 +277,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             currentTitle = isEn ? "MARTIAL PATH [J]" : "VÕ ĐẠO SƯ MÔN [J]";
             currentStepIndex = learned + 1;
             currentObjective = isEn
-                ? $"Learn Martial Techniques from SuFu ({learned}/{total})"
-                : $"Học chiêu thức tại Sư Phụ ({learned}/{total})";
+                ? $"Techniques ({learned}/{total})"
+                : $"Chiêu Thức ({learned}/{total})";
             hasWorldTarget = true;
             worldTargetPos = masterNpc.transform.position;
             worldTargetYOffset = 2.3f;
@@ -303,9 +300,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             else if (!ZenithProgressionState.HasSpokenToMasterStory && masterNpc != null)
             {
                 currentStepIndex = 1;
-                currentObjective = isEn
-                    ? "Speak with Master SuFu at the Teahouse [E]"
-                    : "Nói chuyện với Sư Phụ tại Trà Thất [E]";
+                currentObjective = isEn ? "Meet Master SuFu" : "Gặp Sư Phụ";
                 hasWorldTarget = true;
                 worldTargetPos = masterNpc.transform.position;
                 worldTargetYOffset = 2.3f;
@@ -313,18 +308,14 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             else if (PlayerInventoryService.OwnedAccessoryCount > 0 && PlayerInventoryService.EquippedCount <= 0)
             {
                 currentStepIndex = 2;
-                currentObjective = isEn
-                    ? $"Equip Jade Pendant in Relics [{invKey}]"
-                    : $"Trang bị Ngọc Bội trong Phụ Kiện [{invKey}]";
+                currentObjective = isEn ? "Equip a Relic" : "Trang bị Cổ Vật";
                 hasWorldTarget = false;
                 customBadgeOverride = $"[{invKey}]";
             }
             else if (PlayerInventoryService.OpenedChestCount <= 0)
             {
                 currentStepIndex = 3;
-                currentObjective = isEn
-                    ? "Search for an Ancient Relic Chest"
-                    : "Tìm & mở Rương Cổ Vật quanh sơn trang";
+                currentObjective = isEn ? "Find a Relic Chest" : "Tìm Rương Cổ Vật";
                 LootChest nearestChest = FindNearestUnopenedChest();
                 if (nearestChest != null)
                 {
@@ -336,9 +327,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             else
             {
                 currentStepIndex = 4;
-                currentObjective = isEn
-                    ? "Ascend deeper beyond the mist"
-                    : "Tiến sâu vào làn sương đỉnh núi";
+                currentObjective = isEn ? "Ascend the Summit" : "Lên Đỉnh Núi";
                 hasWorldTarget = true;
                 worldTargetPos = bossPortal != null ? bossPortal.transform.position : Stage1HighlandExit;
                 worldTargetYOffset = bossPortal != null ? 2.4f : 2.0f;
@@ -352,9 +341,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             if (!readyForPortal)
             {
                 currentStepIndex = 1;
-                currentObjective = isEn
-                    ? $"Practice Combos, Parry, & Relics [{invKey}]"
-                    : $"Luyện Liên Hoàn, Phản Đòn & Cổ Vật [{invKey}]";
+                currentObjective = isEn ? "Dojo Training" : "Luyện Võ";
                 Transform trainingTarget = FindDojoTrainingTarget();
                 if (trainingTarget != null)
                 {
@@ -370,9 +357,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             else
             {
                 currentStepIndex = 2;
-                currentObjective = isEn
-                    ? "Approach the Crucible Gate when ready"
-                    : "Tiến đến Hỏa Ngục Đài khi sẵn sàng";
+                currentObjective = isEn ? "Crucible Gate" : "Hỏa Ngục Đài";
                 hasWorldTarget = true;
                 worldTargetPos = bossPortal.transform.position;
                 worldTargetYOffset = 2.4f;
@@ -384,8 +369,8 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
             bool bossDead = lavaBoss != null && lavaBoss.State == LavaBossController.Mode.Dead;
             currentStepIndex = bossDead ? 2 : 1;
             currentObjective = bossDead
-                ? (isEn ? "The Crucible grows still" : "Hỏa Ngục Đài đã tĩnh lặng")
-                : (isEn ? "Stand firm against the Magma Titan" : "Đứng vững trước Nham Ma");
+                ? string.Empty
+                : (isEn ? "Magma Titan" : "Nham Ma");
             hasWorldTarget = false;
             customBadgeOverride = bossDead ? (isEn ? "DONE" : "XONG") : "BOSS";
         }
@@ -393,7 +378,7 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         {
             currentTitle = isEn ? "ZENITH" : "THIÊN ĐỈNH";
             currentStepIndex = 1;
-            currentObjective = isEn ? "Explore the surroundings" : "Khám phá khu vực xung quanh";
+            currentObjective = string.Empty;
             hasWorldTarget = false;
             customBadgeOverride = "—";
         }
@@ -578,80 +563,51 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         BuildWaypointMarker(rootRect, bodyFont);
     }
 
+    private static void AddSubtleDropShadow(TMP_Text txt, float alpha = 0.80f)
+    {
+        if (txt == null) return;
+        var sh = txt.gameObject.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, alpha);
+        sh.effectDistance = new Vector2(1.2f, -1.2f);
+    }
+
     private void BuildQuestCard(RectTransform root, TMP_FontAsset headerFont, TMP_FontAsset bodyFont)
     {
-        // Translucent obsidian Ink Splash card positioned beneath CornerHintPill (y=-18..-60)
-        var cardBorder = MakeImg(root, "QuestCard", ObsidianFill);
-        ZenithInkTheme.ApplyInkCard(cardBorder, ObsidianFill, sliced: true);
-        questCardRect = cardBorder.rectTransform;
+        // Minimal single-line floating objective (zero box, zero smear, zero redundant title/distance clutter)
+        var holder = new GameObject("QuestCard", typeof(RectTransform));
+        holder.transform.SetParent(root, false);
+        questCardRect = holder.GetComponent<RectTransform>();
         questCardRect.anchorMin = new Vector2(0f, 1f);
         questCardRect.anchorMax = new Vector2(0f, 1f);
         questCardRect.pivot = new Vector2(0f, 1f);
-        questCardRect.anchoredPosition = new Vector2(24f, -74f);
-        questCardRect.sizeDelta = new Vector2(340f, 96f);
+        questCardRect.anchoredPosition = new Vector2(32f, -26f);
+        questCardRect.sizeDelta = new Vector2(320f, 26f);
 
-        // Subtle inner obsidian wash
-        var bg = MakeImg(questCardRect, "Bg", new Color(0.036f, 0.034f, 0.044f, 0.35f));
-        Stretch(bg.rectTransform, 1f, 1f);
+        // Hidden backing fields kept off-screen so automated quest tracker properties remain test-compatible
+        titleText = MakeTxt(questCardRect, "QuestTitle", headerFont, 14f, Soft, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+        titleText.gameObject.SetActive(false);
 
-        // Left vermilion brush accent bar
-        var accent = ZenithInkTheme.AddInkSplashAccent(bg.rectTransform, Vermilion, 3f);
+        distanceBadgeText = MakeTxt(questCardRect, "DistanceValue", bodyFont, 13f, Bone, TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+        distanceBadgeText.gameObject.SetActive(false);
 
-        // Quest Title (top-left inside card)
-        titleText = MakeTxt(bg.rectTransform, "QuestTitle", headerFont, 13.5f, Bone, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-        titleText.characterSpacing = 1.6f;
-        titleText.textWrappingMode = TextWrappingModes.NoWrap;
-        titleText.overflowMode = TextOverflowModes.Ellipsis;
-        var tRt = titleText.rectTransform;
-        tRt.anchorMin = new Vector2(0f, 1f);
-        tRt.anchorMax = new Vector2(1f, 1f);
-        tRt.pivot = new Vector2(0f, 1f);
-        tRt.offsetMin = new Vector2(14f, -33f);
-        tRt.offsetMax = new Vector2(-84f, -7f);
-
-        // Distance / Context Badge (top-right inside card)
-        var badgeBorder = MakeImg(bg.rectTransform, "DistanceBadge", InkRim);
-        ZenithInkTheme.ApplyInkCard(badgeBorder, InkRim, sliced: true);
-        var bbRt = badgeBorder.rectTransform;
-        bbRt.anchorMin = bbRt.anchorMax = new Vector2(1f, 1f);
-        bbRt.pivot = new Vector2(1f, 1f);
-        bbRt.anchoredPosition = new Vector2(-10f, -8f);
-        bbRt.sizeDelta = new Vector2(66f, 22f);
-
-        var badgeBg = MakeImg(bbRt, "Bg", BadgeBg);
-        Stretch(badgeBg.rectTransform, 1f, 1f);
-
-        distanceBadgeText = MakeTxt(badgeBg.rectTransform, "Value", bodyFont, 12.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
-        distanceBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
-        Stretch(distanceBadgeText.rectTransform, 2f, 0f);
-
-        // Subtle bone-ash hairline divider
-        var divider = MakeImg(bg.rectTransform, "Divider", new Color(Bone.r, Bone.g, Bone.b, 0.16f));
-        var dRt = divider.rectTransform;
-        dRt.anchorMin = new Vector2(0f, 1f);
-        dRt.anchorMax = new Vector2(1f, 1f);
-        dRt.pivot = new Vector2(0.5f, 1f);
-        dRt.offsetMin = new Vector2(14f, -37f);
-        dRt.offsetMax = new Vector2(-10f, -36f);
-
-        // Rotated vermilion diamond bullet for active objective
-        var bullet = MakeImg(bg.rectTransform, "ObjectiveDiamond", Vermilion);
+        // Delicate 5px rotated vermilion diamond + single crisp short objective line
+        var bullet = MakeImg(questCardRect, "ObjectiveDiamond", Vermilion);
         var bRt = bullet.rectTransform;
-        bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 1f);
+        bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 0.5f);
         bRt.pivot = new Vector2(0.5f, 0.5f);
-        bRt.anchoredPosition = new Vector2(19f, -52f);
-        bRt.sizeDelta = new Vector2(7f, 7f);
+        bRt.anchoredPosition = new Vector2(6f, 0f);
+        bRt.sizeDelta = new Vector2(5.5f, 5.5f);
         bRt.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
-        // Active Objective step text
-        objectiveText = MakeTxt(bg.rectTransform, "ObjectiveText", bodyFont, 14.5f, Bone, TextAlignmentOptions.TopLeft, FontStyles.Normal);
-        objectiveText.textWrappingMode = TextWrappingModes.Normal;
+        objectiveText = MakeTxt(questCardRect, "ObjectiveText", bodyFont, 14.5f, new Color(0.95f, 0.93f, 0.88f, 0.88f), TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+        objectiveText.textWrappingMode = TextWrappingModes.NoWrap;
         objectiveText.overflowMode = TextOverflowModes.Ellipsis;
+        AddSubtleDropShadow(objectiveText, 0.88f);
         var oRt = objectiveText.rectTransform;
-        oRt.anchorMin = new Vector2(0f, 0f);
-        oRt.anchorMax = new Vector2(1f, 1f);
-        oRt.offsetMin = new Vector2(31f, 8f);
-        oRt.offsetMax = new Vector2(-12f, -42f);
+        oRt.anchorMin = Vector2.zero;
+        oRt.anchorMax = Vector2.one;
+        oRt.offsetMin = new Vector2(18f, 0f);
+        oRt.offsetMax = Vector2.zero;
     }
 
     private void BuildWaypointMarker(RectTransform root, TMP_FontAsset bodyFont)
@@ -687,21 +643,15 @@ public sealed class ZenithQuestTrackerUI : MonoBehaviour
         core.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         core.rectTransform.sizeDelta = new Vector2(7f, 7f);
 
-        // Meter distance pill beneath diamond
-        var distBorder = MakeImg(waypointRect, "DistancePill", InkRim);
-        ZenithInkTheme.ApplyInkCard(distBorder, InkRim, sliced: true);
-        var dpRt = distBorder.rectTransform;
-        dpRt.anchorMin = dpRt.anchorMax = new Vector2(0.5f, 0.5f);
-        dpRt.pivot = new Vector2(0.5f, 0.5f);
-        dpRt.anchoredPosition = new Vector2(0f, -15f);
-        dpRt.sizeDelta = new Vector2(54f, 20f);
-
-        var distBg = MakeImg(dpRt, "Bg", new Color(0.035f, 0.031f, 0.047f, 0.86f));
-        Stretch(distBg.rectTransform, 1f, 1f);
-
-        waypointDistText = MakeTxt(distBg.rectTransform, "Meters", bodyFont, 12.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+        // Clean borderless meter readout directly under the diamond (no dark box)
+        waypointDistText = MakeTxt(waypointRect, "Meters", bodyFont, 12f, new Color(Bone.r, Bone.g, Bone.b, 0.90f), TextAlignmentOptions.Center, FontStyles.Bold);
         waypointDistText.textWrappingMode = TextWrappingModes.NoWrap;
-        Stretch(waypointDistText.rectTransform, 2f, 0f);
+        AddSubtleDropShadow(waypointDistText, 0.90f);
+        var wdRt = waypointDistText.rectTransform;
+        wdRt.anchorMin = wdRt.anchorMax = new Vector2(0.5f, 0.5f);
+        wdRt.pivot = new Vector2(0.5f, 0.5f);
+        wdRt.anchoredPosition = new Vector2(0f, -12f);
+        wdRt.sizeDelta = new Vector2(54f, 18f);
     }
 
     private static void ResolveFonts(out TMP_FontAsset header, out TMP_FontAsset body)

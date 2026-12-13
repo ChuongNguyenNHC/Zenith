@@ -26,9 +26,8 @@ using Object = UnityEngine.Object;
 ///      - Marks static world geometry with BatchingStatic | OccluderStatic | OccludeeStatic
 ///      - Enables GPU instancing on Stage 1 URP materials
 ///      - Prunes shadows on tiny decorative micro-props while strictly keeping shadows on trees, canopies, roofs & characters
-///   3. Seamless Map Boundary Barriers:
-///      - 4 solid perimeter BoxCollider walls at +/-234m sealing the 520m valley
-///      - MapBoundaryClamp runtime failsafe at +/-230m
+///   3. Clean Natural Map Boundaries (Zero Invisible Wall Hitboxes):
+///      - Removes any legacy Stage1_MapBoundaryBarriers / BoundaryWall_* invisible colliders so terrain & cliffs define the valley naturally
 ///   4. Distinct Enemy Weapons & 14-Move Animator Wiring:
 ///      - Upgrades EnemyAnimatorController with all 14 moveset clips + GuardStance
 ///      - Mounts 3D KayKit weapons (Twin Daggers / Steel Sword / Great-Axe / War Hammer) + CombatAudioBank on all enemies in Stage 1
@@ -38,13 +37,14 @@ public static class Stage1SunburnAndOptimizationSetup
     private const string Stage1ScenePath = "Assets/Scenes/Stage1_MountainForest.unity";
     private const string MatDir = "Assets/Materials/Stage1Sunburn";
     private const string RareChestPrefabPath = "Assets/Prefabs/Props/Chest_Rare.prefab";
+    private const string ColumnFbxPath = "Assets/MapAssets/Chinese_Teahouse_V1/Chinese_Teahouse/exports/fbx/A07_Timber_Column.fbx";
+    private const string PlinthFbxPath = "Assets/MapAssets/Chinese_Teahouse_V1/Chinese_Teahouse/exports/fbx/A08_Stone_Column_Base.fbx";
+    private const string LanternFbxPath = "Assets/MapAssets/Chinese_Teahouse_V1/Chinese_Teahouse/exports/fbx/E05_Round_Lantern.fbx";
+    private const string WaterJarFbxPath = "Assets/MapAssets/Chinese_Teahouse_V1/Chinese_Teahouse/exports/fbx/D04_Water_Jar.fbx";
 
     private const string SunburnRootName = "Stage1_SunburnSystems";
     private const string PerfRootName = "Stage1_PerformanceOptimizer";
     private const string BarrierRootName = "Stage1_MapBoundaryBarriers";
-
-    private const float BoundaryWallOffset = 234f;
-    private const float BoundaryClampLimit = 230f;
 
     [MenuItem("Zenith/Apply Stage 1 Sunburn, Optimization, Barriers & Enemy Weapons")]
     public static void RunMenu()
@@ -101,6 +101,9 @@ public static class Stage1SunburnAndOptimizationSetup
         // Ensure all 8 relic sprites (including jade_sun_fan & solar_crown_ring) are wired into Stage 1 UI
         ZenithEncounterBuilderUtility.WireAll8RelicsIntoActiveSceneUI();
 
+        // Configure Layer 30 (SunShadeMeshCaster.ShadeLayer) to never collide physically in DynamicsManager
+        ConfigureShadeLayerPhysicsMatrix();
+
         // Configure Stage 1 Directional Light for readable forest shadows matching SunExposureSensor
         Light sunLight = ConfigureStage1SunLight();
 
@@ -119,9 +122,8 @@ public static class Stage1SunburnAndOptimizationSetup
         // Apply Stage 1 performance optimization (light/particle proximity culler, static batching, instancing, shadow pruning)
         var perfStats = ApplyStage1PerformanceOptimization();
 
-        // Add seamless 360-degree map boundary barriers + runtime failsafe clamp
-        float spawnY = GroundY(0f, -162f, 3.0f);
-        BuildStage1MapBoundaryBarriers(new Vector3(0f, spawnY + 1.2f, -162f));
+        // Remove any legacy invisible map-boundary wall hitboxes (let real terrain/cliffs define the map!)
+        RemoveLegacyMapBoundaryBarriers();
 
         // Mount 3D archetype weapons & wire CombatAudioBank on all Stage 1 Forest enemies
         int wiredEnemies = ZenithEncounterBuilderUtility.WireAllSceneEnemyWeaponsAndAudio();
@@ -177,6 +179,13 @@ public static class Stage1SunburnAndOptimizationSetup
         {
             Debug.LogError("[Stage1SunburnAndOptimizationSetup] PlayerController not found in Stage 1!");
             return;
+        }
+
+        var playerCc = player.GetComponent<CharacterController>();
+        if (playerCc != null)
+        {
+            playerCc.excludeLayers |= SunShadeMeshCaster.ShadeLayerMask;
+            EditorUtility.SetDirty(playerCc);
         }
 
         var sensor = player.GetComponent<SunExposureSensor>() ?? player.gameObject.AddComponent<SunExposureSensor>();
@@ -245,22 +254,29 @@ public static class Stage1SunburnAndOptimizationSetup
         EditorUtility.SetDirty(sunCycle);
 
         // 1B. Guaranteed Safe Shade Pergolas over Spawn & Master SuFu courtyard
+        // Built with handcrafted Chinese Teahouse timber columns & stone plinths, ZERO blocking post colliders!
         var arborsRoot = CreateChild(root.transform, "01_SafeShadeArbors");
-        PlaceCanopy(arborsRoot, "S1_SpawnShadePergola", groundPt(0f, -162f, 3.0f), 0f, deployed: true, new Vector2(7.2f, 7.2f), 3.85f, mats);
-        PlaceCanopy(arborsRoot, "S1_SuFuShadePergola", groundPt(-8.2f, -153.8f, 3.0f), 45f, deployed: true, new Vector2(5.4f, 5.4f), 3.85f, mats);
+        PlaceCanopy(arborsRoot, "S1_SpawnShadePergola", groundPt(0f, -162f, 3.0f), 0f, deployed: true, new Vector2(8.6f, 8.6f), 3.85f, mats);
+        PlaceCanopy(arborsRoot, "S1_SuFuShadePergola", groundPt(-8.2f, -153.8f, 3.0f), 45f, deployed: true, new Vector2(8.2f, 8.2f), 3.85f, mats);
+
+        // 1B-2. Wire real Stage 1 rivers, brooks, creeks & ponds as NaturalWaterCoolingZones so wading into water cools Sunburn!
+        int waterZonesWired = WireNaturalWaterCoolingZones();
+
+        // 1B-3. Ensure build-safe WaterSlash & WaterRipple VFX shader anchors + textures exist in Resources/SunburnVFX
+        EnsureWaterVfxResourceAnchors();
 
         // 1C. Exact 1:1 Non-Blocking Trigger Mesh Shade Casters (trees, pines, roofs, arches, overhangs)
         // Matches real visual URP directional shadows pixel-for-pixel without ever blocking movement!
         var canopyRoot = CreateChild(root.transform, "02_ExactObjectShadeMeshCasters");
         int meshShadeCasters = BuildExact1to1ObjectShadeMeshCasters(canopyRoot);
 
-        // 1D. 15 Grounded Ceramic Cooling Water Jars across Zones 1-6
+        // 1D. 15 Grounded Ceramic Cooling Water Jars across Zones 1-6 (using authentic Chinese D04_Water_Jar.fbx!)
         var jarsRoot = CreateChild(root.transform, "03_CoolingWaterJars");
         (string name, float x, float z, float fb)[] jarSpecs =
         {
             ("S1_Z1_WaterJar_SpawnEast",      4.2f, -158.0f,  3.0f),
             ("S1_Z1_WaterJar_Trailhead",     -3.5f, -142.0f,  3.0f),
-            ("S1_Z1_WaterJar_GateRoad",      14.5f, -118.5f,  2.5f),
+            ("S1_Z1_WaterJar_GateRoad",      12.0f, -106.5f,  2.5f),
             ("S1_Z1_WaterJar_EastThicket",   58.0f, -106.0f,  3.0f),
             ("S1_Z2_WaterJar_ForestPath",   -62.0f, -112.0f,  2.5f),
             ("S1_Z2_WaterJar_Teahouse",    -110.5f, -101.5f,  2.5f),
@@ -279,20 +295,20 @@ public static class Stage1SunburnAndOptimizationSetup
             PlaceWaterJar(jarsRoot, js.name, groundPt(js.x, js.z, js.fb), mats);
         }
 
-        // 1E. 6 Kunai-Releasable Shade Canopies (rolled up until hit by Kunai [4] or melee)
+        // 1E. 6 Kunai-Releasable Roadside Shade Awnings (placed cleanly in sunlit clearings OFF main roads, bridges, bonfires & tree clumps!)
         var kunaiCanopiesRoot = CreateChild(root.transform, "04_KunaiShadeCanopies");
         (string name, float x, float z, float fb, float yaw, float size)[] canopySpecs =
         {
-            ("S1_Z1_KunaiCanopy_GateRoad",     15.5f, -115.5f,  2.5f,  15f, 5.5f),
-            ("S1_Z1_KunaiCanopy_EastThicket",  59.5f, -104.5f,  3.0f, -30f, 5.5f),
-            ("S1_Z2_KunaiCanopy_Teahouse",   -110.5f,  -94.0f,  2.5f,  45f, 5.5f),
-            ("S1_Z3_KunaiCanopy_InnYard",    -115.0f,   38.0f,  8.0f,  90f, 5.5f),
-            ("S1_Z4_KunaiCanopy_MoonGate",      0.0f,   28.0f, 11.0f,   0f, 5.5f),
-            ("S1_Z6_KunaiCanopy_Summit",        0.0f,  158.5f, 22.0f,   0f, 5.8f),
+            ("S1_Z1_KunaiCanopy_GateRoad",      9.5f, -135.5f,  3.0f,  15f, 5.2f),
+            ("S1_Z1_KunaiCanopy_EastThicket",  54.0f,  -95.5f,  3.0f, -30f, 5.2f),
+            ("S1_Z2_KunaiCanopy_Teahouse",   -116.5f,  -91.5f,  2.5f,  45f, 5.2f),
+            ("S1_Z3_KunaiCanopy_InnYard",    -122.0f,   41.0f,  8.0f,  90f, 5.2f),
+            ("S1_Z4_KunaiCanopy_MoonGate",    -12.5f,   34.5f, 11.0f,   0f, 5.2f),
+            ("S1_Z6_KunaiCanopy_Summit",      -10.0f,  157.5f, 22.0f,   0f, 5.4f),
         };
         foreach (var cs in canopySpecs)
         {
-            PlaceCanopy(kunaiCanopiesRoot, cs.name, groundPt(cs.x, cs.z, cs.fb), cs.yaw, deployed: false, new Vector2(cs.size, cs.size), 3.7f, mats);
+            PlaceCanopy(kunaiCanopiesRoot, cs.name, groundPt(cs.x, cs.z, cs.fb), cs.yaw, deployed: false, new Vector2(cs.size, cs.size), 3.75f, mats);
         }
 
         // 1F. 2 Stage 1 Sunburn Relic Chests so both Sunburn Relics (jade_sun_fan & solar_crown_ring) can be earned in Map 1!
@@ -332,7 +348,7 @@ public static class Stage1SunburnAndOptimizationSetup
         }
 
         Debug.Log($"[Stage1SunburnAndOptimizationSetup] Built Stage 1 Sunburn world: exactMeshShadeCasters={meshShadeCasters}, " +
-                  $"waterJars={jarSpecs.Length}, kunaiCanopies={canopySpecs.Length}.");
+                  $"waterZonesWired={waterZonesWired}, waterJars={jarSpecs.Length}, kunaiCanopies={canopySpecs.Length}.");
     }
 
     private static int BuildExact1to1ObjectShadeMeshCasters(Transform parent)
@@ -348,15 +364,33 @@ public static class Stage1SunburnAndOptimizationSetup
             if (IsDynamicGameplayTransform(mf.transform)) continue;
             if (mf.transform.IsChildOf(parent)) continue;
 
-            // Skip if object already has a non-trigger collider covering its shape
-            var ownCol = mf.GetComponent<Collider>();
-            if (ownCol != null && ownCol.enabled && !ownCol.isTrigger) continue;
+            // Skip objects inside our own Sunburn root (Spawn pergolas & Kunai canopies already cast exact roof shade!)
+            if (mf.transform.IsChildOf(parent.parent)) continue;
+            if (mf.GetComponentInParent<MapBoundaryClamp>() != null) continue;
+
+            // NOTE: Do NOT skip objects just because they have a small trunk CapsuleCollider!
+            // Many Stage 1 trees have a narrow 0.3m trunk CapsuleCollider on the same GameObject as
+            // the full wide canopy MeshFilter; skipping them caused real tree shadows to miss gameplay cooldown!
+            var ownMeshCol = mf.GetComponent<MeshCollider>();
+            if (ownMeshCol != null && ownMeshCol.enabled && !ownMeshCol.isTrigger && !ownMeshCol.convex && ownMeshCol.sharedMesh == mf.sharedMesh)
+            {
+                // Already has an exact triangle-accurate non-convex MeshCollider of the exact same mesh
+                continue;
+            }
+
+            if (SunShadeMeshCaster.IsAtmosphericSunbeamTransform(mf.transform)) continue;
+
+            // Never turn transparent/additive atmosphere or VFX materials (sunbeams, mist, god rays) into shadow casters
+            Material sharedMat = r.sharedMaterial;
+            if (sharedMat != null && sharedMat.renderQueue >= 2600) continue;
 
             string n = mf.gameObject.name;
             bool isIgnoredAtmosphere =
                 n.IndexOf("Cloud", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Bird", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("SunRay", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Sunbeam", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("RayPlane", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Mist", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Grass", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -396,8 +430,10 @@ public static class Stage1SunburnAndOptimizationSetup
                 EditorUtility.SetDirty(r);
             }
 
-            // Create exact 1:1 non-blocking trigger MeshCollider mirroring the object's transform & mesh!
+            // Create exact TRIANGLE-ACCURATE NON-CONVEX MeshCollider on non-colliding Layer 30 (SunShadeMeshCaster.ShadeLayer)!
+            // Zero bloated convex hulls shading sunlit open air, zero skipped trees, zero player movement blocking!
             var proxy = new GameObject($"ShadeMesh_{created:0000}");
+            proxy.layer = SunShadeMeshCaster.ShadeLayer;
             proxy.transform.SetParent(parent, false);
             proxy.transform.SetPositionAndRotation(mf.transform.position, mf.transform.rotation);
             proxy.transform.localScale = mf.transform.lossyScale;
@@ -406,14 +442,12 @@ public static class Stage1SunburnAndOptimizationSetup
             bool attached = false;
             try
             {
-                // Non-flat 3D meshes use exact convex hull trigger MeshCollider (1:1 pine cone / roof / rock silhouette!)
-                Bounds lb = mf.sharedMesh.bounds;
-                if (lb.size.x > 0.04f && lb.size.y > 0.04f && lb.size.z > 0.04f)
+                if (mf.sharedMesh.triangles != null && mf.sharedMesh.triangles.Length >= 3)
                 {
                     var mc = proxy.AddComponent<MeshCollider>();
                     mc.sharedMesh = mf.sharedMesh;
-                    mc.convex = true;
-                    mc.isTrigger = true;
+                    mc.convex = false;
+                    mc.isTrigger = false;
                     attached = true;
                 }
             }
@@ -424,7 +458,6 @@ public static class Stage1SunburnAndOptimizationSetup
 
             if (!attached)
             {
-                // Thin planar roof tiles fall back to an exact local-space trigger BoxCollider matching the mesh bounds
                 Bounds lb = mf.sharedMesh.bounds;
                 var bc = proxy.AddComponent<BoxCollider>();
                 bc.center = lb.center;
@@ -556,9 +589,12 @@ public static class Stage1SunburnAndOptimizationSetup
             // NEVER touch trees, roofs, canopies, buildings, walls, cliffs, or arches!
             string n = go.name;
             bool isAlwaysNoShadow = r is ParticleSystemRenderer
+                || SunShadeMeshCaster.IsAtmosphericSunbeamTransform(go.transform)
                 || n.IndexOf("Cloud", StringComparison.OrdinalIgnoreCase) >= 0
                 || n.IndexOf("Bird", StringComparison.OrdinalIgnoreCase) >= 0
                 || n.IndexOf("SunRay", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("Sunbeam", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("RayPlane", StringComparison.OrdinalIgnoreCase) >= 0
                 || n.IndexOf("Mist", StringComparison.OrdinalIgnoreCase) >= 0
                 || n.IndexOf("Grass", StringComparison.OrdinalIgnoreCase) >= 0
                 || n.IndexOf("Flower", StringComparison.OrdinalIgnoreCase) >= 0
@@ -617,48 +653,33 @@ public static class Stage1SunburnAndOptimizationSetup
     }
 
     // =========================================================================
-    // 3. SEAMLESS MAP BOUNDARY BARRIERS
+    // 3. REMOVE LEGACY INVISIBLE MAP BOUNDARY WALLS
     // =========================================================================
 
-    private static void BuildStage1MapBoundaryBarriers(Vector3 safeSpawnFallback)
+    private static void RemoveLegacyMapBoundaryBarriers()
     {
         GameObject oldBarriers = GameObject.Find(BarrierRootName);
-        if (oldBarriers != null) Object.DestroyImmediate(oldBarriers);
+        if (oldBarriers != null)
+        {
+            Object.DestroyImmediate(oldBarriers);
+        }
 
-        var root = new GameObject(BarrierRootName);
-        root.isStatic = true;
-
-        var clamp = root.AddComponent<MapBoundaryClamp>();
-        clamp.Configure(-BoundaryClampLimit, BoundaryClampLimit, -BoundaryClampLimit, BoundaryClampLimit, safeSpawnFallback);
-        EditorUtility.SetDirty(clamp);
-
-        const float wallSpan = (BoundaryWallOffset + 16f) * 2f;
-        const float wallHeight = 140f;
-        const float wallThickness = 16f;
-        const float wallCenterY = 45f;
-
-        CreateBoundaryWall(root.transform, "BoundaryWall_North",
-            new Vector3(0f, wallCenterY, BoundaryWallOffset + wallThickness * 0.5f),
-            new Vector3(wallSpan, wallHeight, wallThickness));
-        CreateBoundaryWall(root.transform, "BoundaryWall_South",
-            new Vector3(0f, wallCenterY, -(BoundaryWallOffset + wallThickness * 0.5f)),
-            new Vector3(wallSpan, wallHeight, wallThickness));
-        CreateBoundaryWall(root.transform, "BoundaryWall_East",
-            new Vector3(BoundaryWallOffset + wallThickness * 0.5f, wallCenterY, 0f),
-            new Vector3(wallThickness, wallHeight, wallSpan));
-        CreateBoundaryWall(root.transform, "BoundaryWall_West",
-            new Vector3(-(BoundaryWallOffset + wallThickness * 0.5f), wallCenterY, 0f),
-            new Vector3(wallThickness, wallHeight, wallSpan));
-    }
-
-    private static void CreateBoundaryWall(Transform parent, string name, Vector3 center, Vector3 size)
-    {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        go.transform.position = center;
-        go.isStatic = true;
-        var col = go.AddComponent<BoxCollider>();
-        col.size = size;
+        // Also strip any stray BoundaryWall_* or MapBoundaryClamp objects anywhere in the scene
+        foreach (var clamp in Object.FindObjectsByType<MapBoundaryClamp>(FindObjectsInactive.Include))
+        {
+            if (clamp != null) Object.DestroyImmediate(clamp.gameObject);
+        }
+        foreach (var col in Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Include))
+        {
+            if (col == null) continue;
+            string n = col.gameObject.name;
+            if (n.IndexOf("BoundaryWall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("BoundaryBarrier", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("InvisibleWall", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Object.DestroyImmediate(col.gameObject);
+            }
+        }
     }
 
     private static int AttachBreakableWaterJarToExistingStage1Jars()
@@ -700,6 +721,32 @@ public static class Stage1SunburnAndOptimizationSetup
         return converted;
     }
 
+    private static void ConfigureShadeLayerPhysicsMatrix()
+    {
+        for (int other = 0; other < 32; other++)
+        {
+            Physics.IgnoreLayerCollision(SunShadeMeshCaster.ShadeLayer, other, true);
+        }
+
+        var dynAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/DynamicsManager.asset");
+        if (dynAssets != null && dynAssets.Length > 0 && dynAssets[0] != null)
+        {
+            EditorUtility.SetDirty(dynAssets[0]);
+        }
+
+        // Also ensure every enemy CharacterController in the scene excludes Layer 30
+        foreach (var enemy in Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Include))
+        {
+            if (enemy == null) continue;
+            var cc = enemy.GetComponent<CharacterController>();
+            if (cc != null)
+            {
+                cc.excludeLayers |= SunShadeMeshCaster.ShadeLayerMask;
+                EditorUtility.SetDirty(cc);
+            }
+        }
+    }
+
     private static int FixOversizedStage1Colliders()
     {
         Physics.SyncTransforms();
@@ -707,9 +754,14 @@ public static class Stage1SunburnAndOptimizationSetup
         foreach (var box in Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Exclude))
         {
             if (box == null || !box.enabled || box.isTrigger) continue;
+            if (box.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
             if (box.GetComponentInParent<PlayerController>() != null ||
                 box.GetComponentInParent<DesertEnemyController>() != null ||
-                box.GetComponentInParent<SunShadeCanopy>() != null)
+                box.GetComponentInParent<SunShadeCanopy>() != null ||
+                box.GetComponentInParent<MapBoundaryClamp>() != null ||
+                box.GetComponentInParent<WaterJarInteractable>() != null ||
+                box.GetComponentInParent<LootChest>() != null ||
+                box.GetComponentInParent<BonfireWaystoneInteractable>() != null)
             {
                 continue;
             }
@@ -723,20 +775,29 @@ public static class Stage1SunburnAndOptimizationSetup
             else
             {
                 var childRends = box.GetComponentsInChildren<Renderer>(false);
-                if (childRends.Length > 0)
+                Bounds b = default;
+                bool any = false;
+                for (int i = 0; i < childRends.Length; i++)
                 {
-                    Bounds b = childRends[0].bounds;
-                    for (int i = 1; i < childRends.Length; i++) b.Encapsulate(childRends[i].bounds);
-                    visBounds = b;
+                    var cr = childRends[i];
+                    if (cr == null || !cr.enabled || cr is ParticleSystemRenderer || cr is TrailRenderer) continue;
+                    if (!any) { b = cr.bounds; any = true; }
+                    else b.Encapsulate(cr.bounds);
                 }
+                if (any) visBounds = b;
             }
 
             if (!visBounds.HasValue) continue;
             Bounds cb = box.bounds;
             Bounds vb = visBounds.Value;
-            if (cb.size.x > vb.size.x * 1.45f + 0.45f ||
-                cb.size.y > vb.size.y * 1.45f + 0.45f ||
-                cb.size.z > vb.size.z * 1.45f + 0.45f)
+            float offsetXZ = Vector2.Distance(new Vector2(cb.center.x, cb.center.z), new Vector2(vb.center.x, vb.center.z));
+            float offsetY = Mathf.Abs(cb.center.y - vb.center.y);
+            bool isDetached = offsetXZ > 0.28f || offsetY > 0.45f;
+            bool isOversized = cb.size.x > vb.size.x * 1.28f + 0.25f ||
+                               cb.size.y > vb.size.y * 1.28f + 0.25f ||
+                               cb.size.z > vb.size.z * 1.28f + 0.25f;
+
+            if (isDetached || isOversized)
             {
                 ZenithEncounterBuilderUtility.FitLocalSpaceBoxCollider(box.gameObject);
                 EditorUtility.SetDirty(box);
@@ -758,6 +819,10 @@ public static class Stage1SunburnAndOptimizationSetup
         public Material AnchorGold;
         public Material JarClay;
         public Material JarGlaze;
+        public GameObject ColumnPrefab;
+        public GameObject PlinthPrefab;
+        public GameObject LanternPrefab;
+        public GameObject WaterJarPrefab;
     }
 
     private static Stage1SunburnMats BuildStage1SunburnMaterials()
@@ -766,13 +831,99 @@ public static class Stage1SunburnAndOptimizationSetup
         Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         return new Stage1SunburnMats
         {
-            Wood = SaveUrpMat("S1_Sunburn_Timber.mat", lit, new Color(0.28f, 0.20f, 0.14f), 0f, 0.24f),
-            Cloth = SaveUrpMat("S1_Sunburn_LinenCanopy.mat", lit, new Color(0.84f, 0.78f, 0.66f), 0f, 0.14f),
-            Trim = SaveUrpMat("S1_Sunburn_CrimsonTrim.mat", lit, new Color(0.76f, 0.16f, 0.12f), 0.05f, 0.24f),
-            AnchorGold = SaveUrpMat("S1_Sunburn_AnchorGold.mat", lit, new Color(0.95f, 0.68f, 0.20f), 0.55f, 0.68f, new Color(0.85f, 0.36f, 0.08f) * 1.15f),
+            Wood = SaveUrpMat("S1_Sunburn_Timber.mat", lit, new Color(0.24f, 0.17f, 0.12f), 0f, 0.22f),
+            Cloth = SaveUrpMat("S1_Sunburn_LinenCanopy.mat", lit, new Color(0.58f, 0.50f, 0.39f), 0f, 0.12f),
+            Trim = SaveUrpMat("S1_Sunburn_CrimsonTrim.mat", lit, new Color(0.50f, 0.14f, 0.11f), 0.04f, 0.20f),
+            AnchorGold = SaveUrpMat("S1_Sunburn_AnchorGold.mat", lit, new Color(0.84f, 0.34f, 0.14f), 0.25f, 0.45f, new Color(0.75f, 0.24f, 0.06f) * 0.95f),
             JarClay = SaveUrpMat("S1_Sunburn_JarClay.mat", lit, new Color(0.54f, 0.30f, 0.19f), 0f, 0.28f),
             JarGlaze = SaveUrpMat("S1_Sunburn_JarJadeGlaze.mat", lit, new Color(0.22f, 0.76f, 0.74f), 0.10f, 0.80f, new Color(0.14f, 0.52f, 0.54f) * 0.75f),
+            ColumnPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ColumnFbxPath),
+            PlinthPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlinthFbxPath),
+            LanternPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(LanternFbxPath),
+            WaterJarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WaterJarFbxPath),
         };
+    }
+
+    private static int WireNaturalWaterCoolingZones()
+    {
+        int wired = 0;
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+        {
+            if (r == null) continue;
+            var mat = r.sharedMaterial;
+            bool isWaterMat = mat != null && (
+                mat.name.IndexOf("StreamWater", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (mat.shader != null && mat.shader.name.IndexOf("StylizedWater", StringComparison.OrdinalIgnoreCase) >= 0));
+            bool isWaterObj = r.gameObject.name.IndexOf("BrookWater", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                              r.gameObject.name.IndexOf("CreekWater", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                              r.gameObject.name.IndexOf("PondWater", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!isWaterMat && !isWaterObj) continue;
+            // Only wire walkable rivers, brooks, creeks & ponds (skip tall vertical waterfall curtains!)
+            if (r.gameObject.name.IndexOf("Waterfall", StringComparison.OrdinalIgnoreCase) >= 0 || r.bounds.size.y > 4.0f) continue;
+
+            if (r.GetComponent<NaturalWaterCoolingZone>() == null)
+            {
+                var z = r.gameObject.AddComponent<NaturalWaterCoolingZone>();
+                EditorUtility.SetDirty(z);
+                EditorUtility.SetDirty(r.gameObject);
+            }
+            wired++;
+        }
+        return wired;
+    }
+
+    private static void EnsureWaterVfxResourceAnchors()
+    {
+        const string resDir = "Assets/Resources/SunburnVFX";
+        EnsureFolder(resDir);
+
+        // Copy existing project VFX textures into Resources/SunburnVFX so WaterSlash & WaterRipple load reliably in all builds
+        string[] srcNames =
+        {
+            "FX_Slash.png",
+            "FX_InkSplash_Mask.png",
+            "FX_Spark.png",
+            "FX_Tileable_PerlinNoise.png",
+            "FX_Tileable_VoronoiCracks.png"
+        };
+        foreach (string fn in srcNames)
+        {
+            string src = $"Assets/VFX/Textures/{fn}";
+            string dst = $"{resDir}/{fn}";
+            if (File.Exists(src) && !File.Exists(dst))
+            {
+                AssetDatabase.CopyAsset(src, dst);
+            }
+        }
+        AssetDatabase.Refresh();
+
+        Texture2D slashTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{resDir}/FX_Slash.png");
+        Texture2D noiseTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{resDir}/FX_Tileable_PerlinNoise.png");
+        Texture2D foamTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{resDir}/FX_Tileable_VoronoiCracks.png");
+
+        Shader slashShader = Shader.Find("Zenith/VFX/WaterSlash");
+        if (slashShader != null)
+        {
+            string path = $"{resDir}/Mat_WaterSlash.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(slashShader); AssetDatabase.CreateAsset(m, path); }
+            else m.shader = slashShader;
+            if (slashTex != null) m.SetTexture("_MainTex", slashTex);
+            if (noiseTex != null) m.SetTexture("_NoiseTex", noiseTex);
+            if (foamTex != null) m.SetTexture("_FoamTex", foamTex);
+            EditorUtility.SetDirty(m);
+        }
+
+        Shader rippleShader = Shader.Find("Zenith/VFX/WaterRipple");
+        if (rippleShader != null)
+        {
+            string path = $"{resDir}/Mat_WaterRipple.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(rippleShader); AssetDatabase.CreateAsset(m, path); }
+            else m.shader = rippleShader;
+            if (noiseTex != null) m.SetTexture("_NoiseTex", noiseTex);
+            EditorUtility.SetDirty(m);
+        }
     }
 
     private static Material SaveUrpMat(string fileName, Shader shader, Color color, float metallic, float smoothness, Color? emission = null)
@@ -810,7 +961,8 @@ public static class Stage1SunburnAndOptimizationSetup
         go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yawDeg, 0f));
         var canopy = go.AddComponent<SunShadeCanopy>();
         canopy.Configure(deployed, size, height, withPosts: true);
-        canopy.BuildForEditor(mats.Wood, mats.Cloth, mats.Trim, mats.AnchorGold);
+        canopy.BuildForEditor(mats.Wood, mats.Cloth, mats.Trim, mats.AnchorGold,
+            columnPrefab: mats.ColumnPrefab, plinthPrefab: mats.PlinthPrefab, lanternPrefab: mats.LanternPrefab);
         EditorUtility.SetDirty(canopy);
     }
 
@@ -820,7 +972,7 @@ public static class Stage1SunburnAndOptimizationSetup
         go.transform.SetParent(parent, false);
         go.transform.position = pos;
         var jar = go.AddComponent<WaterJarInteractable>();
-        jar.BuildForEditor(mats.JarClay, mats.JarGlaze);
+        jar.BuildForEditor(mats.JarClay, mats.JarGlaze, jarModelPrefab: null);
         EditorUtility.SetDirty(jar);
     }
 

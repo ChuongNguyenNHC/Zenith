@@ -203,7 +203,7 @@ public sealed class ThrowingKunaiProjectile : MonoBehaviour
     private bool SweepForImpact(Vector3 origin, Vector3 dir, float distance, out RaycastHit bestHit)
     {
         bestHit = default;
-        RaycastHit[] hits = Physics.SphereCastAll(origin, hitRadius, dir, distance, ~0, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = Physics.SphereCastAll(origin, hitRadius, dir, distance, SunShadeMeshCaster.NonShadeMask, QueryTriggerInteraction.Ignore);
         if (hits == null || hits.Length == 0) return false;
 
         float closest = float.MaxValue;

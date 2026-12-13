@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Evaluates whether the player stands in direct sunlight or real shadow by casting rays
-/// from feet/ground-shadow, waist, and chest height opposite the active Directional Light's
-/// forward vector (plus direct overhead shelter). Matches real-time URP directional shadows 1:1
-/// across both waist-pivot CharacterController rigs and feet-pivot test rigs while cleanly
-/// ignoring the player's own colliders and trigger volumes.
+/// strictly opposite the active Directional Light's live forward vector (-sun.transform.forward)
+/// against real visual shadow casters (Terrain, exact triangle-accurate Layer-30 SunShadeMeshCaster
+/// meshes, deployed SunShadeCanopy roofs, and shadow-casting solid Renderers).
+/// Strictly ignores invisible boundary walls, non-shadow-casting colliders, and dynamic actors
+/// so gameplay shade matches visible URP ground/body shadows 1:1 at every sun angle.
 /// </summary>
 public sealed class SunExposureSensor : MonoBehaviour
 {
@@ -15,10 +17,9 @@ public sealed class SunExposureSensor : MonoBehaviour
     [SerializeField] private Light sunLightOverride;
     [SerializeField] private LayerMask shadeCasterMask = ~0;
     [SerializeField] private float sampleInterval = 0.025f;
-    [SerializeField] private float feetOffsetY = 0.22f;
-    [SerializeField] private float waistOffsetY = 0.90f;
-    [SerializeField] private float chestOffsetY = 1.35f;
-    [SerializeField] private float overheadCoverDistance = 10.5f;
+    [SerializeField] private float feetOffsetY = 0.18f;
+    [SerializeField] private float waistOffsetY = 0.85f;
+    [SerializeField] private float chestOffsetY = 1.42f;
     [SerializeField] private float maxRayDistance = 420f;
 
     [Header("Optional Local Sun Multiplier")]
@@ -38,7 +39,7 @@ public sealed class SunExposureSensor : MonoBehaviour
     private float sampleTimer;
     private float hotspotMultiplier = 1f;
     private readonly HashSet<object> shadeOverrideTokens = new HashSet<object>();
-    private readonly RaycastHit[] hitBuffer = new RaycastHit[32];
+    private readonly RaycastHit[] hitBuffer = new RaycastHit[64];
     private bool hasSampledOnce;
 
     public void SetSunLight(Light light)
@@ -74,11 +75,13 @@ public sealed class SunExposureSensor : MonoBehaviour
 
     private void Awake()
     {
+        SunShadeMeshCaster.EnsureLayerCollisionsIgnored();
         cachedController = GetComponent<CharacterController>();
     }
 
     private void OnEnable()
     {
+        SunShadeMeshCaster.EnsureLayerCollisionsIgnored();
         if (cachedController == null) cachedController = GetComponent<CharacterController>();
         sampleTimer = 0f;
         EvaluateImmediate();
@@ -95,7 +98,7 @@ public sealed class SunExposureSensor : MonoBehaviour
     }
 
     /// <summary>
-    /// Synchronously samples sun exposure right now (useful on spawn, teleport, or PlayMode tests).
+    /// Synchronously samples sun exposure right now along the exact live URP directional light vector.
     /// </summary>
     public bool EvaluateImmediate()
     {
@@ -115,11 +118,9 @@ public sealed class SunExposureSensor : MonoBehaviour
             return false;
         }
 
-        // Light shines along sun.transform.forward, so rays toward the sun travel along -sun.transform.forward.
         Vector3 toSun = -sun.transform.forward;
         if (toSun.sqrMagnitude < 0.0001f || toSun.y <= 0.02f)
         {
-            // Sun is below horizon -> no direct overhead exposure.
             SetExposed(false, previous);
             return false;
         }
@@ -136,25 +137,21 @@ public sealed class SunExposureSensor : MonoBehaviour
         LastSampleOrigin = waistOrigin;
         LastRayDirection = toSun;
 
-        // 1. Feet/ground-shadow probe (matches dark visual shadows cast onto sand 1:1; ignores micro-slope hits < 0.45m)
-        Collider closestBlocker = FindClosestShadeBlocker(lowerOrigin, toSun, rayDist, minTerrainDistance: 0.45f);
-
-        // 2. Waist/torso directional sun probe
+        // Probe strictly along -sun.transform.forward (exact URP directional shadow ray — ZERO fake vertical Vector3.up probe!)
+        // Player is in true visual shadow if torso (waist) is shaded OR both feet & chest are shaded.
+        Collider waistHit = FindClosestShadeBlocker(waistOrigin, toSun, rayDist, minTerrainDistance: 0.25f);
+        Collider closestBlocker = waistHit;
         if (closestBlocker == null)
         {
-            closestBlocker = FindClosestShadeBlocker(waistOrigin, toSun, rayDist, minTerrainDistance: 0.25f);
-        }
-
-        // 3. Chest/shoulder directional sun probe
-        if (closestBlocker == null)
-        {
-            closestBlocker = FindClosestShadeBlocker(chestOrigin, toSun, rayDist, minTerrainDistance: 0.25f);
-        }
-
-        // 4. Direct overhead shelter probe (pergola roof, pavilion eave, arch ceiling)
-        if (closestBlocker == null)
-        {
-            closestBlocker = FindClosestShadeBlocker(waistOrigin, Vector3.up, Mathf.Max(8.5f, overheadCoverDistance), minTerrainDistance: 0.25f);
+            Collider feetHit = FindClosestShadeBlocker(lowerOrigin, toSun, rayDist, minTerrainDistance: 0.45f);
+            if (feetHit != null)
+            {
+                Collider chestHit = FindClosestShadeBlocker(chestOrigin, toSun, rayDist, minTerrainDistance: 0.25f);
+                if (chestHit != null)
+                {
+                    closestBlocker = feetHit;
+                }
+            }
         }
 
         LastShadeBlocker = closestBlocker;
@@ -168,7 +165,6 @@ public sealed class SunExposureSensor : MonoBehaviour
         if (cachedController == null) cachedController = GetComponent<CharacterController>();
         if (cachedController != null && cachedController.enabled)
         {
-            // Accounts for waist-centered Player rigs (e.g. ZenithUnity CC center.y=0.05, height=2.0 -> feet = pos.y - 0.95).
             return cachedController.bounds.min.y;
         }
         return transform.position.y;
@@ -176,14 +172,13 @@ public sealed class SunExposureSensor : MonoBehaviour
 
     private Collider FindClosestShadeBlocker(Vector3 origin, Vector3 dir, float distance, float minTerrainDistance)
     {
-        // QueryTriggerInteraction.Collide lets us hit exact 1:1 non-blocking SunShadeMeshCaster trigger
-        // MeshColliders (tree crowns, roof eaves, arches) while ignoring unrelated gameplay triggers!
+        int queryMask = shadeCasterMask | SunShadeMeshCaster.ShadeLayerMask;
         int hitCount = Physics.RaycastNonAlloc(
             origin,
             dir,
             hitBuffer,
             distance,
-            shadeCasterMask,
+            queryMask,
             QueryTriggerInteraction.Collide);
 
         Collider closestBlocker = null;
@@ -193,7 +188,7 @@ public sealed class SunExposureSensor : MonoBehaviour
             Collider col = hitBuffer[i].collider;
             if (col == null) continue;
             if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
-            if (col.isTrigger && col.GetComponent<SunShadeMeshCaster>() == null) continue;
+            if (!IsVisualShadowCaster(col)) continue;
             if (col is TerrainCollider && hitBuffer[i].distance < minTerrainDistance) continue;
             if (hitBuffer[i].distance < closestDist)
             {
@@ -202,6 +197,64 @@ public sealed class SunExposureSensor : MonoBehaviour
             }
         }
         return closestBlocker;
+    }
+
+    private static bool IsVisualShadowCaster(Collider col)
+    {
+        // 1. Dedicated exact triangle-accurate Layer-30 SunShadeMeshCaster proxies (trees, roofs, arches, rocks)
+        if (col.gameObject.layer == SunShadeMeshCaster.ShadeLayer || col.GetComponent<SunShadeMeshCaster>() != null)
+        {
+            return true;
+        }
+
+        // Ignore all unrelated triggers (zone triggers, pickup triggers, bonfire prompts)
+        if (col.isTrigger) return false;
+
+        // 2. Terrain cliffs/mountains cast real directional shadows
+        if (col is TerrainCollider) return true;
+
+        // 3. Deployed SunShadeCanopy roofs explicitly cast shade
+        if (col.GetComponentInParent<SunShadeCanopy>() != null) return true;
+
+        // 4. Reject invisible perimeter map boundary walls & clamp colliders (ZERO visual shadow!)
+        if (col.GetComponentInParent<MapBoundaryClamp>() != null) return false;
+        string n = col.gameObject.name;
+        if (n.IndexOf("BoundaryWall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("BoundaryBarrier", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            n.IndexOf("InvisibleWall", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return false;
+        }
+
+        // 5. Reject dynamic actors & tiny interactive props (enemies, NPCs, jars, pickups, chests)
+        if (col.CompareTag("Enemy") || col.CompareTag("Player")) return false;
+        if (col.GetComponentInParent<DesertEnemyController>() != null ||
+            col.GetComponentInParent<MasterNpcInteractable>() != null ||
+            col.GetComponentInParent<WaterJarInteractable>() != null ||
+            col.GetComponentInParent<WorldLootPickup>() != null ||
+            col.GetComponentInParent<LootChest>() != null ||
+            col.GetComponentInParent<BonfireWaystoneInteractable>() != null)
+        {
+            return false;
+        }
+
+        // 6. Any other solid geometry (walls, buildings, boulders, unit-test roofs) ONLY shades if it visibly casts shadows!
+        Renderer r = col.GetComponent<Renderer>();
+        if (r != null)
+        {
+            return r.enabled && r.shadowCastingMode != ShadowCastingMode.Off;
+        }
+
+        // Parent/child renderer check for composite structures whose collider sits on a structural parent
+        var childRends = col.GetComponentsInChildren<Renderer>(false);
+        for (int i = 0; i < childRends.Length; i++)
+        {
+            if (childRends[i] != null && childRends[i].enabled && childRends[i].shadowCastingMode != ShadowCastingMode.Off)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void SetExposed(bool exposed, bool previous)
@@ -217,14 +270,13 @@ public sealed class SunExposureSensor : MonoBehaviour
     private Light ResolveSunLight()
     {
         if (sunLightOverride != null) return sunLightOverride;
-        if (cachedSunLight != null && cachedSunLight.type == LightType.Directional && cachedSunLight.gameObject.activeInHierarchy)
-        {
-            return cachedSunLight;
-        }
-
-        if (RenderSettings.sun != null && RenderSettings.sun.type == LightType.Directional)
+        if (RenderSettings.sun != null && RenderSettings.sun.type == LightType.Directional && RenderSettings.sun.enabled)
         {
             cachedSunLight = RenderSettings.sun;
+            return cachedSunLight;
+        }
+        if (cachedSunLight != null && cachedSunLight.type == LightType.Directional && cachedSunLight.gameObject.activeInHierarchy)
+        {
             return cachedSunLight;
         }
 
