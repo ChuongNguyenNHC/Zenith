@@ -698,10 +698,17 @@ namespace Zenith.E2E
             }
 
             menu.play.onClick.Invoke();
-            yield return WaitRealtimeUntil(() => IntroCutscenePlayer.IsPlaying, 5f,
+            yield return WaitRealtimeUntil(() => IntroCutscenePlayer.IsPlaying, 35f,
                 "New Game must launch IntroCutscenePlayer.");
 
-            IntroCutscenePlayer.ActiveInstance.SkipForTest();
+            if (ZenithRealtimeCutsceneDirector.ActiveInstance != null)
+            {
+                ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+            }
+            else
+            {
+                IntroCutscenePlayer.ActiveInstance?.SkipForTest();
+            }
             yield return WaitRealtimeUntil(
                 () => SceneManager.GetActiveScene().name == "Stage1_MountainForest" && FindPlayer() != null,
                 35f,

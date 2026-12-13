@@ -133,8 +133,9 @@ public static class ZenithAudioSetup
         var ui = Bank<UIAudioBank>(UIBankPath);
         ui.hover = UI("UI_Hover"); ui.click = UI("UI_Click"); ui.confirm = UI("UI_Confirm"); ui.back = UI("UI_Back");
         ui.tabSwitch = UI("UI_Click"); ui.rebindStart = UI("UI_ToggleOn"); ui.sliderTick = ui.hover; ui.rebindComplete = ui.confirm;
-        ui.pauseOpen = UI("UI_PauseOpen"); ui.pauseClose = UI("UI_PauseClose"); ui.error = UI("UI_Error");
+        ui.pauseOpen = UI("UI_PauseOpen"); ui.pauseClose = UI("UI_PauseOpen"); ui.error = UI("UI_Error");
         ui.equip = UI("UI_ToggleOn"); ui.unequip = UI("UI_ToggleOff");
+        ui.itemPickup = Combat("PickupSound");
 
         var combat = Bank<CombatAudioBank>(CombatBankPath);
         combat.lightHits = new[] { Combat("Combat_HitLight") };
@@ -146,6 +147,7 @@ public static class ZenithAudioSetup
         combat.dodges = new[] { Combat("Combat_Dodge") };
         combat.swings = new[] { Combat("Combat_Swing") };
         combat.playerHurt = Combat("Combat_HitHeavy");
+        combat.runFootstepLoop = Combat("spinopel-running-on-dirt-road-345729");
 
         var boss = Bank<LavaBossAudioBank>(BossBankPath);
         boss.swings = combat.swings;

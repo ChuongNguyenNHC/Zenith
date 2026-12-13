@@ -377,25 +377,73 @@ namespace Zenith.E2E
                 "Victory ending did not trigger post-Boss ending cutscene or MainMenu transition.");
 
             bool sawToBeContinued = false;
-            float deadline = Time.realtimeSinceStartup + 10f;
+            bool jumpedToEpilogueTitle = false;
+            float deadline = Time.realtimeSinceStartup + 12f;
             while (IntroCutscenePlayer.IsPlaying && Time.realtimeSinceStartup < deadline)
             {
-                Canvas c = IntroCutscenePlayer.ActiveInstance?.GetRootCanvas();
-                if (c != null)
+                if (ZenithRealtimeCutsceneDirector.ActiveInstance != null)
                 {
-                    foreach (TMP_Text t in c.GetComponentsInChildren<TMP_Text>(false))
+                    if (!jumpedToEpilogueTitle)
                     {
-                        if (t != null && !string.IsNullOrEmpty(t.text) &&
-                            (t.text.IndexOf("To be continued", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                             t.text.IndexOf("Còn tiếp", StringComparison.OrdinalIgnoreCase) >= 0))
+                        jumpedToEpilogueTitle = true;
+                        ZenithRealtimeCutsceneDirector.ActiveInstance.JumpToTimeForTest(9.4f);
+                        yield return null;
+                    }
+
+                    string overlayTxt = ZenithRealtimeCutsceneDirector.CurrentOverlayText;
+                    if (!string.IsNullOrEmpty(overlayTxt))
+                    {
+                        if (overlayTxt.IndexOf("To be continued", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            overlayTxt.IndexOf("Còn tiếp", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             sawToBeContinued = true;
                         }
-                        Assert.IsFalse(ContainsPart2Spoiler(t.text), $"Ending leaked Part 2 spoiler: '{t.text}'.");
+                        Assert.IsFalse(ContainsPart2Spoiler(overlayTxt), $"Ending leaked Part 2 spoiler: '{overlayTxt}'.");
+                    }
+
+                    Canvas rc = ZenithRealtimeCutsceneDirector.ActiveInstance.GetRootCanvas();
+                    if (rc != null)
+                    {
+                        foreach (TMP_Text t in rc.GetComponentsInChildren<TMP_Text>(false))
+                        {
+                            if (t != null && !string.IsNullOrEmpty(t.text))
+                            {
+                                if (t.text.IndexOf("To be continued", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    t.text.IndexOf("Còn tiếp", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    sawToBeContinued = true;
+                                }
+                                Assert.IsFalse(ContainsPart2Spoiler(t.text), $"Ending leaked Part 2 spoiler: '{t.text}'.");
+                            }
+                        }
+                    }
+
+                    if (sawToBeContinued)
+                    {
+                        ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+                        break;
                     }
                 }
+                else
+                {
+                    Canvas c = IntroCutscenePlayer.ActiveInstance?.GetRootCanvas();
+                    if (c != null)
+                    {
+                        foreach (TMP_Text t in c.GetComponentsInChildren<TMP_Text>(false))
+                        {
+                            if (t != null && !string.IsNullOrEmpty(t.text) &&
+                                (t.text.IndexOf("To be continued", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 t.text.IndexOf("Còn tiếp", StringComparison.OrdinalIgnoreCase) >= 0))
+                            {
+                                sawToBeContinued = true;
+                            }
+                            Assert.IsFalse(ContainsPart2Spoiler(t.text), $"Ending leaked Part 2 spoiler: '{t.text}'.");
+                        }
+                    }
 
-                IntroCutscenePlayer.ActiveInstance?.AdvancePanelForTest();
+                    IntroCutscenePlayer.ActiveInstance?.AdvancePanelForTest();
+                }
+
                 yield return new WaitForSecondsRealtime(0.15f);
             }
 

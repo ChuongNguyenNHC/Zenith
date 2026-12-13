@@ -463,7 +463,7 @@ public class MasterSkillLearnUI : MonoBehaviour
         if (!IsOpen) return;
         IsOpen = false;
         MasterNpcDialogueUI.SetExternalSubPanelOpen(false);
-        UIAudioHooks.Play(UISound.Back);
+        UIAudioHooks.Play(UISound.PauseOpen);
 
         skillGroup.interactable = false;
         skillGroup.blocksRaycasts = false;

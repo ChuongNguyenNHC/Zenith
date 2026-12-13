@@ -4,5 +4,5 @@ using UnityEngine;
 public sealed class CombatAudioBank : ScriptableObject
 {
     public AudioClip[] lightHits, heavyHits, critCounters, parryClangs, blocks, dodges, swings;
-    public AudioClip guardBreak, playerHurt;
+    public AudioClip guardBreak, playerHurt, runFootstepLoop;
 }

@@ -63,31 +63,12 @@ public sealed class BossVictoryStatsPlayModeTests
         cc.enabled = true;
     }
 
-    private void TriggerPerfectParry()
-    {
-        player.SetTestInputs(Vector2.zero, false, true);
-        player.ReceiveEnemyAttack(boss.transform, 5f, boss, AttackHeight.HighMid, 16f);
-        player.SetTestInputs(Vector2.zero, false, false);
-    }
-
-    private void TriggerPerfectAvoid()
-    {
-        player.TriggerAvoid(AvoidDirection.Down);
-        player.ReceiveEnemyAttack(boss.transform, 5f, boss, AttackHeight.HighMid, 16f);
-    }
-
-    private void TriggerStructureBreak()
-    {
-        float needed = boss.config.maxStructure - boss.Structure + 5f;
-        boss.TakeCombatHit(Vector3.forward, 5f, 0f, needed, true, false);
-    }
-
     private static IEnumerator Until(Func<bool> condition, float timeout = 6f)
     {
         float deadline = Time.realtimeSinceStartup + timeout;
         while (!condition() && Time.realtimeSinceStartup < deadline)
             yield return null;
-        Assert.IsTrue(condition(), "Timed out waiting for boss victory stats test condition.");
+        Assert.IsTrue(condition(), "Timed out waiting for boss outcome test condition.");
     }
 
     private static Rect GetScreenRect(RectTransform rt)
@@ -111,72 +92,8 @@ public sealed class BossVictoryStatsPlayModeTests
             $"{labelA} {rectA} must not overlap {labelB} {rectB}.");
     }
 
-    [Test]
-    public void RankCalculation_CoversAllSABEdgeCases()
-    {
-        // S via defense count + time limit (inclusive 6 defense actions, <= 180s)
-        Assert.AreEqual("S", BossOutcomeOverlay.ComputeRank(180f, 4, 2, 0));
-        Assert.AreEqual("S", BossOutcomeOverlay.ComputeRank(0f, 6, 0, 0));
-        // Over 180s with 6 defense and <2 breaks drops to A
-        Assert.AreEqual("A", BossOutcomeOverlay.ComputeRank(180.01f, 4, 2, 0));
-
-        // S via >=2 structure breaks + >=4 defense actions (regardless of elapsed time)
-        Assert.AreEqual("S", BossOutcomeOverlay.ComputeRank(420f, 2, 2, 2));
-        // 2 breaks with only 3 defense actions drops to A
-        Assert.AreEqual("A", BossOutcomeOverlay.ComputeRank(420f, 2, 1, 2));
-
-        // A via >=3 defense actions OR >=1 structure break
-        Assert.AreEqual("A", BossOutcomeOverlay.ComputeRank(300f, 2, 1, 0));
-        Assert.AreEqual("A", BossOutcomeOverlay.ComputeRank(300f, 0, 0, 1));
-
-        // B fallback
-        Assert.AreEqual("B", BossOutcomeOverlay.ComputeRank(45f, 1, 1, 0));
-        Assert.AreEqual("B", BossOutcomeOverlay.ComputeRank(0f, 0, 0, 0));
-
-        // MM:SS formatting
-        Assert.AreEqual("00:00", BossOutcomeOverlay.FormatDuration(0f));
-        Assert.AreEqual("00:59", BossOutcomeOverlay.FormatDuration(59.9f));
-        Assert.AreEqual("01:00", BossOutcomeOverlay.FormatDuration(60f));
-        Assert.AreEqual("03:05", BossOutcomeOverlay.FormatDuration(185f));
-    }
-
     [UnityTest]
-    public IEnumerator LiveMetrics_TrackDurationParryAvoidBreak_AndStopOnPauseAndFinish()
-    {
-        yield return LoadArena();
-        BringBossClose();
-
-        yield return new WaitForSeconds(0.18f);
-        Assert.Greater(outcome.FightDurationSeconds, 0.10f);
-
-        // Pausing (timeScale == 0) must not advance FightDurationSeconds
-        Time.timeScale = 0f;
-        float pausedStart = outcome.FightDurationSeconds;
-        for (int i = 0; i < 5; i++) yield return null;
-        Assert.AreEqual(pausedStart, outcome.FightDurationSeconds, 0.0001f);
-        Time.timeScale = 1f;
-
-        TriggerPerfectParry();
-        Assert.AreEqual(1, outcome.PerfectParryCount);
-
-        TriggerPerfectAvoid();
-        Assert.AreEqual(1, outcome.PerfectAvoidCount);
-
-        TriggerStructureBreak();
-        Assert.AreEqual(1, outcome.StructureBreakCount);
-        Assert.AreEqual("A", outcome.ComputedRank);
-
-        // Defeat boss and ensure FightDurationSeconds freezes at Win()
-        boss.TakeCombatHit(Vector3.forward, 0f, boss.config.maxHP + 1f, 0f, true, false);
-        Assert.IsTrue(outcome.Visible);
-        float frozenDuration = outcome.FightDurationSeconds;
-
-        yield return Until(() => outcome.panel.gameObject.activeSelf && outcome.panel.alpha >= 0.99f);
-        Assert.AreEqual(frozenDuration, outcome.FightDurationSeconds, 0.0001f);
-    }
-
-    [UnityTest]
-    public IEnumerator VictoryStatsCard_IsVisibleBilingualAndNeverOverlapsTitleOrButtons()
+    public IEnumerator VictoryOutcome_ShowsEpilogueRematchAndMenu_WithoutStatsCardOrOverlap()
     {
         yield return LoadArena();
         BringBossClose();
@@ -187,55 +104,49 @@ public sealed class BossVictoryStatsPlayModeTests
             GameSettingsService.Apply();
         }
 
-        // Accumulate 5 parries + 1 avoid + 1 structure break -> S rank
-        for (int i = 0; i < 5; i++)
-        {
-            TriggerPerfectParry();
-            yield return null;
-        }
-        TriggerPerfectAvoid();
-        if (boss.State != LavaBossController.Mode.Staggered && outcome.StructureBreakCount == 0)
-        {
-            TriggerStructureBreak();
-        }
-
-        Assert.AreEqual(5, outcome.PerfectParryCount);
-        Assert.AreEqual(1, outcome.PerfectAvoidCount);
-        Assert.AreEqual(1, outcome.StructureBreakCount);
-        Assert.AreEqual("S", outcome.ComputedRank);
-
         boss.TakeCombatHit(Vector3.forward, 0f, boss.config.maxHP + 1f, 0f, true, false);
+        Assert.IsTrue(outcome.Visible);
         yield return Until(() => outcome.panel.gameObject.activeSelf && outcome.panel.alpha >= 0.99f);
 
-        Assert.IsNotNull(outcome.StatsPanelRoot);
-        Assert.IsNotNull(outcome.StatsSummaryText);
-        Assert.IsTrue(outcome.StatsPanelRoot.gameObject.activeInHierarchy);
-        Assert.IsTrue(outcome.StatsSummaryText.gameObject.activeInHierarchy);
-
-        string expectedTime = BossOutcomeOverlay.FormatDuration(outcome.FightDurationSeconds);
-        StringAssert.Contains(expectedTime, outcome.StatsSummaryText.text);
-        StringAssert.Contains("THỜI GIAN", outcome.StatsSummaryText.text);
-        StringAssert.Contains("PHẢN ĐÒN", outcome.StatsSummaryText.text);
-        StringAssert.Contains("NÉ HOÀN HẢO", outcome.StatsSummaryText.text);
-        StringAssert.Contains("PHÁ TƯ THẾ", outcome.StatsSummaryText.text);
-
-        // Verify no graphics inside the stats card intercept button clicks
-        foreach (var graphic in outcome.StatsPanelRoot.GetComponentsInChildren<Graphic>(true))
+        foreach (var t in outcome.GetComponentsInChildren<Transform>(true))
         {
-            Assert.IsFalse(graphic.raycastTarget, $"{graphic.name} inside StatsPanelRoot must have raycastTarget=false.");
+            Assert.AreNotEqual("VictoryStatsCard", t.name, "VictoryStatsCard must not exist under BossOutcomeOverlay.");
+        }
+        foreach (var t in outcome.panel.GetComponentsInChildren<Transform>(true))
+        {
+            Assert.AreNotEqual("VictoryStatsCard", t.name, "VictoryStatsCard must not exist under outcome.panel.");
         }
 
-        // Verify zero RectTransform overlap between StatsPanelRoot, title, and action buttons
-        Canvas.ForceUpdateCanvases();
-        AssertNoOverlap(outcome.StatsPanelRoot, outcome.title.rectTransform, "StatsPanelRoot", "title");
-        if (outcome.continueJourney != null)
-            AssertNoOverlap(outcome.StatsPanelRoot, outcome.continueJourney.GetComponent<RectTransform>(), "StatsPanelRoot", "continueJourney");
-        if (outcome.retry != null)
-            AssertNoOverlap(outcome.StatsPanelRoot, outcome.retry.GetComponent<RectTransform>(), "StatsPanelRoot", "retry");
-        if (outcome.menu != null)
-            AssertNoOverlap(outcome.StatsPanelRoot, outcome.menu.GetComponent<RectTransform>(), "StatsPanelRoot", "menu");
+        Assert.IsNotNull(outcome.continueJourney);
+        Assert.IsNotNull(outcome.retry);
+        Assert.IsNotNull(outcome.menu);
+        Assert.IsTrue(outcome.continueJourney.gameObject.activeInHierarchy, "continueJourney must be active on Victory.");
+        Assert.IsTrue(outcome.retry.gameObject.activeInHierarchy, "retry (Rematch) must be active on Victory.");
+        Assert.IsTrue(outcome.menu.gameObject.activeInHierarchy, "menu must be active on Victory.");
+        Assert.IsTrue(outcome.respawnAtBonfire == null || !outcome.respawnAtBonfire.gameObject.activeInHierarchy,
+            "respawnAtBonfire must remain inactive on Victory.");
 
-        // Verify dynamic EN language sync while modal is open
+        string viContinue = outcome.continueJourney.GetComponentInChildren<TMP_Text>(true).text;
+        string viRetry = outcome.retry.GetComponentInChildren<TMP_Text>(true).text;
+        string viMenu = outcome.menu.GetComponentInChildren<TMP_Text>(true).text;
+        StringAssert.Contains("VĨ THANH", viContinue);
+        Assert.AreEqual("ĐẤU LẠI", viRetry);
+        Assert.AreNotEqual(viContinue, viRetry);
+        Assert.AreNotEqual(viRetry, viMenu);
+        Assert.AreEqual(LocalizationService.Get("bossWin"), outcome.title.text);
+
+        Canvas.ForceUpdateCanvases();
+        RectTransform titleRt = outcome.title.rectTransform;
+        RectTransform continueRt = outcome.continueJourney.GetComponent<RectTransform>();
+        RectTransform retryRt = outcome.retry.GetComponent<RectTransform>();
+        RectTransform menuRt = outcome.menu.GetComponent<RectTransform>();
+        AssertNoOverlap(titleRt, continueRt, "title", "continueJourney");
+        AssertNoOverlap(titleRt, retryRt, "title", "retry");
+        AssertNoOverlap(titleRt, menuRt, "title", "menu");
+        AssertNoOverlap(continueRt, retryRt, "continueJourney", "retry");
+        AssertNoOverlap(continueRt, menuRt, "continueJourney", "menu");
+        AssertNoOverlap(retryRt, menuRt, "retry", "menu");
+
         if (GameSettingsService.Data != null)
         {
             GameSettingsService.Data.languageCode = "en";
@@ -244,42 +155,17 @@ public sealed class BossVictoryStatsPlayModeTests
         yield return null;
 
         Assert.AreEqual(LocalizationService.Get("bossWin"), outcome.title.text);
-        StringAssert.Contains(expectedTime, outcome.StatsSummaryText.text);
-        StringAssert.Contains("FIGHT TIME", outcome.StatsSummaryText.text);
-        StringAssert.Contains("PERFECT PARRY", outcome.StatsSummaryText.text);
-        StringAssert.Contains("PERFECT AVOID", outcome.StatsSummaryText.text);
-        StringAssert.Contains("STRUCTURE BREAK", outcome.StatsSummaryText.text);
-    }
-
-    [UnityTest]
-    public IEnumerator DefeatOutcome_KeepsVictoryStatsCardHidden()
-    {
-        yield return LoadArena();
-        BringBossClose();
-
-        TriggerPerfectParry();
-        TriggerStructureBreak();
-        Assert.AreEqual(1, outcome.PerfectParryCount);
-        Assert.AreEqual(1, outcome.StructureBreakCount);
-
-        player.ReceiveUnblockableAoE(boss.transform.position, 100f, 10f);
-        Assert.IsTrue(health.IsDead && outcome.Visible);
-        Assert.AreEqual(LocalizationService.Get("bossLoss"), outcome.title.text);
-
-        yield return Until(() => outcome.panel.gameObject.activeSelf && outcome.panel.alpha >= 0.99f);
-
-        Assert.IsTrue(outcome.StatsPanelRoot == null || !outcome.StatsPanelRoot.gameObject.activeInHierarchy,
-            "Victory stats card must remain hidden on Defeat.");
+        StringAssert.Contains("EPILOGUE", outcome.continueJourney.GetComponentInChildren<TMP_Text>(true).text);
+        Assert.AreEqual("REMATCH", outcome.retry.GetComponentInChildren<TMP_Text>(true).text);
     }
 
     [UnityTest]
     public IEnumerator Phase2BossMaterials_StayVisibleAndUseCompiledEmissiveAnchor()
     {
-        Material anchor = Resources.Load<Material>("BossVFX/Mat_LavaBoss_Phase2_LitAnchor");
-        Assert.IsNotNull(anchor, "Mat_LavaBoss_Phase2_LitAnchor must load from Resources.");
-        Assert.IsTrue(anchor.IsKeywordEnabled("_EMISSION"), "Phase 2 anchor must keep _EMISSION enabled.");
-
         yield return LoadArena();
+        Assert.IsNotNull(boss.bossBodyMaterialOverride, "LavaBoss.bossBodyMaterialOverride must be assigned.");
+        Assert.IsTrue(boss.bossBodyMaterialOverride.IsKeywordEnabled("_EMISSION"),
+            "LavaBoss.bossBodyMaterialOverride must keep _EMISSION enabled.");
         BringBossClose();
 
         boss.TakeCombatHit(Vector3.forward, 0f, boss.config.maxHP * 0.55f, 0f, true, false);
@@ -394,6 +280,20 @@ public sealed class BossVictoryStatsPlayModeTests
             Assert.AreEqual("vi", GameSettingsService.Data.languageCode, "Back must revert unsaved language changes.");
             Assert.AreEqual(1.25f, GameSettingsService.Data.mouseSensitivityX, 0.01f, "Back must revert unsaved sensitivity changes.");
             Assert.IsFalse(File.Exists(tempSettingsPath), "Back must not write canceled settings to disk.");
+
+            // Mutate and cancel via CancelAndClose (used by ESC key) -> must also revert without saving
+            menu.options.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.28f);
+            GameSettingsService.Data.languageCode = "en";
+            GameSettingsService.Data.mouseSensitivityX = 2.8f;
+            GameSettingsService.Apply();
+
+            menu.settings.CancelAndClose();
+            yield return new WaitForSecondsRealtime(0.28f);
+
+            Assert.AreEqual("vi", GameSettingsService.Data.languageCode, "CancelAndClose (ESC) must revert unsaved language changes.");
+            Assert.AreEqual(1.25f, GameSettingsService.Data.mouseSensitivityX, 0.01f, "CancelAndClose (ESC) must revert unsaved sensitivity changes.");
+            Assert.IsFalse(File.Exists(tempSettingsPath), "CancelAndClose (ESC) must not write canceled settings to disk.");
 
             // Mutate and Confirm -> must persist changes
             menu.options.onClick.Invoke();

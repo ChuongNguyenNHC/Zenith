@@ -15,7 +15,7 @@ using UnityEngine.UI;
 public sealed class IntroCutscenePlayer : MonoBehaviour
 {
     public static IntroCutscenePlayer ActiveInstance { get; private set; }
-    public static bool IsPlaying => ActiveInstance != null && ActiveInstance.isPlayingInternal;
+    public static bool IsPlaying => (ActiveInstance != null && ActiveInstance.isPlayingInternal) || ZenithRealtimeCutsceneDirector.IsPlaying;
     public static bool SkipAutoPlayForTests { get; set; }
 
     public static bool ShouldAutoPlayFromMainMenu() => !SkipAutoPlayForTests;

@@ -323,20 +323,29 @@ namespace Zenith.E2E
                           !string.Equals(SceneManager.GetActiveScene().name, "LavaBossArena", StringComparison.OrdinalIgnoreCase),
                     10f, "Post-Boss Continue Journey did not start ending sequence.");
 
-                float sampleEnd = Time.realtimeSinceStartup + 6f;
+                bool jumpedToEpilogueTitle = false;
+                float sampleEnd = Time.realtimeSinceStartup + 8f;
                 while (IntroCutscenePlayer.IsPlaying && Time.realtimeSinceStartup < sampleEnd)
                 {
-                    var active = IntroCutscenePlayer.ActiveInstance;
-                    if (active != null)
+                    var rtDirector = ZenithRealtimeCutsceneDirector.ActiveInstance;
+                    if (rtDirector != null)
                     {
-                        if (!string.IsNullOrEmpty(active.CurrentCaptionText))
+                        if (!jumpedToEpilogueTitle)
                         {
-                            capturedTexts.Add(active.CurrentCaptionText);
+                            jumpedToEpilogueTitle = true;
+                            rtDirector.JumpToTimeForTest(9.4f);
+                            yield return null;
                         }
-                        Canvas c = active.GetRootCanvas();
-                        if (c != null)
+                        if (!string.IsNullOrEmpty(ZenithRealtimeCutsceneDirector.CurrentOverlayText))
                         {
-                            foreach (var t in c.GetComponentsInChildren<TMP_Text>(false))
+                            capturedTexts.Add(ZenithRealtimeCutsceneDirector.CurrentOverlayText);
+                            Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(ZenithRealtimeCutsceneDirector.CurrentOverlayText),
+                                $"Post-Boss ending leaked forbidden Stage label: '{ZenithRealtimeCutsceneDirector.CurrentOverlayText}'.");
+                        }
+                        Canvas rc = rtDirector.GetRootCanvas();
+                        if (rc != null)
+                        {
+                            foreach (var t in rc.GetComponentsInChildren<TMP_Text>(false))
                             {
                                 if (t != null && !string.IsNullOrEmpty(t.text))
                                 {
@@ -346,7 +355,38 @@ namespace Zenith.E2E
                                 }
                             }
                         }
-                        active.AdvancePanelForTest();
+                        if (capturedTexts.Any(txt =>
+                            txt.IndexOf("To be continued", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            txt.IndexOf("Còn tiếp", StringComparison.OrdinalIgnoreCase) >= 0))
+                        {
+                            rtDirector.SkipForTest();
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        var active = IntroCutscenePlayer.ActiveInstance;
+                        if (active != null)
+                        {
+                            if (!string.IsNullOrEmpty(active.CurrentCaptionText))
+                            {
+                                capturedTexts.Add(active.CurrentCaptionText);
+                            }
+                            Canvas c = active.GetRootCanvas();
+                            if (c != null)
+                            {
+                                foreach (var t in c.GetComponentsInChildren<TMP_Text>(false))
+                                {
+                                    if (t != null && !string.IsNullOrEmpty(t.text))
+                                    {
+                                        capturedTexts.Add(t.text);
+                                        Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(t.text),
+                                            $"Post-Boss ending leaked forbidden Stage label: '{t.text}'.");
+                                    }
+                                }
+                            }
+                            active.AdvancePanelForTest();
+                        }
                     }
                     yield return new WaitForSecondsRealtime(0.15f);
                 }
@@ -359,6 +399,10 @@ namespace Zenith.E2E
             }
             finally
             {
+                if (ZenithRealtimeCutsceneDirector.ActiveInstance != null && ZenithRealtimeCutsceneDirector.IsPlaying)
+                {
+                    ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+                }
                 if (IntroCutscenePlayer.ActiveInstance != null && IntroCutscenePlayer.IsPlaying)
                 {
                     IntroCutscenePlayer.ActiveInstance.SkipForTest();
@@ -565,32 +609,71 @@ namespace Zenith.E2E
             {
                 mainMenu.play.onClick.Invoke();
                 yield return WaitRealtimeUntil(
-                    () => IntroCutscenePlayer.IsPlaying && IntroCutscenePlayer.ActiveInstance != null,
-                    5f, "IntroCutscenePlayer did not start on New Game.");
+                    () => IntroCutscenePlayer.IsPlaying &&
+                          (IntroCutscenePlayer.ActiveInstance != null || ZenithRealtimeCutsceneDirector.ActiveInstance != null),
+                    35f, "Opening cutscene did not start on New Game.");
 
-                IntroCutscenePlayer cutscene = IntroCutscenePlayer.ActiveInstance;
-                for (int step = 0; step < 6 && IntroCutscenePlayer.IsPlaying; step++)
+                if (ZenithRealtimeCutsceneDirector.ActiveInstance != null)
                 {
-                    Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(cutscene.CurrentCaptionText),
-                        $"Intro cutscene leaked forbidden Stage label: '{cutscene.CurrentCaptionText}'.");
-                    Canvas c = cutscene.GetRootCanvas();
-                    if (c != null)
+                    var rtDirector = ZenithRealtimeCutsceneDirector.ActiveInstance;
+                    yield return new WaitForSecondsRealtime(0.35f);
+                    float[] checkTimes = { 0.4f, 17.4f };
+                    for (int i = 0; i < checkTimes.Length && ZenithRealtimeCutsceneDirector.IsPlaying; i++)
                     {
-                        foreach (var t in c.GetComponentsInChildren<TMP_Text>(false))
+                        rtDirector.JumpToTimeForTest(checkTimes[i]);
+                        yield return null;
+                        yield return null;
+
+                        string overlayTxt = ZenithRealtimeCutsceneDirector.CurrentOverlayText;
+                        Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(overlayTxt),
+                            $"Opening cutscene leaked forbidden Stage label: '{overlayTxt}'.");
+
+                        Canvas c = rtDirector.GetRootCanvas();
+                        if (c != null)
                         {
-                            AssertTmpCleanAndNoFallback(t, $"IntroCutscene[panel={step}]");
-                            Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(t.text),
-                                $"IntroCutscene TMP leaked forbidden Stage label: '{t.text}'.");
+                            foreach (var t in c.GetComponentsInChildren<TMP_Text>(false))
+                            {
+                                if (t == null || !t.gameObject.activeInHierarchy || string.IsNullOrWhiteSpace(t.text)) continue;
+                                AssertTmpCleanAndNoFallback(t, $"RealtimeIntro[t={checkTimes[i]}]");
+                                Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(t.text),
+                                    $"RealtimeIntro TMP leaked forbidden Stage label: '{t.text}'.");
+                            }
                         }
                     }
-                    cutscene.AdvancePanelForTest();
-                    yield return null;
-                }
 
-                if (IntroCutscenePlayer.IsPlaying) cutscene.SkipForTest();
+                    if (ZenithRealtimeCutsceneDirector.IsPlaying) rtDirector.SkipForTest();
+                    yield return WaitRealtimeUntil(() => !IntroCutscenePlayer.IsPlaying, 5f);
+                }
+                else
+                {
+                    IntroCutscenePlayer cutscene = IntroCutscenePlayer.ActiveInstance;
+                    for (int step = 0; step < 6 && IntroCutscenePlayer.IsPlaying; step++)
+                    {
+                        Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(cutscene.CurrentCaptionText),
+                            $"Intro cutscene leaked forbidden Stage label: '{cutscene.CurrentCaptionText}'.");
+                        Canvas c = cutscene.GetRootCanvas();
+                        if (c != null)
+                        {
+                            foreach (var t in c.GetComponentsInChildren<TMP_Text>(false))
+                            {
+                                AssertTmpCleanAndNoFallback(t, $"IntroCutscene[panel={step}]");
+                                Assert.IsFalse(ContainsForbiddenStageOrSpoilerText(t.text),
+                                    $"IntroCutscene TMP leaked forbidden Stage label: '{t.text}'.");
+                            }
+                        }
+                        cutscene.AdvancePanelForTest();
+                        yield return null;
+                    }
+
+                    if (IntroCutscenePlayer.IsPlaying) cutscene.SkipForTest();
+                }
             }
             finally
             {
+                if (ZenithRealtimeCutsceneDirector.ActiveInstance != null && ZenithRealtimeCutsceneDirector.IsPlaying)
+                {
+                    ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+                }
                 if (IntroCutscenePlayer.ActiveInstance != null && IntroCutscenePlayer.IsPlaying)
                 {
                     IntroCutscenePlayer.ActiveInstance.SkipForTest();

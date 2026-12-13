@@ -976,6 +976,13 @@ public class PlayerController : MonoBehaviour
             thirdPersonCamera.SetLockOnTarget(IsLockedOn ? lockedTarget : null);
         }
 
+        float planarSpeed = CurrentPlanarSpeed;
+        bool groundedRun = characterController != null && characterController.isGrounded &&
+            !isJumping && !isAirAnimPlaying && !isAttacking && !isDodging && !isAvoiding && !isGuarding &&
+            hitReactionTimer <= 0f && guardBreakStunTimer <= 0f && !IsGrabbed && !IsCinematicLocked &&
+            planarSpeed > 0.65f;
+        combatAudio?.UpdateRunFootsteps(groundedRun, IsSprinting, planarSpeed, Time.deltaTime, animator, transform);
+
         UpdateAnimator();
     }
 
@@ -2945,7 +2952,7 @@ public class PlayerController : MonoBehaviour
         }
         if (changed)
         {
-            UIAudioHooks.Play(isInventoryOpen ? UISound.PauseOpen : UISound.PauseClose);
+            UIAudioHooks.Play(UISound.PauseOpen);
             OnInventoryStateChanged?.Invoke(this, isInventoryOpen);
         }
     }

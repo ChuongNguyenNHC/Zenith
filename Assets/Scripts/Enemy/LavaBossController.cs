@@ -11,6 +11,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     public ParticleSystem embers;
     public BossAoERingVFX effects;
     public Texture2D crackEmissionMap;
+    public Material bossBodyMaterialOverride;
     public Light phaseLight;
     public GameObject slamEffect, auraEffect, swingEffect, hitEffect;
     private GameObject activeAura;
@@ -100,11 +101,6 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     private static readonly Move[] Second = { Move.Eruption, Move.Grab, Move.Mixup, Move.Slam, Move.Sweep, Move.Haymaker, Move.Rush };
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
     private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
-    private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
-    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-    private static readonly int BumpMapId = Shader.PropertyToID("_BumpMap");
-    private static readonly int MetallicId = Shader.PropertyToID("_Metallic");
-    private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
 
     private void Awake()
     {
@@ -120,56 +116,38 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     private void CacheBossMaterials()
     {
         if (!animator) return;
-        Material phase2NormalTemplate = Resources.Load<Material>("BossVFX/Mat_LavaBoss_Phase2_LitAnchor");
-        Material phase2NoNormalTemplate = Resources.Load<Material>("BossVFX/Mat_LavaBoss_Phase2_LitNoNormalAnchor");
-
         var list = new System.Collections.Generic.List<Material>();
-        foreach (var r in animator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach (var r in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
+            // Prevent Phase 2 close-up cinematics / super-blast animations from frustum-culling the boss
             r.updateWhenOffscreen = true;
-            Material[] srcMats = r.materials;
-            if (srcMats == null || srcMats.Length == 0) continue;
-
-            Material[] activeMats = new Material[srcMats.Length];
-            for (int i = 0; i < srcMats.Length; i++)
+            if (bossBodyMaterialOverride != null)
             {
-                Material src = srcMats[i];
-                Texture bumpTex = src != null && src.HasProperty(BumpMapId) ? src.GetTexture(BumpMapId) : null;
-                Material anchor = bumpTex != null
-                    ? (phase2NormalTemplate != null ? phase2NormalTemplate : phase2NoNormalTemplate)
-                    : (phase2NoNormalTemplate != null ? phase2NoNormalTemplate : phase2NormalTemplate);
-
-                Material targetMat;
-                if (anchor != null)
+                var shared = r.sharedMaterials;
+                var instanced = new Material[shared.Length];
+                for (int i = 0; i < shared.Length; i++)
                 {
-                    targetMat = new Material(anchor);
-                    if (src != null)
-                    {
-                        Texture baseTex = src.HasProperty(BaseMapId) ? src.GetTexture(BaseMapId) : src.mainTexture;
-                        if (baseTex != null && targetMat.HasProperty(BaseMapId)) targetMat.SetTexture(BaseMapId, baseTex);
-                        if (src.HasProperty(BaseColorId) && targetMat.HasProperty(BaseColorId)) targetMat.SetColor(BaseColorId, src.GetColor(BaseColorId));
-                        if (bumpTex != null && targetMat.HasProperty(BumpMapId)) targetMat.SetTexture(BumpMapId, bumpTex);
-                        if (src.HasProperty(MetallicId) && targetMat.HasProperty(MetallicId)) targetMat.SetFloat(MetallicId, src.GetFloat(MetallicId));
-                        if (src.HasProperty(SmoothnessId) && targetMat.HasProperty(SmoothnessId)) targetMat.SetFloat(SmoothnessId, src.GetFloat(SmoothnessId));
-                    }
-                    if (crackEmissionMap != null && targetMat.HasProperty(EmissionMapId))
-                        targetMat.SetTexture(EmissionMapId, crackEmissionMap);
+                    var m = new Material(bossBodyMaterialOverride);
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor(EmissionColorId, Color.black);
+                    instanced[i] = m;
+                    list.Add(m);
                 }
-                else
-                {
-                    targetMat = src;
-                }
-
-                if (targetMat != null)
-                {
-                    targetMat.EnableKeyword("_EMISSION");
-                    if (targetMat.HasProperty(EmissionColorId))
-                        targetMat.SetColor(EmissionColorId, Color.black);
-                    list.Add(targetMat);
-                }
-                activeMats[i] = targetMat;
+                r.materials = instanced;
+                continue;
             }
-            r.materials = activeMats;
+            foreach (var mat in r.materials)
+            {
+                if (!mat) continue;
+                // Keep _EMISSION enabled from frame 1 (with black color in Phase 1) so Player Builds never switch
+                // at runtime to a stripped URP shader variant and turn the boss invisible in Phase 2.
+                if (mat.HasProperty(EmissionColorId))
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    mat.SetColor(EmissionColorId, Color.black);
+                }
+                list.Add(mat);
+            }
         }
         bossMaterials = list.ToArray();
     }
@@ -339,6 +317,8 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             : Color.black;
 
         Color targetEmission = basePhaseGlow;
+        bool useCrackMask = PhaseTwo && crackEmissionMap != null && hitFlashTimer <= 0f;
+
         if (hitFlashTimer > 0f)
         {
             float strength = Mathf.Clamp01(hitFlashTimer / 0.22f);
@@ -355,10 +335,15 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
                 mat.SetTexture(EmissionMapId, crackEmissionMap);
             }
 
-            // Keep _EMISSION permanently enabled so Standalone never swaps to a stripped variant in Phase 2.
-            mat.SetColor(EmissionColorId, targetEmission.maxColorComponent > 0.01f
-                ? targetEmission * CinematicEmissionMultiplier
-                : Color.black);
+            if (targetEmission.maxColorComponent > 0.01f)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor(EmissionColorId, targetEmission * CinematicEmissionMultiplier);
+            }
+            else if (!useCrackMask)
+            {
+                mat.SetColor(EmissionColorId, Color.black);
+            }
         }
     }
 

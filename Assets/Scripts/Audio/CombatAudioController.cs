@@ -18,6 +18,19 @@ public sealed class CombatAudioController : MonoBehaviour
 
     public CombatAudioBank bank;
     ZenithAudioVoicePool voices;
+    AudioSource footstepSource;
+    float footstepStrideAccum;
+    bool wasGroundedMoving;
+    bool leftFootDescending;
+    bool rightFootDescending;
+    float prevLeftRelY;
+    float prevRightRelY;
+    float leftPeakRelY;
+    float rightPeakRelY;
+    float lastFootstepTime = -10f;
+    int lastFootstepSliceIndex = -1;
+    static AudioClip cachedFootstepSourceClip;
+    static AudioClip[] cachedFootstepSlices;
     static AudioClip cachedEnemyDeathClip;
     static bool enemyDeathClipLoaded;
     int deflectStreak;
@@ -35,10 +48,260 @@ public sealed class CombatAudioController : MonoBehaviour
     {
         GameSettingsService.OnSettingsChanged -= SyncGain;
         voices?.StopAll();
+        if (footstepSource != null && footstepSource.isPlaying) footstepSource.Stop();
+        footstepStrideAccum = 0f;
+        wasGroundedMoving = false;
         deflectStreak = 0;
     }
     void LateUpdate() => SyncGain();
     void OnDestroy() => voices?.Dispose();
+
+    void EnsureFootstepSource()
+    {
+        if (footstepSource != null) return;
+        footstepSource = gameObject.AddComponent<AudioSource>();
+        footstepSource.playOnAwake = false;
+        footstepSource.loop = false;
+        footstepSource.spatialBlend = 0f;
+        footstepSource.priority = 160;
+        footstepSource.volume = 1f;
+    }
+
+    static AudioClip[] ResolveFootstepSlices(AudioClip sourceClip)
+    {
+        if (sourceClip == null) return null;
+        if (cachedFootstepSourceClip == sourceClip && cachedFootstepSlices != null && cachedFootstepSlices.Length > 0)
+        {
+            return cachedFootstepSlices;
+        }
+
+        if (sourceClip.loadState == AudioDataLoadState.Unloaded)
+        {
+            sourceClip.LoadAudioData();
+        }
+        if (sourceClip.loadState != AudioDataLoadState.Loaded)
+        {
+            return null;
+        }
+
+        int channels = Mathf.Max(1, sourceClip.channels);
+        int freq = Mathf.Max(8000, sourceClip.frequency);
+        int totalFrames = sourceClip.samples;
+        if (totalFrames < freq / 4) return null;
+
+        float[] raw = new float[totalFrames * channels];
+        if (!sourceClip.GetData(raw, 0)) return null;
+
+        // Build 15ms RMS energy envelope to detect clean individual dirt footfalls
+        int win = Mathf.Max(1, (int)(freq * 0.015f));
+        int numBins = totalFrames / win;
+        if (numBins < 4) return null;
+
+        float[] rms = new float[numBins];
+        float maxRms = 0f;
+        for (int b = 0; b < numBins; b++)
+        {
+            double sum = 0.0;
+            int startSample = b * win * channels;
+            int count = win * channels;
+            for (int i = 0; i < count; i++)
+            {
+                float s = raw[startSample + i];
+                sum += s * s;
+            }
+            float val = Mathf.Sqrt((float)(sum / count));
+            rms[b] = val;
+            if (val > maxRms) maxRms = val;
+        }
+        if (maxRms <= 0.0005f) return null;
+
+        float threshold = maxRms * 0.34f;
+        int minGapBins = Mathf.Max(2, (int)(0.24f / 0.015f));
+        var peaks = new System.Collections.Generic.List<int>(8);
+        int lastPeakBin = -minGapBins;
+        for (int b = 1; b < numBins - 1; b++)
+        {
+            if (rms[b] >= threshold && rms[b] >= rms[b - 1] && rms[b] >= rms[b + 1] && (b - lastPeakBin) >= minGapBins)
+            {
+                peaks.Add(b * win);
+                lastPeakBin = b;
+                if (peaks.Count >= 6) break;
+            }
+        }
+
+        if (peaks.Count == 0)
+        {
+            peaks.Add(totalFrames / 4);
+        }
+
+        int preFrames = (int)(freq * 0.014f);
+        int postFrames = (int)(freq * 0.125f);
+        int sliceFrames = preFrames + postFrames;
+        int fadeInFrames = Mathf.Max(1, (int)(freq * 0.005f));
+        int fadeOutFrames = Mathf.Max(1, (int)(freq * 0.028f));
+
+        var slices = new System.Collections.Generic.List<AudioClip>(peaks.Count);
+        for (int p = 0; p < peaks.Count; p++)
+        {
+            int startFrame = Mathf.Clamp(peaks[p] - preFrames, 0, Mathf.Max(0, totalFrames - sliceFrames));
+            int actualFrames = Mathf.Min(sliceFrames, totalFrames - startFrame);
+            if (actualFrames < freq / 12) continue;
+
+            float[] buf = new float[actualFrames * channels];
+            for (int f = 0; f < actualFrames; f++)
+            {
+                float env = 1f;
+                if (f < fadeInFrames) env = f / (float)fadeInFrames;
+                else if (f > actualFrames - fadeOutFrames) env = (actualFrames - f) / (float)fadeOutFrames;
+
+                int srcIdx = (startFrame + f) * channels;
+                int dstIdx = f * channels;
+                for (int c = 0; c < channels; c++)
+                {
+                    buf[dstIdx + c] = raw[srcIdx + c] * env;
+                }
+            }
+
+            var sliceClip = AudioClip.Create($"DirtStep_{p}", actualFrames, channels, freq, false);
+            sliceClip.SetData(buf, 0);
+            slices.Add(sliceClip);
+        }
+
+        if (slices.Count == 0) return null;
+        cachedFootstepSourceClip = sourceClip;
+        cachedFootstepSlices = slices.ToArray();
+        return cachedFootstepSlices;
+    }
+
+    public void UpdateRunFootsteps(
+        bool isGroundedMoving,
+        bool isSprinting,
+        float planarSpeed,
+        float dt,
+        Animator animator = null,
+        Transform rootTransform = null)
+    {
+        if (!isActiveAndEnabled || bank == null || bank.runFootstepLoop == null || Time.timeScale <= 0.01f)
+        {
+            wasGroundedMoving = false;
+            leftFootDescending = false;
+            rightFootDescending = false;
+            return;
+        }
+
+        if (!isGroundedMoving || planarSpeed <= 0.65f)
+        {
+            wasGroundedMoving = false;
+            footstepStrideAccum = 0f;
+            leftFootDescending = false;
+            rightFootDescending = false;
+            return;
+        }
+
+        AudioClip[] slices = ResolveFootstepSlices(bank.runFootstepLoop);
+        if (slices == null || slices.Length == 0) return;
+
+        // Exact frame-accurate foot-plant sync using each foot bone's downward-to-ground local minimum
+        // (independent of rig ankle height!)
+        if (animator != null && animator.isHuman && rootTransform != null)
+        {
+            Transform lf = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            Transform rf = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            if (lf != null && rf != null)
+            {
+                float rootY = rootTransform.position.y;
+                float leftRelY = lf.position.y - rootY;
+                float rightRelY = rf.position.y - rootY;
+
+                if (!wasGroundedMoving)
+                {
+                    prevLeftRelY = leftPeakRelY = leftRelY;
+                    prevRightRelY = rightPeakRelY = rightRelY;
+                    leftFootDescending = false;
+                    rightFootDescending = false;
+                    wasGroundedMoving = true;
+                    return;
+                }
+
+                float leftDy = leftRelY - prevLeftRelY;
+                float rightDy = rightRelY - prevRightRelY;
+                const float minDrop = 0.035f;
+                const float minStepGap = 0.16f;
+                float now = Time.time;
+
+                // Left foot: track peak height, detect descent, fire at bottom-of-arc contact
+                if (leftDy > 0.001f)
+                {
+                    if (leftFootDescending && (leftPeakRelY - prevLeftRelY) >= minDrop && (now - lastFootstepTime) >= minStepGap)
+                    {
+                        lastFootstepTime = now;
+                        PlaySingleDirtFootstep(slices, isSprinting);
+                    }
+                    leftFootDescending = false;
+                    leftPeakRelY = Mathf.Max(leftPeakRelY, leftRelY);
+                }
+                else if (leftDy < -0.001f)
+                {
+                    if (!leftFootDescending) leftPeakRelY = prevLeftRelY;
+                    leftFootDescending = true;
+                }
+
+                // Right foot: track peak height, detect descent, fire at bottom-of-arc contact
+                if (rightDy > 0.001f)
+                {
+                    if (rightFootDescending && (rightPeakRelY - prevRightRelY) >= minDrop && (now - lastFootstepTime) >= minStepGap)
+                    {
+                        lastFootstepTime = now;
+                        PlaySingleDirtFootstep(slices, isSprinting);
+                    }
+                    rightFootDescending = false;
+                    rightPeakRelY = Mathf.Max(rightPeakRelY, rightRelY);
+                }
+                else if (rightDy < -0.001f)
+                {
+                    if (!rightFootDescending) rightPeakRelY = prevRightRelY;
+                    rightFootDescending = true;
+                }
+
+                prevLeftRelY = leftRelY;
+                prevRightRelY = rightRelY;
+                return;
+            }
+        }
+
+        // Fallback stride sync for non-humanoid characters
+        float stride = isSprinting ? 2.35f : 1.35f;
+        if (!wasGroundedMoving)
+        {
+            footstepStrideAccum = stride * 0.55f;
+            wasGroundedMoving = true;
+        }
+
+        footstepStrideAccum += planarSpeed * dt;
+        if (footstepStrideAccum >= stride)
+        {
+            footstepStrideAccum %= stride;
+            PlaySingleDirtFootstep(slices, isSprinting);
+        }
+    }
+
+    void PlaySingleDirtFootstep(AudioClip[] slices, bool isSprinting)
+    {
+        EnsureFootstepSource();
+        if (footstepSource == null || slices == null || slices.Length == 0) return;
+
+        int idx = slices.Length == 1 ? 0 : Random.Range(0, slices.Length);
+        if (slices.Length > 1 && idx == lastFootstepSliceIndex)
+        {
+            idx = (idx + 1) % slices.Length;
+        }
+        lastFootstepSliceIndex = idx;
+
+        float sfxGain = Mathf.Clamp01(GameSettingsService.Data?.sfxVolume ?? 1f);
+        float vol = (isSprinting ? 0.22f : 0.13f) * sfxGain;
+        footstepSource.pitch = (isSprinting ? 1.04f : 0.94f) + Random.Range(-0.06f, 0.06f);
+        footstepSource.PlayOneShot(slices[idx], vol);
+    }
 
     void EnsureVoices()
     {

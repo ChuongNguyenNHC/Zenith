@@ -1,0 +1,88 @@
+========================================================================
+                     HUONG DAN CHOI VA CHAY GAME ZENITH
+========================================================================
+
+1. GIOI THIEU
+------------------------------------------------------------------------
+Zenith la tro choi hanh dong vo thuat 3D goc nhin thu ba phat trien bang
+Unity 6000.6.3f1 (Universal Render Pipeline 17.6.0, C#).
+
+Game gom 4 man choi chinh thuc:
+  - MainMenu.unity              : Man hinh chinh, cai dat, choi moi/tiep tuc
+  - ZenithUnity.unity           : Dao Quan Su Phu (luyen tap, hoc tuyet ky)
+  - Stage1_MountainForest.unity : Thuong Son Lam (6 khu vuc, co che Nhat Chuoc)
+  - LavaBossArena.unity         : Hoa Nguc Dai (tran Trum cuoi Nham Ma 2 giai doan)
+
+2. CAU HINH DE NGHI
+------------------------------------------------------------------------
+  - He dieu hanh : Windows 10/11 64-bit (hoac Linux, macOS, WebGL, Android)
+  - Unity Editor : Unity 6000.6.3f1 (neu mo du an tu ma nguon)
+  - RAM          : 8 GB tro len
+  - GPU          : Ho tro DirectX 11 / DirectX 12 hoac Vulkan
+
+3. CACH MO VA CHAY DU AN TRONG UNITY
+------------------------------------------------------------------------
+  Buoc 1: Mo Unity Hub -> chon Add -> mo thu muc du an Zenith.
+  Buoc 2: Chon phien ban Unity 6000.6.3f1 va cho nap du an.
+  Buoc 3: Mo scene Assets/Scenes/MainMenu.unity.
+  Buoc 4: Nhan nut Play trong Unity Editor de bat dau choi.
+
+  Dong goi da nen tang:
+  - Trong thanh menu Unity, chon cong cu ZenithMultiPlatformExporter
+    (Assets/Editor/ZenithMultiPlatformExporter.cs) de xuat ban dung cho
+    Windows x64, WebGL, Android, Linux hoac macOS.
+
+4. DIEU KHIEN CO BAN (BAN PHIM VA CHUOT)
+------------------------------------------------------------------------
+  [W / A / S / D]    : Di chuyen 8 huong
+  [Chuot]            : Xoay goc nhin camera
+  [Space]            : Nhay
+  [Shift]            : Ne don theo huong (Dodge)
+  [Chuot trai]       : Don danh nhe (chuoi 3 nhip)
+  [Chuot phai]       : Don danh nang / Pha thu
+  [Giu Alt / Do don] : Do don thuong; bam dung nhip 0.24 giay de Do gat (Parry)
+  [Q, F, G, H, Z, X, C, V] : Su dung Tuyet ky da gan phim
+  [1 / 2 / 3 / 4]    : Dung nhanh vat pham (Thao duoc, Tra, Bua Tu The, Phi tieu 3D)
+  [E]                : Tuong tac (Noi chuyen Su Phu, Mo Ruong, Den Lua, Cong man)
+  [Tab]              : Mo Hanh trang (Co vat, Tui do, Chieu thuc, Nhiem vu)
+  [J]                : Xem nhanh Nhiem vu
+  [Esc]              : Tam dung / Cai dat / Luu game
+
+  * Tat ca phim bam, ngon ngu Viet/Anh, am luong va do hoa deu co the tuy
+    chinh trong menu Cai dat.
+
+5. CO CHE CHIEN DAU VA NHAT CHUOC
+------------------------------------------------------------------------
+  - Sinh luc (HP) va Tu The (Structure):
+    Danh trung hoac Do gat chuan nhip lam day thanh Tu The cua ke dich.
+    Khi Tu The dich dat 100%, dich bi Pha The (choang) -> bam tan cong de
+    tung Phan kich chi mang.
+
+  - Co che Nhat Chuoc (ap dung rieng cho nguoi choi tai Thuong Son Lam):
+    + Dung ngoai nang: Diem Nhat Chuoc tang tu 0 den 100 (tang nhanh gap 2.2
+      lan trong dot Liet Nhat).
+    + Muc 50 - 99 (Duong Khi): Tang sat thuong tan cong nhung giam hoi Tu The.
+    + Muc 100 (Chay Nang): Khoa hoi Tu The va dot 4 HP/giay, dung ngay khi
+      vao bong ram hoac nuoc.
+    + Cach giam nhiet nhanh:
+        1. Dung vao bong ram cay coi, mai nha, vach da.
+        2. Loi xuong 6 doan song suoi tu nhien.
+        3. Dap vo 15 Binh nuoc ven duong de tao song nuoc 3D lam mat ngay.
+        4. Nem Phi tieu [4] vao 6 Mai che ven duong de ha man che nang.
+        5. Do gat (Parry) chuan nhip trong giao tranh.
+
+6. TIEN TRINH VA LUU GAME
+------------------------------------------------------------------------
+  - Gap Su Phu de hoc 6 Tuyet ky (bang Vang) va cuong hoa 8 Co vat len cap 9
+    (bang Da ren). Nhan vat deo toi da 2 Co vat cung luc trong Hanh trang [Tab].
+  - Kich hoat Den Lua (Bonfire) tren ban do de luu tien trinh, hoi phuc va
+    dich chuyen nhanh.
+  - Du lieu luu duoc ghi an toan bang tep JSON nguyen tu (co ban sao luu .bak),
+    tu dong nap lai khi chon "Tiep tuc" o Man hinh chinh.
+
+7. LIEN KET DU AN
+------------------------------------------------------------------------
+  - Ma nguon GitHub : https://github.com/ChuongNguyenNHC/Zenith
+  - Bao cao Do an   : Docs/BaoCao_DoAn_Zenith.pdf
+  - Tai lieu GDD    : Docs/GDD_Zenith_IndieGameAcademy.pdf
+========================================================================

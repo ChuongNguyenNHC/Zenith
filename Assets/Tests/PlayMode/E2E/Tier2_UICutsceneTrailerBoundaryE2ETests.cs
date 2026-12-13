@@ -670,9 +670,23 @@ namespace Zenith.E2E
                 overlay.continueJourney.onClick.Invoke();
 
                 bool found = false;
-                float deadline = Time.realtimeSinceStartup + 8f;
+                bool jumpedToEpilogue = false;
+                float deadline = Time.realtimeSinceStartup + 10f;
                 while (Time.realtimeSinceStartup < deadline && SceneManager.GetActiveScene().name == "LavaBossArena")
                 {
+                    if (ZenithRealtimeCutsceneDirector.ActiveInstance != null && !jumpedToEpilogue)
+                    {
+                        jumpedToEpilogue = true;
+                        ZenithRealtimeCutsceneDirector.ActiveInstance.JumpToTimeForTest(9.4f);
+                        yield return null;
+                    }
+
+                    if (!string.IsNullOrEmpty(ZenithRealtimeCutsceneDirector.CurrentOverlayText) &&
+                        ZenithRealtimeCutsceneDirector.CurrentOverlayText.IndexOf(expectedFragments[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        found = true;
+                    }
+
                     var allTmp = UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Exclude);
                     for (int t = 0; t < allTmp.Length; t++)
                     {
@@ -683,11 +697,23 @@ namespace Zenith.E2E
                         }
                     }
 
+                    if (found && ZenithRealtimeCutsceneDirector.ActiveInstance != null)
+                    {
+                        ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+                        break;
+                    }
+
                     if (IntroCutscenePlayer.IsPlaying)
                     {
                         IntroCutscenePlayer.ActiveInstance?.AdvancePanelForTest();
                     }
                     yield return new WaitForSecondsRealtime(0.15f);
+                }
+
+                if (ZenithRealtimeCutsceneDirector.ActiveInstance != null && ZenithRealtimeCutsceneDirector.IsPlaying)
+                {
+                    ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+                    yield return WaitRealtimeUntil(() => !ZenithRealtimeCutsceneDirector.IsPlaying, 5f);
                 }
 
                 Assert.IsTrue(found,

@@ -59,7 +59,7 @@ public class SettingsPanelController : MonoBehaviour
         StartCoroutine(Motion(true));
     }
 
-    public void Close() => CloseInternal(save: true, sound: UISound.Back);
+    public void Close() => CloseInternal(save: true, sound: UISound.PauseOpen);
 
     public void ConfirmAndClose() => CloseInternal(save: true, sound: UISound.Confirm);
 
@@ -78,7 +78,7 @@ public class SettingsPanelController : MonoBehaviour
             }
             GameSettingsService.Apply();
         }
-        CloseInternal(save: false, sound: UISound.Back);
+        CloseInternal(save: false, sound: UISound.PauseOpen);
     }
 
     void CloseInternal(bool save, UISound sound)
