@@ -282,7 +282,7 @@ namespace Zenith.E2E
                 () => overlay.Visible && overlay.panel != null && overlay.panel.gameObject.activeInHierarchy && overlay.panel.alpha > 0.5f,
                 5f, "BossOutcomeOverlay defeat modal did not open.");
 
-            overlay.retry.onClick.Invoke();
+            overlay.respawnAtBonfire.onClick.Invoke();
             yield return WaitRealtimeUntil(
                 () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),
                 15f, "Defeat inside LavaBossArena must respawn outside at Stage1_MountainForest pre-Boss Bonfire.");

@@ -264,7 +264,9 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
         bool canRest = currentBonfire != null && !blocked;
         if (restButton != null) restButton.interactable = canRest;
 
-        bool canTeleport = !blocked && BonfireCatalog.TryGet(selectedBonfireId, out BonfireDefinition selDef)
+        bool isSelectedCurrent = !string.IsNullOrEmpty(currentId)
+            && string.Equals(selectedBonfireId, currentId, StringComparison.OrdinalIgnoreCase);
+        bool canTeleport = !blocked && !isSelectedCurrent && BonfireCatalog.TryGet(selectedBonfireId, out BonfireDefinition selDef)
             && BonfireCheckpointService.IsUnlocked(selDef.Id)
             && (ZenithProgressionState.IsCampaignSession || string.Equals(selDef.SceneName, "ZenithUnity", StringComparison.OrdinalIgnoreCase));
         if (teleportButton != null) teleportButton.interactable = canTeleport;
@@ -320,6 +322,7 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
 
     private void HandleTeleportClicked()
     {
+        if (teleportButton != null && !teleportButton.interactable) return;
         if (string.IsNullOrEmpty(selectedBonfireId)) return;
         if (!BonfireCheckpointService.TryTeleportTo(selectedBonfireId))
         {

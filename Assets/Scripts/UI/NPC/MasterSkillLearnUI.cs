@@ -797,12 +797,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             costNeedText.color = AccentBone;
 
             bool canLearn = PlayerSkillService.CanLearn(skill.skillId, out _);
-            secondaryBtn.gameObject.SetActive(true);
-            secondaryBtn.interactable = true;
-            secondaryBorder.color = new Color(1f, 1f, 1f, 0.22f);
-            secondaryFill.color = TileBg;
-            secondaryLabel.color = Bone;
-            secondaryLabel.text = LocalizationService.Get("skillLearnBtnBack");
+            secondaryBtn.gameObject.SetActive(false);
 
             primaryBtn.interactable = true;
             primaryBorder.color = canLearn ? Bone : new Color(1f, 1f, 1f, 0.12f);
@@ -825,12 +820,7 @@ public class MasterSkillLearnUI : MonoBehaviour
             learnedLoadoutBoxObj.SetActive(true);
             learnedLoadoutStatusText.text = $"<color={HexJade}><b>{LocalizationService.Get("skillLearnDoneBox")}</b></color>";
 
-            secondaryBtn.gameObject.SetActive(true);
-            secondaryBtn.interactable = true;
-            secondaryBorder.color = new Color(1f, 1f, 1f, 0.22f);
-            secondaryFill.color = TileBg;
-            secondaryLabel.color = Bone;
-            secondaryLabel.text = LocalizationService.Get("skillLearnBtnBack");
+            secondaryBtn.gameObject.SetActive(false);
 
             primaryBtn.interactable = false;
             primaryBorder.color = Jade;
@@ -1511,7 +1501,7 @@ public class MasterSkillLearnUI : MonoBehaviour
 
     private void BuildActionBar(RectTransform parent)
     {
-        // Secondary Button (27% width): Quay lại (when unlearned) or Tháo [E] (when learned)
+        // Keep secondaryBtn instantiated (hidden; header BtnClose owns Quay lại [ESC])
         var secRt = CreateUi("BtnSecondary", parent).GetComponent<RectTransform>();
         secRt.anchorMin = new Vector2(0f, 0f);
         secRt.anchorMax = new Vector2(0.27f, 0f);
@@ -1535,13 +1525,14 @@ public class MasterSkillLearnUI : MonoBehaviour
         secondaryLabel.fontSizeMin = 12f;
         secondaryLabel.fontSizeMax = 16f;
         Stretch(secondaryLabel.rectTransform, 10f, 0f);
+        secRt.gameObject.SetActive(false);
 
-        // Primary CTA Button (73% width): Lĩnh hội / Trang bị
+        // Primary CTA Button (full action-bar width): Lĩnh hội / Đã lĩnh hội
         var priRt = CreateUi("BtnPrimary", parent).GetComponent<RectTransform>();
-        priRt.anchorMin = new Vector2(0.27f, 0f);
+        priRt.anchorMin = new Vector2(0f, 0f);
         priRt.anchorMax = new Vector2(1f, 0f);
-        priRt.pivot = new Vector2(1f, 0f);
-        priRt.offsetMin = new Vector2(8f, 36f);
+        priRt.pivot = new Vector2(0.5f, 0f);
+        priRt.offsetMin = new Vector2(0f, 36f);
         priRt.offsetMax = new Vector2(0f, 94f);
 
         primaryBorder = priRt.gameObject.AddComponent<Image>();

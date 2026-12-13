@@ -164,7 +164,7 @@ public class PauseMenuController : MonoBehaviour
             savedFeedbackUntil = 0f;
             RefreshSaveLabel();
         }
-        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen || IntroCutscenePlayer.IsPlaying)
+        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen || AccessoryUpgradeUI.IsOpen || WaystoneTeleportUI.IsOpen || IntroCutscenePlayer.IsPlaying)
         {
             escapeRequested = false;
             return;

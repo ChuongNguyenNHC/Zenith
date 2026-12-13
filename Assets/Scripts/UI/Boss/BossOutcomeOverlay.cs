@@ -31,6 +31,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     private float revealDelay;
     private bool modalShown;
     private bool leavingScene;
+    private TMP_Text retryLabel;
     private TMP_Text continueLabel;
     private TMP_Text respawnLabel;
     private TMP_Text statsHeaderText;
@@ -84,11 +85,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
         if (retry != null)
         {
-            retry.onClick.AddListener(() =>
-            {
-                if (!lastOutcomeVictory) LeaveToBonfire();
-                else Leave(SceneManager.GetActiveScene().name);
-            });
+            retry.onClick.AddListener(() => Leave(SceneManager.GetActiveScene().name));
             CenterSkewLabel(retry);
         }
         if (menu != null)
@@ -100,9 +97,23 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         CacheBaseLayout();
         CreateContinueJourneyButton();
         CreateRespawnAtBonfireButton();
+        if (retry != null)
+        {
+            retryLabel = retry.GetComponentInChildren<TMP_Text>(true);
+            if (retryLabel != null)
+            {
+                var localized = retryLabel.GetComponent<LocalizedTMPText>();
+                if (localized != null)
+                {
+                    localized.key = string.Empty;
+                    Destroy(localized);
+                }
+            }
+        }
         EnsureVictoryStatsCard();
         if (StatsPanelRoot != null) StatsPanelRoot.gameObject.SetActive(false);
 
+        RefreshLocalizedUI();
         if (panel != null && !panel.gameObject.activeSelf) panel.alpha = 0f;
         GameSettingsService.OnSettingsChanged += RefreshLocalizedUI;
         LocalizationService.OnLanguageChanged += RefreshLocalizedUI;
@@ -363,6 +374,12 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         if (continueLabel != null)
         {
             continueLabel.text = isEn ? "EPILOGUE  ·  TO BE CONTINUED" : "VĨ THANH  ·  CÒN TIẾP";
+        }
+        if (retryLabel != null)
+        {
+            retryLabel.text = lastOutcomeVictory
+                ? (isEn ? "REMATCH" : "ĐẤU LẠI")
+                : LocalizationService.Get("bossRetry");
         }
         if (respawnLabel != null)
         {

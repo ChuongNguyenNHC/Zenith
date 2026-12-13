@@ -33,7 +33,7 @@ public static class BonfireLocalization
         ["summaryUnlocked"] = ("Đã khai mở: {0}/{1}", "Unlocked: {0}/{1}"),
         ["trainingNotice"] = ("Đang ở Chế độ Luyện tập — tiến trình chiến dịch được giữ nguyên", "Training Mode active — campaign progress and checkpoints remain untouched"),
         ["reviveAtBonfire"] = ("HỒI SINH TẠI LỬA TRẠI", "REVIVE AT BONFIRE"),
-        ["bossReviveAtBonfire"] = ("HỒI SINH TRƯỚC CỬA HỎA NGỤC", "REVIVE AT WAYSTONE"),
+        ["bossReviveAtBonfire"] = ("VỀ TRƯỚC CỬA HỎA NGỤC", "RETURN TO WAYSTONE"),
         ["bossRespawnToast"] = ("ĐÃ TRỞ VỀ TRƯỚC NGƯỠNG HỎA NGỤC", "RETURNED TO CRUCIBLE THRESHOLD")
     };
 

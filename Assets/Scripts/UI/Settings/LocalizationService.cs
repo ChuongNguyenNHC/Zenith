@@ -24,7 +24,7 @@ public static class LocalizationService
         ["bossBreak"] = ("VỠ TƯ THẾ", "STRUCTURE BROKEN"),
         ["bossWin"] = ("CHIẾN THẮNG", "VICTORY"),
         ["bossLoss"] = ("THẤT BẠI", "DEFEAT"),
-        ["bossRetry"] = ("THỬ LẠI", "RETRY"),
+        ["bossRetry"] = ("ĐẤU LẠI NGAY", "RETRY BOSS"),
         ["deathTitle"] = ("TỬ TRẬN", "DEFEATED"),
         ["deathSubtitle"] = ("Khí huyết đã cạn — đứng dậy tiếp tục con đường võ đạo", "Your vitality has faded — rise again upon the martial path"),
         ["deathRetryStage"] = ("THỬ LẠI MÀN NÀY", "RETRY STAGE"),

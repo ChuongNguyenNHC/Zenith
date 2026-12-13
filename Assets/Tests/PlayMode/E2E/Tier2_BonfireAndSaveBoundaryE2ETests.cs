@@ -637,7 +637,7 @@ namespace Zenith.E2E
             yield return WaitRealtimeUntil(
                 () => o1.Visible && o1.panel != null && o1.panel.gameObject.activeInHierarchy && o1.panel.alpha > 0.5f,
                 5f, "BossOutcomeOverlay did not appear (Case A).");
-            o1.retry.onClick.Invoke();
+            o1.respawnAtBonfire.onClick.Invoke();
 
             yield return WaitRealtimeUntil(
                 () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),
@@ -656,7 +656,7 @@ namespace Zenith.E2E
             yield return WaitRealtimeUntil(
                 () => o2.Visible && o2.panel != null && o2.panel.gameObject.activeInHierarchy && o2.panel.alpha > 0.5f,
                 5f, "BossOutcomeOverlay did not appear (Case B).");
-            o2.retry.onClick.Invoke();
+            o2.respawnAtBonfire.onClick.Invoke();
 
             yield return WaitRealtimeUntil(
                 () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),

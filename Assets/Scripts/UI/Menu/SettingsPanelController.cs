@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class SettingsPanelController : MonoBehaviour
@@ -20,6 +21,8 @@ public class SettingsPanelController : MonoBehaviour
     int tab;
     bool closing;
     bool skewLayoutsInitialized;
+    string openedDataSnapshot;
+    string openedRebindsSnapshot;
     RectTransform[] tabContentRows;
     Image[] tabIcons;
     TextMeshProUGUI[] tabLabels;
@@ -32,8 +35,8 @@ public class SettingsPanelController : MonoBehaviour
             int index = i;
             tabs[i].onClick.AddListener(() => { UIAudioHooks.Play(UISound.TabSwitch); ShowTab(index); });
         }
-        back.onClick.AddListener(Close);
-        confirm.onClick.AddListener(() => { UIAudioHooks.Play(UISound.Confirm); Close(); });
+        back.onClick.AddListener(CancelAndClose);
+        confirm.onClick.AddListener(ConfirmAndClose);
         reset.onClick.AddListener(() => { KeybindRebindService.Reset(); ShowTab(1); });
     }
 
@@ -46,6 +49,8 @@ public class SettingsPanelController : MonoBehaviour
 
     public void Open()
     {
+        openedDataSnapshot = GameSettingsService.Data != null ? JsonUtility.ToJson(GameSettingsService.Data) : null;
+        openedRebindsSnapshot = KeybindRebindService.Actions != null ? KeybindRebindService.Actions.SaveBindingOverridesAsJson() : null;
         gameObject.SetActive(true);
         closing = false;
         StopAllCoroutines();
@@ -53,13 +58,36 @@ public class SettingsPanelController : MonoBehaviour
         RebuildTabLayouts();
         StartCoroutine(Motion(true));
     }
-    public void Close()
+
+    public void Close() => CloseInternal(save: true, sound: UISound.Back);
+
+    public void ConfirmAndClose() => CloseInternal(save: true, sound: UISound.Confirm);
+
+    public void CancelAndClose()
+    {
+        if (closing) return;
+        KeybindRebindService.Cancel();
+        if (GameSettingsService.Data != null && !string.IsNullOrEmpty(openedDataSnapshot))
+        {
+            JsonUtility.FromJsonOverwrite(openedDataSnapshot, GameSettingsService.Data);
+            GameSettingsService.Data.inputRebindsJson = openedRebindsSnapshot ?? GameSettingsService.Data.inputRebindsJson;
+            GameSettingsService.Data.Validate();
+            if (KeybindRebindService.Actions != null && openedRebindsSnapshot != null)
+            {
+                KeybindRebindService.Actions.LoadBindingOverridesFromJson(openedRebindsSnapshot);
+            }
+            GameSettingsService.Apply();
+        }
+        CloseInternal(save: false, sound: UISound.Back);
+    }
+
+    void CloseInternal(bool save, UISound sound)
     {
         if (closing) return;
         closing = true;
         KeybindRebindService.Cancel();
-        GameSettingsService.Save();
-        UIAudioHooks.Play(UISound.Back);
+        if (save) GameSettingsService.Save();
+        UIAudioHooks.Play(sound);
         StopAllCoroutines();
         StartCoroutine(Motion(false));
     }

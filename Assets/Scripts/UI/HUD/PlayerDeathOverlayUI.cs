@@ -235,6 +235,7 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
 
     public void ReturnToDojo()
     {
+        ZenithSaveService.PrepareTrainingSession();
         LoadSceneClean("ZenithUnity");
     }
 
