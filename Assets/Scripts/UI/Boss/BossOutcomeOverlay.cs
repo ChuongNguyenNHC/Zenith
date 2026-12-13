@@ -279,7 +279,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
             ZenithSaveService.SaveCurrentProgress(capturePlayerTransform: false);
         }
 
-        SceneManager.LoadScene("MainMenu");
+        SceneLoadingScreen.LoadScene("MainMenu");
     }
 
     private void LeaveToBonfire()
@@ -302,7 +302,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         if (retry != null) retry.interactable = false;
         if (menu != null) menu.interactable = false;
         Time.timeScale = 1f;
-        SceneManager.LoadScene(scene);
+        SceneLoadingScreen.LoadScene(scene);
     }
 
     private void OnDestroy()

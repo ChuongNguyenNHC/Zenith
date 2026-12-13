@@ -13,6 +13,12 @@ public class PlayerController : MonoBehaviour
 
     [Tooltip("Tốc độ di chuyển khi đang thủ thế (Guard)")]
     [SerializeField] private float guardWalkSpeed = 2.2f;
+    [SerializeField] private float maxClimbSlopeLimit = 36f;
+    [SerializeField] private float steepSlopeSlideSpeed = 7.5f;
+    private Vector3 groundContactNormal = Vector3.up;
+    private Vector3 lastHitGroundNormal = Vector3.up;
+    private int lastHitGroundFrame = -1;
+    private bool isOnSteepSlope;
 
     [Tooltip("Gia tốc khởi động (vừa đủ đầm có quán tính mượt)")]
     [SerializeField] private float acceleration = 16.0f;
@@ -523,6 +529,7 @@ public class PlayerController : MonoBehaviour
         {
             SunShadeMeshCaster.EnsureLayerCollisionsIgnored();
             characterController.minMoveDistance = 0f;
+            characterController.slopeLimit = maxClimbSlopeLimit;
             characterController.excludeLayers |= SunShadeMeshCaster.ShadeLayerMask;
             baseStepOffset = Mathf.Max(0.15f, characterController.stepOffset);
         }
@@ -1745,14 +1752,74 @@ public class PlayerController : MonoBehaviour
                hitReactionTimer <= 0f && guardBreakStunTimer <= 0f;
     }
 
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        // Only record contacts genuinely underneath the player's feet (ignore side wall/pillar/curb bumps)
+        if (characterController == null) return;
+        float footBandMaxY = transform.position.y + characterController.radius * 0.55f;
+        if (hit.point.y <= footBandMaxY && hit.normal.y > 0.30f && hit.normal.y < 0.995f)
+        {
+            lastHitGroundNormal = hit.normal;
+            lastHitGroundFrame = Time.frameCount;
+        }
+    }
+
+    private void EvaluateGroundSlope()
+    {
+        if (characterController == null || !characterController.isGrounded)
+        {
+            groundContactNormal = Vector3.up;
+            isOnSteepSlope = false;
+            return;
+        }
+
+        Vector3 bestNormal = Vector3.up;
+        float slopeAngle = 0f;
+        bool gotRaycastGround = false;
+
+        int mask = ~SunShadeMeshCaster.ShadeLayerMask;
+        Vector3 origin = transform.position + Vector3.up * 0.45f;
+        float radius = Mathf.Max(0.12f, characterController.radius * 0.65f);
+        if (Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit, 0.80f, mask, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider != null && !hit.transform.IsChildOf(transform) && hit.normal.y > 0.25f)
+            {
+                gotRaycastGround = true;
+                bestNormal = hit.normal;
+                slopeAngle = Vector3.Angle(hit.normal, Vector3.up);
+            }
+        }
+
+        if (!gotRaycastGround && Time.frameCount - lastHitGroundFrame <= 1)
+        {
+            bestNormal = lastHitGroundNormal;
+            slopeAngle = Vector3.Angle(lastHitGroundNormal, Vector3.up);
+        }
+
+        groundContactNormal = bestNormal;
+        // Steep terrain slope only (above maxClimbSlopeLimit and below vertical wall threshold)
+        isOnSteepSlope = slopeAngle > maxClimbSlopeLimit && slopeAngle < 78f;
+    }
+
     private void UpdateJumpAndAirState()
     {
         if (characterController == null) return;
 
+        EvaluateGroundSlope();
+
         bool isGroundedNow = characterController.isGrounded;
         if (isGroundedNow)
         {
-            coyoteTimer = coyoteTime;
+            if (isOnSteepSlope)
+            {
+                // Block jump-spamming up steep mountain slopes
+                coyoteTimer = 0f;
+                jumpBufferTimer = 0f;
+            }
+            else
+            {
+                coyoteTimer = coyoteTime;
+            }
             fallAirTime = 0f;
 
             if ((isJumping || isAirAnimPlaying) && verticalVelocity <= 0.1f)
@@ -1849,6 +1916,25 @@ public class PlayerController : MonoBehaviour
     private CollisionFlags MoveCharacter(Vector3 motion)
     {
         if (characterController == null) return CollisionFlags.None;
+
+        if (isOnSteepSlope && characterController.isGrounded)
+        {
+            // Prevent climbing uphill on steep slopes and slide smoothly back down
+            Vector3 downhillHoriz = new Vector3(groundContactNormal.x, 0f, groundContactNormal.z);
+            if (downhillHoriz.sqrMagnitude > 0.0001f)
+            {
+                downhillHoriz.Normalize();
+                Vector3 planar = new Vector3(motion.x, 0f, motion.z);
+                float alongDownhill = Vector3.Dot(planar, downhillHoriz);
+                if (alongDownhill < 0f)
+                {
+                    motion -= downhillHoriz * alongDownhill;
+                }
+                Vector3 slideDir = Vector3.ProjectOnPlane(Vector3.down, groundContactNormal).normalized;
+                motion += slideDir * (steepSlopeSlideSpeed * Time.deltaTime);
+            }
+        }
+
         CollisionFlags flags = characterController.Move(motion);
         if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
         {

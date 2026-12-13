@@ -48,7 +48,7 @@ public class PauseMenuController : MonoBehaviour
         resumeButton.onClick.AddListener(Resume);
         CreateSaveButton();
         settingsButton.onClick.AddListener(() => { menu.SetActive(false); settings.Open(); });
-        mainButton.onClick.AddListener(() => { Resume(); SceneManager.LoadScene("MainMenu"); });
+        mainButton.onClick.AddListener(() => { Resume(); SceneLoadingScreen.LoadScene("MainMenu"); });
         settings.Closed = () => AnimateMenu(true);
         CenterSkewLabel(resumeButton);
         CenterSkewLabel(saveButton);

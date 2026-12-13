@@ -302,7 +302,7 @@ public static class BonfireCheckpointService
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         UIAudioHooks.PlayGameplaySfx("SFX_BonfireKindle", 0.88f, 0.96f, 1.04f, UISound.Confirm);
-        SceneManager.LoadScene(def.SceneName);
+        SceneLoadingScreen.LoadScene(def.SceneName);
         return true;
     }
 
@@ -315,10 +315,15 @@ public static class BonfireCheckpointService
         BonfireWaystoneInteractable target = FindNearestRespawnBonfireInScene(sceneName, player.transform.position);
         if (target == null) return false;
 
-        UnlockBonfire(target.BonfireId, notify: false);
-        SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        if (IsUnlocked(target.BonfireId))
+        {
+            SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        }
 
         target.GetSafeSpawnPose(out Vector3 spawnPos, out Quaternion spawnRot);
+
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
 
         var health = player.Health != null ? player.Health : player.GetComponent<PlayerHealth>();
         health?.ReviveFull();
@@ -328,6 +333,7 @@ public static class BonfireCheckpointService
 
         ResetLivingEnemiesInScene();
         BonfireWaystoneInteractable.RefreshAllVisuals();
+        UnityEngine.Object.FindAnyObjectByType<StagePerformanceOptimizer>()?.EvaluateProximityNow();
 
         if (ZenithProgressionState.IsCampaignSession)
         {
@@ -367,10 +373,11 @@ public static class BonfireCheckpointService
         pendingRevivePlayer = true;
 
         Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         UIAudioHooks.Play(UISound.Confirm);
-        SceneManager.LoadScene(targetScene);
+        SceneLoadingScreen.LoadScene(targetScene);
         return true;
     }
 
@@ -384,6 +391,10 @@ public static class BonfireCheckpointService
         pendingSpawnScene = null;
         pendingSpawnBonfireId = null;
         pendingRevivePlayer = false;
+
+        // Guarantee clean time scale after leaving Boss slow-mo / death freeze
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
 
         var target = BonfireWaystoneInteractable.FindById(targetId);
         if (target == null) return false;
@@ -411,6 +422,8 @@ public static class BonfireCheckpointService
 
         ResetLivingEnemiesInScene();
         BonfireWaystoneInteractable.RefreshAllVisuals();
+        UnityEngine.Object.FindAnyObjectByType<StagePerformanceOptimizer>()?.EvaluateProximityNow();
+        Resources.UnloadUnusedAssets();
         return true;
     }
 
@@ -580,7 +593,9 @@ public static class BonfireCheckpointService
             }
         }
 
-        return bestUnlocked ?? defaultStarter ?? bestAny;
+        // Always pick the physically nearest waystone in the scene (even if not yet unlocked),
+        // so players who haven't unlocked a zone's waystone still respawn at the closest pillar.
+        return bestAny ?? bestUnlocked ?? defaultStarter;
     }
 
     private static void EnsureEnemyReflection()

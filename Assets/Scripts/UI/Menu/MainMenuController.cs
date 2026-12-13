@@ -330,7 +330,8 @@ public class MainMenuController : MonoBehaviour
         }
         else
         {
-            yield return SceneManager.LoadSceneAsync(targetScene);
+            SceneLoadingScreen.LoadScene(targetScene);
+            yield break;
         }
     }
 }

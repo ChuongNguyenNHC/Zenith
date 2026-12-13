@@ -358,14 +358,7 @@ public sealed class StageTransitionPortal : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        if (instant || !isActiveAndEnabled)
-        {
-            SceneManager.LoadScene(targetSceneName);
-        }
-        else
-        {
-            StartCoroutine(FadeAndLoadRoutine());
-        }
+        SceneLoadingScreen.LoadScene(targetSceneName);
         return true;
     }
 

@@ -445,7 +445,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
         PlayGrabBossPose("Grab_Idle_A");
         player.PlayGrabAnimation("Grab_Idle_B");
         if (grabHealth) grabHealth.OnDied += GrabVictimDied;
-        Time.timeScale = oldScale;
+        Time.timeScale = oldScale > 0.05f ? oldScale : 1f;
         return true;
     }
 
@@ -1175,7 +1175,7 @@ public sealed class BossCinematicDirector : MonoBehaviour
             boss.CompletePhaseTwoAwakening();
         ownsState = false;
         skipRequested = false;
-        Time.timeScale = oldScale;
+        Time.timeScale = oldScale > 0.05f ? oldScale : 1f;
         bool wasGrab = GrabPlaying;
         if (wasGrab) ReleaseGrab();
         if (ActiveMoment != Moment.StructureBreak)

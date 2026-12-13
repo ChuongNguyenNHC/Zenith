@@ -212,7 +212,7 @@ public sealed class BossArenaPortalInteractable : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        SceneManager.LoadScene(targetSceneName);
+        SceneLoadingScreen.LoadScene(targetSceneName);
     }
 
     private void UpdateBillboardTransforms()

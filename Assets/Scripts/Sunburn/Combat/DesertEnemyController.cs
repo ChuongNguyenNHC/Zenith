@@ -38,6 +38,12 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     [SerializeField] private float rotationSpeed = 540f;
     [SerializeField] private float knockbackFriction = 8.0f;
 
+    [Header("Zone Difficulty Scaling")]
+    [SerializeField, Min(0.25f)] private float hpMultiplier = 1f;
+    [SerializeField, Min(0.25f)] private float damageMultiplier = 1f;
+    [SerializeField, Min(0.25f)] private float structureMultiplier = 1f;
+    [SerializeField, Min(0.25f)] private float goldMultiplier = 1f;
+
     [Header("References")]
     [SerializeField] private Animator animator;
     [SerializeField] private Renderer[] flashRenderers;
@@ -196,10 +202,26 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
         encounterZone = zone;
         patrolRadius = customPatrolRadius;
         leashRadius = customLeashRadius;
-        stats = EnemyArchetypeStats.Get(archetype);
+        stats = BuildScaledStats();
         currentHP = stats.MaxHP;
         currentStructure = 0f;
         if (weaponRig != null) weaponRig.Configure(stats.WeaponKind);
+    }
+
+    private EnemyArchetypeStats BuildScaledStats()
+    {
+        var s = EnemyArchetypeStats.Get(archetype);
+        float hpMul = Mathf.Max(0.25f, hpMultiplier);
+        float dmgMul = Mathf.Max(0.25f, damageMultiplier);
+        float structMul = Mathf.Max(0.25f, structureMultiplier);
+        float goldMul = Mathf.Max(0.25f, goldMultiplier);
+
+        s.MaxHP = Mathf.Round(s.MaxHP * hpMul);
+        s.MaxStructure = Mathf.Round(s.MaxStructure * structMul);
+        s.HighMidDamage = Mathf.Round(s.HighMidDamage * dmgMul);
+        s.LowSweepDamage = Mathf.Round(s.LowSweepDamage * dmgMul);
+        s.DropGold = Mathf.Max(1, Mathf.RoundToInt(s.DropGold * goldMul));
+        return s;
     }
 
     public void SetEncounterZone(EncounterZoneController zone)
@@ -346,7 +368,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
     private void Awake()
     {
-        stats = EnemyArchetypeStats.Get(archetype);
+        stats = BuildScaledStats();
         currentHP = stats.MaxHP;
         currentStructure = 0f;
         homePosition = transform.position;

@@ -79,8 +79,8 @@ public sealed class BossHUDController : MonoBehaviour
         trailTime+=PauseMenuController.IsPaused ? 0 : Time.unscaledDeltaTime;
         trail.fillAmount=Mathf.Lerp(trailStart,ratio,Mathf.Clamp01(trailTime/.35f));
         hp.fillAmount=ratio; structure.fillAmount=boss.Structure/boss.config.maxStructure;
-        playerHP.fillAmount=health.HP/Mathf.Max(1f,health.MaxHP);
-        playerStructure.fillAmount=player.Structure/player.MaxStructure;
+        if (playerHP != null) playerHP.fillAmount = health.HP / Mathf.Max(1f, health.MaxHP);
+        if (playerStructure != null) playerStructure.fillAmount = player.Structure / player.MaxStructure;
         remaining-=Time.deltaTime;
         bool ended = boss.State == LavaBossController.Mode.Dead || (health && health.IsDead);
         banner.text = (!ended && remaining > 0) ? LocalizationService.Get(message) : "";
@@ -89,5 +89,9 @@ public sealed class BossHUDController : MonoBehaviour
     {
         trailStart = 1;
         ApplyHudScale();
+        // Hide legacy Boss-scene player HP/Structure bars so ZenithGameplayHUD renders
+        // the unified Elden Ring-style HP bar + diegetic guard shield consistently everywhere.
+        var vitals = ResolvePlayerVitalityRect();
+        if (vitals != null) vitals.gameObject.SetActive(false);
     }
 }

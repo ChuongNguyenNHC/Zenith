@@ -19,13 +19,23 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
     [SerializeField] private float particleResumeDistance = 34f;
 
     [Header("Camera & Tick")]
-    [SerializeField] private float cameraFarClipPlane = 270f;
+    [SerializeField] private float cameraFarClipPlane = 195f;
     [SerializeField] private float updateInterval = 0.15f;
+
+    [Header("Enemy & Foliage Culling")]
+    [SerializeField] private float enemyAnimatorCullDistance = 62f;
+    [SerializeField] private float enemyAnimatorResumeDistance = 55f;
+    [SerializeField] private float smallFoliageCullDistance = 68f;
+    [SerializeField] private float smallFoliageResumeDistance = 62f;
 
     public int TotalManagedLights => managedLights.Count;
     public int ActiveManagedLights { get; private set; }
     public int TotalManagedParticles => managedParticles.Count;
     public int ActiveManagedParticles { get; private set; }
+    public int TotalManagedEnemies => managedEnemies.Count;
+    public int ActiveManagedEnemies { get; private set; }
+    public int TotalManagedFoliage => managedFoliage.Count;
+    public int ActiveManagedFoliage { get; private set; }
     public int MaxActivePointLights => maxActivePointLights;
 
     private struct ManagedLight
@@ -43,8 +53,24 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
         public bool WasActive;
     }
 
+    private struct ManagedEnemy
+    {
+        public DesertEnemyController Enemy;
+        public Animator Animator;
+        public bool WasActive;
+    }
+
+    private struct ManagedFoliage
+    {
+        public Renderer Renderer;
+        public Vector3 Position;
+        public bool WasActive;
+    }
+
     private readonly List<ManagedLight> managedLights = new List<ManagedLight>(160);
     private readonly List<ManagedParticle> managedParticles = new List<ManagedParticle>(64);
+    private readonly List<ManagedEnemy> managedEnemies = new List<ManagedEnemy>(32);
+    private readonly List<ManagedFoliage> managedFoliage = new List<ManagedFoliage>(512);
     private int[] topIndices;
     private float[] topDistsSq;
     private Transform focusTarget;
@@ -57,12 +83,12 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
         int cap = Mathf.Max(1, maxActivePointLights);
         topIndices = new int[cap];
         topDistsSq = new float[cap];
-        CollectSceneObjects();
     }
 
     private void Start()
     {
         CollectSceneObjects();
+        performedLateCollect = true;
         ResolveFocus();
         ApplyCameraOptimization();
         EvaluateProximityNow();
@@ -88,10 +114,14 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
         Vector3 focusPos = focusTarget.position;
         UpdateManagedLights(focusPos);
         UpdateManagedParticles(focusPos);
+        UpdateManagedEnemies(focusPos);
+        UpdateManagedFoliage(focusPos);
     }
 
     private readonly HashSet<Light> trackedLights = new HashSet<Light>();
     private readonly HashSet<ParticleSystem> trackedParticles = new HashSet<ParticleSystem>();
+    private readonly HashSet<DesertEnemyController> trackedEnemies = new HashSet<DesertEnemyController>();
+    private readonly HashSet<Renderer> trackedFoliage = new HashSet<Renderer>();
 
     private void CollectSceneObjects()
     {
@@ -126,6 +156,72 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
                 System = ps,
                 Renderer = ps.GetComponent<Renderer>(),
                 Position = ps.transform.position,
+                WasActive = true
+            });
+        }
+
+        var allEnemies = FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Exclude);
+        for (int i = 0; i < allEnemies.Length; i++)
+        {
+            DesertEnemyController enemy = allEnemies[i];
+            if (enemy == null || !trackedEnemies.Add(enemy)) continue;
+
+            var anim = enemy.GetComponentInChildren<Animator>(true);
+            if (anim != null) anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+            var smrs = enemy.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (int s = 0; s < smrs.Length; s++)
+            {
+                if (smrs[s] != null) smrs[s].updateWhenOffscreen = false;
+            }
+
+            managedEnemies.Add(new ManagedEnemy
+            {
+                Enemy = enemy,
+                Animator = anim,
+                WasActive = true
+            });
+        }
+
+        var allRenderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
+        for (int i = 0; i < allRenderers.Length; i++)
+        {
+            MeshRenderer mr = allRenderers[i];
+            if (mr == null || !mr.enabled || !trackedFoliage.Add(mr)) continue;
+            if (mr.gameObject.layer == SunShadeMeshCaster.ShadeLayer) continue;
+            if (IsDynamicCharacterOrProtected(mr.transform)) continue;
+            if (mr.GetComponentInParent<SunShadeCanopy>() != null ||
+                mr.GetComponentInParent<LootChest>() != null ||
+                mr.GetComponentInParent<WaterJarInteractable>() != null ||
+                mr.GetComponentInParent<MasterNpcInteractable>() != null)
+            {
+                continue;
+            }
+
+            string n = mr.gameObject.name;
+            bool isSmallFoliageName =
+                n.IndexOf("Grass", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Bush", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Fern", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Flower", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Weed", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Shrub", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Pebble", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (!isSmallFoliageName) continue;
+            Vector3 size = mr.bounds.size;
+            if (size.x > 3.2f || size.y > 2.6f || size.z > 3.2f) continue;
+
+            // Tiny ground foliage doesn't need expensive shadow-caster pass
+            if (mr.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off)
+            {
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            managedFoliage.Add(new ManagedFoliage
+            {
+                Renderer = mr,
+                Position = mr.bounds.center,
                 WasActive = true
             });
         }
@@ -169,6 +265,7 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
         if (cachedCamera != null && cameraFarClipPlane >= 120f)
         {
             cachedCamera.farClipPlane = Mathf.Min(cachedCamera.farClipPlane, cameraFarClipPlane);
+            cachedCamera.layerCullSpherical = true;
         }
     }
 
@@ -283,5 +380,70 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
         }
 
         ActiveManagedParticles = activeCount;
+    }
+
+    private void UpdateManagedEnemies(Vector3 focusPos)
+    {
+        float cullSq = enemyAnimatorCullDistance * enemyAnimatorCullDistance;
+        float resumeSq = enemyAnimatorResumeDistance * enemyAnimatorResumeDistance;
+        int activeCount = 0;
+
+        for (int i = 0; i < managedEnemies.Count; i++)
+        {
+            var entry = managedEnemies[i];
+            if (entry.Enemy == null || entry.Animator == null) continue;
+            if (entry.Enemy.IsDead)
+            {
+                if (!entry.Animator.enabled) entry.Animator.enabled = true;
+                continue;
+            }
+
+            float dSq = (entry.Enemy.transform.position - focusPos).sqrMagnitude;
+            bool shouldBeActive = entry.WasActive ? (dSq <= cullSq) : (dSq <= resumeSq);
+            if (shouldBeActive)
+            {
+                if (!entry.Animator.enabled) entry.Animator.enabled = true;
+                entry.WasActive = true;
+                activeCount++;
+            }
+            else
+            {
+                if (entry.Animator.enabled) entry.Animator.enabled = false;
+                entry.WasActive = false;
+            }
+            managedEnemies[i] = entry;
+        }
+
+        ActiveManagedEnemies = activeCount;
+    }
+
+    private void UpdateManagedFoliage(Vector3 focusPos)
+    {
+        float cullSq = smallFoliageCullDistance * smallFoliageCullDistance;
+        float resumeSq = smallFoliageResumeDistance * smallFoliageResumeDistance;
+        int activeCount = 0;
+
+        for (int i = 0; i < managedFoliage.Count; i++)
+        {
+            var entry = managedFoliage[i];
+            if (entry.Renderer == null) continue;
+
+            float dSq = (entry.Position - focusPos).sqrMagnitude;
+            bool shouldBeActive = entry.WasActive ? (dSq <= cullSq) : (dSq <= resumeSq);
+            if (shouldBeActive)
+            {
+                if (!entry.Renderer.enabled) entry.Renderer.enabled = true;
+                entry.WasActive = true;
+                activeCount++;
+            }
+            else
+            {
+                if (entry.Renderer.enabled) entry.Renderer.enabled = false;
+                entry.WasActive = false;
+            }
+            managedFoliage[i] = entry;
+        }
+
+        ActiveManagedFoliage = activeCount;
     }
 }
