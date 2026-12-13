@@ -54,6 +54,30 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     public static DesertEnemyController LastDamagedEnemy { get; private set; }
     public static float LastDamagedTime { get; private set; } = -99f;
 
+    // Session-persistent registry of defeated scene enemies so returning from LavaBossArena
+    // (or transitioning between scenes) never respawns enemies the player already killed.
+    private static readonly HashSet<string> DefeatedEnemyKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticDefeatedEnemies()
+    {
+        DefeatedEnemyKeys.Clear();
+        LastDamagedEnemy = null;
+        LastDamagedTime = -99f;
+    }
+
+    public static void ClearDefeatedEnemyHistory()
+    {
+        DefeatedEnemyKeys.Clear();
+    }
+
+    private string GetPersistentEnemyKey()
+    {
+        string sceneName = gameObject.scene.IsValid() ? gameObject.scene.name : string.Empty;
+        string parentName = transform.parent != null ? transform.parent.name : string.Empty;
+        return $"{sceneName}/{parentName}/{gameObject.name}";
+    }
+
     public EnemyArchetypeId Archetype => archetype;
     public EnemyArchetypeStats Stats => stats;
     public string DisplayName => LocalizationService.TryGet(stats.LocalizationKey, out string loc) ? loc : stats.FallbackName;
@@ -368,6 +392,15 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
 
     private void Awake()
     {
+        if (DefeatedEnemyKeys.Contains(GetPersistentEnemyKey()))
+        {
+            stats = BuildScaledStats();
+            state = AIState.Dead;
+            currentHP = 0f;
+            gameObject.SetActive(false);
+            return;
+        }
+
         stats = BuildScaledStats();
         currentHP = stats.MaxHP;
         currentStructure = 0f;
@@ -1412,6 +1445,7 @@ public sealed class DesertEnemyController : MonoBehaviour, IDamageable, IBossDam
     private void Die(Vector3 hitDir)
     {
         state = AIState.Dead;
+        DefeatedEnemyKeys.Add(GetPersistentEnemyKey());
         deathElapsed = 0f;
         activePattern = null;
         weaponRig?.SetTrailEmitting(false);

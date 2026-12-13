@@ -44,6 +44,7 @@ public sealed class SceneLoadingScreen : MonoBehaviour
 
         EnsureInstance();
         if (instance.isLoading) return;
+        if (!instance.gameObject.activeSelf) instance.gameObject.SetActive(true);
         instance.StartCoroutine(instance.LoadSceneRoutine(sceneName));
     }
 
@@ -58,25 +59,30 @@ public sealed class SceneLoadingScreen : MonoBehaviour
 
     private void BuildUI()
     {
-        rootCanvas = gameObject.AddComponent<Canvas>();
+        // Put Canvas on a dedicated child GameObject so the SceneLoadingScreen host
+        // GameObject always stays active and can start coroutines reliably.
+        var canvasGo = new GameObject("LoadingCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
+        canvasGo.transform.SetParent(transform, false);
+
+        rootCanvas = canvasGo.GetComponent<Canvas>();
         rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
         rootCanvas.sortingOrder = 9999;
 
-        var scaler = gameObject.AddComponent<CanvasScaler>();
+        var scaler = canvasGo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        gameObject.AddComponent<GraphicRaycaster>();
-
-        canvasGroup = gameObject.AddComponent<CanvasGroup>();
+        canvasGroup = canvasGo.GetComponent<CanvasGroup>();
         canvasGroup.alpha = 0f;
         canvasGroup.blocksRaycasts = true;
         canvasGroup.interactable = true;
 
+        Transform canvasRoot = canvasGo.transform;
+
         // Deep ink-black full-screen backdrop
         var bgGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
-        bgGo.transform.SetParent(transform, false);
+        bgGo.transform.SetParent(canvasRoot, false);
         var bgImg = bgGo.GetComponent<Image>();
         bgImg.color = new Color(0.035f, 0.033f, 0.045f, 1f);
         var bgRt = bgImg.rectTransform;
@@ -91,7 +97,7 @@ public sealed class SceneLoadingScreen : MonoBehaviour
 
         // Center "ZENITH" wordmark
         var titleGo = new GameObject("TitleText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        titleGo.transform.SetParent(transform, false);
+        titleGo.transform.SetParent(canvasRoot, false);
         titleText = titleGo.GetComponent<TextMeshProUGUI>();
         titleText.text = "ZENITH";
         if (headerFont != null) titleText.font = headerFont;
@@ -109,7 +115,7 @@ public sealed class SceneLoadingScreen : MonoBehaviour
 
         // Crisp white rotating loading ring below the wordmark
         var spinGo = new GameObject("LoadingSpinner", typeof(RectTransform), typeof(Image));
-        spinGo.transform.SetParent(transform, false);
+        spinGo.transform.SetParent(canvasRoot, false);
         var spinImg = spinGo.GetComponent<Image>();
         spinImg.sprite = GetOrCreateRingSprite();
         spinImg.color = Color.white;
@@ -122,7 +128,7 @@ public sealed class SceneLoadingScreen : MonoBehaviour
 
         // Bottom progress bar track
         var trackGo = new GameObject("ProgressTrack", typeof(RectTransform), typeof(Image));
-        trackGo.transform.SetParent(transform, false);
+        trackGo.transform.SetParent(canvasRoot, false);
         var trackImg = trackGo.GetComponent<Image>();
         trackImg.color = new Color(1f, 1f, 1f, 0.14f);
         trackImg.raycastTarget = false;
@@ -137,7 +143,7 @@ public sealed class SceneLoadingScreen : MonoBehaviour
         var fillGo = new GameObject("ProgressFill", typeof(RectTransform), typeof(Image));
         fillGo.transform.SetParent(trackRt, false);
         progressFill = fillGo.GetComponent<Image>();
-        progressFill.sprite = ZenithInkTheme.SolidWhiteSprite;
+        progressFill.sprite = ZenithInkTheme.GetSolidSprite();
         progressFill.color = Color.white;
         progressFill.type = Image.Type.Filled;
         progressFill.fillMethod = Image.FillMethod.Horizontal;
@@ -157,7 +163,8 @@ public sealed class SceneLoadingScreen : MonoBehaviour
     {
         if (isLoading && spinnerRect != null)
         {
-            spinnerRect.Rotate(0f, 0f, -300f * Time.unscaledDeltaTime);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            spinnerRect.Rotate(0f, 0f, -300f * dt);
         }
     }
 
@@ -172,24 +179,30 @@ public sealed class SceneLoadingScreen : MonoBehaviour
         canvasGroup.interactable = true;
         if (progressFill != null) progressFill.fillAmount = 0f;
 
-        // 1. Quick fade-in so the loading screen is cleanly visible before heavy load starts
+        // 1. Quick fade-in so the loading screen renders cleanly before starting async load
         float fadeIn = 0f;
         while (fadeIn < 0.16f)
         {
-            fadeIn += Time.unscaledDeltaTime;
+            fadeIn += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             canvasGroup.alpha = Mathf.Clamp01(fadeIn / 0.16f);
             yield return null;
         }
         canvasGroup.alpha = 1f;
+        yield return null; // Let the opaque loading frame present before starting heavy load
 
-        // 2. Async load target scene
-        float displayedProgress = 0f;
+        // 2. Async load target scene with BelowNormal priority so the spinner stays responsive
+        ThreadPriority prevPriority = Application.backgroundLoadingPriority;
+        Application.backgroundLoadingPriority = ThreadPriority.BelowNormal;
+
+        float displayedProgress = 0.05f;
+        if (progressFill != null) progressFill.fillAmount = displayedProgress;
         float elapsed = 0f;
         const float minDisplayTime = 0.35f;
 
         AsyncOperation loadOp = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
         if (loadOp == null)
         {
+            Application.backgroundLoadingPriority = prevPriority;
             canvasGroup.alpha = 0f;
             rootCanvas.gameObject.SetActive(false);
             isLoading = false;
@@ -200,9 +213,10 @@ public sealed class SceneLoadingScreen : MonoBehaviour
 
         while (loadOp.progress < 0.9f || elapsed < minDisplayTime)
         {
-            elapsed += Time.unscaledDeltaTime;
-            float target = Mathf.Clamp01(loadOp.progress / 0.9f) * 0.85f;
-            displayedProgress = Mathf.MoveTowards(displayedProgress, target, Time.unscaledDeltaTime * 1.4f);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            elapsed += dt;
+            float target = Mathf.Max(0.12f, Mathf.Clamp01(loadOp.progress / 0.9f) * 0.85f);
+            displayedProgress = Mathf.MoveTowards(displayedProgress, target, dt * 1.4f);
             if (progressFill != null) progressFill.fillAmount = displayedProgress;
             yield return null;
         }
@@ -210,24 +224,18 @@ public sealed class SceneLoadingScreen : MonoBehaviour
         loadOp.allowSceneActivation = true;
         while (!loadOp.isDone)
         {
-            displayedProgress = Mathf.MoveTowards(displayedProgress, 0.93f, Time.unscaledDeltaTime * 1.2f);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            displayedProgress = Mathf.MoveTowards(displayedProgress, 0.96f, dt * 1.2f);
             if (progressFill != null) progressFill.fillAmount = displayedProgress;
             yield return null;
         }
 
-        // 3. Re-enforce clean timeScale & unload unused assets from previous scene while covered
+        Application.backgroundLoadingPriority = prevPriority;
+
+        // 3. Re-enforce clean timeScale & run proximity culling before revealing the scene
         Time.timeScale = 1f;
         Time.fixedDeltaTime = 0.02f;
 
-        AsyncOperation unloadOp = Resources.UnloadUnusedAssets();
-        while (unloadOp != null && !unloadOp.isDone)
-        {
-            displayedProgress = Mathf.MoveTowards(displayedProgress, 0.98f, Time.unscaledDeltaTime * 0.8f);
-            if (progressFill != null) progressFill.fillAmount = displayedProgress;
-            yield return null;
-        }
-
-        // Let one frame settle so Start() / StagePerformanceOptimizer finish culling before reveal
         if (progressFill != null) progressFill.fillAmount = 1f;
         yield return null;
         FindAnyObjectByType<StagePerformanceOptimizer>()?.EvaluateProximityNow();
@@ -237,7 +245,7 @@ public sealed class SceneLoadingScreen : MonoBehaviour
         float fadeOut = 0f;
         while (fadeOut < 0.22f)
         {
-            fadeOut += Time.unscaledDeltaTime;
+            fadeOut += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             canvasGroup.alpha = 1f - Mathf.Clamp01(fadeOut / 0.22f);
             yield return null;
         }

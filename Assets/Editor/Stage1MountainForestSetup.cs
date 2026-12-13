@@ -376,6 +376,11 @@ public static class Stage1MountainForestSetup
     // V3 Carved Mountain Basin & Pass Heightfield (Isolated 6-Room World)
     // -------------------------------------------------------------------------
 
+    public static bool IsInsidePlayableValley(Vector2 pt, float minCarveMask = 0.75f)
+    {
+        return EvaluateCarveField(pt, out _) >= minCarveMask;
+    }
+
     private static float EvaluateCarveField(Vector2 pt, out float floorY)
     {
         float carveMask = 0f;

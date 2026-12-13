@@ -137,7 +137,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     private void ConfigureButtonsForOutcome(bool isVictory)
     {
         if (continueJourney != null) continueJourney.gameObject.SetActive(isVictory);
-        if (respawnAtBonfire != null) respawnAtBonfire.gameObject.SetActive(!isVictory);
+        if (respawnAtBonfire != null) respawnAtBonfire.gameObject.SetActive(false);
 
         RefreshContinueLabel();
 
@@ -161,20 +161,15 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         }
         else
         {
-            if (respawnAtBonfire != null && respawnAtBonfire.transform is RectTransform bRt)
-            {
-                bRt.anchoredPosition = new Vector2(0f, -82f);
-                bRt.sizeDelta = new Vector2(420f, 60f);
-            }
             if (retry != null && retry.transform is RectTransform rRt)
             {
-                rRt.anchoredPosition = new Vector2(retryBasePos.x, respawnAtBonfire != null ? -152f : retryBasePos.y);
-                rRt.sizeDelta = new Vector2(retryBaseSize.x, respawnAtBonfire != null ? 58f : retryBaseSize.y);
+                rRt.anchoredPosition = retryBasePos;
+                rRt.sizeDelta = retryBaseSize;
             }
             if (menu != null && menu.transform is RectTransform mRt)
             {
-                mRt.anchoredPosition = new Vector2(menuBasePos.x, respawnAtBonfire != null ? -152f : menuBasePos.y);
-                mRt.sizeDelta = new Vector2(menuBaseSize.x, respawnAtBonfire != null ? 58f : menuBaseSize.y);
+                mRt.anchoredPosition = menuBasePos;
+                mRt.sizeDelta = menuBaseSize;
             }
         }
     }

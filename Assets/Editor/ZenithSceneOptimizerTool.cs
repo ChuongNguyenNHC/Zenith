@@ -217,6 +217,109 @@ public static class ZenithSceneOptimizerTool
         Debug.Log($"[ZenithOptimizer] Reverted '{scene.name}': restored {restoredColliders} MeshColliders, {restoredShadows} shadow casters, and cleared Occlusion Culling.");
     }
 
+    [MenuItem("Tools/Zenith/Performance/5. Delete ALL Mountain Trees (Slopes & Peaks)")]
+    public static void DeleteAllMountainTrees()
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (!scene.IsValid()) return;
+
+        var candidates = new System.Collections.Generic.HashSet<GameObject>();
+        var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            var mr = renderers[i];
+            if (mr == null) continue;
+            if (IsProtectedGameplayObject(mr.transform)) continue;
+
+            // Find the tree root object (usually parent of trunk/canopy mesh or the mesh itself)
+            Transform treeRoot = ResolveTreeRoot(mr.transform);
+            if (treeRoot == null || IsProtectedGameplayObject(treeRoot)) continue;
+            if (!IsTreeObject(treeRoot.name) && !IsTreeObject(mr.gameObject.name)) continue;
+
+            Vector3 pos = treeRoot.position;
+            bool outsidePlayableValley = !Stage1MountainForestSetup.IsInsidePlayableValley(new Vector2(pos.x, pos.z), 0.75f);
+            bool isHighPeak = pos.y >= 26.5f;
+            bool isOnSteepMountainSlope = false;
+
+            if (!outsidePlayableValley && !isHighPeak)
+            {
+                // Raycast terrain/ground beneath tree base to detect unreachable mountain slopes (> 28 deg)
+                int mask = ~(1 << SunShadeMeshCaster.ShadeLayer);
+                if (Physics.Raycast(pos + Vector3.up * 6f, Vector3.down, out RaycastHit hit, 18f, mask, QueryTriggerInteraction.Ignore))
+                {
+                    if (hit.collider != null && (hit.collider is TerrainCollider || hit.collider.name.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        float slopeDeg = Vector3.Angle(hit.normal, Vector3.up);
+                        if (slopeDeg > 28f) isOnSteepMountainSlope = true;
+                    }
+                }
+            }
+
+            if (outsidePlayableValley || isHighPeak || isOnSteepMountainSlope)
+            {
+                candidates.Add(treeRoot.gameObject);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            Debug.Log("[ZenithOptimizer] No mountain-slope/peak trees found to delete.");
+            return;
+        }
+
+        Undo.SetCurrentGroupName("Delete Mountain Trees");
+        int undoGroup = Undo.GetCurrentGroup();
+        int deleted = 0;
+        foreach (var go in candidates)
+        {
+            if (go == null) continue;
+            Undo.DestroyObjectImmediate(go);
+            deleted++;
+        }
+        Undo.CollapseUndoOperations(undoGroup);
+        EditorSceneManager.MarkSceneDirty(scene);
+        Debug.Log($"[ZenithOptimizer] Deleted {deleted} mountain trees (peaks Y>=26.5m & slopes >28 deg) in '{scene.name}'. Press Ctrl+Z to undo or Ctrl+S to save!");
+    }
+
+    private static Transform ResolveTreeRoot(Transform t)
+    {
+        Transform cur = t;
+        Transform best = t;
+        while (cur != null && cur.parent != null)
+        {
+            string pn = cur.parent.name;
+            // Stop before scene zone/category containers
+            if (pn.StartsWith("0") || pn.Contains("Zone") || pn.Contains("Trees") || pn.Contains("Forest") ||
+                pn.Contains("Stage1") || pn.Contains("POI") || pn.Contains("Foliage"))
+            {
+                break;
+            }
+            if (IsTreeObject(pn) || cur.parent.GetComponent<LODGroup>() != null)
+            {
+                best = cur.parent;
+            }
+            cur = cur.parent;
+        }
+        return best;
+    }
+
+    private static bool IsTreeObject(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        return name.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Pine", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Birch", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Oak", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Maple", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Cypress", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Spruce", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Willow", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Crimson", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Giant_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Hero", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     private static bool IsProtectedGameplayObject(Transform t)
     {
         if (t == null) return true;

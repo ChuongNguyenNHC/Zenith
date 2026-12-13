@@ -364,9 +364,12 @@ public static class BonfireCheckpointService
             ? PreBossBonfireId
             : BonfireCatalog.GetPreBossBonfireIdForScene(targetScene);
 
-        UnlockBonfire(targetId, notify: false);
-        ActiveBonfireId = targetId;
-        ActiveBonfireScene = targetScene;
+        // Do NOT auto-unlock the pre-boss waystone if the player hasn't interacted [E] with it yet.
+        if (IsUnlocked(targetId))
+        {
+            ActiveBonfireId = targetId;
+            ActiveBonfireScene = targetScene;
+        }
 
         pendingSpawnScene = targetScene;
         pendingSpawnBonfireId = targetId;
@@ -399,8 +402,11 @@ public static class BonfireCheckpointService
         var target = BonfireWaystoneInteractable.FindById(targetId);
         if (target == null) return false;
 
-        UnlockBonfire(target.BonfireId, notify: false);
-        SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        // Preserve locked state if the player respawned near a waystone they haven't unlocked with [E].
+        if (IsUnlocked(target.BonfireId))
+        {
+            SetActiveCheckpoint(target.BonfireId, target.SceneName, notify: false);
+        }
 
         var player = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
         if (player != null)
@@ -423,7 +429,6 @@ public static class BonfireCheckpointService
         ResetLivingEnemiesInScene();
         BonfireWaystoneInteractable.RefreshAllVisuals();
         UnityEngine.Object.FindAnyObjectByType<StagePerformanceOptimizer>()?.EvaluateProximityNow();
-        Resources.UnloadUnusedAssets();
         return true;
     }
 
@@ -474,6 +479,7 @@ public static class BonfireCheckpointService
 
     public static void ResetForNewCampaign()
     {
+        DesertEnemyController.ClearDefeatedEnemyHistory();
         UnlockedIds.Clear();
         ActiveBonfireId = string.Empty;
         ActiveBonfireScene = string.Empty;
