@@ -73,8 +73,10 @@ public static class ZenithSaveService
             {
                 return EditorTestSavePath;
             }
+            return Path.Combine(Application.persistentDataPath, "zenith_save_editor_v1.json");
+#else
+            return Path.Combine(Application.persistentDataPath, "zenith_save_build_v1.json");
 #endif
-            return Path.Combine(Application.persistentDataPath, "zenith_save_v1.json");
         }
     }
 

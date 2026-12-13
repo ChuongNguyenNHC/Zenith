@@ -266,6 +266,7 @@ public sealed class StagePerformanceOptimizer : MonoBehaviour
         {
             cachedCamera.farClipPlane = Mathf.Min(cachedCamera.farClipPlane, cameraFarClipPlane);
             cachedCamera.layerCullSpherical = true;
+            cachedCamera.useOcclusionCulling = false;
         }
     }
 
