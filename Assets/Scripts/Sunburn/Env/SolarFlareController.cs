@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Periodic Solar Flare (Liet Nhat) environmental surge for Stage 2: Xich Nhat Coc.
+/// Periodic Solar Flare (Liet Nhat) environmental surge for the mountain forest.
 /// Cycle (28s default): 19s Calm -> 3s Telegraph (visual/HUD/audio warning) -> 6s Active (x2.5 exposure).
 /// Publishes live state to SolarFlareBannerBridge for ZenithGameplayHUD and modulates directional sun light.
 /// </summary>

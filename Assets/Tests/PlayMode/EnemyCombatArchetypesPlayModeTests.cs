@@ -75,7 +75,7 @@ public sealed class EnemyCombatArchetypesPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator AllStage1AndStage2Enemies_MountDistinct3DWeapons_WithZeroWeaponColliders()
+    public IEnumerator AllForestEnemies_MountDistinct3DWeapons_WithZeroWeaponColliders()
     {
         // Stage 1: ForestScout (TwinDaggers=2), ForestSwordsman (SteelSword=1), ForestBrute (HeavyGreatAxe=1)
         yield return SceneManager.LoadSceneAsync("Stage1_MountainForest");
@@ -127,26 +127,6 @@ public sealed class EnemyCombatArchetypesPlayModeTests
         }
         Assert.IsTrue(sampleAnim.HasState(0, Animator.StringToHash("GuardStance")),
             "EnemyAnimator missing GuardStance state.");
-
-        // Stage 2: DuneAssassin (TwinDaggers=2), SunDuelist (SteelSword=1), SolarEnforcer (HeavyWarHammer=1)
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge");
-        yield return null;
-        yield return null;
-
-        var s2Enemies = Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Exclude);
-        Assert.GreaterOrEqual(s2Enemies.Length, 20, "Stage 2 must have its live Desert camps.");
-
-        foreach (var e in s2Enemies)
-        {
-            Assert.IsNull(e.GetComponent<PlayerSunburnController>(), $"Stage 2 enemy '{e.name}' must never have Sunburn.");
-            var rig = e.WeaponRig ?? e.GetComponent<EnemyWeaponRig>();
-            Assert.IsNotNull(rig, $"Stage 2 enemy '{e.name}' missing EnemyWeaponRig.");
-            rig.EnsureWeaponsMounted();
-            EnemyWeaponKind expectedKind = EnemyMovesetCatalog.GetWeaponKind(e.Archetype);
-            Assert.AreEqual(expectedKind, rig.WeaponKind);
-            int expectedCount = expectedKind == EnemyWeaponKind.TwinDaggers ? 2 : 1;
-            Assert.AreEqual(expectedCount, rig.MountedWeaponCount, $"Expected {expectedCount} weapon(s) on Stage 2 '{e.name}'.");
-        }
     }
 
     [UnityTest]

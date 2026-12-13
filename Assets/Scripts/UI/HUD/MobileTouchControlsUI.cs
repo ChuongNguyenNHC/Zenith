@@ -155,14 +155,6 @@ public sealed class MobileTouchControlsUI : MonoBehaviour
         {
             if (chest != null && chest.IsPlayerInRange && !chest.IsOpened) { chest.TryOpen(); return; }
         }
-        foreach (var mirror in FindObjectsByType<BronzeSunMirror>(FindObjectsSortMode.None))
-        {
-            if (mirror != null && player != null && Vector3.Distance(player.transform.position, mirror.transform.position) <= 3.6f)
-            {
-                mirror.RotateStep();
-                return;
-            }
-        }
         var npc = FindAnyObjectByType<MasterNpcInteractable>();
         if (npc != null && npc.IsPlayerInRange)
         {

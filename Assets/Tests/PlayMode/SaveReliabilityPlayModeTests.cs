@@ -60,7 +60,7 @@ public sealed class SaveReliabilityPlayModeTests
         ownsTrainingScene = false;
         previousScene = SceneManager.GetActiveScene();
         // Empty campaign-named scene exercises the real hooks without importing a whole map.
-        string sceneName = new[] { "Stage1_MountainForest", "LavaBossArena", "Stage2_SunburnRidge" }
+        string sceneName = new[] { "Stage1_MountainForest", "LavaBossArena" }
             .FirstOrDefault(name => !SceneManager.GetSceneByName(name).isLoaded);
         Assert.IsNotNull(sceneName, "At least one campaign scene must be unloaded for the isolated test.");
         campaignScene = SceneManager.CreateScene(sceneName);
@@ -86,6 +86,36 @@ public sealed class SaveReliabilityPlayModeTests
         if (ownsTrainingScene && trainingScene.IsValid() && trainingScene.isLoaded) yield return SceneManager.UnloadSceneAsync(trainingScene);
         if (campaignScene.IsValid() && campaignScene.isLoaded) yield return SceneManager.UnloadSceneAsync(campaignScene);
         ZenithSaveService.SuppressAutoSaveForTests = false;
+    }
+
+    [TestCase("Stage2_SunburnRidge")]
+    [TestCase("Stage2_SunburnGym")]
+    public void RetiredMapSave_PreservesProgressAndDiscardsInvalidSpawn(string oldScene)
+    {
+        Assert.IsTrue(ZenithSaveService.SaveCurrentProgress());
+        var data = ZenithSaveService.PeekSaveSummary();
+        data.sceneName = data.activeBonfireScene = data.preBossBonfireScene = oldScene;
+        data.activeBonfireId = "s2_z1_sun_gate";
+        data.preBossBonfireId = "s2_z6_boss_door";
+        data.unlockedBonfireIds.Add(data.activeBonfireId);
+        data.unlockedBonfireIds.Add("s1_riverside");
+        data.hasPlayerPosition = true;
+        data.posX = 185f;
+        data.hasDefeatedLavaBoss = true;
+        data.gold = 762;
+        File.WriteAllText(testPath, JsonUtility.ToJson(data));
+
+        var migrated = ZenithSaveService.PeekSaveSummary();
+        Assert.IsFalse(migrated.hasPlayerPosition);
+        Assert.IsTrue(ZenithSaveService.LoadSavedProgress(out var scene));
+        Assert.AreEqual("Stage1_MountainForest", scene);
+        Assert.AreEqual(762, PlayerInventoryService.Gold);
+        Assert.IsTrue(ZenithProgressionState.HasDefeatedLavaBoss);
+        Assert.IsFalse(BonfireCheckpointService.IsUnlocked(data.activeBonfireId));
+        Assert.IsTrue(BonfireCheckpointService.IsUnlocked("s1_riverside"));
+        Assert.AreEqual(BonfireCatalog.S1MasterHermitageId, BonfireCheckpointService.ActiveBonfireId);
+        Assert.AreEqual(BonfireCatalog.S1BossDoorId, BonfireCheckpointService.PreBossBonfireId);
+        Assert.AreEqual(scene, BonfireCheckpointService.PreBossBonfireScene);
     }
 
     [Test]

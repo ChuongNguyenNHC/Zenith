@@ -71,13 +71,10 @@ public sealed class AutoTrailerCapturePlayModeTests
             // 2. Stage1_MountainForest Smooth Sweep showcasing NewMC_Rigged & Bonfire Shrine
             yield return CaptureStage1Sweep(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            // 3. Stage2_SunburnRidge Smooth Canyon Sweep showcasing Repaired Terrain & Sunburn Highlands
-            yield return CaptureStage2SunburnSweep(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
-
-            // 4. ZenithUnity Combat + Ink & Ember Skill Cooldown HUD + Relics UI
+            // 3. ZenithUnity Combat + Ink & Ember Skill Cooldown HUD + Relics UI
             yield return CaptureZenithCombatAndRelics(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            // 5. LavaBossArena Boss Clash Slow-Mo + 6. Spoiler-Free Post-Boss Beat & Outro Title Card
+            // 4. LavaBossArena Boss Clash Slow-Mo + 5. Spoiler-Free Post-Boss Beat & Outro Title Card
             yield return CaptureBossClashAndOutro(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
             Debug.Log($"TRAILER_FRAMES_CAPTURED count={frameIndex} fps={TargetFps} dir={framesDir}");
@@ -226,66 +223,6 @@ public sealed class AutoTrailerCapturePlayModeTests
             float smooth = t * t * (3f - 2f * t);
             Vector3 currentAnchor = player != null ? player.transform.position : anchor;
             Vector3 look = Vector3.Lerp(lookTarget, currentAnchor + Vector3.up * 1.35f + fwd * 1.5f, 0.5f);
-            Vector3 pos = Vector3.Lerp(posA, posB, smooth);
-            Quaternion rot = Quaternion.LookRotation((look - pos).normalized, Vector3.up);
-            float fov = Mathf.Lerp(62f, 54f, smooth);
-
-            ApplyCinematicCamera(camFollow, cam, pos, rot, fov);
-            yield return null;
-            CaptureFrame(cam, rt, tex, framesDir, ref frameIndex);
-        }
-
-        if (player != null)
-        {
-            player.SetTestInputs(Vector2.zero, false, false);
-            player.ClearTestInputOverride();
-        }
-        director.ResetAll();
-        updateFrameIndex(frameIndex);
-    }
-
-    private static IEnumerator CaptureStage2SunburnSweep(
-        string framesDir,
-        RenderTexture rt,
-        Texture2D tex,
-        Action<int> updateFrameIndex,
-        int frameIndex)
-    {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge");
-        yield return WaitForGameplaySceneReady();
-
-        var director = TrailerCinemaDirector.Instance;
-        var player = Object.FindAnyObjectByType<PlayerController>();
-        var camFollow = Object.FindAnyObjectByType<ThirdPersonCamera>();
-        Camera cam = ResolveMainCamera();
-        Assert.IsNotNull(director, "TrailerCinemaDirector missing in Stage2_SunburnRidge.");
-        Assert.IsNotNull(cam, "Camera missing in Stage2_SunburnRidge.");
-
-        director.SetHudHidden(true);
-        float groundY = Terrain.activeTerrain != null
-            ? Terrain.activeTerrain.SampleHeight(new Vector3(0f, 0f, -170f)) + Terrain.activeTerrain.transform.position.y
-            : 4f;
-        if (player != null)
-        {
-            Vector3 spawnPos = new Vector3(0f, groundY + 0.08f, -170f);
-            TeleportActor(player.gameObject, spawnPos, Quaternion.LookRotation(Vector3.forward, Vector3.up));
-        }
-        yield return null;
-
-        Vector3 posA = new Vector3(-6.5f, groundY + 2.4f, -177.5f);
-        Vector3 posB = new Vector3(5.5f, groundY + 3.0f, -172.5f);
-        Vector3 lookTarget = new Vector3(0f, groundY + 2.2f, -154f);
-
-        if (player != null)
-            player.SetTestInputs(new Vector2(0f, 0.38f), false, false);
-
-        const int sweepFrames = 96;
-        for (int i = 0; i < sweepFrames; i++)
-        {
-            float t = i / (float)(sweepFrames - 1);
-            float smooth = t * t * (3f - 2f * t);
-            Vector3 currentAnchor = player != null ? player.transform.position : new Vector3(0f, groundY, -170f);
-            Vector3 look = Vector3.Lerp(lookTarget, new Vector3(currentAnchor.x * 0.5f, groundY + 2.0f, -150f), smooth);
             Vector3 pos = Vector3.Lerp(posA, posB, smooth);
             Quaternion rot = Quaternion.LookRotation((look - pos).normalized, Vector3.up);
             float fov = Mathf.Lerp(62f, 54f, smooth);

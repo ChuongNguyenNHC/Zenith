@@ -165,28 +165,8 @@ public sealed class BonfireWaystonePlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Stage2_AndDojo_RuntimeBonfires_AttachCleanly()
+    public IEnumerator Dojo_RuntimeBonfires_AttachCleanly()
     {
-        yield return LoadScene("Stage2_SunburnRidge");
-
-        string[] stage2Ids =
-        {
-            BonfireCatalog.S2SunGateId,
-            "s2_z2_waystation",
-            "s2_z3_solar_canyon",
-            "s2_z4_mirror_ruins",
-            "s2_z5_dry_lakebed",
-            "s2_z6_sundial_summit",
-            BonfireCatalog.S2BossDoorId
-        };
-
-        foreach (string id in stage2Ids)
-        {
-            var bonfire = BonfireWaystoneInteractable.FindById(id);
-            Assert.IsNotNull(bonfire, $"Expected Stage 2 Bonfire '{id}' to attach at runtime.");
-            AssertValidInkAndEmberVisuals(bonfire);
-        }
-
         yield return LoadScene("ZenithUnity");
 
         var dojo = BonfireWaystoneInteractable.FindById(BonfireCatalog.DojoMasterId);
@@ -204,7 +184,7 @@ public sealed class BonfireWaystonePlayModeTests
     [UnityTest]
     public IEnumerator BonfireInteract_Unlocks_RestsHPPostureSunburn_AndDoesNotRespawnDeadEnemies()
     {
-        yield return LoadScene("Stage2_SunburnRidge");
+        yield return LoadScene("Stage1_MountainForest");
 
         var player = Object.FindAnyObjectByType<PlayerController>();
         var health = player.Health;
@@ -218,15 +198,17 @@ public sealed class BonfireWaystonePlayModeTests
             .ToArray();
         Assert.GreaterOrEqual(enemies.Length, 2);
 
+        var bonfire = BonfireWaystoneInteractable.FindById("s1_riverside");
+        Assert.IsNotNull(bonfire);
         var enemyToKill = enemies[0];
-        var distantLivingEnemy = enemies[enemies.Length - 1];
+        var distantLivingEnemy = enemies.Skip(1)
+            .OrderByDescending(e => (e.transform.position - bonfire.transform.position).sqrMagnitude)
+            .First();
         enemyToKill.TakeCombatHit(Vector3.forward, 0f, 9999f, 0f, true, false);
         yield return null;
         Assert.IsTrue(enemyToKill.IsDead);
         Assert.IsFalse(distantLivingEnemy.IsDead);
 
-        var bonfire = BonfireWaystoneInteractable.FindById("s2_z6_sundial_summit");
-        Assert.IsNotNull(bonfire);
         Assert.IsFalse(BonfireCheckpointService.IsUnlocked(bonfire.BonfireId));
 
         // Clear any enemies near the chosen bonfire so interaction isn't combat-locked
@@ -258,7 +240,7 @@ public sealed class BonfireWaystonePlayModeTests
 
         Assert.AreEqual(health.MaxHP, health.HP, 0.01f, "Resting must restore full HP.");
         Assert.AreEqual(0f, player.Structure, 0.01f, "Resting must reset Player Structure to 0.");
-        Assert.AreEqual(0f, sunburn.SunburnValue, 0.01f, "Resting must reset Stage 2 Sunburn heat.");
+        Assert.AreEqual(0f, sunburn.SunburnValue, 0.01f, "Resting must reset Stage 1 Sunburn heat.");
         Assert.IsTrue(BonfireCheckpointService.IsUnlocked(bonfire.BonfireId));
         Assert.AreEqual(bonfire.BonfireId, BonfireCheckpointService.ActiveBonfireId);
         Assert.IsTrue(enemyToKill.IsDead, "Resting at Bonfire MUST NEVER respawn dead enemies.");
@@ -271,11 +253,11 @@ public sealed class BonfireWaystonePlayModeTests
     [UnityTest]
     public IEnumerator BonfireCombatLockout_BlocksRestAndTeleport_WhenEnemyAggroedOrNearby()
     {
-        yield return LoadScene("Stage2_SunburnRidge");
+        yield return LoadScene("Stage1_MountainForest");
 
         var player = Object.FindAnyObjectByType<PlayerController>();
         var health = player.Health;
-        var bonfire = BonfireWaystoneInteractable.FindById(BonfireCatalog.S2SunGateId);
+        var bonfire = BonfireWaystoneInteractable.FindById(BonfireCatalog.S1MasterHermitageId);
         Assert.IsNotNull(bonfire);
 
         var enemy = Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Exclude).First();
@@ -403,24 +385,24 @@ public sealed class BonfireWaystonePlayModeTests
     [UnityTest]
     public IEnumerator OutsideDeath_RevivesAtNearestActivatedBonfire_PreservingDeadEnemies()
     {
-        yield return LoadScene("Stage2_SunburnRidge");
+        yield return LoadScene("Stage1_MountainForest");
 
         var player = Object.FindAnyObjectByType<PlayerController>();
         var health = player.Health;
         PlayerDeathOverlayUI.TryAttachForActiveScene();
         Assert.IsNotNull(PlayerDeathOverlayUI.Instance);
 
-        BonfireCheckpointService.UnlockBonfire(BonfireCatalog.S2SunGateId, notify: false);
-        BonfireCheckpointService.UnlockBonfire("s2_z5_dry_lakebed", notify: false);
+        BonfireCheckpointService.UnlockBonfire(BonfireCatalog.S1MasterHermitageId, notify: false);
+        BonfireCheckpointService.UnlockBonfire("s1_orchard", notify: false);
 
         var deadEnemy = Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Exclude).First();
         deadEnemy.TakeCombatHit(Vector3.forward, 0f, 9999f, 0f, true, false);
         yield return null;
         Assert.IsTrue(deadEnemy.IsDead);
 
-        var lakeBonfire = BonfireWaystoneInteractable.FindById("s2_z5_dry_lakebed");
-        Assert.IsNotNull(lakeBonfire);
-        player.WarpToBonfire(lakeBonfire.transform.position + Vector3.forward * 6f, Quaternion.identity);
+        var orchardBonfire = BonfireWaystoneInteractable.FindById("s1_orchard");
+        Assert.IsNotNull(orchardBonfire);
+        player.WarpToBonfire(orchardBonfire.transform.position + Vector3.forward * 6f, Quaternion.identity);
 
         health.TakeDamage(999f);
         Assert.IsTrue(health.IsDead);
@@ -440,17 +422,17 @@ public sealed class BonfireWaystonePlayModeTests
         Assert.AreEqual(1f, Time.timeScale, 0.001f);
         Assert.IsTrue(deadEnemy.IsDead, "Reviving at Bonfire must NOT respawn dead enemies.");
 
-        float distLake = Vector3.Distance(
+        float distOrchard = Vector3.Distance(
             new Vector3(player.transform.position.x, 0f, player.transform.position.z),
-            new Vector3(lakeBonfire.transform.position.x, 0f, lakeBonfire.transform.position.z));
-        Assert.Less(distLake, 4.0f, "Outside death must revive at the nearest activated Bonfire.");
+            new Vector3(orchardBonfire.transform.position.x, 0f, orchardBonfire.transform.position.z));
+        Assert.Less(distOrchard, 4.0f, "Outside death must revive at the nearest activated Bonfire.");
     }
 
     [UnityTest]
     public IEnumerator BossRoomDeath_RespawnsAtPreBossBonfire_AndResetsBossEncounter()
     {
-        yield return LoadScene("Stage2_SunburnRidge");
-        BonfireCheckpointService.NotifyEnteringBossArena("Stage2_SunburnRidge", BonfireCatalog.S2BossDoorId);
+        yield return LoadScene("Stage1_MountainForest");
+        BonfireCheckpointService.NotifyEnteringBossArena("Stage1_MountainForest", BonfireCatalog.S1BossDoorId);
 
         yield return LoadScene("LavaBossArena");
         Object.FindAnyObjectByType<BossCinematicDirector>()?.BypassForCombatTests();
@@ -472,11 +454,11 @@ public sealed class BonfireWaystonePlayModeTests
         Assert.IsTrue(outcome.respawnAtBonfire.gameObject.activeSelf);
 
         outcome.respawnAtBonfire.onClick.Invoke();
-        yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Stage2_SunburnRidge", 10f);
+        yield return WaitUntil(() => SceneManager.GetActiveScene().name == "Stage1_MountainForest", 10f);
         yield return null;
 
         var outsidePlayer = Object.FindAnyObjectByType<PlayerController>();
-        var bossDoorBonfire = BonfireWaystoneInteractable.FindById(BonfireCatalog.S2BossDoorId);
+        var bossDoorBonfire = BonfireWaystoneInteractable.FindById(BonfireCatalog.S1BossDoorId);
         Assert.IsNotNull(outsidePlayer);
         Assert.IsNotNull(bossDoorBonfire);
         Assert.AreEqual(outsidePlayer.Health.MaxHP, outsidePlayer.Health.HP, 0.01f);

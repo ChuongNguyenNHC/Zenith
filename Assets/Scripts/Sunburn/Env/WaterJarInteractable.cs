@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 /// Shatters on melee punches/kicks, martial art skills, or ThrowingKunaiProjectile [4],
 /// bursting with ceramic shards & water spray and spawning a CooledPuddle that immediately
 /// cools Sunburn (-50 heat + 4.0s Cooled buff). Works cleanly on both procedural jars and
-/// existing 3D environmental jar/urn props in Stage 1 & Stage 2.
+/// existing 3D environmental jar/urn props in Stage 1.
 /// </summary>
 public sealed class WaterJarInteractable : MonoBehaviour, IDamageable
 {

@@ -22,7 +22,6 @@ public static class BonfireLocalization
         ["uiSubtitle"] = ("Thắp lửa hồi sinh khí huyết — Dịch chuyển giữa Sư Môn và các điểm đã khai mở", "Rest to mend vitality and posture — Travel between the Master's Sanctuary and unlocked Waystones"),
         ["regionMaster"] = ("SƯ MÔN THÁNH ĐỊA", "MASTER'S SANCTUARY"),
         ["regionForest"] = ("THƯƠNG SƠN LÂM", "MOUNTAIN FOREST"),
-        ["regionSunburn"] = ("LIỆT NHẬT LĨNH", "SUNBURN RIDGE"),
         ["badgeCurrent"] = ("ĐANG Ở ĐÂY", "CURRENT"),
         ["badgeCheckpoint"] = ("ĐIỂM HỒI SINH", "CHECKPOINT"),
         ["badgeUnlocked"] = ("ĐÃ MỞ KHÓA", "UNLOCKED"),

@@ -107,7 +107,7 @@ public static class BonfireCheckpointService
         {
             if (string.IsNullOrEmpty(PreBossBonfireScene) || string.IsNullOrEmpty(PreBossBonfireId))
             {
-                string source = !string.IsNullOrEmpty(LastNonBossScene) ? LastNonBossScene : "Stage2_SunburnRidge";
+                string source = !string.IsNullOrEmpty(LastNonBossScene) ? LastNonBossScene : "Stage1_MountainForest";
                 NotifyEnteringBossArena(source, BonfireCatalog.GetPreBossBonfireIdForScene(source));
             }
             return;
@@ -118,7 +118,6 @@ public static class BonfireCheckpointService
             LastNonBossScene = sceneName;
             // Clear stale pre-boss override once back outside so next Boss entry records current origin cleanly.
             if (string.Equals(sceneName, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(sceneName, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(sceneName, "ZenithUnity", StringComparison.OrdinalIgnoreCase))
             {
                 PreBossBonfireScene = sceneName;
@@ -129,10 +128,11 @@ public static class BonfireCheckpointService
 
     public static void NotifyEnteringBossArena(string sourceScene, string nearestBonfireId)
     {
-        string resolvedScene = string.IsNullOrWhiteSpace(sourceScene) ? "Stage2_SunburnRidge" : sourceScene.Trim();
-        string resolvedId = !string.IsNullOrWhiteSpace(nearestBonfireId) && BonfireCatalog.TryGet(nearestBonfireId, out _)
-            ? nearestBonfireId.Trim()
-            : BonfireCatalog.GetPreBossBonfireIdForScene(resolvedScene);
+        string resolvedScene = string.Equals(sourceScene?.Trim(), "ZenithUnity", StringComparison.OrdinalIgnoreCase)
+            ? "ZenithUnity" : "Stage1_MountainForest";
+        string resolvedId = BonfireCatalog.TryGet(nearestBonfireId, out var nearest)
+            && string.Equals(nearest.SceneName, resolvedScene, StringComparison.OrdinalIgnoreCase)
+            ? nearest.Id : BonfireCatalog.GetPreBossBonfireIdForScene(resolvedScene);
 
         PreBossBonfireScene = resolvedScene;
         PreBossBonfireId = resolvedId;
@@ -348,24 +348,15 @@ public static class BonfireCheckpointService
     {
         string targetScene = !string.IsNullOrWhiteSpace(PreBossBonfireScene)
             ? PreBossBonfireScene
-            : (!string.IsNullOrWhiteSpace(LastNonBossScene) ? LastNonBossScene : "Stage2_SunburnRidge");
+            : (!string.IsNullOrWhiteSpace(LastNonBossScene) ? LastNonBossScene : "Stage1_MountainForest");
 
-        if (string.Equals(targetScene, "LavaBossArena", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(targetScene, "MainMenu", StringComparison.OrdinalIgnoreCase))
-        {
-            targetScene = "Stage2_SunburnRidge";
-        }
+        if (BonfireCatalog.GetPreBossBonfireIdForScene(targetScene) == null)
+            targetScene = "Stage1_MountainForest";
 
         string targetId = !string.IsNullOrWhiteSpace(PreBossBonfireId) && BonfireCatalog.TryGet(PreBossBonfireId, out BonfireDefinition def)
             && string.Equals(def.SceneName, targetScene, StringComparison.OrdinalIgnoreCase)
             ? PreBossBonfireId
             : BonfireCatalog.GetPreBossBonfireIdForScene(targetScene);
-
-        if (string.IsNullOrEmpty(targetId))
-        {
-            targetScene = "Stage2_SunburnRidge";
-            targetId = BonfireCatalog.S2BossDoorId;
-        }
 
         UnlockBonfire(targetId, notify: false);
         ActiveBonfireId = targetId;
@@ -517,18 +508,18 @@ public static class BonfireCheckpointService
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(data.activeBonfireId) && BonfireCatalog.TryGet(data.activeBonfireId, out _))
+        if (BonfireCatalog.TryGet(data.activeBonfireId, out var active))
         {
-            ActiveBonfireId = data.activeBonfireId.Trim();
-            UnlockedIds.Add(ActiveBonfireId);
+            ActiveBonfireId = active.Id;
+            ActiveBonfireScene = active.SceneName;
+            UnlockedIds.Add(active.Id);
         }
-        ActiveBonfireScene = data.activeBonfireScene ?? string.Empty;
 
-        if (!string.IsNullOrWhiteSpace(data.preBossBonfireId) && BonfireCatalog.TryGet(data.preBossBonfireId, out _))
+        if (BonfireCatalog.TryGet(data.preBossBonfireId, out var preBoss))
         {
-            PreBossBonfireId = data.preBossBonfireId.Trim();
+            PreBossBonfireId = preBoss.Id;
+            PreBossBonfireScene = preBoss.SceneName;
         }
-        PreBossBonfireScene = data.preBossBonfireScene ?? string.Empty;
 
         BonfireWaystoneInteractable.RefreshAllVisuals();
     }

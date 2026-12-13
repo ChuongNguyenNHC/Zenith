@@ -38,10 +38,6 @@ public sealed class ZoneTitleBannerUI : MonoBehaviour
         {
             ShowToast(LocalizationService.Get("zoneS1IntroTitle"), LocalizationService.Get("zoneS1IntroSub"));
         }
-        else if (sceneName == "Stage2_SunburnRidge")
-        {
-            ShowToast(LocalizationService.Get("zoneS2Z1Title"), LocalizationService.Get("zoneS2Z1Sub"));
-        }
         else if (sceneName == "ZenithUnity")
         {
             ShowToast(LocalizationService.Get("zoneDojoTitle"), LocalizationService.Get("zoneDojoSub"));

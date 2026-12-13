@@ -603,7 +603,6 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
         {
             BonfireRegion.MasterSanctum,
             BonfireRegion.MountainForest,
-            BonfireRegion.SunburnRidge
         };
 
         for (int r = 0; r < regionOrder.Length; r++)
@@ -795,8 +794,7 @@ public sealed class WaystoneTeleportUI : MonoBehaviour
         return region switch
         {
             BonfireRegion.MasterSanctum => BonfireLocalization.Get("regionMaster"),
-            BonfireRegion.MountainForest => BonfireLocalization.Get("regionForest"),
-            _ => BonfireLocalization.Get("regionSunburn")
+            _ => BonfireLocalization.Get("regionForest")
         };
     }
 

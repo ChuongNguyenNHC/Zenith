@@ -31,14 +31,12 @@ namespace Zenith.E2E
         // =====================================================================
 
         [UnityTest]
-        public IEnumerator F11_AllFiveGameplayAndMenuScenes_ReferenceNewMCRiggedAndNeverLegacyRig()
+        public IEnumerator F11_GameplayScenes_ReferenceTrueMCRiggedAndNeverLegacyRig()
         {
             string[] scenePaths =
             {
                 "Assets/ZenithUnity.unity",
                 "Assets/Scenes/Stage1_MountainForest.unity",
-                "Assets/Scenes/Stage2_SunburnRidge.unity",
-                "Assets/Scenes/Stage2_SunburnGym.unity",
                 "Assets/Scenes/LavaBossArena.unity"
             };
 
@@ -223,12 +221,9 @@ namespace Zenith.E2E
             string[] keysToAudit =
             {
                 "portalStage1Title", "portalStage1Sub", "portalStage1Act",
-                "portalStage2Title", "portalStage2Sub", "portalStage2Act",
                 "portalDojoTitle", "portalDojoSub", "portalDojoAct",
-                "portalSummitLocked", "portalSolarRitualLocked",
                 "zoneDojoTitle", "zoneDojoSub",
                 "zoneS1IntroTitle", "zoneS1IntroSub",
-                "zoneS2Z1Title", "zoneS2Z1Sub",
                 "zoneBossTitle", "zoneBossSub",
                 "bossWin", "deathRetryStage",
                 "npcStoryPage1", "npcStoryPage2", "npcStoryPage3", "npcStoryPage4"
@@ -253,7 +248,7 @@ namespace Zenith.E2E
         public IEnumerator F12_MainMenuDojoAndStagePortalsAndBanners_DisplayZeroStage1Or2Labels()
         {
             string[] langs = { "vi", "en" };
-            string[] scenes = { "MainMenu", "ZenithUnity", "Stage1_MountainForest", "Stage2_SunburnRidge" };
+            string[] scenes = { "MainMenu", "ZenithUnity", "Stage1_MountainForest" };
 
             foreach (string lang in langs)
             {
@@ -352,7 +347,7 @@ namespace Zenith.E2E
         }
 
         [UnityTest]
-        public IEnumerator F12_BossOutcomeOverlayVictory_TriggersSpoilerFreeToBeContinuedEndingWithoutStage2Loop()
+        public IEnumerator F12_BossOutcomeOverlayVictory_TriggersSpoilerFreeToBeContinuedEndingAndReturnsToMenu()
         {
             SetLanguage("en");
             yield return LoadSceneAndWaitAsync("LavaBossArena");
@@ -407,8 +402,7 @@ namespace Zenith.E2E
             yield return WaitRealtimeUntil(() => SceneManager.GetActiveScene().name != "LavaBossArena", 8f,
                 "Post-Boss victory ending did not exit LavaBossArena.");
 
-            Assert.AreNotEqual("Stage2_SunburnRidge", SceneManager.GetActiveScene().name,
-                "Post-Boss victory must NOT loop back into Stage2_SunburnRidge.");
+            Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.IsTrue(sawToBeContinued || HasVisibleToBeContinuedInScene(),
                 "Post-Boss ending must display spoiler-free 'To be continued...' / 'Còn tiếp...' hook.");
         }
@@ -529,7 +523,7 @@ namespace Zenith.E2E
         }
 
         [UnityTest]
-        public IEnumerator F13_AutoTrailerCaptureScript_CoversStage1Stage2BossInkHudAndEndingBehindCliGuard()
+        public IEnumerator F13_AutoTrailerCaptureScript_CoversForestAndBossInkHudAndEndingBehindCliGuard()
         {
             string scriptPath = Path.Combine(ProjectRootPath, "Assets", "Tests", "PlayMode", "AutoTrailerCapturePlayModeTests.cs");
             Assert.IsTrue(File.Exists(scriptPath), "AutoTrailerCapturePlayModeTests.cs missing.");
@@ -537,8 +531,7 @@ namespace Zenith.E2E
             string source = File.ReadAllText(scriptPath);
             StringAssert.Contains("-recordZenithTrailer", source);
             StringAssert.Contains("Stage1_MountainForest", source);
-            StringAssert.Contains("Stage2_SunburnRidge", source,
-                "Trailer v2 capture script must include Stage2_SunburnRidge.");
+            StringAssert.DoesNotContain("Stage2_SunburnRidge", source);
             StringAssert.Contains("LavaBossArena", source);
             Assert.IsTrue(
                 source.Contains("ZenithGameplayHUD") || source.Contains("Skill"),
@@ -555,13 +548,8 @@ namespace Zenith.E2E
         // =====================================================================
 
         [UnityTest]
-        public IEnumerator R5_PreservedSaveReliabilityTerrainAssetAndAlwaysAnimate_RemainIntact()
+        public IEnumerator R5_PreservedSaveReliabilityAndAlwaysAnimate_RemainIntact()
         {
-            string terrainPath = Path.Combine(ProjectRootPath, "Assets", "Materials", "Stage2", "Stage2_SunburnTerrainData.asset");
-            Assert.IsTrue(File.Exists(terrainPath), "Stage2_SunburnTerrainData.asset missing.");
-            Assert.AreEqual(3583084L, new FileInfo(terrainPath).Length,
-                "Stage2_SunburnTerrainData.asset byte length must match preserved R5 asset (3,583,084 bytes).");
-
             string saveServicePath = Path.Combine(ProjectRootPath, "Assets", "Scripts", "Inventory", "ZenithSaveService.cs");
             Assert.IsTrue(File.Exists(saveServicePath));
             string saveSource = File.ReadAllText(saveServicePath);

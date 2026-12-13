@@ -40,7 +40,7 @@ public static class ZenithAudioSetup
                 PrefabUtility.SaveAsPrefabAsset(bossRoot, bossPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(bossRoot); }
-            foreach (var path in new[] { "Assets/ZenithUnity.unity", "Assets/Scenes/MainMenu.unity", "Assets/Scenes/Stage1_MountainForest.unity", "Assets/Scenes/Stage2_SunburnRidge.unity", "Assets/Scenes/LavaBossArena.unity" })
+            foreach (var path in new[] { "Assets/ZenithUnity.unity", "Assets/Scenes/MainMenu.unity", "Assets/Scenes/Stage1_MountainForest.unity", "Assets/Scenes/LavaBossArena.unity" })
             {
                 if (!File.Exists(path)) continue;
                 var scene = EditorSceneManager.OpenScene(path);

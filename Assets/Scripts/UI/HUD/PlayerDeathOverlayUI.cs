@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Universal Sekiro-inspired Ink & Ember Death / Defeat overlay for all non-boss stages
-/// (ZenithUnity, Stage1_MountainForest, Stage2_SunburnRidge, Stage2_SunburnGym).
+/// (ZenithUnity, Stage1_MountainForest).
 /// Automatically defers to BossOutcomeOverlay inside LavaBossArena so there is never a duplicate modal.
 /// </summary>
 public sealed class PlayerDeathOverlayUI : MonoBehaviour

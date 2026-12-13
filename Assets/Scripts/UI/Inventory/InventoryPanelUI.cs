@@ -2709,10 +2709,7 @@ public class InventoryPanelUI : MonoBehaviour
         bool equippedAny = PlayerInventoryService.EquippedCount > 0;
         bool openedAnyChest = PlayerInventoryService.OpenedChestCount > 0;
         bool bossDefeated = ZenithProgressionState.HasDefeatedLavaBoss;
-        bool inStage2 = ZenithProgressionState.HasVisitedStage2 || string.Equals(activeScene, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase);
-        bool shadeDone = ZenithProgressionState.HasExperiencedStage2Shade;
-
-        int mainDoneCount = (spokenMaster ? 1 : 0) + (equippedAny ? 1 : 0) + (openedAnyChest ? 1 : 0) + (bossDefeated ? 1 : 0) + (inStage2 ? 1 : 0);
+        int mainDoneCount = (spokenMaster ? 1 : 0) + (equippedAny ? 1 : 0) + (openedAnyChest ? 1 : 0) + (bossDefeated ? 1 : 0);
 
         for (int i = 0; i < questCardViews.Count; i++)
         {
@@ -2727,9 +2724,7 @@ public class InventoryPanelUI : MonoBehaviour
             {
                 card.CategoryText.text = Copy("CHÍNH TUYẾN", "MAIN QUEST");
                 card.TitleText.text = Copy("Bí Ẩn Thiên Đỉnh", "The Zenith Mystery");
-                card.ProgressText.text = inStage2 && shadeDone
-                    ? Copy("Chương II · Tiến về Thiên Đỉnh Đài", "Act II · Reach Sundial Summit")
-                    : Copy($"Tiến độ: {Mathf.Min(mainDoneCount + 1, 5)}/5 dấu mốc", $"Progress: {Mathf.Min(mainDoneCount + 1, 5)}/5 milestones");
+                card.ProgressText.text = Copy($"Tiến độ: {mainDoneCount}/4 dấu mốc", $"Progress: {mainDoneCount}/4 milestones");
             }
             else if (card.QuestId == ZenithProgressionState.QuestSideRelics)
             {
@@ -2752,7 +2747,6 @@ public class InventoryPanelUI : MonoBehaviour
         bool isTrackingSel = string.Equals(selId, trackedId, StringComparison.OrdinalIgnoreCase);
         string regionLabel = activeScene switch
         {
-            "Stage2_SunburnRidge" => Copy("Xích Nhật Cốc", "Sunburn Ridge"),
             "LavaBossArena" => Copy("Hỏa Ngục Đài", "The Crucible"),
             "ZenithUnity" => Copy("Luyện Võ Đường", "Training Dojo"),
             _ => Copy("Sơn Trang Tĩnh Mịch", "Mountain Sanctuary")
@@ -2764,10 +2758,9 @@ public class InventoryPanelUI : MonoBehaviour
             questDetailCatText.color = Vermilion;
             questDetailRegionText.text = regionLabel;
             questDetailTitleText.text = Copy("BÍ ẨN THIÊN ĐỈNH", "THE ZENITH MYSTERY");
-            questDetailSynopsisText.text = bossDefeated || inStage2
-                ? Copy(
-                    "Kẻ canh giữ Hỏa Ngục Đài đã gục ngã, để lại mảnh Nhật Quỹ Đồng mang phong ấn cổ xưa. Bước ra khỏi tán rừng râm mát, vùng Xích Nhật Cốc không bóng râm đang thử thách từng hơi thở của võ giả.",
-                    "The Crucible's warden has fallen, leaving a cracked bronze sundial bearing an ancient seal. Beyond the sheltering canopy lies Sunburn Ridge, where relentless midday heat tests every step.")
+            questDetailSynopsisText.text = bossDefeated
+                ? Copy("Nham Ma đã gục ngã. Trong tro tàn còn lại một mảnh Nhật Quỹ Đồng mang phong ấn cổ xưa.",
+                       "The Magma Titan has fallen. A cracked bronze sundial bearing an ancient seal remains in the ashes.")
                 : Copy(
                     "Mặt trời bất ngờ ngừng lặn giữa Thiên Đỉnh. Tán rừng cổ thụ còn che chở sơn trang, nhưng dưới lòng núi, mạch lửa đang thức tỉnh. Hãy tìm Sư Phụ tại Trà Thất để hỏi rõ căn nguyên và chuẩn bị hành trang.",
                     "The sun halted motionless at its zenith. Though the deep valley forest still grants shade, subterranean embers stir below. Seek Master SuFu at the teahouse to learn the truth and ready your stance.");
@@ -2781,10 +2774,6 @@ public class InventoryPanelUI : MonoBehaviour
                 Copy("Tìm và mở ít nhất 1 Rương Cổ Vật quanh sơn trang", "Discover and open at least 1 Ancient Relic Chest")));
             sb.AppendLine(FormatQuestStep(bossDefeated, spokenMaster && equippedAny && openedAnyChest && !bossDefeated,
                 Copy("Tiến sâu qua làn sương tới Hỏa Ngục Đài và đánh bại Nham Ma", "Follow the mist to the Crucible Gate and defeat the Magma Titan")));
-            sb.Append(FormatQuestStep(inStage2 && shadeDone, bossDefeated && !(inStage2 && shadeDone),
-                bossDefeated
-                    ? Copy("Bước qua ngưỡng cửa Liệt Nhật, tìm bóng râm và tiến về Thiên Đỉnh Đài", "Step into the scorched canyon, seek shade, and ascend to the Sundial Summit")
-                    : Copy("???  (Hoàn thành bước trước để tiếp tục)", "???  (Complete prior steps to reveal)")));
             questDetailStepsText.text = sb.ToString();
 
             questDetailRewardText.text = Copy(

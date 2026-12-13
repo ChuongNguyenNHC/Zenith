@@ -6,7 +6,6 @@ public enum BonfireRegion
 {
     MasterSanctum = 0,
     MountainForest = 1,
-    SunburnRidge = 2
 }
 
 public sealed class BonfireDefinition
@@ -33,8 +32,7 @@ public sealed class BonfireDefinition
 }
 
 /// <summary>
-/// Canonical catalog of all 17 Bonfire / Waystone anchors across ZenithUnity,
-/// Stage1_MountainForest, and Stage2_SunburnRidge.
+/// Checkpoints in the training dojo and mountain forest.
 /// All player-facing names are spoiler-free and never expose internal stage numbers.
 /// </summary>
 public static class BonfireCatalog
@@ -42,8 +40,6 @@ public static class BonfireCatalog
     public const string DojoMasterId = "dojo_master";
     public const string S1MasterHermitageId = "s1_master_hermitage";
     public const string S1BossDoorId = "s1_boss_door";
-    public const string S2SunGateId = "s2_z1_sun_gate";
-    public const string S2BossDoorId = "s2_z6_boss_door";
 
     public static readonly BonfireDefinition[] All =
     {
@@ -202,113 +198,6 @@ public static class BonfireCatalog
             SubtitleVi = "Thương Sơn Lâm · Trước Cửa Hỏa Ngục",
             SubtitleEn = "Mountain Forest · Before the Crucible"
         },
-        new BonfireDefinition
-        {
-            Id = S2SunGateId,
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Zone1_SunGate",
-            PreferredWorldPosition = new Vector3(-8.0f, 4.0f, -168.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = 25f,
-            IsStandaloneShrine = true,
-            AutoUnlockedOnEntry = true,
-            NameVi = "Cổng Hẻm Nắng",
-            NameEn = "Sun Gate Outpost",
-            SubtitleVi = "Liệt Nhật Lĩnh · Cửa Ngõ Sa Mạc",
-            SubtitleEn = "Sunburn Ridge · Desert Threshold"
-        },
-        new BonfireDefinition
-        {
-            Id = "s2_z2_waystation",
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Zone2_DesertWaystation",
-            PreferredWorldPosition = new Vector3(-119.5f, 6.5f, -88.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = 45f,
-            IsStandaloneShrine = true,
-            NameVi = "Dịch Trạm Bỏ Hoang",
-            NameEn = "Abandoned Waystation",
-            SubtitleVi = "Liệt Nhật Lĩnh · Trạm Dừng Cũ",
-            SubtitleEn = "Sunburn Ridge · Ruined Waystation"
-        },
-        new BonfireDefinition
-        {
-            Id = "s2_z3_solar_canyon",
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Zone3_SolarCanyon",
-            PreferredWorldPosition = new Vector3(-126.5f, 10.5f, 20.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = 15f,
-            IsStandaloneShrine = true,
-            NameVi = "Hẻm Cát Liệt Nhật",
-            NameEn = "Solar Canyon",
-            SubtitleVi = "Liệt Nhật Lĩnh · Khe Đá Cháy",
-            SubtitleEn = "Sunburn Ridge · Scorched Gorge"
-        },
-        new BonfireDefinition
-        {
-            Id = "s2_z4_mirror_ruins",
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Zone4_MirrorRuins",
-            PreferredWorldPosition = new Vector3(-14.0f, 13.0f, 56.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = 135f,
-            IsStandaloneShrine = true,
-            NameVi = "Cổ Trấn Gương Đồng",
-            NameEn = "Bronze Mirror Ruins",
-            SubtitleVi = "Liệt Nhật Lĩnh · Đài Chiếu Quang",
-            SubtitleEn = "Sunburn Ridge · Ancient Mirror Court"
-        },
-        new BonfireDefinition
-        {
-            Id = "s2_z5_dry_lakebed",
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Zone5_DryLakebed",
-            PreferredWorldPosition = new Vector3(106.5f, 9.5f, 44.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = -135f,
-            IsStandaloneShrine = true,
-            NameVi = "Hồ Cạn Khô",
-            NameEn = "Cracked Dry Lakebed",
-            SubtitleVi = "Liệt Nhật Lĩnh · Lòng Hồ Nứt Nẻ",
-            SubtitleEn = "Sunburn Ridge · Sun-Baked Basin"
-        },
-        new BonfireDefinition
-        {
-            Id = "s2_z6_sundial_summit",
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Zone6_SundialSummit",
-            PreferredWorldPosition = new Vector3(-6.5f, 19.5f, 146.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = 15f,
-            IsStandaloneShrine = true,
-            NameVi = "Thiên Đỉnh Đài",
-            NameEn = "Sundial Summit",
-            SubtitleVi = "Liệt Nhật Lĩnh · Bậc Thềm Nhật Quỹ",
-            SubtitleEn = "Sunburn Ridge · Sundial Approach"
-        },
-        new BonfireDefinition
-        {
-            Id = S2BossDoorId,
-            Region = BonfireRegion.SunburnRidge,
-            SceneName = "Stage2_SunburnRidge",
-            AnchorObjectName = "Portal_S2_ToLavaBossArena",
-            PreferredWorldPosition = new Vector3(-5.8f, 19.5f, 194.5f),
-            UsePreferredWorldPosition = true,
-            FacingYaw = 35f,
-            IsStandaloneShrine = true,
-            IsBossDoor = true,
-            NameVi = "Ngưỡng Hỏa Ngục",
-            NameEn = "Crucible Threshold",
-            SubtitleVi = "Liệt Nhật Lĩnh · Trước Cửa Nham Ma",
-            SubtitleEn = "Sunburn Ridge · Before the Crucible"
-        }
     };
 
     private static readonly Dictionary<string, BonfireDefinition> ById;
@@ -350,7 +239,6 @@ public static class BonfireCatalog
     {
         if (string.Equals(sceneName, "ZenithUnity", StringComparison.OrdinalIgnoreCase)) return DojoMasterId;
         if (string.Equals(sceneName, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase)) return S1MasterHermitageId;
-        if (string.Equals(sceneName, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase)) return S2SunGateId;
         return null;
     }
 
@@ -358,6 +246,6 @@ public static class BonfireCatalog
     {
         if (string.Equals(sceneName, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase)) return S1BossDoorId;
         if (string.Equals(sceneName, "ZenithUnity", StringComparison.OrdinalIgnoreCase)) return DojoMasterId;
-        return S2BossDoorId;
+        return null;
     }
 }
