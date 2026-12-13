@@ -647,12 +647,6 @@ namespace Zenith.E2E
         }
 
         [UnityTest]
-        public IEnumerator F12_BVA_Stage2Portals_ContainZeroStageLabelsInViAndEn()
-        {
-            yield return AssertScenePortalsHaveNoStageLabelsAsync("Stage2_SunburnRidge");
-        }
-
-        [UnityTest]
         public IEnumerator F12_BVA_BossOutcomeVictoryEnding_ShowsToBeContinuedInEnAndConTiepInVi()
         {
             string[] langs = { "en", "vi" };

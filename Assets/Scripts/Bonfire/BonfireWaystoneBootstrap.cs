@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Non-invasive runtime bootstrap that attaches Bonfire / Waystone shrines & campfires
-/// to all verified anchors across ZenithUnity, Stage1_MountainForest, and Stage2_SunburnRidge
+/// to all verified anchors across ZenithUnity and Stage1_MountainForest
 /// without modifying any .unity scene file.
 /// </summary>
 public static class BonfireWaystoneBootstrap
@@ -125,9 +125,6 @@ public static class BonfireWaystoneBootstrap
 
         var chests = Object.FindObjectsByType<LootChest>(FindObjectsInactive.Exclude);
         for (int i = 0; i < chests.Length; i++) list.Add(chests[i].transform.position);
-
-        var mirrors = Object.FindObjectsByType<BronzeSunMirror>(FindObjectsInactive.Exclude);
-        for (int i = 0; i < mirrors.Length; i++) list.Add(mirrors[i].transform.position);
 
         var jars = Object.FindObjectsByType<WaterJarInteractable>(FindObjectsInactive.Exclude);
         for (int i = 0; i < jars.Length; i++) list.Add(jars[i].transform.position);

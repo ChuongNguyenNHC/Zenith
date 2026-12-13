@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 /// <summary>
 /// Full PlayMode verification for spec/SPEC-sunburn-encounters-and-loot.md AND
-/// connected multi-stage campaign progression (Dojo <-> Stage 1 -> Stage 2 -> LavaBossArena).
+/// connected multi-stage campaign progression (Dojo <-> Stage 1 -> Stage 1 -> LavaBossArena).
 /// </summary>
 public sealed class SunburnEncountersAndLootPlayModeTests
 {
@@ -168,7 +168,7 @@ public sealed class SunburnEncountersAndLootPlayModeTests
     public IEnumerator TwoNewSunburnRelics_UnlockScaleAndExecuteAllFourSunburnPassives()
     {
         // Baseline invariants MUST remain untouched!
-        Assert.AreEqual(8, PlayerInventoryService.Accessories.Count, "Inventory should contain 6 classic + 2 new Stage 2 Sunburn relics.");
+        Assert.AreEqual(8, PlayerInventoryService.Accessories.Count, "Inventory should contain 6 classic + 2 new Stage 1 Sunburn relics.");
         Assert.AreEqual(2, PlayerInventoryService.OwnedAccessoryCount, "Baseline starts with 2 starter relics owned.");
         Assert.AreEqual(0, PlayerInventoryService.EquippedCount, "Baseline starts with 0 equipped relics.");
         Assert.IsFalse(PlayerInventoryService.GetCombatModifiers().HasAnyBonus, "Baseline combat modifiers must stay unbuffed.");
@@ -255,58 +255,6 @@ public sealed class SunburnEncountersAndLootPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Stage2SunburnRidge_LiveScene_Has10Camps26Enemies_8CuratedChests_AndConnectedPortals()
-    {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
-        yield return null;
-        yield return null;
-
-        var camps = Object.FindObjectsByType<EncounterZoneController>(FindObjectsSortMode.None);
-        Assert.AreEqual(10, camps.Length, "Stage 2 must contain 10 live EncounterZoneController camps.");
-
-        var enemies = Object.FindObjectsByType<DesertEnemyController>(FindObjectsSortMode.None);
-        Assert.AreEqual(26, enemies.Length, "Stage 2 must spawn 26 real rigged enemies across Zones 2-6.");
-        foreach (var e in enemies)
-        {
-            Assert.AreEqual("Enemy", e.gameObject.tag, $"Enemy '{e.name}' must be tagged 'Enemy'.");
-            Assert.IsNull(e.GetComponent<PlayerSunburnController>(), $"Enemy '{e.name}' must NOT carry Sunburn.");
-            var anim = e.GetComponentInChildren<Animator>();
-            Assert.IsNotNull(anim, $"Enemy '{e.name}' must have humanoid Animator.");
-            Assert.IsNotNull(anim.runtimeAnimatorController, $"Enemy '{e.name}' must use EnemyAnimator.controller.");
-            Assert.IsNotNull(anim.avatar, $"Enemy '{e.name}' missing Avatar (causes T-pose!).");
-            Assert.IsTrue(anim.avatar.isValid && anim.isHuman, $"Enemy '{e.name}' must have a valid Humanoid Avatar (prevents T-pose!).");
-        }
-
-        // Verify 8 curated chests unlocking all 4 classic + 2 new Sunburn relics!
-        var chests = Object.FindObjectsByType<LootChest>(FindObjectsSortMode.None);
-        Assert.AreEqual(8, chests.Length, "Stage 2 must have 8 curated chests.");
-        var unlockedRelicIds = chests.Select(c => c.Loot.unlockAccessoryId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet();
-        Assert.IsTrue(unlockedRelicIds.Contains("tiger_beads"), "Missing tiger_beads chest in Stage 2.");
-        Assert.IsTrue(unlockedRelicIds.Contains("void_sigil"), "Missing void_sigil chest in Stage 2.");
-        Assert.IsTrue(unlockedRelicIds.Contains("jade_sun_fan"), "Missing NEW jade_sun_fan vault chest in Stage 2.");
-        Assert.IsTrue(unlockedRelicIds.Contains("thunder_ring"), "Missing thunder_ring chest in Stage 2.");
-        Assert.IsTrue(unlockedRelicIds.Contains("iron_gourd"), "Missing iron_gourd chest in Stage 2.");
-        Assert.IsTrue(unlockedRelicIds.Contains("solar_crown_ring"), "Missing NEW solar_crown_ring summit chest in Stage 2.");
-
-        // Verify physical world supply caches
-        var supplies = Object.FindObjectsByType<WorldLootPickup>(FindObjectsSortMode.None);
-        Assert.GreaterOrEqual(supplies.Length, 6, "Stage 2 must contain >= 6 physical world supply pickups.");
-
-        // Verify connected Return Portal & Summit Boss Portal
-        var portals = Object.FindObjectsByType<StageTransitionPortal>(FindObjectsSortMode.None);
-        Assert.AreEqual(2, portals.Length, "Stage 2 must contain Return Dojo portal and Summit Boss portal.");
-        var returnPortal = portals.FirstOrDefault(p => p.TargetSceneName == "ZenithUnity");
-        var bossPortal = portals.FirstOrDefault(p => p.TargetSceneName == "LavaBossArena");
-        Assert.IsNotNull(returnPortal, "Stage 2 missing Return Portal to ZenithUnity.");
-        Assert.IsFalse(returnPortal.IsLocked, "Return Portal to Dojo must be unlocked.");
-        Assert.IsNotNull(bossPortal, "Stage 2 missing Summit Portal to LavaBossArena.");
-        Assert.IsTrue(bossPortal.IsLocked, "Summit Portal to LavaBossArena must start sealed until Zone 6 Solar Alignment Ritual completes.");
-        var altar = Object.FindAnyObjectByType<SolarAlignmentAltar>();
-        Assert.IsNotNull(altar, "Zone 6 must contain SolarAlignmentAltar for the 3-Mirror Sundial Ritual.");
-        Assert.AreEqual(3, altar.RequiredCount, "Zone 6 SolarAlignmentAltar must require 3 BronzeSunMirrors.");
-    }
-
-    [UnityTest]
     public IEnumerator FullCampaignLoop_DojoAndStage1_HaveConnectedPortals_LiveEnemies_AndAll8RelicsWired()
     {
         // 1. Verify Dojo Hub (ZenithUnity)
@@ -320,7 +268,7 @@ public sealed class SunburnEncountersAndLootPlayModeTests
 
         var dojoPortals = Object.FindObjectsByType<StageTransitionPortal>(FindObjectsSortMode.None);
         Assert.IsTrue(dojoPortals.Any(p => p.TargetSceneName == "Stage1_MountainForest"), "Dojo must have Expedition Portal to Stage1_MountainForest.");
-        Assert.IsTrue(dojoPortals.Any(p => p.TargetSceneName == "Stage2_SunburnRidge"), "Dojo must have Expedition Portal to Stage2_SunburnRidge.");
+        Assert.AreEqual(1, dojoPortals.Length, "Only the forest expedition should remain.");
 
         var upgUi = Object.FindAnyObjectByType<AccessoryUpgradeUI>(FindObjectsInactive.Include);
         Assert.IsNotNull(upgUi);
@@ -346,16 +294,23 @@ public sealed class SunburnEncountersAndLootPlayModeTests
 
         var s1Portals = Object.FindObjectsByType<StageTransitionPortal>(FindObjectsSortMode.None);
         Assert.IsTrue(s1Portals.Any(p => p.TargetSceneName == "ZenithUnity"), "Stage 1 must have Return Portal to ZenithUnity.");
-        var toStage2 = s1Portals.FirstOrDefault(p => p.TargetSceneName == "Stage2_SunburnRidge");
-        Assert.IsNotNull(toStage2, "Stage 1 must have Summit Expedition Portal to Stage2_SunburnRidge.");
-        Assert.IsTrue(toStage2.IsLocked, "Stage 1 Summit Portal to Stage 2 must be guarded by Summit Guardians.");
+        Assert.AreEqual(1, s1Portals.Length);
+        var summit = Object.FindAnyObjectByType<BossArenaPortalInteractable>();
+        Assert.IsNotNull(summit);
+        Assert.AreEqual("LavaBossArena", summit.TargetSceneName);
+        Assert.IsTrue(Application.CanStreamedLevelBeLoaded(summit.TargetSceneName));
+        var forestPlayer = Object.FindAnyObjectByType<PlayerController>();
+        Assert.IsTrue(forestPlayer.Sunburn != null && forestPlayer.Sunburn.IsActive);
+        Assert.IsNotNull(forestPlayer.GetComponent<SunExposureSensor>());
+        Assert.AreEqual(1, Object.FindObjectsByType<PlayerSunburnController>(FindObjectsInactive.Include).Length);
+        Assert.IsNotNull(Object.FindAnyObjectByType<SolarFlareController>());
     }
 
     [UnityTest]
     public IEnumerator Sunburned_SteppingUnderOverheadShade_ImmediatelyStopsHpBurnAndCoolsDown()
     {
         var sunGo = Track(new GameObject("ShadeTestSun"));
-        sunGo.transform.rotation = Quaternion.Euler(52f, 32f, 0f); // exact angled Stage 2 sun
+        sunGo.transform.rotation = Quaternion.Euler(52f, 32f, 0f); // exact angled Stage 1 sun
         var sun = sunGo.AddComponent<Light>();
         sun.type = LightType.Directional;
 
@@ -396,7 +351,7 @@ public sealed class SunburnEncountersAndLootPlayModeTests
     [UnityTest]
     public IEnumerator PlayerDeath_OutsideBossArena_CollapsesPlayerAndShowsDeathOverlayUI()
     {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
+        yield return SceneManager.LoadSceneAsync("Stage1_MountainForest", LoadSceneMode.Single);
         yield return null;
         yield return null;
 
@@ -421,186 +376,17 @@ public sealed class SunburnEncountersAndLootPlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator Stage2Live_EveryZoneShadeSpot_ImmediatelyStopsBurnAndCoolsWithZeroHpLoss()
-    {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
-        yield return null;
-        yield return null;
-
-        var player = Object.FindAnyObjectByType<PlayerController>();
-        var cc = player.GetComponent<CharacterController>();
-        var sb = player.Sunburn;
-        var sensor = sb.Sensor;
-        var health = player.Health;
-        var terrain = Object.FindAnyObjectByType<Terrain>();
-        Light sun = RenderSettings.sun;
-
-        Assert.IsNotNull(player);
-        Assert.IsNotNull(sb);
-        Assert.IsNotNull(sensor);
-        Assert.IsNotNull(terrain);
-        Assert.IsNotNull(sun);
-
-        float GroundY(float x, float z) => terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
-        void MovePlayerTo(float x, float z, float extraY = 0f)
-        {
-            cc.enabled = false;
-            player.transform.position = new Vector3(x, GroundY(x, z) + 0.97f + extraY, z);
-            cc.enabled = true;
-            Physics.SyncTransforms();
-        }
-
-        // Compute visual ground shadow shift for a 3.6m tall shade roof from the real Stage 2 Directional Light
-        Vector3 sunFwd = sun.transform.forward.normalized;
-        Vector2 shift36 = new Vector2(sunFwd.x, sunFwd.z) * (3.6f / Mathf.Max(0.1f, -sunFwd.y));
-
-        // 1. Open sunlit spawn must register as sunlit
-        MovePlayerTo(0f, -162f);
-        sensor.EvaluateImmediate();
-        Assert.IsTrue(sb.IsExposedToSun, "Open Zone 1 desert road must register as sunlit.");
-
-        // 2. Test real shade spots across Zones 1-6 (including far edges of ground shadows!)
-        (string name, Vector2 xz, float extraY)[] shadeSpots =
-        {
-            ("Z1_WestPergola_Interior",       new Vector2(-12.5f, -162.5f), 0f),
-            ("Z1_WestPergola_ShadowCenter",   new Vector2(-12.5f, -162.5f) + shift36, 0f),
-            ("Z1_WestPergola_ShadowFarEdge",  new Vector2(-12.5f, -162.5f) + shift36 * 1.45f, 0f),
-            ("Z1_NorthPergola_Interior",      new Vector2(0f, -140f), 0f),
-            ("Z1_SunGate_GroundShadow",       new Vector2(0f, -155f) + shift36 * 1.4f, 0f),
-            ("Z2_WaystationPavilion_Shade",   new Vector2(-125f, -85f), 0.30f),
-            ("Z2_SouthPergola_Shadow",        new Vector2(-107.5f, -90f) + shift36, 0f),
-            ("Z3_Arch0_GroundShadow",         new Vector2(-125f, 15f) + shift36 * 1.15f, 0f),
-            ("Z4_OutpostPavilion_Shade",      new Vector2(-17.5f, 47.5f), 0.30f),
-            ("Z4_SouthPergola_Shadow",        new Vector2(12.5f, 35f) + shift36, 0f),
-        };
-
-        foreach (var spot in shadeSpots)
-        {
-            MovePlayerTo(spot.xz.x, spot.xz.y, spot.extraY);
-            sb.SetSunburnForTests(100f, SunburnTier.Sunburned);
-            sensor.EvaluateImmediate();
-            Assert.IsFalse(sb.IsExposedToSun, $"Player stood in visual shade '{spot.name}' at ({spot.xz.x:0.1},{spot.xz.y:0.1}) but sensor reported SUN!");
-
-            float hpBefore = health.HP;
-            sb.Step(0.50f);
-            Assert.AreEqual(hpBefore, health.HP, 0.001f, $"Player lost HP in shade '{spot.name}'!");
-            Assert.Less(sb.SunburnValue, 88f, $"Sunburn failed to cool down in shade '{spot.name}'.");
-        }
-
-        // 3. Also test Zone 6 rotating Sundial Gnomon blade shadow!
-        var sundial = Object.FindObjectsByType<SundialGnomonRotator>(FindObjectsSortMode.None)
-            .FirstOrDefault(s => s.name.Contains("Z6_ZenithSundialObelisk"));
-        Assert.IsNotNull(sundial, "Zone 6 Sundial Gnomon rotator missing.");
-        sundial.SetYawImmediate(0f); // blade extends along +Z from (0, 170) to (0, 192)
-        MovePlayerTo(0f, 178f, extraY: 1.55f);
-        sb.SetSunburnForTests(100f, SunburnTier.Sunburned);
-        sensor.EvaluateImmediate();
-        Assert.IsFalse(sb.IsExposedToSun, "Standing under Zone 6 Sundial Gnomon blade must register as shade.");
-        float z6HpBefore = health.HP;
-        sb.Step(0.50f);
-        Assert.AreEqual(z6HpBefore, health.HP, 0.001f, "Player lost HP under Zone 6 Sundial Gnomon shadow!");
-    }
-
-    [UnityTest]
-    public IEnumerator Stage2Live_Zone6ThienDinh_WalkableWithoutInvisibleWalls_AndJumpNeverStepsOnAir()
-    {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
-        yield return null;
-        yield return null;
-
-        var player = Object.FindAnyObjectByType<PlayerController>();
-        var cc = player.GetComponent<CharacterController>();
-        var terrain = Object.FindAnyObjectByType<Terrain>();
-        Assert.IsNotNull(player);
-        Assert.IsNotNull(cc);
-        Assert.IsNotNull(terrain);
-
-        // Disable Zone 6 enemies during pure locomotion/jump physics test so combat knockback doesn't interfere
-        foreach (var e in Object.FindObjectsByType<DesertEnemyController>(FindObjectsSortMode.None))
-        {
-            e.gameObject.SetActive(false);
-        }
-
-        float GroundY(float x, float z) => terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
-        float z6CenterGroundY = GroundY(0f, 170f);
-
-        // 1. Place player outside Zone 6 South approach ramp toe (z = 125) and walk straight North onto Thien Dinh Dai (z -> 165)
-        cc.enabled = false;
-        player.transform.position = new Vector3(0f, GroundY(0f, 125f) + 1.05f, 125f);
-        cc.enabled = true;
-        Physics.SyncTransforms();
-
-        // Settle onto ground
-        for (int i = 0; i < 10; i++)
-        {
-            cc.Move(new Vector3(0f, -15f * 0.02f, 0f));
-        }
-
-        float maxWalkY = float.MinValue;
-        for (int step = 0; step < 280; step++)
-        {
-            // Walk straight North at 6 m/s (with gentle gravity) across buried ramp toe and outer/inner sundial discs
-            cc.Move(new Vector3(0f, -6.0f * 0.03f, 6.0f * 0.03f));
-            if (player.transform.position.y > maxWalkY) maxWalkY = player.transform.position.y;
-            if (player.transform.position.z >= 165.0f) break;
-        }
-
-        Assert.GreaterOrEqual(player.transform.position.z, 165.0f,
-            $"Player was blocked trying to walk onto Zone 6 Thien Dinh Dai! Stopped at z={player.transform.position.z:0.2}, y={player.transform.position.y:0.2}.");
-        Assert.LessOrEqual(maxWalkY, z6CenterGroundY + 3.5f,
-            $"Player walked up onto an invisible air dome in Zone 6! maxY={maxWalkY:0.2} vs dais ground={z6CenterGroundY:0.2}.");
-
-        // 2. Test REAL Jump right on Zone 6 Dais (where player just walked!) — must rise cleanly, zero stepOffset in air, and land back at exact dais Y!
-        float settleTime = 0f;
-        while (!player.IsGrounded && settleTime < 1.5f)
-        {
-            settleTime += Time.deltaTime;
-            yield return null;
-        }
-        yield return null;
-
-        float startY = player.transform.position.y;
-        Assert.IsTrue(player.IsGrounded, $"Player must be grounded on Zone 6 dais before jumping (pos={player.transform.position}).");
-
-        player.TriggerJump();
-        float peakY = startY;
-        bool sawZeroStepOffsetInAir = false;
-        bool leftGround = false;
-        float airElapsed = 0f;
-
-        while (airElapsed < 2.5f)
-        {
-            yield return null;
-            airElapsed += Time.deltaTime;
-            float y = player.transform.position.y;
-            if (y > peakY) peakY = y;
-            if (!player.IsGrounded)
-            {
-                leftGround = true;
-                if (cc.stepOffset <= 0.001f) sawZeroStepOffsetInAir = true;
-            }
-            if (leftGround && player.IsGrounded && airElapsed > 0.25f) break;
-        }
-
-        float endY = player.transform.position.y;
-        Assert.IsTrue(leftGround, "Jump must lift player off the Zone 6 dais.");
-        Assert.IsTrue(sawZeroStepOffsetInAir, "CharacterController.stepOffset must be 0 while airborne to prevent stepping on air!");
-        Assert.GreaterOrEqual(peakY, startY + 1.0f, $"Jump apex too low ({peakY - startY:0.2}m) — invisible ceiling or air-step blocked jump!");
-        Assert.Less(Mathf.Abs(endY - startY), 0.25f, $"Player landed at wrong height ({endY:0.2} vs {startY:0.2}) — stepped on invisible air!");
-    }
-
-    [UnityTest]
     public IEnumerator EnemyHpBars_HaveValidSpritesAndShrinkImmediatelyOnHit_OverheadAndTopHud()
     {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
+        yield return SceneManager.LoadSceneAsync("Stage1_MountainForest", LoadSceneMode.Single);
         yield return null;
         yield return null;
 
         var enemy = Object.FindObjectsByType<DesertEnemyController>(FindObjectsSortMode.None)
             .FirstOrDefault(e => e != null && !e.IsDead);
         var hud = Object.FindAnyObjectByType<ZenithGameplayHUD>();
-        Assert.IsNotNull(enemy, "Expected living DesertEnemyController in Stage 2.");
-        Assert.IsNotNull(hud, "Expected ZenithGameplayHUD in Stage 2.");
+        Assert.IsNotNull(enemy, "Expected living DesertEnemyController in Stage 1.");
+        Assert.IsNotNull(hud, "Expected ZenithGameplayHUD in Stage 1.");
 
         Assert.IsTrue(enemy.HasValidOverheadBarSprites,
             "Overhead HP & Structure bars MUST have non-null Sprites or Unity Image.Type.Filled renders stuck at 100%!");
@@ -627,16 +413,18 @@ public sealed class SunburnEncountersAndLootPlayModeTests
     [UnityTest]
     public IEnumerator EnemyAnimatorAndMovement_Uses8WayCombatLocomotionAndMatchesGroundVelocity()
     {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
+        yield return SceneManager.LoadSceneAsync("Stage1_MountainForest", LoadSceneMode.Single);
         yield return null;
         yield return null;
 
         var player = Object.FindAnyObjectByType<PlayerController>();
-        var cc = player.GetComponent<CharacterController>();
-        var enemy = Object.FindObjectsByType<DesertEnemyController>(FindObjectsSortMode.None)
-            .FirstOrDefault(e => e != null && !e.IsDead && e.Archetype == EnemyArchetypeId.SunDuelist);
         Assert.IsNotNull(player);
-        Assert.IsNotNull(enemy);
+        var cc = player.GetComponent<CharacterController>();
+        var enemy = Object.FindObjectsByType<DesertEnemyController>(FindObjectsInactive.Exclude)
+            .Where(e => !e.IsDead && e.Archetype == EnemyArchetypeId.ForestSwordsman)
+            .OrderBy(e => (e.transform.position - player.transform.position).sqrMagnitude)
+            .FirstOrDefault();
+        Assert.IsNotNull(enemy, "Expected a live swordsman on the forest approach.");
 
         var anim = enemy.GetComponentInChildren<Animator>();
         Assert.IsNotNull(anim);
@@ -669,85 +457,5 @@ public sealed class SunburnEncountersAndLootPlayModeTests
             new Vector3(enemy.transform.position.x, 0f, enemy.transform.position.z));
         Assert.Greater(movedDist, 0.20f, "Aggroed enemy should move cleanly toward/around player.");
         Assert.Greater(maxBlendMag, 0.12f, "Moving enemy must drive 2D MoveX/MoveZ locomotion blend values (no idle sliding!).");
-    }
-
-    [UnityTest]
-    public IEnumerator Stage2Live_Zone6SolarAlignmentRitual_Aligning3MirrorsEscalatesSundialAndUnlocksBossPortalWithoutKillingEnemies()
-    {
-        yield return SceneManager.LoadSceneAsync("Stage2_SunburnRidge", LoadSceneMode.Single);
-        yield return null;
-        yield return null;
-        Physics.SyncTransforms();
-
-        var altar = Object.FindAnyObjectByType<SolarAlignmentAltar>();
-        Assert.IsNotNull(altar, "Z6_SolarAlignmentAltar missing in Stage2_SunburnRidge.");
-        Assert.AreEqual(3, altar.RequiredCount);
-        Assert.AreEqual(0, altar.AlignedCount);
-        Assert.IsFalse(altar.IsCompleted);
-
-        var bossPortal = altar.TargetPortal;
-        Assert.IsNotNull(bossPortal, "SolarAlignmentAltar must link to Portal_S2_ToLavaBossArena.");
-        Assert.AreEqual("LavaBossArena", bossPortal.TargetSceneName);
-        Assert.IsTrue(bossPortal.IsLocked, "Summit Boss Portal must start sealed before ritual.");
-        Assert.IsNotNull(altar.PortalConduitBeam);
-        Assert.IsFalse(altar.PortalConduitBeam.enabled, "Conduit beam must stay off before 3/3 mirrors converge.");
-
-        var sundial = altar.SundialRotator;
-        Assert.IsNotNull(sundial, "SolarAlignmentAltar must link to Z6_ZenithSundialObelisk.");
-        Assert.AreEqual(18f, sundial.DegreesPerSecond, 0.1f, "Sundial Gnomon starts at 18 deg/s.");
-
-        var flare = Object.FindAnyObjectByType<SolarFlareController>();
-        Assert.IsNotNull(flare);
-
-        var z6Camp = Object.FindObjectsByType<EncounterZoneController>(FindObjectsSortMode.None)
-            .FirstOrDefault(z => z.name.Contains("Z6_Vanguard"));
-        Assert.IsNotNull(z6Camp, "Z6_Vanguard_Sundial camp missing.");
-        Assert.AreEqual(3, z6Camp.AliveEnemyCount, "All 3 Zone 6 Vanguard elites must start alive.");
-
-        // Ensure Gnomon blade points North (0 deg), cleanly away from West / East / South-East mirrors during deterministic alignment test
-        sundial.SetYawImmediate(0f);
-        Physics.SyncTransforms();
-
-        var mirrors = altar.RequiredMirrors;
-        Assert.AreEqual(3, mirrors.Length);
-
-        // Mirror 1 (West: 0 -> 45 -> 90 deg)
-        mirrors[0].RotateStep();
-        mirrors[0].RotateStep();
-        mirrors[0].SetYawImmediate(mirrors[0].TargetYawDeg);
-        Physics.SyncTransforms();
-        for (int s = 0; s < 10; s++) mirrors[0].UpdateBeam(0.06f);
-
-        Assert.IsTrue(mirrors[0].IsLockedInRitual, "West BronzeSunMirror must lock into altar after 2 rotations.");
-        Assert.AreEqual(1, altar.AlignedCount);
-        Assert.GreaterOrEqual(sundial.DegreesPerSecond, 23.9f, "Aligning mirror 1/3 must escalate Sundial Gnomon speed to 24 deg/s.");
-        Assert.IsTrue(bossPortal.IsLocked, "Boss Portal must stay sealed at 1/3 mirrors.");
-
-        // Mirror 2 (East: 180 -> 225 -> 270 deg)
-        mirrors[1].RotateStep();
-        mirrors[1].RotateStep();
-        mirrors[1].SetYawImmediate(mirrors[1].TargetYawDeg);
-        Physics.SyncTransforms();
-        for (int s = 0; s < 10; s++) mirrors[1].UpdateBeam(0.06f);
-
-        Assert.IsTrue(mirrors[1].IsLockedInRitual, "East BronzeSunMirror must lock into altar after 2 rotations.");
-        Assert.AreEqual(2, altar.AlignedCount);
-        Assert.GreaterOrEqual(sundial.DegreesPerSecond, 29.9f, "Aligning mirror 2/3 must escalate Sundial Gnomon speed to 30 deg/s.");
-        Assert.AreNotEqual(SolarFlarePhase.Calm, flare.CurrentPhase, "Aligning mirror 2/3 must escalate Solar Flare out of Calm.");
-        Assert.IsTrue(bossPortal.IsLocked, "Boss Portal must stay sealed at 2/3 mirrors.");
-
-        // Mirror 3 (South-East: 225 -> 270 -> 315 deg)
-        mirrors[2].RotateStep();
-        mirrors[2].RotateStep();
-        mirrors[2].SetYawImmediate(mirrors[2].TargetYawDeg);
-        Physics.SyncTransforms();
-        for (int s = 0; s < 10; s++) mirrors[2].UpdateBeam(0.06f);
-
-        Assert.IsTrue(mirrors[2].IsLockedInRitual, "South-East BronzeSunMirror must lock into altar after 2 rotations.");
-        Assert.AreEqual(3, altar.AlignedCount);
-        Assert.IsTrue(altar.IsCompleted, "SolarAlignmentAltar must complete at 3/3 mirrors.");
-        Assert.IsTrue(altar.PortalConduitBeam.enabled, "Golden Solar Conduit Beam must ignite toward Portal_S2_ToLavaBossArena.");
-        Assert.IsFalse(bossPortal.IsLocked, "Completing the 3-Mirror Solar Alignment Ritual must immediately unlock Portal_S2_ToLavaBossArena!");
-        Assert.AreEqual(3, z6Camp.AliveEnemyCount, "Zone 6 Vanguard enemies must NOT need to be killed to unlock the next stage!");
     }
 }

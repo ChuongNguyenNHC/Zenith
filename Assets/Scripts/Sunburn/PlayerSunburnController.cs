@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Authoritative player-only Sunburn (Liet Nhat) combat heat state machine.
-/// Attached ONLY to the Player in Sunburn-enabled stages (Stage 2 Gym & Stage 2 Sunburn Ridge).
+/// Attached ONLY to the Player in Sunburn-enabled stages.
 /// Strictly never applied to enemies.
 /// </summary>
 [RequireComponent(typeof(SunExposureSensor))]

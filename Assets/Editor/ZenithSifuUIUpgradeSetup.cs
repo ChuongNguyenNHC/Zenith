@@ -30,7 +30,6 @@ public static class ZenithSifuUIUpgradeSetup
         "Assets/Scenes/MainMenu.unity",
         "Assets/ZenithUnity.unity",
         "Assets/Scenes/Stage1_MountainForest.unity",
-        "Assets/Scenes/Stage2_SunburnRidge.unity",
         "Assets/Scenes/LavaBossArena.unity",
     };
 

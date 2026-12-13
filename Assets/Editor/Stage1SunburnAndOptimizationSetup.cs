@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Idempotent all-in-one upgrade for Stage1_MountainForest (plus enemy weapon wiring across Stage 1 & Stage 2):
+/// Idempotent all-in-one upgrade for Stage1_MountainForest (plus enemy weapon wiring across Stage 1):
 ///   1. Full Player-Only Sunburn (Liet Nhat) system in Stage 1:
 ///      - PlayerSunburnController + SunExposureSensor on Player (0 Sunburn on enemies)
 ///      - SolarFlareController linked to Stage 1 Directional Light
@@ -31,13 +31,11 @@ using Object = UnityEngine.Object;
 ///      - MapBoundaryClamp runtime failsafe at +/-230m
 ///   4. Distinct Enemy Weapons & 14-Move Animator Wiring:
 ///      - Upgrades EnemyAnimatorController with all 14 moveset clips + GuardStance
-///      - Mounts 3D KayKit weapons (Twin Daggers / Steel Sword / Great-Axe / War Hammer) + CombatAudioBank on all enemies in Stage 1 & Stage 2
+///      - Mounts 3D KayKit weapons (Twin Daggers / Steel Sword / Great-Axe / War Hammer) + CombatAudioBank on all enemies in Stage 1
 /// </summary>
 public static class Stage1SunburnAndOptimizationSetup
 {
     private const string Stage1ScenePath = "Assets/Scenes/Stage1_MountainForest.unity";
-    private const string Stage2ScenePath = Stage2ZoneManifest.Stage2ScenePath;
-    private const string Stage2GymScenePath = "Assets/Scenes/Stage2_SunburnGym.unity";
     private const string MatDir = "Assets/Materials/Stage1Sunburn";
     private const string RareChestPrefabPath = "Assets/Prefabs/Props/Chest_Rare.prefab";
 
@@ -74,24 +72,9 @@ public static class Stage1SunburnAndOptimizationSetup
             Debug.LogError("[Stage1SunburnAndOptimizationSetup] Missing Stage 1 scene: " + Stage1ScenePath);
         }
 
-        // 3. Re-wire 3D Enemy Weapons & CombatAudioBank in Stage 2 Sunburn Ridge (and Gym if present)
-        WireEnemyWeaponsInScene(Stage2ScenePath);
-        WireEnemyWeaponsInScene(Stage2GymScenePath);
-
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("[Stage1SunburnAndOptimizationSetup] ALL UPGRADES COMPLETE.");
-    }
-
-    private static void WireEnemyWeaponsInScene(string scenePath)
-    {
-        if (!File.Exists(scenePath)) return;
-        Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-        int count = ZenithEncounterBuilderUtility.WireAllSceneEnemyWeaponsAndAudio();
-        StripEnemySunburnComponents();
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene, scenePath);
-        Debug.Log($"[Stage1SunburnAndOptimizationSetup] Wired 3D enemy weapons & audio in '{scenePath}': {count} enemies.");
     }
 
     private static void ApplyStage1FullUpgrade()

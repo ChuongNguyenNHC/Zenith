@@ -80,7 +80,7 @@ public sealed class EnemyAttackPattern
 
 /// <summary>
 /// Allocation-free catalog of distinct martial-arts movesets, weapons, and signature skills
-/// for all 6 ZENITH enemy archetypes (3 families across Stage 1 and Stage 2).
+/// for all 6 ZENITH enemy archetypes (3 families across the mountain forest).
 /// Every AnimStateName maps to a real Humanoid clip registered in EnemyAnimator.controller.
 /// </summary>
 public static class EnemyMovesetCatalog

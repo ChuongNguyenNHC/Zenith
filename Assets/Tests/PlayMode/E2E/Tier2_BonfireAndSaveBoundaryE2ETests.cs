@@ -143,7 +143,7 @@ namespace Zenith.E2E
         [UnityTest]
         public IEnumerator F1_BVA_05_BonfireTransformsAndBounds_AreFiniteAndGrounded()
         {
-            string[] scenes = { "Stage1_MountainForest", "Stage2_SunburnRidge" };
+            string[] scenes = { "Stage1_MountainForest" };
             for (int s = 0; s < scenes.Length; s++)
             {
                 yield return LoadSceneAndWaitAsync(scenes[s]);
@@ -199,38 +199,6 @@ namespace Zenith.E2E
             Component bonfire = FindBonfireComponentNear(watchtower.transform.position, 5f);
             Assert.IsNotNull(bonfire, "Eastern boundary Watchtower_StoneCampfire must have a Bonfire attached.");
             Assert.IsTrue(HasInkAndEmberBonfireVisuals(bonfire.gameObject));
-        }
-
-        [UnityTest]
-        public IEnumerator F2_BVA_03_Stage2BoundaryZone1_SunGateNotAtContainerOrigin()
-        {
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
-
-            Vector3 z1Pos = GetStage2ZoneWorldPos(1);
-            Component z1Bonfire = FindBonfireComponentNear(z1Pos, 28f);
-            Assert.IsNotNull(z1Bonfire, $"Expected Stage 2 Zone 1 Bonfire near {z1Pos} (z ~ -162).");
-
-            Component originBonfire = FindBonfireComponentNear(Vector3.zero, 5f);
-            Assert.IsNull(originBonfire,
-                "Stage 2 Zone* container Transforms sit at (0,0,0); no Bonfire may attach at (0,0,0).");
-        }
-
-        [UnityTest]
-        public IEnumerator F2_BVA_04_Stage2BoundaryZone6_SundialSummitAndBossThreshold()
-        {
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
-
-            Vector3 z6Pos = GetStage2ZoneWorldPos(6);
-            Component z6Bonfire = FindBonfireComponentNear(z6Pos, 28f);
-            Assert.IsNotNull(z6Bonfire, $"Expected Stage 2 Zone 6 Sundial Summit Bonfire near {z6Pos}.");
-
-            GameObject bossPortal = FindNamedObjectInScene("Portal_S2_ToLavaBossArena");
-            Assert.IsNotNull(bossPortal);
-            Component bossBonfire = FindBonfireComponentNear(bossPortal.transform.position, 12f);
-            Assert.IsNotNull(bossBonfire, "Expected Stage 2 Boss Threshold Bonfire near Portal_S2_ToLavaBossArena.");
-
-            Assert.AreNotSame(z6Bonfire.gameObject, bossBonfire.gameObject,
-                "Zone 6 Sundial Summit Bonfire and Boss Threshold Bonfire must be distinct anchors.");
         }
 
         [UnityTest]
@@ -447,7 +415,7 @@ namespace Zenith.E2E
         public IEnumerator F4_BVA_02_RestAtOneHpHighStructureAndSunburned_RestoresAllThree()
         {
             ZenithSaveService.StartNewCampaign();
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
+            yield return LoadSceneAndWaitAsync("Stage1_MountainForest");
 
             PlayerController player = FindPlayer();
             PlayerSunburnController sunburn = player.Sunburn ?? player.GetComponent<PlayerSunburnController>();
@@ -462,7 +430,7 @@ namespace Zenith.E2E
             sunburn.SetSunburnForTests(100f, SunburnTier.Sunburned);
             Assert.AreEqual(SunburnTier.Sunburned, sunburn.CurrentTier);
 
-            Component z1Bonfire = FindBonfireComponentNear(GetStage2ZoneWorldPos(1), 28f);
+            Component z1Bonfire = FindBonfireComponentNear(ForestBonfirePosition(BonfireCatalog.S1MasterHermitageId), 28f);
             Assert.IsNotNull(z1Bonfire);
             ClearLivingEnemiesNear(z1Bonfire.transform.position, 16f);
 
@@ -653,7 +621,7 @@ namespace Zenith.E2E
         }
 
         [UnityTest]
-        public IEnumerator F5_BVA_03_DyingInLavaBossArena_FromStage1VsStage2_RoutesToCorrectOrigin()
+        public IEnumerator F5_BVA_03_DyingInLavaBossArena_FromForestOrMissingOrigin_RoutesToCorrectOrigin()
         {
             ZenithSaveService.StartNewCampaign();
 
@@ -675,8 +643,9 @@ namespace Zenith.E2E
                 () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),
                 15f, "Stage 1 Boss entry defeat must return to Stage1_MountainForest.");
 
-            // Case B: Stage 2 entry -> LavaBossArena defeat -> returns to Stage2_SunburnRidge
-            TryInvokeBonfireServiceMethod("NotifyEnteringBossArena", out _, "Stage2_SunburnRidge", "s2_z6_boss_door");
+            // Missing origin must fall back to the forest gate.
+            BonfireCheckpointService.NotifyEnteringBossArena(null, null);
+            Assert.AreEqual(BonfireCatalog.S1BossDoorId, BonfireCheckpointService.PreBossBonfireId);
             yield return LoadSceneAndWaitAsync("LavaBossArena");
 
             PlayerController p2 = FindPlayer();
@@ -690,8 +659,8 @@ namespace Zenith.E2E
             o2.retry.onClick.Invoke();
 
             yield return WaitRealtimeUntil(
-                () => string.Equals(SceneManager.GetActiveScene().name, "Stage2_SunburnRidge", StringComparison.OrdinalIgnoreCase),
-                15f, "Stage 2 Boss entry defeat must return to Stage2_SunburnRidge.");
+                () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),
+                15f, "Missing boss entry must return to the forest.");
         }
 
         [UnityTest]
@@ -726,10 +695,10 @@ namespace Zenith.E2E
         }
 
         [UnityTest]
-        public IEnumerator F5_BVA_05_DyingInStage2WithActiveSunburn_ResetsHeatOnRevive()
+        public IEnumerator F5_BVA_05_DyingInForestWithActiveSunburn_ResetsHeatOnRevive()
         {
             ZenithSaveService.StartNewCampaign();
-            yield return LoadSceneAndWaitAsync("Stage2_SunburnRidge");
+            yield return LoadSceneAndWaitAsync("Stage1_MountainForest");
 
             PlayerController player = FindPlayer();
             PlayerSunburnController sunburn = player.Sunburn ?? player.GetComponent<PlayerSunburnController>();
@@ -741,7 +710,7 @@ namespace Zenith.E2E
             player.Health.TakeDamage(9999f);
             yield return WaitRealtimeUntil(
                 () => PlayerDeathOverlayUI.Instance != null && PlayerDeathOverlayUI.Instance.IsModalVisible,
-                5f, "Death overlay did not appear in Stage2_SunburnRidge.");
+                5f, "Death overlay did not appear in Stage1_MountainForest.");
 
             PlayerDeathOverlayUI.Instance.RetryCurrentStage();
             yield return null;
@@ -787,9 +756,6 @@ namespace Zenith.E2E
                 "dojo_master", "s1_master_hermitage",
                 "s1_south_pine", "s1_riverside", "s1_orchard", "s1_watchtower",
                 "s1_east_ruins", "s1_north_pass", "s1_grotto", "s1_boss_door",
-                "s2_z1_sun_gate", "s2_z2_waystation", "s2_z3_solar_canyon",
-                "s2_z4_mirror_ruins", "s2_z5_dry_lakebed", "s2_z6_sundial_summit",
-                "s2_z6_boss_door"
             };
 
             for (int i = 0; i < allExpectedIds.Length; i++)
@@ -805,7 +771,7 @@ namespace Zenith.E2E
 
             Assert.IsTrue(ZenithSaveService.LoadSavedProgress(out _));
             Assert.AreEqual(allExpectedIds.Length, GetUnlockedBonfireCount(),
-                "All 17 campaign Bonfires must round-trip across save/load.");
+                "All 10 campaign Bonfires must round-trip across save/load.");
 
             ZenithSaveData loaded = ZenithSaveService.PeekSaveSummary();
             for (int i = 0; i < allExpectedIds.Length; i++)
