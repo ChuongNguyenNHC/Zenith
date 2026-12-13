@@ -11,6 +11,7 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
     public ParticleSystem embers;
     public BossAoERingVFX effects;
     public Texture2D crackEmissionMap;
+    public Material bossBodyMaterialOverride;
     public Light phaseLight;
     public GameObject slamEffect, auraEffect, swingEffect, hitEffect;
     private GameObject activeAura;
@@ -118,9 +119,34 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
         var list = new System.Collections.Generic.List<Material>();
         foreach (var r in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
         {
+            // Prevent Phase 2 close-up cinematics / super-blast animations from frustum-culling the boss
+            r.updateWhenOffscreen = true;
+            if (bossBodyMaterialOverride != null)
+            {
+                var shared = r.sharedMaterials;
+                var instanced = new Material[shared.Length];
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    var m = new Material(bossBodyMaterialOverride);
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor(EmissionColorId, Color.black);
+                    instanced[i] = m;
+                    list.Add(m);
+                }
+                r.materials = instanced;
+                continue;
+            }
             foreach (var mat in r.materials)
             {
-                if (mat) list.Add(mat);
+                if (!mat) continue;
+                // Keep _EMISSION enabled from frame 1 (with black color in Phase 1) so Player Builds never switch
+                // at runtime to a stripped URP shader variant and turn the boss invisible in Phase 2.
+                if (mat.HasProperty(EmissionColorId))
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    mat.SetColor(EmissionColorId, Color.black);
+                }
+                list.Add(mat);
             }
         }
         bossMaterials = list.ToArray();
@@ -317,7 +343,6 @@ public sealed class LavaBossController : MonoBehaviour, IBossDamageable, IEnemyA
             else if (!useCrackMask)
             {
                 mat.SetColor(EmissionColorId, Color.black);
-                mat.DisableKeyword("_EMISSION");
             }
         }
     }
