@@ -544,16 +544,16 @@ namespace Zenith.E2E
         [UnityTest]
         public IEnumerator Journey07_IntroCutscene_NewMCRiggedParity_TrailerCliGuard_And_Mp4ArtifactValidation()
         {
-            // 1. NewMC_Rigged.fbx parity across SkillIconStudioRenderer & runtime scene rig
+            // 1. TrueMCRigged.fbx parity across SkillIconStudioRenderer & runtime scene rig
             string skillRendererPath = Path.Combine(ProjectRootPath, "Assets", "Editor", "SkillIconStudioRenderer.cs");
             Assert.IsTrue(File.Exists(skillRendererPath));
             string rendererSrc = File.ReadAllText(skillRendererPath);
             Assert.IsFalse(rendererSrc.Contains("MC-rigged.fbx"),
                 "SkillIconStudioRenderer.cs must be updated away from legacy MC-rigged.fbx.");
-            Assert.IsTrue(rendererSrc.Contains("NewMC_Rigged.fbx"),
-                "SkillIconStudioRenderer.cs must reference NewMC_Rigged.fbx.");
-            Assert.IsTrue(File.Exists(Path.Combine(ProjectRootPath, "Assets", "Characters", "NewMC_Rigged.fbx")),
-                "Assets/Characters/NewMC_Rigged.fbx must exist.");
+            Assert.IsTrue(rendererSrc.Contains("TrueMCRigged.fbx"),
+                "SkillIconStudioRenderer.cs must reference TrueMCRigged.fbx.");
+            Assert.IsTrue(File.Exists(Path.Combine(ProjectRootPath, "Assets", "Characters", "TrueMCRigged.fbx")),
+                "Assets/Characters/TrueMCRigged.fbx must exist.");
 
             // 2. MainMenu IntroCutscenePlayer playback without Stage 1/2 labels & with clean fonts
             yield return LoadSceneAndWaitAsync("MainMenu");

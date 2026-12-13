@@ -20,10 +20,10 @@ public static class PlayerSifuRunSetup
     private const string WalkFlowPath = "Assets/Animators/Custom/Zenith_Walk_Flow.anim";
     private const string RunForwardPath = "Assets/Kevin Iglesias/Human Animations/Animations/Male/Movement/Run/HumanM@Run01_Forward.fbx";
     private const string HandsClosedPath = "Assets/Kevin Iglesias/Human Animations/Animations/Masked Poses/Human@HandsClosed01.fbx";
-    private const string PreviewRigPath = "Assets/Characters/NewMC_Rigged.fbx";
+    private const string PreviewRigPath = "Assets/Characters/TrueMCRigged.fbx";
     private const string FallbackRigPath = "Assets/Characters/RiggedNinja.fbx";
 
-    private const float FootSoleOffset = 0.105f;
+    private const float FootSoleOffset = 0.082f;
 
     [MenuItem("Zenith/Setup/Wire Sifu Run Animation")]
     public static void BuildAndWireSifuRun()

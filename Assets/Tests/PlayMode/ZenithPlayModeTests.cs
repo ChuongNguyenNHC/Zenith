@@ -188,7 +188,7 @@ public class ZenithPlayModeTests
 
     static void AssertMainCharacter(Animator animator)
     {
-        Assert.AreEqual("NewMC_Rigged", animator.name);
+        Assert.AreEqual("TrueMCRigged", animator.name);
         Assert.IsTrue(animator.isHuman && animator.avatar.isValid);
         Assert.IsFalse(animator.applyRootMotion);
         var skins = animator.GetComponentsInChildren<SkinnedMeshRenderer>();

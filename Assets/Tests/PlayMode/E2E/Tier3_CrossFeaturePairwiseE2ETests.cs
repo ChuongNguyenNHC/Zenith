@@ -451,7 +451,7 @@ namespace Zenith.E2E
         public IEnumerator Pair10_IntroCutsceneNewMC_ViEnLocalization_And_NoStageLabels()
         {
             string setupPath = Path.Combine(ProjectRootPath, "Assets", "Editor", "PlayerSifuRunSetup.cs");
-            StringAssert.Contains("NewMC_Rigged.fbx", File.ReadAllText(setupPath));
+            StringAssert.Contains("TrueMCRigged.fbx", File.ReadAllText(setupPath));
 
             yield return LoadSceneAndWaitAsync("MainMenu");
             string[] langs = { "vi", "en" };

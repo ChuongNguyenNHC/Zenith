@@ -21,7 +21,7 @@ public static class SkillIconStudioRenderer
     private const string ShaderPath = "Assets/UI/Materials/Zenith_SkillIcon_InkRim.shader";
     private const string AnimRoot = "Assets/Animators/AttackVariants/FreeFighterAnimations/Animations/";
     private const string IconRoot = "Assets/UI/Art/SkillIcons/";
-    private const string FallbackModelPath = "Assets/Characters/NewMC_Rigged.fbx";
+    private const string FallbackModelPath = "Assets/Characters/TrueMCRigged.fbx";
 
     private static readonly Color InkCharcoal   = new Color(0.135f, 0.140f, 0.165f, 1f);
     private static readonly Color SmokeDark     = new Color(0.105f, 0.110f, 0.135f, 1f);

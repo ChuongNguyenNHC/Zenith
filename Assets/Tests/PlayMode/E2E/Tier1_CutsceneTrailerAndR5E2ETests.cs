@@ -20,13 +20,14 @@ namespace Zenith.E2E
     [TestFixture]
     public sealed class Tier1_CutsceneTrailerAndR5E2ETests : E2ETestBase
     {
-        private const string NewMcRigGuid = "ee5ffe8fadb503341ba04051003e0127";
+        private const string TrueMcRigGuid = "4c7d8f7be67150246a219dc4e135d78b";
+        private const string OldNewMcRigGuid = "ee5ffe8fadb503341ba04051003e0127";
         private const string LegacyMcRigGuid = "dc7d2430339b2154ebc0c0c6295e32c2";
 
         protected override bool SkipAutoIntro => false;
 
         // =====================================================================
-        // Feature 11: Cutscene & KeyArt Parity with NewMC_Rigged.fbx
+        // Feature 11: Cutscene & KeyArt Parity with TrueMCRigged.fbx
         // =====================================================================
 
         [UnityTest]
@@ -47,8 +48,10 @@ namespace Zenith.E2E
                 Assert.IsTrue(File.Exists(fullPath), $"Missing scene file: {fullPath}");
 
                 string content = File.ReadAllText(fullPath);
-                Assert.IsTrue(content.Contains(NewMcRigGuid),
-                    $"Scene '{scenePaths[i]}' must reference NewMC_Rigged.fbx GUID ({NewMcRigGuid}).");
+                Assert.IsTrue(content.Contains(TrueMcRigGuid),
+                    $"Scene '{scenePaths[i]}' must reference TrueMCRigged.fbx GUID ({TrueMcRigGuid}).");
+                Assert.IsFalse(content.Contains(OldNewMcRigGuid),
+                    $"Scene '{scenePaths[i]}' still references previous NewMC_Rigged.fbx GUID ({OldNewMcRigGuid}).");
                 Assert.IsFalse(content.Contains(LegacyMcRigGuid),
                     $"Scene '{scenePaths[i]}' still references legacy MC-rigged.fbx GUID ({LegacyMcRigGuid}).");
             }
@@ -56,7 +59,7 @@ namespace Zenith.E2E
             string setupScript = Path.Combine(ProjectRootPath, "Assets", "Editor", "PlayerSifuRunSetup.cs");
             Assert.IsTrue(File.Exists(setupScript));
             string setupContent = File.ReadAllText(setupScript);
-            StringAssert.Contains("NewMC_Rigged.fbx", setupContent);
+            StringAssert.Contains("TrueMCRigged.fbx", setupContent);
             Assert.IsFalse(setupContent.Contains("MC-rigged.fbx"),
                 "PlayerSifuRunSetup.cs must not reference legacy MC-rigged.fbx.");
 
@@ -70,8 +73,8 @@ namespace Zenith.E2E
             Assert.IsTrue(File.Exists(scriptPath), "Assets/Editor/SkillIconStudioRenderer.cs missing.");
 
             string source = File.ReadAllText(scriptPath);
-            StringAssert.Contains("NewMC_Rigged.fbx", source,
-                "SkillIconStudioRenderer.cs must be updated to render icons from Assets/Characters/NewMC_Rigged.fbx.");
+            StringAssert.Contains("TrueMCRigged.fbx", source,
+                "SkillIconStudioRenderer.cs must be updated to render icons from Assets/Characters/TrueMCRigged.fbx.");
             Assert.IsFalse(source.Contains("MC-rigged"),
                 "SkillIconStudioRenderer.cs must not reference legacy MC-rigged.fbx.");
 
