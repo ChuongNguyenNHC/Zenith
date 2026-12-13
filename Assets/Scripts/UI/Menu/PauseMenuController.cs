@@ -23,6 +23,7 @@ public class PauseMenuController : MonoBehaviour
     bool escapeRequested;
     TMPro.TextMeshProUGUI saveLabel;
     float savedFeedbackUntil;
+    bool leavingScene;
 
     void OnEnable() => InputSystem.onEvent += ReadEscape;
     void OnDisable()
@@ -45,10 +46,20 @@ public class PauseMenuController : MonoBehaviour
         Instance = this;
         if (!menu.TryGetComponent(out menuGroup)) menuGroup = menu.AddComponent<CanvasGroup>();
         sheet = (RectTransform)menu.transform.GetChild(0);
-        resumeButton.onClick.AddListener(Resume);
+        resumeButton.onClick.AddListener(() => { if (!leavingScene) Resume(); });
         CreateSaveButton();
-        settingsButton.onClick.AddListener(() => { menu.SetActive(false); settings.Open(); });
-        mainButton.onClick.AddListener(() => { Resume(); SceneManager.LoadScene("MainMenu"); });
+        settingsButton.onClick.AddListener(() => { if (leavingScene) return; menu.SetActive(false); settings.Open(); });
+        mainButton.onClick.AddListener(() =>
+        {
+            if (leavingScene) return;
+            leavingScene = true;
+            if (mainButton != null) mainButton.interactable = false;
+            if (resumeButton != null) resumeButton.interactable = false;
+            if (settingsButton != null) settingsButton.interactable = false;
+            if (saveButton != null) saveButton.interactable = false;
+            Resume();
+            SceneManager.LoadScene("MainMenu");
+        });
         settings.Closed = () => AnimateMenu(true);
         CenterSkewLabel(resumeButton);
         CenterSkewLabel(saveButton);
@@ -92,6 +103,7 @@ public class PauseMenuController : MonoBehaviour
 
         if (saveButton != null)
         {
+            saveButton.onClick.RemoveAllListeners();
             saveButton.onClick.AddListener(OnSaveClicked);
         }
         RefreshSaveLabel();
@@ -107,6 +119,7 @@ public class PauseMenuController : MonoBehaviour
 
     void OnSaveClicked()
     {
+        if (leavingScene) return;
         bool ok = ZenithSaveService.SaveCurrentProgress(capturePlayerTransform: true);
         UIAudioHooks.Play(ok ? UISound.Confirm : UISound.Error);
         if (ok)
@@ -164,7 +177,7 @@ public class PauseMenuController : MonoBehaviour
             savedFeedbackUntil = 0f;
             RefreshSaveLabel();
         }
-        if (BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen || IntroCutscenePlayer.IsPlaying)
+        if (leavingScene || BossCinematicDirector.BlocksPause || MasterNpcDialogueUI.IsOpen || MasterSkillLearnUI.IsOpen || AccessoryUpgradeUI.IsOpen || WaystoneTeleportUI.IsOpen || IntroCutscenePlayer.IsPlaying)
         {
             escapeRequested = false;
             return;
@@ -178,7 +191,7 @@ public class PauseMenuController : MonoBehaviour
             return;
         }
         if (!paused) Pause();
-        else if (settings.gameObject.activeSelf) settings.Close();
+        else if (settings.gameObject.activeSelf) settings.CancelAndClose();
         else Resume();
     }
     public void Pause()

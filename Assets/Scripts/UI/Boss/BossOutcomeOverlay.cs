@@ -20,6 +20,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     private float revealDelay;
     private bool modalShown;
     private bool leavingScene;
+    private TMP_Text retryLabel;
     private TMP_Text continueLabel;
     private TMP_Text respawnLabel;
     private Vector2 retryBasePos, retryBaseSize;
@@ -29,17 +30,45 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
     private void Start()
     {
-        health.OnDied += Lose;
-        boss.Defeated += Win;
-        retry.onClick.AddListener(() =>
-        {
-            if (!lastOutcomeVictory) LeaveToBonfire();
-            else Leave(SceneManager.GetActiveScene().name);
-        });
-        menu.onClick.AddListener(() => Leave("MainMenu"));
-        CenterSkewLabel(retry);
-        CenterSkewLabel(menu);
+        if (health != null) health.OnDied += Lose;
+        if (boss != null) boss.Defeated += Win;
 
+        if (retry != null)
+        {
+            retry.onClick.AddListener(() => Leave(SceneManager.GetActiveScene().name));
+            CenterSkewLabel(retry);
+        }
+        if (menu != null)
+        {
+            menu.onClick.AddListener(() => Leave("MainMenu"));
+            CenterSkewLabel(menu);
+        }
+
+        CacheBaseLayout();
+        CreateContinueJourneyButton();
+        CreateRespawnAtBonfireButton();
+        if (retry != null)
+        {
+            retryLabel = retry.GetComponentInChildren<TMP_Text>(true);
+            if (retryLabel != null)
+            {
+                var localized = retryLabel.GetComponent<LocalizedTMPText>();
+                if (localized != null)
+                {
+                    localized.key = string.Empty;
+                    Destroy(localized);
+                }
+            }
+        }
+
+        RefreshLocalizedUI();
+        if (panel != null && !panel.gameObject.activeSelf) panel.alpha = 0f;
+        GameSettingsService.OnSettingsChanged += RefreshLocalizedUI;
+        LocalizationService.OnLanguageChanged += RefreshLocalizedUI;
+    }
+
+    private void CacheBaseLayout()
+    {
         if (retry != null && retry.transform is RectTransform rRt)
         {
             retryBasePos = rRt.anchoredPosition;
@@ -50,12 +79,6 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
             menuBasePos = mRt.anchoredPosition;
             menuBaseSize = mRt.sizeDelta;
         }
-
-        CreateContinueJourneyButton();
-        CreateRespawnAtBonfireButton();
-        if (panel != null && !panel.gameObject.activeSelf) panel.alpha = 0f;
-        GameSettingsService.OnSettingsChanged += RefreshContinueLabel;
-        LocalizationService.OnLanguageChanged += RefreshContinueLabel;
     }
 
     private void CreateContinueJourneyButton()
@@ -79,10 +102,11 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         }
 
         CenterSkewLabel(continueJourney);
-        RefreshContinueLabel();
+        RefreshLocalizedUI();
 
         if (continueJourney != null)
         {
+            continueJourney.onClick.RemoveAllListeners();
             continueJourney.onClick.AddListener(() =>
             {
                 if (!leavingScene) StartCoroutine(ContinueJourneyRoutine());
@@ -112,25 +136,36 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         }
 
         CenterSkewLabel(respawnAtBonfire);
-        RefreshContinueLabel();
+        RefreshLocalizedUI();
 
         if (respawnAtBonfire != null)
         {
+            respawnAtBonfire.onClick.RemoveAllListeners();
             respawnAtBonfire.onClick.AddListener(LeaveToBonfire);
             respawnAtBonfire.gameObject.SetActive(false);
         }
     }
 
-    private void RefreshContinueLabel()
+    private void RefreshLocalizedUI()
     {
         bool isEn = GameSettingsService.Data?.languageCode == "en";
         if (continueLabel != null)
         {
             continueLabel.text = isEn ? "EPILOGUE  ·  TO BE CONTINUED" : "VĨ THANH  ·  CÒN TIẾP";
         }
+        if (retryLabel != null)
+        {
+            retryLabel.text = lastOutcomeVictory
+                ? (isEn ? "REMATCH" : "ĐẤU LẠI")
+                : LocalizationService.Get("bossRetry");
+        }
         if (respawnLabel != null)
         {
             respawnLabel.text = BonfireLocalization.Get("bossReviveAtBonfire");
+        }
+        if (finished && title != null)
+        {
+            title.text = LocalizationService.Get(lastOutcomeVictory ? "bossWin" : "bossLoss");
         }
     }
 
@@ -139,7 +174,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         if (continueJourney != null) continueJourney.gameObject.SetActive(isVictory);
         if (respawnAtBonfire != null) respawnAtBonfire.gameObject.SetActive(!isVictory);
 
-        RefreshContinueLabel();
+        RefreshLocalizedUI();
 
         if (isVictory)
         {
@@ -198,6 +233,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
     public BossCinematicDirector cinematic;
     private void Win()
     {
+        if (finished) return;
         lastOutcomeVictory = true;
         ZenithProgressionState.MarkLavaBossDefeated();
         ConfigureButtonsForOutcome(true);
@@ -206,6 +242,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
     private void Lose()
     {
+        if (finished) return;
         lastOutcomeVictory = false;
         ConfigureButtonsForOutcome(false);
         Show("bossLoss", 0.40f);
@@ -217,12 +254,16 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         finished = true;
         modalShown = false;
         revealDelay = dramaticDelay;
-        title.text = LocalizationService.Get(key);
+        if (title != null) title.text = LocalizationService.Get(key);
 
         if (PauseMenuController.Instance) PauseMenuController.Instance.enabled = false;
-        var input = health.GetComponent<PlayerInput>();
-        if (input) input.DeactivateInput();
-        health.GetComponent<PlayerController>().enabled = false;
+        if (health != null)
+        {
+            var input = health.GetComponent<PlayerInput>();
+            if (input) input.DeactivateInput();
+            var pc = health.GetComponent<PlayerController>();
+            if (pc) pc.enabled = false;
+        }
         var camera = FindAnyObjectByType<ThirdPersonCamera>();
         if (camera && !(cinematic && cinematic.FinisherPlaying)) camera.enabled = false;
 
@@ -247,18 +288,26 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
             var follow = FindAnyObjectByType<ThirdPersonCamera>();
             if (follow) follow.enabled = false;
             Time.timeScale = 0f;
-            panel.gameObject.SetActive(true);
-            panel.alpha = 0f;
+            if (panel != null)
+            {
+                panel.gameObject.SetActive(true);
+                panel.alpha = 0f;
+            }
             return;
         }
 
-        panel.alpha = Mathf.MoveTowards(panel.alpha, 1f, Time.unscaledDeltaTime / 0.32f);
+        if (panel != null)
+        {
+            panel.alpha = Mathf.MoveTowards(panel.alpha, 1f, Time.unscaledDeltaTime / 0.32f);
+        }
     }
 
     private IEnumerator ContinueJourneyRoutine()
     {
+        if (leavingScene) yield break;
         leavingScene = true;
         if (continueJourney != null) continueJourney.interactable = false;
+        if (respawnAtBonfire != null) respawnAtBonfire.interactable = false;
         if (retry != null) retry.interactable = false;
         if (menu != null) menu.interactable = false;
         if (panel != null)
@@ -272,7 +321,7 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
         Time.timeScale = 1f;
 
         if (!IntroCutscenePlayer.SkipAutoPlayForTests)
-            yield return IntroCutscenePlayer.PlayPostBossInterludeBlocking(this);
+            yield return ZenithRealtimeCutsceneDirector.PlayPostBossEpilogueBlocking(this);
 
         if (ZenithProgressionState.IsCampaignSession)
         {
@@ -307,10 +356,10 @@ public sealed class BossOutcomeOverlay : MonoBehaviour
 
     private void OnDestroy()
     {
-        GameSettingsService.OnSettingsChanged -= RefreshContinueLabel;
-        LocalizationService.OnLanguageChanged -= RefreshContinueLabel;
-        if (health) health.OnDied -= Lose;
-        if (boss) boss.Defeated -= Win;
+        GameSettingsService.OnSettingsChanged -= RefreshLocalizedUI;
+        LocalizationService.OnLanguageChanged -= RefreshLocalizedUI;
+        if (health != null) health.OnDied -= Lose;
+        if (boss != null) boss.Defeated -= Win;
         if (finished) Time.timeScale = 1f;
     }
 }

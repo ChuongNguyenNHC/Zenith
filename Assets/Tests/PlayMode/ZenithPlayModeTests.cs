@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 public class ZenithPlayModeTests
 {
-    private const string SprintClipName = "UAL1_Sprint_Tuned";
+    private const string SprintClipName = "Armature|Sprint_Loop";
     private PlayerController player;
     private ThirdPersonCamera thirdPersonCamera;
     private DummyEnemy dummy;
@@ -908,7 +908,7 @@ public class ZenithPlayModeTests
         player.CycleLockOnTarget(1);
         yield return new WaitForSeconds(0.10f);
         Assert.IsTrue(player.IsLockedOn);
-        Assert.AreNotEqual(firstLocked, player.LockedTarget, "CycleLockOnTarget should switch to next available arena enemy.");
+        Assert.AreNotSame(firstLocked, player.LockedTarget, $"CycleLockOnTarget should switch to next available arena enemy (stayed on '{firstLocked?.name}').");
 
         // 5. Toggle Lock-On off releases camera & player
         player.ToggleLockOn();

@@ -706,7 +706,7 @@ namespace Zenith.E2E
                 () => overlay.Visible && overlay.panel != null && overlay.panel.gameObject.activeInHierarchy && overlay.panel.alpha > 0.5f,
                 5f, "BossOutcomeOverlay defeat panel did not reveal.");
 
-            overlay.retry.onClick.Invoke();
+            overlay.respawnAtBonfire.onClick.Invoke();
 
             yield return WaitRealtimeUntil(
                 () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),
@@ -747,7 +747,7 @@ namespace Zenith.E2E
                 () => overlay.Visible && overlay.panel != null && overlay.panel.gameObject.activeInHierarchy && overlay.panel.alpha > 0.5f,
                 5f, "BossOutcomeOverlay did not appear.");
 
-            overlay.retry.onClick.Invoke();
+            overlay.respawnAtBonfire.onClick.Invoke();
             yield return WaitRealtimeUntil(
                 () => string.Equals(SceneManager.GetActiveScene().name, "Stage1_MountainForest", StringComparison.OrdinalIgnoreCase),
                 15f, "Expected respawn outside Boss room before re-entry.");

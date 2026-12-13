@@ -175,7 +175,17 @@ public static class ZenithMultiPlatformExporter
             PlayerSettings.SetScriptingDefineSymbols(named, string.Join(";", cleaned));
         }
 
-        if (target == BuildTarget.WebGL)
+        if (target == BuildTarget.StandaloneWindows64 ||
+            target == BuildTarget.StandaloneLinux64 ||
+            target == BuildTarget.StandaloneOSX)
+        {
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.resizableWindow = true;
+        }
+        else if (target == BuildTarget.WebGL)
         {
             // itch.io HTML5 safe defaults (Gzip + DecompressionFallback works with zero server header issues!)
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;

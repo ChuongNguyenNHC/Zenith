@@ -19,8 +19,8 @@ public class MainMenuController : MonoBehaviour
 #endif
     TMP_Text continueLabel;
     TMP_Text trainingLabel;
-    AsyncOperation pendingScenePreload;
     TMP_Text loadingLabel;
+    bool enteringGame;
 
     void Awake()
     {
@@ -44,6 +44,7 @@ public class MainMenuController : MonoBehaviour
         {
             continueButton.onClick.AddListener(() =>
             {
+                if (enteringGame || (fade != null && fade.blocksRaycasts)) return;
                 if (ZenithSaveService.LoadSavedProgress(out string targetScene))
                 {
                     StartCoroutine(EnterGame(skipIntro: true, targetScene: targetScene));
@@ -53,6 +54,7 @@ public class MainMenuController : MonoBehaviour
 
         play.onClick.AddListener(() =>
         {
+            if (enteringGame || (fade != null && fade.blocksRaycasts)) return;
             ZenithSaveService.StartNewCampaign();
             StartCoroutine(EnterGame(skipIntro: false, targetScene: "Stage1_MountainForest"));
         });
@@ -60,12 +62,14 @@ public class MainMenuController : MonoBehaviour
         {
             training.onClick.AddListener(() =>
             {
+                if (enteringGame || (fade != null && fade.blocksRaycasts)) return;
                 ZenithSaveService.PrepareTrainingSession();
                 StartCoroutine(EnterGame(skipIntro: true, targetScene: "ZenithUnity"));
             });
         }
         options.onClick.AddListener(() =>
         {
+            if (enteringGame || (fade != null && fade.blocksRaycasts)) return;
             navigation.SetActive(false);
             if (backdrop) backdrop.SetSettingsOpen(true);
             settings.Open();
@@ -76,7 +80,11 @@ public class MainMenuController : MonoBehaviour
             navigation.SetActive(true);
             options.Select();
         };
-        quit.onClick.AddListener(Quit);
+        quit.onClick.AddListener(() =>
+        {
+            if (enteringGame || (fade != null && fade.blocksRaycasts)) return;
+            Quit();
+        });
 #if UNITY_WEBGL && !UNITY_EDITOR
         if (quit != null) quit.gameObject.SetActive(false);
 #endif
@@ -86,10 +94,6 @@ public class MainMenuController : MonoBehaviour
     {
         GameSettingsService.OnSettingsChanged -= RefreshDynamicLabels;
         LocalizationService.OnLanguageChanged -= RefreshDynamicLabels;
-        if (pendingScenePreload != null && !pendingScenePreload.isDone)
-        {
-            pendingScenePreload.allowSceneActivation = true;
-        }
     }
 
     void Start()
@@ -248,7 +252,7 @@ public class MainMenuController : MonoBehaviour
     void Update()
     {
         if (settings.gameObject.activeSelf && !KeybindRebindService.Listening && KeybindRebindService.EndFrame != Time.frameCount &&
-            Keyboard.current?.escapeKey.wasPressedThisFrame == true) settings.Close();
+            Keyboard.current?.escapeKey.wasPressedThisFrame == true) settings.CancelAndClose();
     }
 
     void EnsureLoadingLabel()
@@ -280,57 +284,28 @@ public class MainMenuController : MonoBehaviour
 
     IEnumerator EnterGame(bool skipIntro, string targetScene)
     {
-        if (fade.blocksRaycasts) yield break;
+        if (enteringGame || (fade != null && fade.blocksRaycasts)) yield break;
+        enteringGame = true;
         UIAudioHooks.Play(UISound.Confirm);
-        fade.blocksRaycasts = true;
-        navigation.GetComponent<CanvasGroup>().interactable = false;
-        for (float t=0; t<1; t+=Time.unscaledDeltaTime/.35f) { fade.alpha=t; yield return null; }
-        fade.alpha=1;
+        if (fade != null) fade.blocksRaycasts = true;
+        if (navigation != null && navigation.TryGetComponent(out CanvasGroup navGroup)) navGroup.interactable = false;
+        for (float t=0; t<1; t+=Time.unscaledDeltaTime/.35f) { if (fade != null) fade.alpha=t; yield return null; }
+        if (fade != null) fade.alpha=1;
 #if UNITY_EDITOR
         if (PlaytestSceneLoader != null)
         {
-            yield return PlaytestSceneLoader();
+            var loader = PlaytestSceneLoader;
+            PlaytestSceneLoader = null;
+            yield return loader();
             yield break;
         }
 #endif
         if (!skipIntro && IntroCutscenePlayer.ShouldAutoPlayFromMainMenu())
         {
-            bool introDone = false;
-            IEnumerator RunIntro()
-            {
-                yield return IntroCutscenePlayer.PlayBlocking(this);
-                introDone = true;
-            }
-            StartCoroutine(RunIntro());
-
-            // Let IntroCutscenePlayer finish loading panel sprites cleanly before streaming the gameplay scene in background.
-            yield return null;
-            yield return null;
-            if (!introDone)
-            {
-                pendingScenePreload = SceneManager.LoadSceneAsync(targetScene);
-                if (pendingScenePreload != null)
-                {
-                    pendingScenePreload.allowSceneActivation = false;
-                }
-            }
-
-            while (!introDone)
-            {
-                yield return null;
-            }
+            ZenithRealtimeCutsceneDirector.QueueOpeningIntro();
         }
 
         EnsureLoadingLabel();
-        if (pendingScenePreload != null)
-        {
-            pendingScenePreload.allowSceneActivation = true;
-            yield return pendingScenePreload;
-            pendingScenePreload = null;
-        }
-        else
-        {
-            yield return SceneManager.LoadSceneAsync(targetScene);
-        }
+        yield return SceneManager.LoadSceneAsync(targetScene);
     }
 }

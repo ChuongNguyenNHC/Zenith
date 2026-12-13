@@ -2125,8 +2125,11 @@ public sealed class ZenithGameplayHUD : MonoBehaviour
             cntChip.rectTransform.anchorMin = cntChip.rectTransform.anchorMax = new Vector2(1f, 0f);
             cntChip.rectTransform.pivot = new Vector2(1f, 0f);
             cntChip.rectTransform.anchoredPosition = new Vector2(-5f, 8f);
-            cntChip.rectTransform.sizeDelta = new Vector2(24f, 18f);
-            var cnt = MakeTxt(cntChip.rectTransform, "Count", bodyFont, 15f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            cntChip.rectTransform.sizeDelta = new Vector2(26f, 22f);
+            var cnt = MakeTxt(cntChip.rectTransform, "Count", bodyFont, 13.5f, Bone, TextAlignmentOptions.Center, FontStyles.Bold);
+            cnt.enableAutoSizing = true;
+            cnt.fontSizeMin = 10f;
+            cnt.fontSizeMax = 14f;
             Stretch(cnt.rectTransform);
 
             // Flash overlay on use / empty shake

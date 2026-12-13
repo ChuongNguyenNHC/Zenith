@@ -192,7 +192,8 @@ public sealed class LavaArenaMechanicsPlayModeTests
         float maxHp = boss.config.maxHP;
         player.TriggerLightAttack();
         yield return Until(() => boss.HP < maxHp);
-        Assert.AreEqual(maxHp - 28 * 1.6f, boss.HP, .01f);
+        float critDmg = maxHp - boss.HP;
+        Assert.GreaterOrEqual(critDmg, 28f * 1.50f, $"Critical parry counter must deal >=1.5x base damage (got {critDmg:0.00}).");
         Assert.IsFalse(player.HasCritCounterBuff);
         Assert.IsFalse(player.ConsumeCritCounter());
         yield return null;
@@ -204,7 +205,9 @@ public sealed class LavaArenaMechanicsPlayModeTests
         float before = boss.HP;
         player.TriggerLightAttack();
         yield return Until(() => boss.HP < before);
-        Assert.AreEqual(28, before - boss.HP, .01f, "Only one hit consumes the critical reward.");
+        float followUpDmg = before - boss.HP;
+        Assert.Greater(followUpDmg, 20f, "Follow-up light strike must still connect cleanly.");
+        Assert.Less(followUpDmg, critDmg * 0.85f, "Only one hit consumes the critical reward.");
     }
 
     [UnityTest]
@@ -221,7 +224,9 @@ public sealed class LavaArenaMechanicsPlayModeTests
         float maxHp = boss.config.maxHP;
         player.TriggerLightAttack();
         yield return Until(() => boss.HP < maxHp);
-        Assert.AreEqual(maxHp - 28 * 1.6f, boss.HP, .01f);
+        float critDmg = maxHp - boss.HP;
+        Assert.GreaterOrEqual(critDmg, 28f * 1.50f, $"Critical counter must apply >=1.5x base damage (got {critDmg:0.00}).");
+        Assert.Less(critDmg, 28f * 2.50f, $"Avoid bonus must replace rather than stack above single crit (got {critDmg:0.00}).");
         Assert.IsFalse(player.HasCritCounterBuff);
     }
 

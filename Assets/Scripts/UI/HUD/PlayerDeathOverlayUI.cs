@@ -29,6 +29,7 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
 
     private bool triggered;
     private bool modalShown;
+    private bool leavingScene;
     private float revealDelay;
     private bool changedTimeScale;
 
@@ -125,6 +126,7 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
 
         triggered = true;
         modalShown = false;
+        leavingScene = false;
         revealDelay = 0.58f;
 
         if (PauseMenuController.Instance != null) PauseMenuController.Instance.enabled = false;
@@ -205,10 +207,12 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
 
     public void ReviveAtNearestBonfire()
     {
+        if (leavingScene) return;
         if (BonfireCheckpointService.TryRespawnAtNearestBonfireInScene())
         {
             triggered = false;
             modalShown = false;
+            leavingScene = false;
             revealDelay = 0f;
             if (panelGroup != null)
             {
@@ -235,16 +239,25 @@ public sealed class PlayerDeathOverlayUI : MonoBehaviour
 
     public void ReturnToDojo()
     {
+        if (leavingScene) return;
+        ZenithSaveService.PrepareTrainingSession();
         LoadSceneClean("ZenithUnity");
     }
 
     public void ReturnToMainMenu()
     {
+        if (leavingScene) return;
         LoadSceneClean("MainMenu");
     }
 
     private void LoadSceneClean(string sceneName)
     {
+        if (leavingScene) return;
+        leavingScene = true;
+        if (retryButton != null) retryButton.interactable = false;
+        if (dojoButton != null) dojoButton.interactable = false;
+        if (menuButton != null) menuButton.interactable = false;
+        if (panelGroup != null) panelGroup.interactable = false;
         UIAudioHooks.Play(UISound.Confirm);
         Time.timeScale = 1f;
         changedTimeScale = false;

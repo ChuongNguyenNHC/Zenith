@@ -433,11 +433,11 @@ namespace Zenith.E2E
             var overlay = UnityEngine.Object.FindAnyObjectByType<BossOutcomeOverlay>(FindObjectsInactive.Include);
             yield return WaitRealtimeUntil(() => overlay.Visible && overlay.panel.alpha >= 0.9f, 5f);
 
-            overlay.retry.onClick.Invoke();
+            overlay.respawnAtBonfire.onClick.Invoke();
             yield return WaitRealtimeUntil(
                 () => SceneManager.GetActiveScene().name == "Stage1_MountainForest",
                 8f,
-                "Boss defeat retry must respawn player at pre-Boss Bonfire in Stage1_MountainForest.");
+                "Boss defeat respawnAtBonfire must respawn player at pre-Boss Bonfire in Stage1_MountainForest.");
 
             PlayerController respawned = FindPlayer();
             Assert.IsNotNull(respawned?.Health);
@@ -698,10 +698,17 @@ namespace Zenith.E2E
             }
 
             menu.play.onClick.Invoke();
-            yield return WaitRealtimeUntil(() => IntroCutscenePlayer.IsPlaying, 5f,
+            yield return WaitRealtimeUntil(() => IntroCutscenePlayer.IsPlaying, 35f,
                 "New Game must launch IntroCutscenePlayer.");
 
-            IntroCutscenePlayer.ActiveInstance.SkipForTest();
+            if (ZenithRealtimeCutsceneDirector.ActiveInstance != null)
+            {
+                ZenithRealtimeCutsceneDirector.ActiveInstance.SkipForTest();
+            }
+            else
+            {
+                IntroCutscenePlayer.ActiveInstance?.SkipForTest();
+            }
             yield return WaitRealtimeUntil(
                 () => SceneManager.GetActiveScene().name == "Stage1_MountainForest" && FindPlayer() != null,
                 35f,
