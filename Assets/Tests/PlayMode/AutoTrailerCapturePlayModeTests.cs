@@ -20,6 +20,35 @@ public sealed class AutoTrailerCapturePlayModeTests
     private const int Height = 1080;
     private const int TargetFps = 24;
 
+    [Serializable]
+    private sealed class TrailerCueEntry
+    {
+        public int frame;
+        public string sfx;
+        public float volume;
+    }
+
+    [Serializable]
+    private sealed class TrailerCueManifest
+    {
+        public int fps;
+        public int totalFrames;
+        public int crossfadeFrame;
+        public List<TrailerCueEntry> cues = new List<TrailerCueEntry>();
+    }
+
+    private static readonly List<TrailerCueEntry> s_cues = new List<TrailerCueEntry>();
+
+    private static void AddCue(int frame, string sfxAssetPath, float volume)
+    {
+        s_cues.Add(new TrailerCueEntry
+        {
+            frame = Mathf.Max(0, frame),
+            sfx = sfxAssetPath,
+            volume = volume
+        });
+    }
+
     private struct CanvasSnapshot
     {
         public Canvas Canvas;
@@ -55,6 +84,8 @@ public sealed class AutoTrailerCapturePlayModeTests
         RenderTexture rt = RenderTexture.GetTemporary(Width, Height, 24, RenderTextureFormat.ARGB32);
         Texture2D readbackTex = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
         int frameIndex = 0;
+        int crossfadeFrame = 0;
+        s_cues.Clear();
 
         try
         {
@@ -71,17 +102,31 @@ public sealed class AutoTrailerCapturePlayModeTests
             // 2. Stage1_MountainForest Smooth Sweep showcasing NewMC_Rigged & Bonfire Shrine
             yield return CaptureStage1Sweep(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
+            // Transition BGM to climax right as Zenith combat showcase begins
+            crossfadeFrame = frameIndex;
+
             // 3. ZenithUnity Combat + Ink & Ember Skill Cooldown HUD + Relics UI
             yield return CaptureZenithCombatAndRelics(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
             // 4. LavaBossArena Boss Clash Slow-Mo + 5. Spoiler-Free Post-Boss Beat & Outro Title Card
             yield return CaptureBossClashAndOutro(framesDir, rt, readbackTex, count => frameIndex = count, frameIndex);
 
-            Debug.Log($"TRAILER_FRAMES_CAPTURED count={frameIndex} fps={TargetFps} dir={framesDir}");
+            string cuesPath = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "Trailer", "trailer_cues.json");
+            var manifest = new TrailerCueManifest
+            {
+                fps = TargetFps,
+                totalFrames = frameIndex,
+                crossfadeFrame = crossfadeFrame,
+                cues = new List<TrailerCueEntry>(s_cues)
+            };
+            File.WriteAllText(cuesPath, JsonUtility.ToJson(manifest, true));
+
+            Debug.Log($"TRAILER_FRAMES_CAPTURED count={frameIndex} fps={TargetFps} cues={s_cues.Count} dir={framesDir}");
             Assert.Greater(frameIndex, 0, "Expected at least one captured trailer frame.");
         }
         finally
         {
+            s_cues.Clear();
             PlayerController.CloseActiveInventory();
             PlayerInventoryService.ResetToDefaults(false);
             PlayerSkillService.ResetToDefaults(false);
@@ -139,6 +184,7 @@ public sealed class AutoTrailerCapturePlayModeTests
         // Fade-in frames
         for (int i = 0; i < 8; i++)
         {
+            if (intro == null || !IntroCutscenePlayer.IsPlaying) break;
             yield return null;
             CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
         }
@@ -147,38 +193,55 @@ public sealed class AutoTrailerCapturePlayModeTests
         int[] targetPanels = { 0, 3, 4, 5 };
         for (int p = 0; p < targetPanels.Length; p++)
         {
-            while (intro != null && intro.CurrentPanelIndex < targetPanels[p])
+            while (intro != null && IntroCutscenePlayer.IsPlaying && !intro.IsTitleBeatActive && intro.CurrentPanelIndex < targetPanels[p])
             {
                 intro.AdvancePanelForTest();
                 yield return null;
             }
+            if (intro == null || !IntroCutscenePlayer.IsPlaying || intro.IsTitleBeatActive)
+                break;
+
             // Wait briefly for crossfade ink flash settle
-            for (int settle = 0; settle < 10; settle++)
+            for (int settle = 0; settle < 4; settle++)
             {
+                if (intro == null || !IntroCutscenePlayer.IsPlaying) break;
                 yield return null;
-                if (settle >= 6)
+                if (settle >= 2)
                     CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
             }
-            for (int hold = 0; hold < 18; hold++)
+            for (int hold = 0; hold < 12; hold++)
             {
+                if (intro == null || !IntroCutscenePlayer.IsPlaying) break;
                 yield return null;
                 CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
             }
         }
 
         // Advance into the ZENITH Intro Title Beat
-        if (intro != null)
+        if (intro != null && IntroCutscenePlayer.IsPlaying)
         {
-            intro.AdvancePanelForTest();
-            for (int i = 0; i < 24; i++)
-            {
+            if (!intro.IsTitleBeatActive)
+                intro.AdvancePanelForTest();
+            for (int w = 0; w < 4 && intro != null && IntroCutscenePlayer.IsPlaying && !intro.IsTitleBeatActive; w++)
                 yield return null;
-                if (i >= 6)
-                    CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
+
+            if (intro != null && IntroCutscenePlayer.IsPlaying)
+            {
+                AddCue(frameIndex, "Assets/Audio/UI/UI_Confirm.ogg", 0.65f);
+                for (int i = 0; i < 16; i++)
+                {
+                    if (intro == null || !IntroCutscenePlayer.IsPlaying) break;
+                    yield return null;
+                    if (i >= 2)
+                        CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, introCanvas);
+                }
             }
-            intro.SkipForTest();
-            yield return null;
-            yield return null;
+            if (intro != null && IntroCutscenePlayer.IsPlaying)
+            {
+                intro.SkipForTest();
+                yield return null;
+                yield return null;
+            }
         }
 
         updateFrameIndex(frameIndex);
@@ -209,9 +272,9 @@ public sealed class AutoTrailerCapturePlayModeTests
         Vector3 fwd = anchorTf.forward.sqrMagnitude > 0.01f ? anchorTf.forward.normalized : Vector3.forward;
         Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
 
-        Vector3 posA = anchor - fwd * 6.4f - right * 4.2f + Vector3.up * 3.1f;
-        Vector3 posB = anchor - fwd * 3.4f + right * 4.6f + Vector3.up * 2.2f;
-        Vector3 lookTarget = anchor + Vector3.up * 1.35f + fwd * 2.4f;
+        Vector3 posA = anchor - fwd * 2.1f - right * 1.8f + Vector3.up * 1.48f;
+        Vector3 posB = anchor + fwd * 4.4f + right * 2.5f + Vector3.up * 1.95f;
+        Vector3 lookTarget = anchor + Vector3.up * 1.25f + fwd * 3.0f;
 
         if (player != null)
             player.SetTestInputs(new Vector2(0f, 0.55f), false, false);
@@ -288,25 +351,44 @@ public sealed class AutoTrailerCapturePlayModeTests
             : player.transform.position + Vector3.up * 1.1f;
         Vector3 baseDir = player.transform.right * 3.1f - player.transform.forward * 2.4f + Vector3.up * 1.5f;
 
-        // Combat Showcase (108 frames = 4.5s) showcasing Skill Cooldown sweep + Ink HUD
+        // Combat Showcase (108 frames = 4.5s) showcasing PR #42 SIFU combo, Skill Cooldown sweep + Ink HUD
         const int combatFrames = 108;
         for (int i = 0; i < combatFrames; i++)
         {
-            if (i == 6) player.TriggerLightAttack();
-            if (i == 22) player.UseSkill(0);
-            if (i == 42) player.UseSkill(2);
+            if (i == 6)
+            {
+                player.TriggerLightAttack();
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_Swing.mp3", 0.65f);
+            }
+            if (i == 14)
+            {
+                player.TriggerLightAttack();
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_HitLight.mp3", 0.72f);
+            }
+            if (i == 22)
+            {
+                player.UseSkill(0);
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_HitHeavy.mp3", 0.82f);
+            }
+            if (i == 42)
+            {
+                player.UseSkill(2);
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_GuardBreak.mp3", 0.78f);
+            }
             if (i == 52)
             {
                 player.SetTestInputs(Vector2.zero, false, true);
                 if (enemy != null)
                     player.ReceiveEnemyAttack(enemy.transform, 1.5f, enemy, AttackHeight.HighMid);
                 director.SetSlowMotion(0.35f);
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_Parry.mp3", 0.90f);
             }
             if (i == 82)
             {
                 player.SetTestInputs(Vector2.zero, false, false);
                 director.SetSlowMotion(1.0f);
                 player.TriggerHeavyAttack();
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_CritCounter.mp3", 0.88f);
             }
 
             Vector3 orbitOffset = Quaternion.Euler(0f, i * 0.45f, 0f) * baseDir;
@@ -350,9 +432,21 @@ public sealed class AutoTrailerCapturePlayModeTests
 
             for (int i = 0; i < 60; i++)
             {
-                if (i == 0) inv.SelectAccessory(0);
-                else if (i == 20) inv.SelectAccessory(1);
-                else if (i == 40) inv.SelectAccessory(2);
+                if (i == 0)
+                {
+                    inv.SelectAccessory(0);
+                    AddCue(frameIndex, "Assets/Audio/UI/UI_PauseOpen.ogg", 0.55f);
+                }
+                else if (i == 20)
+                {
+                    inv.SelectAccessory(1);
+                    AddCue(frameIndex, "Assets/Audio/UI/UI_Click.ogg", 0.50f);
+                }
+                else if (i == 40)
+                {
+                    inv.SelectAccessory(2);
+                    AddCue(frameIndex, "Assets/Audio/UI/UI_Click.ogg", 0.50f);
+                }
                 if (invGroup != null) invGroup.alpha = 1f;
                 yield return null;
                 CaptureFrame(cam, rt, tex, framesDir, ref frameIndex, invCanvas);
@@ -411,18 +505,31 @@ public sealed class AutoTrailerCapturePlayModeTests
         for (int i = 0; i < clashFrames; i++)
         {
             if (i == 8 && boss != null)
+            {
                 boss.ForceMove(LavaBossController.Move.Slam);
+                AddCue(frameIndex, "Assets/Audio/Bosses/LavaBoss/Boss_LavaSlam.mp3", 0.88f);
+            }
             if (i == 32 && player != null)
+            {
                 player.TriggerDodge();
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_Dodge.mp3", 0.72f);
+            }
             if (i == 54)
             {
                 director.SetSlowMotion(0.35f);
                 if (player != null) player.TriggerHeavyAttack();
+                AddCue(frameIndex, "Assets/Audio/Combat/Combat_HitHeavy.mp3", 0.85f);
             }
             if (i == 110 && boss != null)
+            {
                 boss.ForceMove(LavaBossController.Move.Sweep);
+                AddCue(frameIndex, "Assets/Audio/Bosses/LavaBoss/Boss_Phase2Roar.mp3", 0.85f);
+            }
             if (i == 132)
+            {
                 director.SetSlowMotion(0.25f);
+                AddCue(frameIndex, "Assets/Audio/Bosses/LavaBoss/Boss_PillarShatter.mp3", 0.82f);
+            }
 
             if (boss != null && player != null)
             {
@@ -480,6 +587,7 @@ public sealed class AutoTrailerCapturePlayModeTests
         }
 
         director.ToggleTitleCard(true);
+        AddCue(frameIndex, "Assets/Audio/UI/UI_Confirm.ogg", 0.72f);
         Canvas overlayCanvas = director.GetOverlayCanvas();
         yield return null;
 

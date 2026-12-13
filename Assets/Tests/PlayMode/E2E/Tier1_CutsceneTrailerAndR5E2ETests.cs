@@ -503,8 +503,10 @@ namespace Zenith.E2E
             Assert.IsTrue(File.Exists(scriptPath), "Tools/render_trailer_mp4.py missing.");
 
             string content = File.ReadAllText(scriptPath);
-            StringAssert.Contains("ZENITH_Trailer_v2.mp4", content,
-                "Tools/render_trailer_mp4.py must target or configure ZENITH_Trailer_v2.mp4.");
+            Assert.IsTrue(
+                content.Contains("ZENITH_Trailer_v3.mp4") || content.Contains("ZENITH_Trailer_v2.mp4"),
+                "Tools/render_trailer_mp4.py must target or configure ZENITH_Trailer_v3.mp4 (or v2).");
+            StringAssert.Contains("trailer_cues.json", content);
             StringAssert.Contains("imageio_ffmpeg", content);
             StringAssert.Contains("verify_mp4_streams", content);
 
@@ -514,10 +516,12 @@ namespace Zenith.E2E
         [UnityTest]
         public IEnumerator F13_TrailerV2OutputFile_ExistsNonEmptyWithValidMp4Signature()
         {
-            string trailerPath = Path.Combine(ProjectRootPath, "Logs", "Trailer", "ZENITH_Trailer_v2.mp4");
+            string v3Path = Path.Combine(ProjectRootPath, "Logs", "Trailer", "ZENITH_Trailer_v3.mp4");
+            string v2Path = Path.Combine(ProjectRootPath, "Logs", "Trailer", "ZENITH_Trailer_v2.mp4");
+            string trailerPath = File.Exists(v3Path) ? v3Path : v2Path;
             bool valid = HasValidMp4Signature(trailerPath, out long fileSize);
             Assert.IsTrue(valid, $"Valid MP4 trailer not found at '{trailerPath}' (size={fileSize}).");
-            Assert.Greater(fileSize, 0L, "ZENITH_Trailer_v2.mp4 must have file size > 0.");
+            Assert.Greater(fileSize, 0L, $"Trailer MP4 at '{trailerPath}' must have file size > 0.");
 
             yield return null;
         }

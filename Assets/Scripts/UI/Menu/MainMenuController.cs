@@ -289,7 +289,9 @@ public class MainMenuController : MonoBehaviour
 #if UNITY_EDITOR
         if (PlaytestSceneLoader != null)
         {
-            yield return PlaytestSceneLoader();
+            var loader = PlaytestSceneLoader;
+            PlaytestSceneLoader = null;
+            yield return loader();
             yield break;
         }
 #endif

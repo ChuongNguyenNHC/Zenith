@@ -72,9 +72,24 @@ public static class GameSettingsService
             QualitySettings.SetQualityLevel(Data.qualityLevel);
 #if !UNITY_WEBGL && !UNITY_ANDROID && !UNITY_IOS
         QualitySettings.vSyncCount = Data.vSyncEnabled ? 1 : 0;
-        if (!Application.isEditor && (Screen.fullScreenMode != Data.fullscreenMode ||
-            Screen.width != Data.resolutionWidth || Screen.height != Data.resolutionHeight))
-            Screen.SetResolution(Data.resolutionWidth, Data.resolutionHeight, Data.fullscreenMode);
+        if (!Application.isEditor)
+        {
+            int targetW = Data.resolutionWidth;
+            int targetH = Data.resolutionHeight;
+            if (Data.fullscreenMode == FullScreenMode.Windowed && Display.main != null)
+            {
+                int sysW = Display.main.systemWidth;
+                int sysH = Display.main.systemHeight;
+                if (sysW >= 1280 && sysH >= 720 && (targetW >= sysW || targetH >= sysH))
+                {
+                    targetW = Mathf.Min(targetW, Mathf.Max(1280, sysW - 160));
+                    targetH = Mathf.Min(targetH, Mathf.Max(720, sysH - 120));
+                }
+            }
+            if (Screen.fullScreenMode != Data.fullscreenMode ||
+                Screen.width != targetW || Screen.height != targetH)
+                Screen.SetResolution(targetW, targetH, Data.fullscreenMode);
+        }
 #endif
         LocalizationService.PublishLanguage(Data.languageCode);
         OnSettingsChanged?.Invoke();

@@ -293,7 +293,20 @@ public class SettingsPanelController : MonoBehaviour
                 var modes = new[] { FullScreenMode.Windowed, FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen };
                 string[] names = { "window", "borderless", "full" };
                 Row(selectorPrefab,"mode").Bind(Mathf.Max(0,Array.IndexOf(modes,d.fullscreenMode)),3,
-                    i => LocalizationService.Get(names[i]), i => d.fullscreenMode = modes[i]);
+                    i => LocalizationService.Get(names[i]), i =>
+                    {
+                        d.fullscreenMode = modes[i];
+                        if (d.fullscreenMode == FullScreenMode.Windowed && Display.main != null)
+                        {
+                            int sysW = Display.main.systemWidth;
+                            int sysH = Display.main.systemHeight;
+                            if (sysW >= 1280 && sysH >= 720 && (d.resolutionWidth >= sysW || d.resolutionHeight >= sysH))
+                            {
+                                d.resolutionWidth = 1280;
+                                d.resolutionHeight = 720;
+                            }
+                        }
+                    });
                 var current = new Vector2Int(d.resolutionWidth,d.resolutionHeight);
                 var sizes = Screen.resolutions.Select(r => new Vector2Int(r.width,r.height)).Append(current).Distinct().OrderBy(v => v.x).ThenBy(v => v.y).ToArray();
                 Row(selectorPrefab,"resolution").Bind(Array.IndexOf(sizes,current),sizes.Length,
