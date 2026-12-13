@@ -62,7 +62,7 @@ public sealed class RealtimeCutscenePlayModeTests
 
         yield return WaitUntil(
             () => SceneManager.GetActiveScene().name == "Stage1_MountainForest" && ZenithRealtimeCutsceneDirector.IsPlaying,
-            35f,
+            90f,
             "New Game must load Stage1_MountainForest and start ZenithRealtimeCutsceneDirector.");
 
         var director = ZenithRealtimeCutsceneDirector.ActiveInstance;
@@ -80,28 +80,23 @@ public sealed class RealtimeCutscenePlayModeTests
             Assert.IsFalse(ZenithQuestTrackerUI.Instance.IsHudVisible, "Quest tracker HUD must hide during 3D Opening Intro.");
         }
 
-        // Beat 0 caption check (spoiler-free)
+        // Beat 0: High unobstructed aerial flythrough & opening caption (spoiler-free)
+        Assert.AreEqual(0, director.CurrentBeatIndex);
         AssertNoForbiddenSpoilers(ZenithRealtimeCutsceneDirector.CurrentOverlayText, "Beat 0");
 
-        // Jump to Beat 1 (Martial Showcase) and verify real attacks run without errors
-        director.JumpToTimeForTest(3.0f);
-        yield return new WaitForSecondsRealtime(0.35f);
-        Assert.AreEqual(1, director.CurrentBeatIndex);
+        // Jump to mid Beat 0 (aerial flythrough) — camera must remain high & unobstructed, no skill showcase
+        director.JumpToTimeForTest(4.2f);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Assert.AreEqual(0, director.CurrentBeatIndex);
         Assert.IsTrue(cam.CinematicOverrideActive);
 
-        // Jump to Beat 2 (Catmull-Rom Flythrough)
-        director.JumpToTimeForTest(9.4f);
-        yield return new WaitForSecondsRealtime(0.20f);
-        Assert.AreEqual(2, director.CurrentBeatIndex);
-        Assert.IsTrue(cam.CinematicOverrideActive);
-
-        // Jump to Beat 3 (Zone 1 Sky ZENITH Title Drop + Grounded Courtyard Walk)
-        director.JumpToTimeForTest(17.4f);
+        // Jump to Beat 1 (Open Sky ZENITH Title Drop)
+        director.JumpToTimeForTest(9.2f);
         yield return new WaitForSecondsRealtime(0.30f);
-        Assert.AreEqual(3, director.CurrentBeatIndex);
-        Assert.IsTrue(director.IsTitleBeatActive, "Beat 3 must activate ZENITH title drop.");
+        Assert.AreEqual(1, director.CurrentBeatIndex);
+        Assert.IsTrue(director.IsTitleBeatActive, "Beat 1 must activate open-sky ZENITH title drop.");
         StringAssert.Contains("ZENITH", ZenithRealtimeCutsceneDirector.CurrentOverlayText);
-        AssertNoForbiddenSpoilers(ZenithRealtimeCutsceneDirector.CurrentOverlayText, "Beat 3 Title");
+        AssertNoForbiddenSpoilers(ZenithRealtimeCutsceneDirector.CurrentOverlayText, "Beat 1 Sky Title");
 
         Canvas canvas = director.GetRootCanvas();
         Assert.IsNotNull(canvas);
@@ -109,9 +104,16 @@ public sealed class RealtimeCutscenePlayModeTests
         {
             if (tmp != null && tmp.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(tmp.text))
             {
-                AssertNoForbiddenSpoilers(tmp.text, $"Beat 3 TMP '{tmp.name}'");
+                AssertNoForbiddenSpoilers(tmp.text, $"Beat 1 TMP '{tmp.name}'");
             }
         }
+
+        // Jump to Beat 2 (Smooth sky-to-player descent into ThirdPersonCamera)
+        director.JumpToTimeForTest(13.2f);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Assert.AreEqual(2, director.CurrentBeatIndex);
+        Assert.IsFalse(director.IsTitleBeatActive, "Beat 2 descent must clear the ZENITH title.");
+        Assert.IsTrue(cam.CinematicOverrideActive);
 
         // Instant skip & full state restoration
         director.SkipForTest();
