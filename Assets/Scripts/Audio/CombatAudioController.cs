@@ -18,6 +18,8 @@ public sealed class CombatAudioController : MonoBehaviour
 
     public CombatAudioBank bank;
     ZenithAudioVoicePool voices;
+    static AudioClip cachedEnemyDeathClip;
+    static bool enemyDeathClipLoaded;
     int deflectStreak;
     float lastParryTime = -10f;
 
@@ -105,7 +107,42 @@ public sealed class CombatAudioController : MonoBehaviour
     public void PlayGuardBreak()
     {
         deflectStreak = 0;
-        Play("GuardBreak", bank ? bank.guardBreak : null, 1.0f, 32, 0.86f, 22000f);
+        Play("GuardBreak", bank ? bank.guardBreak : null, 0.92f, 32, 0.96f, 16000f);
+    }
+
+    /// <summary>
+    /// Grounded AAA martial-arts enemy defeat / body-collapse impact (dedicated studio clip
+    /// in Resources/SunburnAudio/Combat_EnemyDeath, preserving the exact 26-clip Assets/Audio contract).
+    /// </summary>
+    public void PlayEnemyDeath()
+    {
+        if (!enemyDeathClipLoaded)
+        {
+            enemyDeathClipLoaded = true;
+            cachedEnemyDeathClip = Resources.Load<AudioClip>("SunburnAudio/Combat_EnemyDeath");
+        }
+        if (cachedEnemyDeathClip != null)
+        {
+            Play("EnemyDeath", cachedEnemyDeathClip, 0.94f, 44, Random.Range(0.96f, 1.04f), 18500f);
+            return;
+        }
+        AudioClip heavy = bank ? Choose(bank.heavyHits) : null;
+        if (heavy != null)
+        {
+            Play("EnemyDeath", heavy, 0.78f, 52, Random.Range(0.76f, 0.84f), 2600f);
+        }
+    }
+
+    /// <summary>
+    /// Crisp physical crack for shattering clay water jars or breakable environmental props.
+    /// </summary>
+    public void PlayPropShatter()
+    {
+        AudioClip lightHit = bank ? Choose(bank.lightHits) : null;
+        if (lightHit != null)
+        {
+            Play("PropShatter", lightHit, 0.78f, 64, Random.Range(1.18f, 1.32f), 6800f);
+        }
     }
 
     public void PlayDodge() => PlayDodge(false);

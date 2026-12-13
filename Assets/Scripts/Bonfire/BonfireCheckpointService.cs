@@ -231,7 +231,7 @@ public static class BonfireCheckpointService
             ZoneTitleBannerUI.ShowToast(title, sub);
         }
 
-        UIAudioHooks.Play(UISound.Confirm);
+        UIAudioHooks.PlayGameplaySfx("SFX_BonfireKindle", 0.88f, 0.96f, 1.04f, UISound.Confirm);
         return true;
     }
 
@@ -288,7 +288,7 @@ public static class BonfireCheckpointService
                 ZoneTitleBannerUI.ShowToast(
                     def.GetDisplayName(BonfireLocalization.IsEnglish),
                     def.GetSubtitle(BonfireLocalization.IsEnglish));
-                UIAudioHooks.Play(UISound.Confirm);
+                UIAudioHooks.PlayGameplaySfx("SFX_BonfireKindle", 0.88f, 0.96f, 1.04f, UISound.Confirm);
                 return true;
             }
         }
@@ -301,7 +301,7 @@ public static class BonfireCheckpointService
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        UIAudioHooks.Play(UISound.Confirm);
+        UIAudioHooks.PlayGameplaySfx("SFX_BonfireKindle", 0.88f, 0.96f, 1.04f, UISound.Confirm);
         SceneManager.LoadScene(def.SceneName);
         return true;
     }
@@ -433,33 +433,20 @@ public static class BonfireCheckpointService
         {
             var enemy = desertEnemies[i];
             if (enemy == null || enemy.IsDead || !enemy.gameObject.activeInHierarchy) continue;
+            enemy.ResetToHomeState();
+            anyWarped = true;
+        }
 
-            try
-            {
-                desertReleaseTokenMethod?.Invoke(enemy, null);
-                desertAggroedField?.SetValue(enemy, false);
-                desertStateField?.SetValue(enemy, DesertEnemyController.AIState.Patrol);
-                desertStructureField?.SetValue(enemy, 0f);
-                desertTimeSinceDamagedField?.SetValue(enemy, 99f);
-                desertStateTimerField?.SetValue(enemy, 0f);
-                desertKnockbackField?.SetValue(enemy, Vector3.zero);
-                desertMoveVelField?.SetValue(enemy, Vector3.zero);
-
-                if (desertHomePosField != null && desertHomeRotField != null)
-                {
-                    Vector3 homePos = (Vector3)desertHomePosField.GetValue(enemy);
-                    Quaternion homeRot = (Quaternion)desertHomeRotField.GetValue(enemy);
-                    var cc = enemy.GetComponent<CharacterController>();
-                    if (cc != null) cc.enabled = false;
-                    enemy.transform.SetPositionAndRotation(homePos, homeRot);
-                    if (cc != null) cc.enabled = true;
-                    anyWarped = true;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning("[BonfireCheckpointService] Could not reset living enemy: " + ex.Message);
-            }
+        // Destroy any in-flight enemy projectiles or seismic rings left over from before respawn
+        var projectiles = UnityEngine.Object.FindObjectsByType<EnemySkillProjectile>(FindObjectsInactive.Include);
+        for (int i = 0; i < projectiles.Length; i++)
+        {
+            if (projectiles[i] != null) UnityEngine.Object.Destroy(projectiles[i].gameObject);
+        }
+        var rings = UnityEngine.Object.FindObjectsByType<EnemyShockwaveRingVFX>(FindObjectsInactive.Include);
+        for (int i = 0; i < rings.Length; i++)
+        {
+            if (rings[i] != null) UnityEngine.Object.Destroy(rings[i].gameObject);
         }
 
         var sparringEnemies = UnityEngine.Object.FindObjectsByType<SparringEnemy>(FindObjectsInactive.Exclude);

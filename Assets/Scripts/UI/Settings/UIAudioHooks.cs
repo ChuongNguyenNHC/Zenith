@@ -11,6 +11,71 @@ public class UIAudioHooks : MonoBehaviour
     public AudioSource music;
     public static event Action<UISound> Played;
     public static void Play(UISound sound) => Played?.Invoke(sound);
+
+    private static float lastPickupAudioTime = -10f;
+    private static int pickupCascadeStep;
+    private static readonly Dictionary<string, AudioClip> gameplaySfxCache = new Dictionary<string, AudioClip>(8);
+
+    private static AudioClip LoadGameplaySfx(string clipName)
+    {
+        if (string.IsNullOrEmpty(clipName)) return null;
+        if (gameplaySfxCache.TryGetValue(clipName, out AudioClip cached)) return cached;
+        AudioClip loaded = Resources.Load<AudioClip>("SunburnAudio/" + clipName);
+        gameplaySfxCache[clipName] = loaded;
+        return loaded;
+    }
+
+    /// <summary>
+    /// Plays a dedicated gameplay interaction SFX from Resources/SunburnAudio/ (potion gulp,
+    /// iron skin armor, chest lock+creak, bonfire kindle, portal sweep, relic pickup) so every
+    /// interaction has its own unmistakable studio sound instead of sharing UI_Confirm.
+    /// </summary>
+    public static void PlayGameplaySfx(string clipName, float gain = 0.88f, float pitchMin = 0.96f, float pitchMax = 1.04f, UISound fallback = UISound.Confirm)
+    {
+        var receiver = PrimaryReceiver();
+        if (receiver == null || receiver.voices == null)
+        {
+            Play(fallback);
+            return;
+        }
+
+        AudioClip clip = LoadGameplaySfx(clipName);
+        if (clip == null)
+        {
+            clip = receiver.bank != null ? receiver.bank.Clip(fallback) : null;
+        }
+        if (clip == null) return;
+
+        receiver.UpdateMusic();
+        float pitch = Mathf.Approximately(pitchMin, pitchMax) ? pitchMin : UnityEngine.Random.Range(pitchMin, pitchMax);
+        receiver.LastSource = receiver.voices.Play(clip, pitch, gain, 36);
+        receiver.LastSound = fallback;
+    }
+
+    /// <summary>
+    /// AAA debounced multi-loot pickup cue (dedicated SFX_ItemPickup clip with 75ms anti-stacking
+    /// guard and gentle ascending pitch cascade — zero bubble/bell tones, distinct from UI Confirm).
+    /// </summary>
+    public static void PlayItemPickup()
+    {
+        float now = Time.unscaledTime;
+        if ((now - lastPickupAudioTime) < 0.075f) return;
+        pickupCascadeStep = (now - lastPickupAudioTime) < 0.65f ? Mathf.Min(pickupCascadeStep + 1, 4) : 0;
+        lastPickupAudioTime = now;
+
+        var receiver = PrimaryReceiver();
+        if (receiver == null || receiver.voices == null)
+        {
+            Play(UISound.Confirm);
+            return;
+        }
+        AudioClip clip = LoadGameplaySfx("SFX_ItemPickup") ?? (receiver.bank != null ? receiver.bank.Clip(UISound.Confirm) : null);
+        if (clip == null) return;
+        receiver.UpdateMusic();
+        float pitch = 0.98f + pickupCascadeStep * 0.045f + UnityEngine.Random.Range(-0.01f, 0.01f);
+        receiver.LastSource = receiver.voices.Play(clip, pitch, 0.80f, 40);
+        receiver.LastSound = UISound.Confirm;
+    }
     static readonly List<UIAudioHooks> receivers = new();
     ZenithAudioVoicePool voices;
     public int PlaybackCount => voices?.PlaybackCount ?? 0;

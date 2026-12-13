@@ -219,6 +219,16 @@ public static class ZenithEncounterBuilderUtility
                 existing = sm.AddState(stateName, new Vector3(540f + col * 210f, -60f + row * 72f, 0f));
             }
             existing.motion = clip;
+            // Ensure every attack state automatically returns to CombatLocomotion when finished (prevents infinite clip loops!)
+            bool hasReturnTransition = existing.transitions.Any(t => t != null && t.destinationState == combatLoco);
+            if (!hasReturnTransition && combatLoco != null)
+            {
+                var exitTr = existing.AddTransition(combatLoco);
+                exitTr.hasExitTime = true;
+                exitTr.exitTime = 0.94f;
+                exitTr.hasFixedDuration = true;
+                exitTr.duration = 0.12f;
+            }
             EditorUtility.SetDirty(existing);
             registeredMoves++;
         }

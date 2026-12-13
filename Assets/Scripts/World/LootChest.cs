@@ -296,7 +296,14 @@ public class LootChest : MonoBehaviour
         LootToastUI.EnsureInstance(headerFont, bodyFont, brushDividerSprite, null, emberSoftDotSprite);
         LootGrantSummary summary = PlayerInventoryService.GrantLoot(loot, chestDisplayName, tier);
 
-        PlaySound(openSfxOverride, UISound.Confirm);
+        if (openSfxOverride != null)
+        {
+            PlaySound(openSfxOverride, UISound.Confirm);
+        }
+        else
+        {
+            UIAudioHooks.PlayGameplaySfx("SFX_ChestOpen", 0.90f, 0.96f, 1.04f, UISound.Confirm);
+        }
 
         if (openVfxPrefab != null)
         {

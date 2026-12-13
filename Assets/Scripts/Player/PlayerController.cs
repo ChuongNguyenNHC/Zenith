@@ -2943,7 +2943,7 @@ public class PlayerController : MonoBehaviour
                 ActiveSunburn?.NotifyConsumableUsed(0);
                 OnHealedVisual?.Invoke(25f);
                 actionVfx?.PlayHerbalPoulticeVFX();
-                UIAudioHooks.Play(UISound.RebindComplete);
+                UIAudioHooks.PlayGameplaySfx("SFX_PotionDrink", 0.88f, 0.96f, 1.04f, UISound.RebindComplete);
                 break;
 
             case 1: // Focus Tea: Reset all skill cooldowns + Qi clarity burst VFX (lit by real 3D PointLight)
@@ -2959,7 +2959,7 @@ public class PlayerController : MonoBehaviour
                 OnSkillsCooldownResetVisual?.Invoke();
                 actionVfx?.PlayFocusTeaVFX();
                 thirdPersonCamera?.AddFovPunch(-2.4f, 0.22f);
-                UIAudioHooks.Play(UISound.Confirm);
+                UIAudioHooks.PlayGameplaySfx("SFX_PotionDrink", 0.86f, 1.03f, 1.09f, UISound.Confirm);
                 break;
 
             case 2: // Iron Skin Tonic: 1.5s Golden Bell (Kim Chung Trao) Fresnel aura (lit by real 3D PointLight)
@@ -2967,7 +2967,7 @@ public class PlayerController : MonoBehaviour
                 ActiveSunburn?.NotifyConsumableUsed(2);
                 actionVfx?.UpdateIronSkinVisual(true, ironSkinTimer);
                 thirdPersonCamera?.AddImpactShake(0.04f, 0.07f);
-                UIAudioHooks.Play(UISound.Confirm);
+                UIAudioHooks.PlayGameplaySfx("SFX_IronSkin", 0.90f, 0.96f, 1.04f, UISound.Confirm);
                 break;
 
             case 3: // Throwing Kunai: Real sculpted 3D projectile with trail, sparks, impact damage & wall embedding!
@@ -3562,6 +3562,75 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
+
+        // Also shatter nearby breakable environmental props (WaterJarInteractable, CanopyRopeAnchor) in melee reach!
+        float propReach = GetCurrentStopDistance() + 1.15f;
+        float propForce = currentAttackIsHeavy ? 11.0f : 7.0f;
+        int brokenProps = BreakNearbyEnvironmentalInteractables(transform.position + Vector3.up * 0.65f, transform.forward, propReach, minForwardDot: 0.05f, propForce);
+        if (brokenProps > 0 && targetEnemy == null)
+        {
+            thirdPersonCamera?.AddImpactShake(0.08f, 0.08f);
+        }
+    }
+
+    private readonly Collider[] breakablePropOverlapBuffer = new Collider[24];
+
+    /// <summary>
+    /// Breaks nearby WaterJarInteractable / CanopyRopeAnchor props inside melee or skill sweep arc.
+    /// Zero-GC using pre-allocated OverlapSphereNonAlloc buffer.
+    /// </summary>
+    public int BreakNearbyEnvironmentalInteractables(Vector3 origin, Vector3 forward, float reach, float minForwardDot, float knockbackForce)
+    {
+        int count = Physics.OverlapSphereNonAlloc(origin, Mathf.Max(1.2f, reach), breakablePropOverlapBuffer, ~0, QueryTriggerInteraction.Ignore);
+        if (count <= 0) return 0;
+
+        Vector3 flatFwd = new Vector3(forward.x, 0f, forward.z);
+        if (flatFwd.sqrMagnitude > 0.0001f) flatFwd.Normalize();
+        else flatFwd = transform.forward;
+
+        int broken = 0;
+        for (int i = 0; i < count; i++)
+        {
+            Collider col = breakablePropOverlapBuffer[i];
+            if (col == null) continue;
+            if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+
+            var jar = col.GetComponentInParent<WaterJarInteractable>();
+            if (jar != null && !jar.IsBroken)
+            {
+                Vector3 toProp = jar.transform.position - transform.position;
+                toProp.y = 0f;
+                float dist = toProp.magnitude;
+                if (dist <= reach + 0.55f)
+                {
+                    Vector3 dir = dist > 0.01f ? toProp / dist : flatFwd;
+                    if (dist <= 1.25f || Vector3.Dot(flatFwd, dir) >= minForwardDot)
+                    {
+                        jar.TakeHit(dir, knockbackForce);
+                        broken++;
+                    }
+                }
+                continue;
+            }
+
+            var anchor = col.GetComponentInParent<CanopyRopeAnchor>();
+            if (anchor != null && !anchor.IsReleased)
+            {
+                Vector3 toAnchor = anchor.transform.position - transform.position;
+                toAnchor.y = 0f;
+                float dist = toAnchor.magnitude;
+                if (dist <= reach + 0.75f)
+                {
+                    Vector3 dir = dist > 0.01f ? toAnchor / dist : flatFwd;
+                    if (dist <= 1.4f || Vector3.Dot(flatFwd, dir) >= minForwardDot)
+                    {
+                        anchor.TakeHit(dir, knockbackForce);
+                        broken++;
+                    }
+                }
+            }
+        }
+        return broken;
     }
 
     private float ComputeAttackDamageMultiplier(bool isFinisher, bool isHeavy, bool isCrit, out bool triggeredEmberCounter)
@@ -3673,6 +3742,15 @@ public class PlayerController : MonoBehaviour
                     hitsLanded++;
                 }
             }
+        }
+
+        // Also shatter nearby WaterJarInteractable / CanopyRopeAnchor props caught in martial art skills!
+        float skillPropReach = skill.aoeRadius > 0.05f ? skill.aoeRadius : Mathf.Max(GetCurrentStopDistance() + 1.25f, skill.stopDistance + 1.25f);
+        float skillMinDot = skill.aoeRadius > 0.05f ? -1.0f : 0.0f;
+        int skillBrokenProps = BreakNearbyEnvironmentalInteractables(transform.position + Vector3.up * 0.65f, transform.forward, skillPropReach, skillMinDot, effectiveKnockback);
+        if (skillBrokenProps > 0 && hitsLanded == 0)
+        {
+            thirdPersonCamera?.AddImpactShake(0.11f, 0.10f);
         }
 
         if (hitsLanded > 0)

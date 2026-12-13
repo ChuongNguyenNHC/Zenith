@@ -207,7 +207,7 @@ public sealed class WorldLootPickup : MonoBehaviour
                 break;
         }
 
-        UIAudioHooks.Play(UISound.Confirm);
+        UIAudioHooks.PlayItemPickup();
         SpawnCollectBurst();
         Destroy(gameObject);
         return true;
@@ -248,11 +248,19 @@ public sealed class WorldLootPickup : MonoBehaviour
         shape.shapeType = ParticleSystemShapeType.Sphere;
         shape.radius = 0.22f;
         var rend = fxGo.GetComponent<ParticleSystemRenderer>();
-        Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+        Shader sh = Shader.Find("Zenith/URP/SoftParticle")
+            ?? Shader.Find("Sprites/Default")
+            ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
         if (sh != null)
         {
             var m = new Material(sh);
-            m.color = GetAccentColor(kind);
+            Color tint = GetAccentColor(kind);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            else m.color = tint;
+            if (m.HasProperty("_GlowBoost")) m.SetFloat("_GlowBoost", 1.8f);
+            if (m.HasProperty("_EdgeFeather")) m.SetFloat("_EdgeFeather", 1.0f);
+            if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             rend.sharedMaterial = m;
         }
         ps.Play();
