@@ -1,88 +1,102 @@
+ZENITH  |  HƯỚNG DẪN CHƠI VÀ ĐÓNG GÓI BẢN WINDOWS
 ========================================================================
-                     HUONG DAN CHOI VA CHAY GAME ZENITH
-========================================================================
 
-1. GIOI THIEU
+1. CHẠY GAME TỪ BẢN ĐÃ ĐÓNG GÓI
 ------------------------------------------------------------------------
-Zenith la tro choi hanh dong vo thuat 3D goc nhin thu ba phat trien bang
-Unity 6000.6.3f1 (Universal Render Pipeline 17.6.0, C#).
+Giải nén toàn bộ tệp ZIP vào một thư mục riêng trên Windows 64-bit.
+Mở Zenith.exe ngay trong thư mục đó. Giữ nguyên Zenith_Data, các tệp DLL
+và những thư mục đi kèm. Máy chơi game không cần cài Unity Editor.
 
-Game gom 4 man choi chinh thuc:
-  - MainMenu.unity              : Man hinh chinh, cai dat, choi moi/tiep tuc
-  - ZenithUnity.unity           : Dao Quan Su Phu (luyen tap, hoc tuyet ky)
-  - Stage1_MountainForest.unity : Thuong Son Lam (6 khu vuc, co che Nhat Chuoc)
-  - LavaBossArena.unity         : Hoa Nguc Dai (tran Trum cuoi Nham Ma 2 giai doan)
+Từ màn hình chính, chọn Chơi mới để vào Thượng Sơn Lâm, Tiếp tục để nạp
+tiến độ đã lưu hoặc Luyện tập để vào Đạo Quán. Trong đoạn phim mở đầu,
+nhấn Space hoặc Esc nếu muốn bỏ qua.
 
-2. CAU HINH DE NGHI
+2. ĐIỀU KHIỂN MẶC ĐỊNH
 ------------------------------------------------------------------------
-  - He dieu hanh : Windows 10/11 64-bit (hoac Linux, macOS, WebGL, Android)
-  - Unity Editor : Unity 6000.6.3f1 (neu mo du an tu ma nguon)
-  - RAM          : 8 GB tro len
-  - GPU          : Ho tro DirectX 11 / DirectX 12 hoac Vulkan
+  W A S D / phím mũi tên    Di chuyển
+  Di chuột                  Xoay camera
+  Space                     Nhảy
+  Shift trái                Nhấn để né, giữ để chạy nhanh
+  Ctrl trái                 Nhấn để bật hoặc tắt chạy nhanh
+  Chuột trái                Tấn công, nhấn liên tiếp để nối đòn
+  Chuột phải                Giữ để đỡ, nhấn sát lúc trúng đòn để đỡ gạt
+  Chuột giữa                Khóa hoặc bỏ khóa mục tiêu
+  Q F G H Z X C V           Dùng tuyệt kỹ đã trang bị
+  1 2 3 4                   Dùng vật phẩm nhanh theo ô
+  E                         Tương tác với Sư Phụ, rương, Đèn Lửa và cổng
+  Tab                       Mở hoặc đóng hành trang
+  J                         Mở trực tiếp thẻ Nhiệm vụ hoặc đóng thẻ này
+  Esc                       Đóng bảng đang mở hoặc mở menu tạm dừng
 
-3. CACH MO VA CHAY DU AN TRONG UNITY
+Nếu đã đổi phím, kiểm tra lại thiết lập trong Cài đặt.
+
+3. CHIẾN ĐẤU VÀ KHÁM PHÁ
 ------------------------------------------------------------------------
-  Buoc 1: Mo Unity Hub -> chon Add -> mo thu muc du an Zenith.
-  Buoc 2: Chon phien ban Unity 6000.6.3f1 va cho nap du an.
-  Buoc 3: Mo scene Assets/Scenes/MainMenu.unity.
-  Buoc 4: Nhan nut Play trong Unity Editor de bat dau choi.
+  - Khóa mục tiêu bằng chuột giữa để theo dõi đối thủ. Nhấn chuột phải
+    ngay trước khi đòn đánh chạm nhân vật. Khoảng đỡ gạt mặc định là
+    0,24 giây. Giữ chuột phải để tiếp tục thủ thế.
+  - Tấn công và đỡ gạt đúng nhịp để phá Tư Thế đối thủ. Khi đối thủ
+    choáng, nhấn chuột trái để tận dụng cơ hội phản kích.
+  - Tại Thượng Sơn Lâm, đứng ngoài nắng làm tăng điểm Nhật Chước.
+    Từ 50 đến 99 điểm, sát thương tăng nhưng Tư Thế hồi chậm hơn.
+    Khi đạt 100 điểm, nhân vật mất máu và ngừng hồi Tư Thế.
+  - Tìm bóng cây, mái nhà hoặc suối để hạ nhiệt. Có thể đập bình nước,
+    dùng phi tiêu hạ mái che hoặc đỡ gạt đúng nhịp để giảm nhiệt.
+  - Gặp Sư Phụ để học tuyệt kỹ bằng vàng và nâng cấp cổ vật bằng đá rèn.
+    Mở hành trang để trang bị kỹ năng và đeo tối đa hai cổ vật.
 
-  Dong goi da nen tang:
-  - Trong thanh menu Unity, chon cong cu ZenithMultiPlatformExporter
-    (Assets/Editor/ZenithMultiPlatformExporter.cs) de xuat ban dung cho
-    Windows x64, WebGL, Android, Linux hoac macOS.
-
-4. DIEU KHIEN CO BAN (BAN PHIM VA CHUOT)
+4. LƯU GAME VÀ TRẬN BOSS
 ------------------------------------------------------------------------
-  [W / A / S / D]    : Di chuyen 8 huong
-  [Chuot]            : Xoay goc nhin camera
-  [Space]            : Nhay
-  [Shift]            : Ne don theo huong (Dodge)
-  [Chuot trai]       : Don danh nhe (chuoi 3 nhip)
-  [Chuot phai]       : Don danh nang / Pha thu
-  [Giu Alt / Do don] : Do don thuong; bam dung nhip 0.24 giay de Do gat (Parry)
-  [Q, F, G, H, Z, X, C, V] : Su dung Tuyet ky da gan phim
-  [1 / 2 / 3 / 4]    : Dung nhanh vat pham (Thao duoc, Tra, Bua Tu The, Phi tieu 3D)
-  [E]                : Tuong tac (Noi chuyen Su Phu, Mo Ruong, Den Lua, Cong man)
-  [Tab]              : Mo Hanh trang (Co vat, Tui do, Chieu thuc, Nhiem vu)
-  [J]                : Xem nhanh Nhiem vu
-  [Esc]              : Tam dung / Cai dat / Luu game
+  - Tương tác với Đèn Lửa để nghỉ, lưu tiến độ và dịch chuyển đến
+    điểm khác đã mở khóa. Có thể lưu thủ công trong menu tạm dừng.
+  - Chọn Tiếp tục tại màn hình chính để nạp tiến độ. Trên Windows,
+    dữ liệu nằm trong %USERPROFILE%\AppData\LocalLow\ZenithStudio\ZENITH.
+    Tệp lưu là zenith_save_v1.json. Bản sao dự phòng có đuôi .bak.
+  - Khi thua tại Hỏa Ngục Đài, chọn Đấu lại ngay để bắt đầu lại trận
+    với đầy máu, hoặc chọn về trước cửa Hỏa Ngục để rời đấu trường.
+  - Khi thắng, chọn Vĩ thanh để xem đoạn kết, Đấu lại để tái đấu
+    hoặc trở về màn hình chính.
 
-  * Tat ca phim bam, ngon ngu Viet/Anh, am luong va do hoa deu co the tuy
-    chinh trong menu Cai dat.
-
-5. CO CHE CHIEN DAU VA NHAT CHUOC
+5. MỞ MÃ NGUỒN TRONG UNITY
 ------------------------------------------------------------------------
-  - Sinh luc (HP) va Tu The (Structure):
-    Danh trung hoac Do gat chuan nhip lam day thanh Tu The cua ke dich.
-    Khi Tu The dich dat 100%, dich bi Pha The (choang) -> bam tan cong de
-    tung Phan kich chi mang.
+Dự án dùng C# và Universal Render Pipeline 17.6.0. Phiên bản ghi trong
+ProjectSettings/ProjectVersion.txt là Unity 6000.6.3f1. Nhóm cũng đã
+chạy kiểm thử PlayMode bằng 6000.6.7f1. Khi nhận dự án, ưu tiên phiên bản
+ghi trong ProjectVersion.txt của bản mã nguồn vừa tải về.
 
-  - Co che Nhat Chuoc (ap dung rieng cho nguoi choi tai Thuong Son Lam):
-    + Dung ngoai nang: Diem Nhat Chuoc tang tu 0 den 100 (tang nhanh gap 2.2
-      lan trong dot Liet Nhat).
-    + Muc 50 - 99 (Duong Khi): Tang sat thuong tan cong nhung giam hoi Tu The.
-    + Muc 100 (Chay Nang): Khoa hoi Tu The va dot 4 HP/giay, dung ngay khi
-      vao bong ram hoac nuoc.
-    + Cach giam nhiet nhanh:
-        1. Dung vao bong ram cay coi, mai nha, vach da.
-        2. Loi xuong 6 doan song suoi tu nhien.
-        3. Dap vo 15 Binh nuoc ven duong de tao song nuoc 3D lam mat ngay.
-        4. Nem Phi tieu [4] vao 6 Mai che ven duong de ha man che nang.
-        5. Do gat (Parry) chuan nhip trong giao tranh.
+  1. Lấy bản main mới nhất kèm asset Git LFS. Nếu dùng Git, chạy
+     git lfs pull từ thư mục gốc dự án sau khi cập nhật mã nguồn.
+  2. Trong Unity Hub, chọn Add và mở thư mục chứa Assets, Packages
+     và ProjectSettings. Đợi Unity nhập tài nguyên và biên dịch xong.
+  3. Mở Assets/Scenes/MainMenu.unity rồi bấm Play để thử từ đầu.
 
-6. TIEN TRINH VA LUU GAME
+Bốn scene trong bản phát hành
+  Assets/Scenes/MainMenu.unity                Màn hình chính
+  Assets/ZenithUnity.unity                    Đạo Quán luyện tập
+  Assets/Scenes/Stage1_MountainForest.unity    Thượng Sơn Lâm
+  Assets/Scenes/LavaBossArena.unity            Hỏa Ngục Đài
+
+6. ĐÓNG GÓI VÀ KIỂM TRA BẢN WINDOWS
 ------------------------------------------------------------------------
-  - Gap Su Phu de hoc 6 Tuyet ky (bang Vang) va cuong hoa 8 Co vat len cap 9
-    (bang Da ren). Nhan vat deo toi da 2 Co vat cung luc trong Hanh trang [Tab].
-  - Kich hoat Den Lua (Bonfire) tren ban do de luu tien trinh, hoi phuc va
-    dich chuyen nhanh.
-  - Du lieu luu duoc ghi an toan bang tep JSON nguyen tu (co ban sao luu .bak),
-    tu dong nap lai khi chon "Tiep tuc" o Man hinh chinh.
+Lưu ý quan trọng
+  Công cụ xuất bản sẽ xóa thư mục Builds/Windows_x64 trước khi build
+  và thay thế ZIP cùng tên. Sao lưu bản đang chạy ổn ra ngoài thư mục
+  Builds trước khi xuất bản mới.
 
-7. LIEN KET DU AN
+  1. Kiểm tra Unity có hỗ trợ build Windows x64 và Console không có
+     lỗi biên dịch. Thoát Play Mode và đóng bản Zenith.exe đang chạy.
+  2. Chọn Zenith > Export Builds > Windows x64 (PC & itch.io ZIP).
+  3. Khi build thành công, giải nén Builds/Zenith_Windows_x64_itchio.zip
+     vào thư mục mới. Mở Zenith.exe từ bản vừa giải nén.
+  4. Chọn Chơi mới, để intro chạy hết. Bản cập nhật có cảnh bay qua
+     rừng, tiêu đề ZENITH trên trời rồi camera hạ xuống nhân vật.
+     Kiểm tra có thể di chuyển ngay khi đoạn phim kết thúc.
+  5. Thử lưu và Tiếp tục. Vào đấu trường, kiểm tra boss vẫn hiển thị
+     ở giai đoạn hai, thử cả hai lựa chọn sau khi thua và xem đoạn kết
+     khi thắng. Gửi cả tệp ZIP đã kiểm tra cho người trình bày.
+
+7. TÀI LIỆU NHÓM
 ------------------------------------------------------------------------
-  - Ma nguon GitHub : https://github.com/ChuongNguyenNHC/Zenith
-  - Bao cao Do an   : Docs/BaoCao_DoAn_Zenith.pdf
-  - Tai lieu GDD    : Docs/GDD_Zenith_IndieGameAcademy.pdf
-========================================================================
+  Mã nguồn       https://github.com/ChuongNguyenNHC/Zenith
+  Báo cáo        Docs/BaoCao_DoAn_Zenith.pdf
+  Thiết kế game  Docs/GDD_Zenith_IndieGameAcademy.pdf
